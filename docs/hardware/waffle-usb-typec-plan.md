@@ -780,11 +780,15 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
   decompiled, before and after, and the diff is **exactly two `status`
   properties** changing `disabled` → `okay` — one under `i2c@a8c000` (its only
   child `typec-mux@e`) and one under `i2c@a98000` (its only child
-  `typec-mux@1c`) — in both `sm8650-oneplus-waffle-fap.dts` and
-  `…-install.dts`, with bootargs and `dr_mode = "peripheral"` unchanged
+  `typec-mux@1c`) — with bootargs and `dr_mode = "peripheral"` unchanged
   (evidence in the commit message; `.dtb` shrinks by 8 bytes = the two shorter
-  strings). It has **not been booted**: that needs the owner (fastboot cable),
-  see §10 item 5.
+  strings). Checked for **all four variants** the build produces
+  (`-fap`, `-fap-install`, `-fap-netroot`, `-fap-lptest`): each decompiled diff is
+  exactly 2 hunks containing nothing but those two status lines, so whichever
+  variant gets booted carries the same change. Copies:
+  `/tmp/opencode/dtb-base`, `/tmp/opencode/dtb-s2a`, `/tmp/opencode/dtb-s2a2`
+  (rebuilt from the committed file, byte-identical behaviour). It has **not been
+  booted**: that needs the owner (fastboot cable), see §10 item 5.
 - Still true for `main`: **no functional DT, config, kernel or image change, and
   no flash.** S1 is a described step; S2a is a built artifact on a branch.
 - Research caches used (temporary, do not rely on them surviving):
