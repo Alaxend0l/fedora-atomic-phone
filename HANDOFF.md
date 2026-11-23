@@ -1,10 +1,60 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-# Handoff: state of the project (2026-11-21, 00:40 CET)
+# Handoff: state of the project (2026-11-23)
 
 Read this first, then `AGENTS.md` and `docs/status.md`. The phone-side lab
 notebooks (not in git; contain unit data) are `~/Develop/OnePlus12/`
 (`AGENTS.md` = safety rules, `log/2026-11-20-recon.md` = everything tested),
 `~/Develop/Pixel8/` and `~/Develop/UBports-N100/`.
+
+## Update 2026-11-23: USB-C / charging diagnosis written up, no changes made
+
+Docs only, three commits on `main` (`2ba293d`, `1b0a081`, `03a8ada`). No DT,
+config, kernel or image change, **nothing flashed**. Device reads were an
+explicit owner-granted read-only exception to hard rule 1 of
+`docs/agent-tasks/safety-audit.md` (`cat`/`ls`/`find`/`journalctl`/`upower`/
+`gdbus`/sysfs attribute reads only, nothing written).
+
+Written down in `docs/hardware/`:
+- `waffle-usb-typec-plan.md` — root causes + an S0-S6 staged plan (risk,
+  verification and rollback per step), a precedent appendix (mainline
+  sm8650-hdk/mtp/qrd, the binding, LKML threads on this exact
+  `PPM init failed, stop trying`), and a battery-safety analysis.
+- `waffle-charging-usb.md` — measurements, the unplugged baseline, the three
+  userspace defects, and the corrected charge-ceiling picture.
+
+What is established (all `file:line` in the phone's pinned tree, cross-checked
+against mainline v6.18):
+- Altmode defer: our own DT — `&i2c3`/`&i2c6` are `disabled`
+  (fap.dtsi:172-173) while the mux children under them stay graph-connected.
+  Re-enabling affects exactly 2 devices, and the two mux .ko files are already
+  installed, so it is a DTB-only change.
+- `PPM init failed, stop trying` is `-EAGAIN` (the `-EPROBE_DEFER` variant is
+  excluded by our DT plus the log), i.e. the ADSP's PPM side, not the muxes and
+  not our glink patch 0011.
+- VBUS control exists only in `ucsi_glink.c`; `pmic_glink*` contain no
+  regulator/power_supply code, so S1/S2a cannot change port power.
+- "0 % health": `charge_full*` is `-ENODATA` because the ADSP reports **mWh**
+  and `sm8550_bat_props` has no `ENERGY_*` entry — the smallest fix is that
+  property list, and the kernel's real `state_of_health = 100` never reaches
+  UPower (1.91.5 has no `StateOfHealth` D-Bus property).
+- The DT we boot has **no charger nodes at all**; the only charge parameter
+  reachable from Linux is `qcom_battmgr`'s `charge_control_start/end_threshold`
+  pair, which both docs declare off limits.
+
+Blocked on the owner, not on knowledge: (1) how a new DTB gets booted — RAM boot
+via `devices/oneplus-waffle/try-kernel.sh` (recommended for S1-S3, no partition
+written) or a `boot_b` flash; (2) permission for one diagnostic boot with
+`dyndbg="file drivers/usb/typec/ucsi/ucsi.c +p"` in our DT's bootargs; (3) which
+screen shows the 0 % health figure (searching the image found nothing).
+Hardware for the verification pass: one USB-C cable to the workstation (any DTB
+boot needs fastboot), a 5 V PD/PPS brick, a cable to a PC for the gadget check,
+a USB3 stick for S4.
+
+Local build gap to close before S2a: `fap-waffle-build.sh dtb` needs the podman
+build volume, which is **empty** here and on `atl-mini-vm`, no `~/Develop/fap-build`,
+and `dtc`/`fdtget` are not installed. The volume bootstraps only with network
+(`FAP_OFFLINE=0`) plus a fetch of the pinned vendor tree, so the S2a edit is not
+yet compile-verified.
 
 ## Update 2026-11-21 (day): merged to main, phone state
 
