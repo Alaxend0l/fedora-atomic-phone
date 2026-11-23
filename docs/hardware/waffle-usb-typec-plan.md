@@ -320,16 +320,34 @@ lsmod | grep -E 'ucsi|typec|wcd939|nb7vpq|qmp|pmic_glink'
 
 ## 5. The plan, staged
 
-Every step: build the DTB/kernel in this repo, flash only what the repo's
-install flow already flashes (`boot_b` = our kernel+DTB, see
-`docs/agent-tasks/safety-audit.md` §0), keep the previous image to roll back,
-and re-check the battery numbers from waffle-charging-usb.md §2 after each boot.
+Every step: build the DTB/kernel in this repo and boot it — RAM boot where
+possible (`try-kernel.sh`, nothing written to a partition), `boot_b` flash only
+when a change has to survive reboots, and then only what the repo's install flow
+already flashes (`docs/agent-tasks/safety-audit.md` §0), keeping the previous
+image to roll back. Re-check the battery numbers from waffle-charging-usb.md §2
+after every boot, on both vehicles.
 
-Nothing in S0/S1/S2a needs a cable. For the S2b-onwards verification pass the
-owner will need to hand over: the wall charger (the 5 V PD/PPS brick is enough),
-one USB-C cable to a PC (to prove gadget/adb still enumerates with
-`dr_mode = "otg"`), and for S4 a USB3 stick or hub in a USB-C port. Say so
-before the boot is flashed, not after.
+**What each step costs in hardware and in risk.** The remaining *measurements*
+need nothing. But S2a and later change the DTB, so they need a new kernel+DTB to
+boot, and that means the phone in fastboot: **one USB-C cable to the
+workstation**. Two ways to get the new DTB running:
+
+| how | what is written | rollback | script |
+|---|---|---|---|
+| **RAM boot (preferred for S1-S3)** | nothing on any partition; only files inside `fap_root` (module tree + guard unit) | reboot | `devices/oneplus-waffle/try-kernel.sh` |
+| flash `boot_b` | our kernel+DTB in `boot_b`, previous image kept | flash the kept image | the repo install flow, `INSTALL.md` |
+
+`try-kernel.sh` is the safer experiment vehicle: it RAM-boots the candidate
+(`fastboot boot`, no partition touched) and puts the candidate's modules in the
+spare tree while `fap-modules-guard` keeps the flashed kernel's own tree intact,
+so a plain reboot gives the current system back. It does require the phone to be
+put in the bootloader by hand, so the owner is in the loop either way.
+
+Hardware to hand over, per stage: S2a/S2b — the USB-C cable plus the wall
+charger (the 5 V PD/PPS brick is enough) to re-check telemetry after each boot;
+S2b also wants a PC on the other end of a cable, to prove gadget/adb still
+enumerates with `dr_mode = "otg"`; S4 — a USB3 stick or hub in a USB-C port.
+Say what is needed before the boot, not after.
 
 ### S0 — Measure (read-only, no change)
 
@@ -577,9 +595,12 @@ Consequences, stage by stage:
   that could be fed 5 V.
 - Nothing in S2-S4 writes a charge parameter. There is no
   `input_current_limit` or `constant_charge_current_*` write anywhere in this
-  plan — and there is nothing to write to: the DT we boot has no charger nodes
-  at all (see waffle-charging-usb.md §6), so every charge knob is on the ADSP
-  side, out of Linux' reach.
+  plan, and no DT node to write one into: the tree we boot has no charger nodes
+  (waffle-charging-usb.md §6). The only charge-related thing reachable from
+  Linux at all is `qcom_battmgr`'s writeable `charge_control_start/end_threshold`
+  pair (the ADSP charge window, clamped by the driver to 50-95 % / 55-100 %); it
+  is absent from sysfs on the running kernel and it is **out of bounds for this
+  plan** — see waffle-charging-usb.md §6.
 - Do **not** touch the ADSP: never stop/restart remoteproc1 while plugged in
   (the charge IC would keep its last contract unsupervised).
 - Do **not** attempt SUPERVOOC/PPS forcing, and do not touch
@@ -644,7 +665,46 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
    open: whether the combo PHY's typec switch/mux provider is registered and
    used — the connector's `port@1` points at the redriver, not at the PHY, so
    for the altmode lookup the redriver is what matters (§3).
-5. Review of our glink patch 0011 against UCSI traffic (§6).
+5. ~~Review of our glink patch 0011 against UCSI traffic.~~ **Reviewed
+   2026-11-23: not the UCSI failure, but one behaviour change worth knowing.**
+   - Battery telemetry, altmode and UCSI are **aux clients of a single rpmsg
+     channel**: `pmic_glink.c:284-288` matches `PMIC_RTR_ADSP_APPS` /
+     `PMIC_RTR_SOCCP_APPS`, and `:330-340` creates the `ucsi`, `altmode` and
+     `power-supply` aux devices. (Checked live: that channel is **not**
+     DT-declared — the ADSP's `soc@0/remoteproc@6800000/glink-edge`
+     (`label = "lpass"`, `qcom,remote-pid = <2>`, `sm8650.dtsi:4450`) declares
+     only `fastrpcglink-apps-dsp` and `adsp_apps`, so `PMIC_RTR_ADSP_APPS`
+     arrives through `qcom_glink_rx_open()`.) UCSI commands therefore share the
+     endpoint that carries today's working battery notifications ⇒ the transport
+     is healthy and the failure is above it, in the ADSP's PPM service.
+   - The `-EBUSY` guard is reached from `qcom_glink_create_ept()`
+     (`qcom_glink_native.c:1334-1348`: name lookup in `rcids`, then
+     `qcom_glink_create_remote()` at :1346), i.e. once per rpdev probe. Had it
+     fired for
+     `PMIC_RTR_ADSP_APPS` there would be **no aux devices and no battery
+     telemetry at all**; we have telemetry plus both aux devices (§3.1).
+     ⇒ excluded as a cause of `-EAGAIN`.
+   - What the patch *does* change: a **re-open** of that channel while a
+     previous close is un-acked now fails, where mainline proceeds with the
+     broken lcid bookkeeping the patch describes. If the ADSP ever re-announces
+     the channel (a `charger_pd` PDR cycle), the visible symptom would be
+     **telemetry disappearing** — an availability risk, not a charge-current
+     one, since nothing in the glink layer writes power. If `status`/`online`
+     ever go wrong after S2b, patch 0011 is suspect #1 and the test is to build
+     without it (`kernels/qcom-sm8650/patches/series`).
+   - Code note for a future upstream submission: the guard reads
+     `channel->lcid` outside `glink->idr_lock`, while every other access holds
+     it: `qcom_glink_send_open_req()` takes `idr_lock` only around `idr_alloc()`
+     and assigns `channel->lcid = ret` after dropping it
+     (`qcom_glink_native.c:491-499`), while `qcom_glink_rx_close_ack()` clears it
+     under `idr_lock` — the field is already inconsistently protected upstream,
+     so our unlocked read is no worse. Benign in-tree because `create_ept()` for
+     one rpdev is serialized by the driver core, but the guard belongs inside
+     the `idr_lock` section (with a `lockdep_assert_held`, ideally) before this
+     goes to linux-remoteproc. The churn that motivated the patch is live on
+     this image: the modem is enabled (board DT enables `&remoteproc_mpss`,
+     fap.dtsi:193 points it at this unit's `modem.mdt`), so ModemManager really
+     does open and close `rpmsg_wwan_ctrl` channels here.
 6. Which UPower/plasma-settings property feeds the "battery health" figure
    (open from waffle-charging-usb.md §4) — independent of this plan.
 7. ~~Whether the phone's current `boot_b` DTB matches the repo HEAD.~~
@@ -654,7 +714,10 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
    `input-current-limit`, `qcom,bcl`, `oplus-charge`, `fcp` returns nothing, and
    the board DT at our pinned commit has none either (its only battery-related
    node is `pmic-glink` plus its three `io-channels` NTC inputs). So charging is
-   entirely ADSP-side and there is no Linux driver, psy or DT knob to touch.
+   ADSP-side: no charger driver, no current/voltage knob in the DT, nothing in
+   Linux that could raise the current — the one exception being
+   `qcom_battmgr`'s writeable charge-window thresholds, which this plan never
+   touches (waffle-charging-usb.md §6).
    My earlier note here claimed two `qcom,sc8547-charger` instances on waffle —
    that was an unverified analogy with the OnePlus Pad Pro patch text, and it is
    **wrong for waffle**; corrected in waffle-charging-usb.md §6. If the charge
@@ -664,12 +727,16 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
 
 ## 9. Files touched by this work so far
 
-- `docs/hardware/waffle-usb-typec-plan.md` — this file (new, **uncommitted**).
-- `docs/hardware/waffle-charging-usb.md` — measurements + the three defects
-  (new, **uncommitted**); §5 is the pointer into this plan.
-- `docs/hardware/README.md` — added the "OnePlus 12 (waffle, SM8650)" index
-  section so the two files above are discoverable (modified, **uncommitted**).
-- No DT, config, kernel or image change has been made. No commit, no flash.
+- Committed in `2ba293d` (branch `main`, docs only): this file,
+  `docs/hardware/waffle-charging-usb.md` (measurements + the three defects, §5
+  points here) and the `docs/hardware/README.md` index section that makes them
+  discoverable.
+- `devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap.dtsi` — **comment only**
+  in that commit: the block disabling `&i2c3`/`&i2c6`/`&i2c9` claimed those buses
+  carry charger parts, which is false (§8 item 8). Replaced with the real
+  contents of each bus. No functional DT line changed.
+- Still true: **no functional DT, config, kernel or image change, and no
+  flash.** S1/S2a exist as described steps, not as built artifacts.
 - Research caches used (temporary, do not rely on them surviving):
   `/tmp/opencode/lk` (v6.18 sparse tree), `/tmp/opencode/w74/*` (driver +
   Kconfig + Makefile copies from the phone's pinned tree),
@@ -687,7 +754,9 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
    change, and those two buses contain nothing else (§3.1).
 2. **Proven not to be the cause**: the USB role switch (deleted from the live
    DT), the missing muxes (`ucsi.c` never looks at muxes), a stale DTB (the live
-   tree carries our trim), and the QMP PHY (bound, `qcom-qmp-combo-phy`).
+   tree carries our trim), the QMP PHY (bound, `qcom-qmp-combo-phy`), and our
+   own glink patch 0011 (it gates channel *open*, and open plainly succeeded —
+   telemetry plus both aux devices exist; §8 item 5).
 3. **Narrowed by code, not guessed**: `PPM init failed, stop trying` can only
    follow `-EPROBE_DEFER` or `-EAGAIN` (`ucsi.c:2274-2287`), and the
    `-EPROBE_DEFER` producer is switched off by our own DT (§4.2) ⇒ it is
@@ -699,3 +768,10 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
 4. **Untouched on purpose**: everything charge-related. The ADSP owns charging;
    no step in this plan writes a charge parameter, and S2a cannot change VBUS
    behaviour at all.
+5. **Blocked on the owner, not on knowledge**: S2a and later need the phone in
+   fastboot (one USB-C cable) and a decision about how the new DTB gets booted —
+   RAM boot through `try-kernel.sh` (recommended for S1-S3: no partition
+   written, reboot is the rollback) or a `boot_b` flash (previous image kept).
+   The last measurement, `dyndbg` in bootargs (§5 S0-rem b), needs one such boot
+   by itself. Hardware for the verification pass: a 5 V PD brick, a USB-C cable
+   to a PC, for S4 a USB3 stick.

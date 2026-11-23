@@ -125,27 +125,82 @@ the bolt continuously.
 
 ## 4. Defect 2 — "battery health 0 %"
 
-`charge_full` and `charge_full_design` return `-ENODATA`
-(`qcom_battmgr.c:572-574` returns it when the firmware field is 0), so
-UPower exports `EnergyFull = EnergyFullDesign = 0 Wh`. Any full-charge-based
-ratio (health, time-to-full, "worn %") therefore evaluates to 0, and
-`TimeToFull = 0`.
+`charge_full` and `charge_full_design` read as `-ENODATA` ("No data available"),
+verified 2026-11-23 by reading every attribute of
+`/sys/class/power_supply/qcom-battmgr-bat`. The reason is the ADSP's **unit**,
+not a zero field, and the driver is the interesting part:
+
+- `qcom_battmgr_bat_get_property()` refuses both charge-based properties unless
+  `battmgr->unit == QCOM_BATTMGR_UNIT_mAh` (`battmgr.c:733-742`), and `unit` is
+  whatever the firmware says: `battmgr->unit = le32_to_cpu(resp->info.power_unit)`
+  (`:2416`), with the enum `mWh = 0`, `mAh = 1` (`:309-311`). The enum has only
+  two values, so the `-ENODATA` above is itself the proof that this ADSP reports
+  `mWh`.
+- The `mWh` branch is fully implemented — `ENERGY_FULL_DESIGN`, `ENERGY_FULL`,
+  `ENERGY_EMPTY`, `ENERGY_NOW` at `:756-774`.
+- **but the property list waffle uses has no `ENERGY_*` entry at all**:
+  `sm8550_bat_props` (`:1064-1088`), selected through the
+  `qcom,sm8550-pmic-glink` compatible (`:2908`) that waffle's `pmic-glink` node
+  carries (board DT 117-121). Confirmed live: no `energy_*` attribute exists.
+
+So the figure exists in the ADSP and in the driver's code and is simply never
+exported on this device. UPower therefore reports
+`EnergyFull = EnergyFullDesign = 0 Wh`, and every full-charge-based ratio
+(health, worn %, time-to-full) evaluates to 0, `TimeToFull = 0` included.
+
+Same listing, one more trap worth recording (§2 already warns about it, and a
+second boot confirms it): `power_now = -14070001` (µW, i.e. 14 W) next to
+`current_now = 58000` (µA) at `voltage_now = 3751000` (µV) with
+`status = Discharging` — inconsistent by two orders of magnitude. Neither field
+is usable; `capacity`, `voltage_now`, `temp` and `status` are what we rely on.
+Another tree detail that explains why `status` behaves at all: this vendor tree
+has a waffle-specific path, `status_follows_power_online` →
+`qcom_battmgr_bat_waffle_update_status()` (`battmgr.c:687-689`).
 
 The kernel *does* know the health figure — `bat/state_of_health = 100` — but
 `upower-1.91.5` has no `StateOfHealth` D-Bus property at all (`git grep
 state_of_health v1.91.5 -- src` → nothing) and its introspection of
-`org.freedesktop.UPower.Device` ends with `Capacity = 0.0`, no SoH. **Not
-verified which property plasma-settings uses for the health figure**: grepping
-`/usr/share/plasma*`, `/usr/share/plasma-settings` and the Qt Quick modules on
-the phone found no "health" string, so the plasmoid may be in a home-dir or
-flatpak path we did not read. All candidate UPower inputs for it are 0, while
-the real value (100) sits unused in sysfs.
+`org.freedesktop.UPower.Device` ends with `Capacity = 0.0`, no SoH. **Still
+not verified which widget shows the health figure**, re-checked 2026-11-23 with
+a wider net and the same negative result:
 
-Fix options: (a) make the driver populate `charge_full(_design)` from the
-devicetree battery node (`power_supply_get_battery_info()`) when the firmware
-leaves them 0 — telemetry only, no charge-path risk; (b) carry/add a UPower
-patch exposing `STATE_OF_HEALTH`. Confirm which one plasma-settings actually
-reads before doing either.
+- `grep -rliI health /usr/share` → only data/dictionary files
+  (`hwdata/usb.ids`, `hunspell/en_US.dic`, `koko/cities1000.txt`, …), no UI;
+- the 413 `.qml`/`.js` files owned by `plasma-mobile`, `libplasma`,
+  `plasma-desktop` and `plasma-workspace` contain **no** "health" string;
+- `plasma-desktop` ships no battery KCM at all (its only battery-related file is
+  `/usr/share/solid/devices/solid-device-Battery.desktop`);
+- the mobile shell's own battery source
+  (`/usr/lib64/qt6/qml/org/kde/plasma/private/mobileshell/BatteryInfo.qml`)
+  exposes only `percent`, `pluggedIn` and `hasInternalBatteries` from
+  `BatteryControlModel` — no health, no EnergyFull use.
+
+So the figure is not produced by anything world-readable in the image: either it
+lives in the user's home or a flatpak (not read: privacy, and hard rule 2 of
+`docs/agent-tasks/safety-audit.md`), or the label is inside a compiled
+translation catalog. Fastest way to close it: ask the owner **which screen**
+shows it. Either way the diagnosis of the *number* stands: every
+full-charge-based ratio the stack can compute is 0, because full-charge capacity
+never leaves the driver on this device (`-ENODATA` for `charge_full*`, no
+`energy_*` property in the list), while the kernel's real
+`state_of_health = 100` has no UPower D-Bus property to reach the UI.
+
+Fix options, in the order the evidence now suggests:
+
+(a) **the smallest real fix**: add `POWER_SUPPLY_PROP_ENERGY_FULL` and
+    `POWER_SUPPLY_PROP_ENERGY_FULL_DESIGN` (and `ENERGY_NOW`) to
+    `sm8550_bat_props` — the getter already implements them for the `mWh` unit,
+    so it is one property list, telemetry only, no charge-path risk. Before
+    trusting the numbers, check the scaling: the getter passes the raw firmware
+    value (`val->intval = battmgr->info.design_capacity`, `:759`) while the psy
+    core expects µWh, so compare against `charge_counter` × `voltage_now` on a
+    RAM-booted kernel instead of assuming either unit.
+(b) carry/add a UPower patch exposing `STATE_OF_HEALTH` — the kernel side
+    already has it (`sm8550_bat_props` includes
+    `POWER_SUPPLY_PROP_STATE_OF_HEALTH`, `:1084`, and sysfs reads
+    `state_of_health = 100`); only UPower 1.91.5 has no such D-Bus property.
+
+Confirm which one the UI actually reads before doing either.
 
 ## 5. Defect 3 — `PPM init failed, stop trying` (and the altmode deferral)
 
@@ -287,11 +342,23 @@ ways:
   content is the `pmic-glink` node (compatible `oneplus,waffle-pmic-glink`,
   orientation GPIO, three VADC `io-channels`) and its `connector@0`.
 
-So on this system there is **no Linux-side charger driver, no writable charger
-psy and no DT knob at all**: charging is 100 % ADSP-side, and the ~1 A input we
-see is whatever the ADSP firmware's own configuration decides. That is both the
-safety statement (there is nothing here to write a dangerous value into) and
-the limitation (there is nothing here to raise the current with either).
+So on this system there is **no Linux-side charger driver and no DT knob**: the
+~1 A input we see is whatever the ADSP firmware's own configuration decides, and
+there is nothing in our tree to write a current or voltage limit into.
+
+One correction, because "nothing writable at all" would be a dangerous sentence
+to leave in a document: `qcom_battmgr` **does** have two writeable charge
+properties in this tree — `CHARGE_CONTROL_START_THRESHOLD` and
+`CHARGE_CONTROL_END_THRESHOLD` (`qcom_battmgr_bat_is_writeable()` returns 1 for
+nothing else, `battmgr.c:926-941`; `set_property` at `:943-958` forwards them to
+the ADSP through `qcom_battmgr_set_charge_{start,end}_threshold()`). The driver
+clamps them to 50-95 % and 55-100 % (`:168-171`), so the worst a mistaken write
+could do is strand the phone in a narrow charge window ("start at 50 %, stop at
+55 %") — it cannot make the ADSP overcharge or overcurrent. In the running
+kernel those two attributes are **not present** in the psy sysfs listing
+(verified), and why is not established. Treat them as read-only in practice:
+never write them from an agent or a script, and if a kernel bump makes them
+appear, that is a reason to re-read this section rather than to tune.
 
 What is *not* waffle-specific: the in-progress upstream support for the
 **OnePlus Pad Pro (`caihong`, also SM8650)** lists three things as not working,
