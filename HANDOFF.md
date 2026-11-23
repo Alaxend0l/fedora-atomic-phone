@@ -6,6 +6,70 @@ notebooks (not in git; contain unit data) are `~/Develop/OnePlus12/`
 (`AGENTS.md` = safety rules, `log/2026-11-20-recon.md` = everything tested),
 `~/Develop/Pixel8/` and `~/Develop/UBports-N100/`.
 
+## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
+
+The S2a branch tip is now `461dd0b` (the branch was rebased on `main`'s docs
+commits). **Still nothing written to the phone**: no flash, no partition
+touched; the device reads stayed in the owner-granted read-only exception.
+
+Built, not just compiled: the full `helpers kernel dtb initramfs images` run was
+done on `atl-mini-vm` (aarch64, its `waffle-build` volume bootstrapped online for
+the first time) from the rsynced S2a tree, and `~/Develop/fap-build/waffle` on
+this workstation now holds that OUT folder (384 MB, `shasum -a 256 -c SHA256SUMS`
+clean after the rsync). Pre-flight on the artifact that would actually boot:
+the DTB inside `ramboot/waffle-uniloader-v4-install.img` (uniLoader payload
+offset `0x21cf000`) is **byte-identical** to
+`parts/sm8650-oneplus-waffle-fap-install.dtb` and decompiles with `i2c@a8c000` /
+`i2c@a98000` = `status = "okay"`, both mux nodes present, `dr_mode =
+"peripheral"` unchanged (`/tmp/opencode/preflight/`).
+
+Added `devices/oneplus-waffle/typec-check.sh`: read-only before/after check for
+S2a (buses, mux devices, deferred-probe list, battery block, gadget, remoteproc,
+failed units). Its "before" state on the current kernel: no `i2c-3`/`i2c-6`
+adapters, no `3-000e`/`6-001c`, `/sys/class/typec` empty,
+`devices_deferred = pmic_glink.altmode.0 aux_bridge.aux_bridge.0`.
+
+New findings, written into `docs/hardware/`:
+- Charging through a **PC** port works and is reported: `usb/online = 1`,
+  4.94 V × 0.8–0.9 A, `input_current_limit = current_max = 1.5 A`,
+  `bat/status = Charging` with `charge_counter` climbing (2.1 §2.1). So the
+  broken thing is the health figure and the Type-C features, not the signal.
+- `power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17`
+  (40×/boot) = the ADSP reports a connector type beyond this tree's
+  `power_supply_usb_type` (max 11), so psy core warns and the read returns
+  `-EINVAL`. Cosmetic, and unrelated to UCSI (separate glink client).
+- **Correction to the safety notes**: "no charge knob is writable" was wrong.
+  The compatible `oneplus,waffle-pmic-glink` sets `oplus_otg_control`
+  (`qcom_battmgr.c:2935-2937`), which makes
+  `qcom-battmgr-usb/{voltage_now,current_now}` root-writable and creates
+  `/sys/kernel/debug/qcom-battmgr` with **write-only** `direct_charge`,
+  `charge_current_uA`, `input_current_limit_uA`, `fixed_voltage_mV` (0200) next
+  to readable `pps`, `charger`, `thermal`, `mos_state`, `direct_state` (0400).
+  The four writable ones are now on the "never write" list; the readable ones are
+  the missing window for the charge-ceiling question (needs root).
+
+Two blockers for the S2a boot, both measured, neither about knowledge:
+`atl-oneplus12` ssh is the unprivileged `phone` user (no passwordless sudo, root
+ssh refuses the key), so `systemctl reboot --reboot-argument=bootloader` failed
+with `Failed to write reboot parameter file: Permission denied` — **the phone did
+not reboot**, and `try-kernel.sh` cannot run at all (it `scp`s to `root@$FAP_PHONE`
+first). And the workstation link is flaky: the phone's gadget enumerated as
+`fedora-atomic-phone / ramboot debug shell` on bus 3 port 1 (onboard xhci
+`0000:c5:00.0`) and then threw `error -71` repeatedly with no netdev on the host —
+change cable/port (not the dock) before blaming the phone.
+
+Environment trap, correcting the paragraph below: the SELinux label option must
+follow a **second** colon. `-v "$OUT:/out,z"` is parsed as "mount at the
+directory named `/out,z`" (verified: `mount` shows `tmpfs on /out,z`), so the
+build looks fine and `cmd_images` dies at `cp: target '/out/'`. Use
+`-v "$OUT:/out:z"`.
+
+Known repo-wide breakage, not mine and not fixed here: `tools/check-spdx.sh`
+exits 1 on three pre-existing files under `kernels/qcom-sm8650/patches/`
+(`0011-…patch`, `0012-…patch`, `0099-DEBUG-…patch`), so CI's lint step is red on
+`main`; the fix is either exempting `*.patch` in that script or tagging the
+spdx line inside the `git am` message body — owner's call.
+
 ## Update 2026-11-23: USB-C / charging diagnosis written up; S2a prepared, not booted
 
 Four docs commits on `main` (`2ba293d`, `1b0a081`, `03a8ada`, plus the health
@@ -72,11 +136,13 @@ is exactly two `status = "disabled"` → `"okay"` properties (in `i2c@a8c000` an
 remember: the outer `podman run` mounts in `fap-waffle-build.sh` have no `,z`,
 so on this SELinux-Enforcing host the inner run dies with
 `bash /repo/…: Permission denied` (workaround: run the inner command by hand with
-`-v "$REPO:/repo:ro,z" -v "$OUT:/out,z"` — worth a real fix, not in a Type-C
-step); and `try-kernel.sh` needs the **`images`** output (`ramboot/…-install.img`
+`-v "$REPO:/repo:ro,z" -v "$OUT:/out:z"` — the SELinux option needs the **second**
+colon; `-v "$OUT:/out,z"` silently mounts at `/out,z`, see the trap above — worth
+a real fix, not in a Type-C step); and `try-kernel.sh` needs the **`images`**
+output (`ramboot/…-install.img`
 + `parts/modules-<kver>.tar.gz`), which needs an aarch64 host — the container has
 no cross-compiler — so the RAM-boot image has to be built on `atl-mini-vm`
-(whose own `waffle-build` volume still needs its first online run) and then
+(done 2026-11-23, its `waffle-build` volume bootstrapped online) and then
 copied to whatever machine holds the cable.
 
 ## Update 2026-11-21 (day): merged to main, phone state

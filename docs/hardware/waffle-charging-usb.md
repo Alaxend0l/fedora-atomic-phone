@@ -59,6 +59,30 @@ cat /sys/class/power_supply/qcom-battmgr-usb/{online,voltage_now,current_now,usb
 upower -i /org/freedesktop/UPower/devices/battery_qcom_battmgr_bat
 ```
 
+### 2.1 Same day, cable to a PC instead of a brick (09:04–09:12, root-free reads)
+
+The cable was moved to a workstation USB-A/USB-2 port (no dock), so the contract
+is a plain 900 mA/1.5 A one, not PD. Everything charge-related behaved; this is
+the "does the phone notice a PC at all" answer that §1 asks for.
+
+| sysfs | value |
+|---|---|
+| `bat/status` | `Charging` |
+| `bat/capacity` | 24 % → 25 % |
+| `bat/charge_counter` (µAh) | 618 000 → 648 000 |
+| `bat/current_now` / `voltage_now` | −352 000 … −353 000 µA / 3.846–3.851 V |
+| `bat/temp` | 242 → 245 (24.5 °C) |
+| `usb/online` | 1 |
+| `usb/type` | `USB` (the psy type, not the connector type) |
+| `usb/voltage_now` × `current_now` | 4.935–4.952 V × 0.81–0.92 A ≈ **4.0–4.6 W** |
+| `usb/input_current_limit` = `usb/current_max` | 1 500 000 µA (the port's limit, no PD negotiation) |
+
+So the charging *indication* path is healthy: `qcom-battmgr-usb` goes online,
+the ADSP reports VBUS and the battery charges and says so. What is broken on
+this image is the **health figure** (§4) and the Type-C features (§5), not the
+charging signal. Temperature was 2 °C lower than on the brick because the
+machine is idle-ish and the contract is smaller.
+
 ## 3. Defect 1 — UPower turns `Charging` into `discharging`
 
 What UPower exports while the kernel says `Charging`:
@@ -300,6 +324,72 @@ it cannot make charging safer, and it is not what limits our charge current.
 > (it was built 2026-11-21) or the graph edges are not what the source says.
 > Re-measure before changing anything — plan §8 item 1 and 7.
 
+### `driver reporting unavailable enum value 17` on `qcom-battmgr-usb`
+
+40 occurrences this boot, always on `qcom-battmgr-usb`. Read in the code:
+
+- `qcom_battmgr_usb_get_property()` (pinned tree `qcom_battmgr.c:2111-2112`)
+  returns `battmgr->usb.usb_type` straight out of the ADSP telemetry byte.
+- `include/linux/power_supply.h:216-230` of that tree ends at
+  `POWER_SUPPLY_USB_TYPE_APPLE_BRICK_ID` = **11**, and the driver's own
+  `.usb_types` bitmap lists only 0-11. So 17 is a vendor-side value with no
+  upstream equivalent (with the two PD bricks the same attribute printed
+  `[PD_PPS]` normally, §2 — so this is what the ADSP reports for *this* port,
+  a plain PC/USB-2 socket).
+- psy core turns an out-of-range enum into a warning plus `-EINVAL`
+  (`power_supply_sysfs.c:298` in mainline v6.18: warn "driver reporting
+  unavailable enum value %d", return `-EINVAL`), which is why
+  `cat usb_type` prints an empty line.
+
+Harmless, but it is a marker worth keeping: whenever it appears, the ADSP is
+talking about a connector mode this kernel cannot name. It is **not** evidence
+about UCSI being broken — `qcom_battmgr` and `ucsi_glink` are separate
+glink clients.
+
+### The write surface that is live on waffle (safety, measured 2026-11-23)
+
+Earlier notes here said "no charge knob is writable". That is **wrong for the
+USB supply**, and it matters enough to write down exactly.
+
+Waffle's own compatible enables the driver's OPLUS quirk
+(`qcom_battmgr.c:2935-2937`):
+
+```c
+battmgr->status_follows_power_online =
+        of_device_is_compatible(dev->of_node, "oneplus,waffle-pmic-glink");
+battmgr->oplus_otg_control = battmgr->status_follows_power_online;
+```
+
+and the live DT does carry it
+(`compatible = "oneplus,waffle-pmic-glink", "qcom,sm8650-pmic-glink", "qcom,sm8550-pmic-glink", "qcom,pmic-glink"`,
+from `arch/arm64/boot/dts/qcom/sm8650-oneplus-waffle.dts:118`). Consequences,
+both measured on the device:
+
+- `qcom_battmgr_usb_property_is_writeable()` (`qcom_battmgr.c:1296-1303`)
+  returns true for `VOLTAGE_NOW` and `CURRENT_NOW` when `oplus_otg_control`
+  is set, and psy core adds `S_IWUSR` for exactly the properties it reports
+  writable (`power_supply_sysfs.c:458-480`). So these two are root-writable:
+  `/sys/class/power_supply/qcom-battmgr-usb/{voltage_now,current_now}`
+  (`-rw-r--r--`). Everything else on that supply — `input_current_limit`,
+  `current_max`, `online`, `usb_type`, `voltage_max` — is `0444`.
+- Because `oplus_otg_control` is set, the driver also creates a debugfs
+  directory (`qcom_battmgr.c:3051-3068`): readable
+  `/sys/kernel/debug/qcom-battmgr/{pps,charger,thermal,mos_state,direct_state}`
+  (0400) and **write-only** `direct_charge`, `charge_current_uA`,
+  `input_current_limit_uA`, `fixed_voltage_mV` (0200, root). Those four files
+  are the most direct way to damage this battery from user space: they program
+  the charger directly, bypassing everything the ADSP state machine supervises.
+- The battery supply is the clean one: `qcom_battmgr_bat_is_writeable()`
+  (`qcom_battmgr.c:925-937`) only offers
+  `CHARGE_CONTROL_START/END_THRESHOLD`, and `sm8550_bat_props` does not list
+  them, so every `qcom-battmgr-bat` attribute on this device is `0444`
+  (measured; only `uevent` is writable, as always).
+
+Useful upside: the **readable** debugfs files (`pps`, `charger`, `thermal`,
+`mos_state`, `direct_state`) are exactly the window the §6 charge-ceiling
+question needs — `pps` prints the PPS capabilities the ADSP sees from the
+source. Reading them needs root; nothing in this repo writes them.
+
 ### Safe to do
 
 - Nothing (default). The only cost is missing Type-C features and log noise.
@@ -325,9 +415,14 @@ it cannot make charging safer, and it is not what limits our charge current.
   (`/sys/class/remoteproc/remoteproc1`, `adsp.mdt`) while plugged in: the
   charger PD service lives there, and the charge IC would keep the last
   programmed contract with nothing supervising it.
-- Do not write charge knobs (`input_current_limit`,
-  `constant_charge_current_*`, `charge_control_limit`). None are writable on
-  this kernel and the ADSP owns them.
+- Do not write charge knobs. The obvious ones (`input_current_limit`,
+  `constant_charge_current_*`, `charge_control_limit`) really are read-only
+  here, but the OPLUS quirk does open a handful of root-writable files on this
+  device — see "The write surface that is live on waffle" above. Never write
+  `qcom-battmgr-usb/{voltage_now,current_now}` nor the debugfs files
+  `direct_charge`, `charge_current_uA`, `input_current_limit_uA`,
+  `fixed_voltage_mV`: the ADSP owns charge, and those paths bypass its
+  supervising state machine. Reading the 0400 debugfs files is safe.
 - Do not attempt PPS/SUPERVOOC voltage forcing: Oplus' private fast-charge
   handshake and its state machine are what keep 100 W safe. That is exactly
   the scenario where a cell is damaged.
@@ -431,4 +526,10 @@ Do not attempt PPS/SUPERVOOC forcing under any circumstances.
    altmode, USB3, USB-C headsets), not a charging fix — but it is *also* the
    only route by which the charge-pump question could ever be addressed, so
    keeping the analysis written down matters.
+5. Cheap, root-only, and directly useful for §6: `cat
+   /sys/kernel/debug/qcom-battmgr/{pps,charger,thermal,mos_state,direct_state}`
+   while plugged into a PD brick (read-only, 0400). That shows what the ADSP
+   was actually offered by the source, which is the half of the charge-ceiling
+   question sysfs cannot answer. Blocked only on root access to the phone
+   (plan §10 item 5).
 

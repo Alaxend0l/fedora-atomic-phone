@@ -813,8 +813,12 @@ each one cost a failed run:
   host with SELinux **Enforcing** the inner run dies with
   `bash /repo/devices/oneplus-waffle/build-env/fap-waffle-build.sh: Permission
   denied` after building the image successfully. Workaround used, no repo change:
-  run the inner command by hand with `-v "$REPO:/repo:ro,z" -v "$OUT:/out,z"
-  -e FAP_WAFFLE_INNER=1 …`. Worth a real fix (`,z` on both mounts) in a separate
+  run the inner command by hand with `-v "$REPO:/repo:ro,z" …`. **Trap, learned
+  the hard way twice:** the SELinux option must go after a *second* colon —
+  `-v "$OUT:/out,z"` is parsed as "mount `$OUT` at the directory literally named
+  `/out,z`" (verified: `mount` shows `tmpfs on /out,z`), so the build succeeds
+  and `cmd_images` ends with `cp: target '/out/': No such file or directory`.
+  Write `-v "$OUT:/out:z"`. Worth a real fix (`,z` on both mounts) in a separate
   change, not inside a Type-C step.
 - The build volume `waffle-build` bootstraps only with network access (the
   pinned vendor tree is fetched into it), so `FAP_OFFLINE=0` is needed for the
@@ -822,6 +826,42 @@ each one cost a failed run:
   own first-online run too.
 - DTB evidence copies: `/tmp/opencode/dtb-base/` and `/tmp/opencode/dtb-s2a/`
   (built `.dtb` plus `dtc -I dtb -O dts` output for baseline and S2a).
+
+### The RAM-boot images for S2a exist (2026-11-23), and were checked end-to-end
+
+`atl-mini-vm` (aarch64, 8 vCPU, 11 GB) was bootstrapped for the real thing: the
+repo was rsynced there (no `.git`; source marker `~/Develop/fap-build-source.txt`
+= branch `oneplus12-typec-s2a` @ `461dd0b`), `helpers kernel dtb initramfs
+images` ran in `localhost/fap-waffle-build`, and the OUT folder came back to this
+workstation at `~/Develop/fap-build/waffle` (384 MB, `shasum -a 256 -c
+SHA256SUMS` clean on both ends). Contents that matter:
+
+- `ramboot/waffle-uniloader-v4-install.img` (what `try-kernel.sh` RAM-boots),
+  plus the `-lptest`, `-netroot` and plain variants;
+- `parts/modules-7.4.0-rc3-fap-waffle+.tar.gz` (the candidate's module tree),
+  `parts/Image`, `parts/initramfs.cpio.gz`, `parts/kernel.config`, the four
+  `.dtb`s and uniLoader `.bin`s;
+- `BUILDINFO` (OUT root) records kernel `waffle-voice 9359fc74… + 7 patches`,
+  built on aarch64 2026-11-23 08:03 UTC.
+
+Then the check that matters before a phone is touched: these v4 images carry no
+separate DTB section, so the DTB lives **inside** the uniLoader payload. Extracted
+it from `waffle-uniloader-v4-install.img` (`unpack_bootimg`, then the
+`d0 0d fe ed` magic at offset `0x21cf000`, totalsize 151 497) and it is
+**byte-identical** to `parts/sm8650-oneplus-waffle-fap-install.dtb`
+(`5ef8e22f…`). Decompiled: `i2c@a8c000` and `i2c@a98000` both end with
+`status = "okay"` with their single children `typec-mux@e`
+(`qcom,wcd9395-usbss`) and `typec-mux@1c` (`onnn,nb7vpq904m`) intact, `dr_mode =
+"peripheral"` unchanged, no `usb-role-switch`. So the image that would be
+RAM-booted demonstrably contains S2a and nothing else — evidence in
+`/tmp/opencode/preflight/` (`img.dtb`, `img.dts`).
+
+`devices/oneplus-waffle/typec-check.sh` is the read-only post-boot comparison
+(it is what produced the "before" snapshot: no `i2c-3`/`i2c-6` adapters, no
+`3-000e`/`6-001c` devices, `/sys/class/typec` empty,
+`devices_deferred = pmic_glink.altmode.0 aux_bridge.aux_bridge.0`,
+`PPM init failed, stop trying`). It reads only sysfs/debugfs/journal, writes
+nothing, and most of it works as the unprivileged `phone` user.
 
 ## 10. Where the diagnosis stands, in four lines
 
@@ -848,11 +888,34 @@ each one cost a failed run:
    no step in this plan writes a charge parameter, and S2a cannot change VBUS
    behaviour at all.
 5. **Blocked on the owner, not on knowledge**: S2a is committed on the branch
-   `oneplus12-typec-s2a` and compile-verified (two `status` properties, §9), but
-   never booted. S2a and later need the phone in
-   fastboot (one USB-C cable) and a decision about how the new DTB gets booted —
-   RAM boot through `try-kernel.sh` (recommended for S1-S3: no partition
-   written, reboot is the rollback) or a `boot_b` flash (previous image kept).
-   The last measurement, `dyndbg` in bootargs (§5 S0-rem b), needs one such boot
-   by itself. Hardware for the verification pass: a 5 V PD brick, a USB-C cable
-   to a PC, for S4 a USB3 stick.
+   `oneplus12-typec-s2a`, compile-verified (two `status` properties, §9) **and**
+   now built into RAM-boot images that were checked end-to-end (§9) — but never
+   booted. S2a and later need the phone in fastboot (one USB-C cable) and a
+   decision about how the new DTB gets booted — RAM boot through `try-kernel.sh`
+   (recommended for S1-S3: no partition written, reboot is the rollback) or a
+   `boot_b` flash (previous image kept). The last measurement, `dyndbg` in
+   bootargs (§5 S0-rem b), needs one such boot by itself. Hardware for the
+   verification pass: a 5 V PD brick, a USB-C cable to a PC, for S4 a USB3 stick.
+6. **Two concrete blockers measured on 2026-11-23**, so the next person does not
+   rediscover them:
+   - *No root on the phone.* `Host atl-oneplus12` logs in as `phone` (uid 1000);
+     `sudo -n` says "a password is required", `root@waffle.local` refuses the key,
+     and `systemctl reboot --reboot-argument=bootloader` fails with
+     `Failed to write reboot parameter file: Permission denied`. Nothing
+     happened: the phone did **not** reboot (uptime kept running) and no fastboot
+     device appeared. `try-kernel.sh` cannot run at all in that state — it
+     `scp`s the guard and the module tar to `root@$FAP_PHONE` first. Either give
+     this key root ssh (or sudo) on the phone, or enter the bootloader with the
+     keys by hand while `fastboot devices` is watched.
+   - *The USB link to this workstation is unreliable.* The phone's gadget
+     (`ncm.usb0` + `acm.usb0`, `UDC = a600000.usb`, `state = default`) did
+     enumerate — twice, as `Manufacturer: fedora-atomic-phone`, `Product: ramboot
+     debug shell`, bus 3 port 1 = onboard xhci `0000:c5:00.0` — and then failed
+     repeatedly with `Device not responding to setup address` /
+     `device not accepting address N, error -71`, leaving no netdev on the host
+     and `max_speed` empty. Before blaming the phone: change the cable and try a
+     different port, not the Thunderbolt dock (that is also what
+     `try-kernel.sh` warns about: "use the USB 2.0 cable").
+   - Not a risk, for the record: the phone sat on its own battery at 24-25 %
+     charging from that PC port the whole time, and nothing was ever written to
+     any partition.
