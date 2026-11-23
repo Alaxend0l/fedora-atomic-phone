@@ -394,6 +394,16 @@ Blacklisting `pmic_glink_altmode` (and, if we decide not to chase UCSI,
 DT and zero kernel change**. Use it as a control: if after S3 something breaks,
 this is the one-line revert. Do not treat it as the fix.
 
+Verified on the running kernel (2026-11-23): both really are separate modules —
+`lsmod` shows `pmic_glink_altmode`, `ucsi_glink`, `qcom_battmgr`, `typec_ucsi`
+loaded, with `pmic_glink` at refcount 3 (altmode + battmgr + ucsi), and
+`kernel/drivers/soc/qcom/pmic_glink_altmode.ko`,
+`kernel/drivers/usb/typec/ucsi/ucsi_glink.ko` exist on disk — so the blacklist
+leaves the battery client loaded. What blacklisting `ucsi_glink` costs: it is
+the driver behind UPower's `LinePower` and `BatteryTimeToFull`, so the charge
+icon and the time-to-full figure get **worse**, never better. That is why this
+is a control and not a fix.
+
 ### S2 — UCSI + role switch, minimal and deliberate (the "proper" phase 1)
 
 Split into two commits so each one has its own A/B and its own rollback. They
@@ -411,6 +421,14 @@ UCSI failure are separate problems).
 `dr_mode` stays `peripheral`, `usb-role-switch` stays deleted, USB2-only stays.
 UCSI is still dead after this, so nothing in the kernel can touch VBUS: this
 step cannot change the port's power behaviour.
+
+**S2a needs no build beyond the DTB.** Checked against the installed module tree
+of `7.4.0-rc3-fap-waffle+`: `kernel/drivers/usb/typec/mux/wcd939x-usbss.ko` and
+`kernel/drivers/usb/typec/mux/nb7vpq904m.ko` are already there (they do not bind
+today only because their I2C parent is disabled), and `i2c-qcom-geni`, the
+Type-C core (`typec`), `dwc3`, `dwc3-qcom` and `phy-qcom-qmp-combo` are listed in
+`modules.builtin`, i.e. built into the kernel, so enabling the buses is enough
+for udev to match the mux modalias.
 
 Will the two mux drivers actually probe on this board? Checked in the phone's
 own tree against the board DT's node contents:
@@ -481,9 +499,16 @@ Why this shape is the right one (three independent confirmations):
    exactly as today (gadget, adb/netconsole) until something explicitly asks
    for host role.
 
-Prerequisites to check while building S2: `qcom_pmic_glink.ko`,
-`ucsi_glink.ko`, `wcd939x-usbss.ko`, `nb7vpq904m.ko` are installed in the
-netroot modules tree and auto-load (they are all `=m` in `fap.config:109-114`).
+Prerequisites, **checked** on the running kernel rather than assumed:
+`pmic_glink.ko`, `pmic_glink_altmode.ko`, `ucsi_glink.ko`, `qcom_battmgr.ko`,
+`wcd939x-usbss.ko` and `nb7vpq904m.ko` are all installed module files, and
+`typec`, `dwc3`, `dwc3-qcom`, `dwc3-of-simple`, `phy-qcom-qmp-combo`,
+`phy-qcom-qmp-usbc`, `qcom-geni-se` and `i2c-qcom-geni` appear in
+`modules.builtin` — built in, not loadable. So S2b is DT-only as well, and the
+only thing that can go wrong at module level is a modalias not matching, which
+`journalctl -k` shows directly. (Do not read `fap.config` line numbers as
+proof: the shipped config and `modules.builtin` can differ, so verify with
+`modules.builtin` and `ls /sys/bus/i2c/devices` after the boot.)
 
 Verification (must all pass before the next stage):
 ```sh
@@ -615,7 +640,11 @@ Consequences, stage by stage:
   (in `kernels/qcom-sm8650/patches/series`) touches the transport that all
   pmic_glink traffic — including battery telemetry — uses. Review it against
   the UCSI traffic pattern (bulk of small request/response messages) before
-  concluding a UCSI failure is upstream's and not ours. **Not yet reviewed.**
+  concluding a UCSI failure is upstream's and not ours. **Reviewed 2026-11-23:
+  it is not the cause of this failure, and §8 item 5 records what it does
+  change** — an un-acked-close re-open of the shared `PMIC_RTR_ADSP_APPS`
+  channel now fails instead of proceeding, so disappearing telemetry after S2b
+  makes this patch suspect #1.
 
 ## 7. How other projects did it (the triple-check)
 
@@ -727,10 +756,11 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
 
 ## 9. Files touched by this work so far
 
-- Committed in `2ba293d` (branch `main`, docs only): this file,
+- Committed on `main` (`2ba293d`, `1b0a081` and the follow-ups — see
+  `git log --oneline -- docs/hardware`): this file,
   `docs/hardware/waffle-charging-usb.md` (measurements + the three defects, §5
   points here) and the `docs/hardware/README.md` index section that makes them
-  discoverable.
+  discoverable. All of it is documentation; nothing executable changed.
 - `devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap.dtsi` — **comment only**
   in that commit: the block disabling `&i2c3`/`&i2c6`/`&i2c9` claimed those buses
   carry charger parts, which is false (§8 item 8). Replaced with the real

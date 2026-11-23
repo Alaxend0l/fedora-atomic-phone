@@ -28,5 +28,5 @@ mainline v6.18.
 
 | Area | Plan | Headline |
 |---|---|---|
-| Charging / battery / USB | [waffle-charging-usb.md](waffle-charging-usb.md) | Charging and telemetry **work** (5 V PD/PPS, ~300-400 mAh/h); three separate userspace defects explain the missing charge icon and the 0 % health. Charging is entirely ADSP-side: the DT we boot has no charger nodes at all, so there is no Linux knob to raise or break. Slow charging is not the brick. |
+| Charging / battery / USB | [waffle-charging-usb.md](waffle-charging-usb.md) | Charging and telemetry **work** (5 V PD/PPS, ~300-400 mAh/h); three separate userspace defects explain the missing charge icon and the 0 % health. Charging is ADSP-side: no charger nodes in the DT we boot, so no Linux current/voltage knob to raise or break (the only writable charge property pair is the ADSP charge window, never to be touched). Slow charging is not the brick. |
 | USB Type-C / UCSI bring-up | [waffle-usb-typec-plan.md](waffle-usb-typec-plan.md) | `PPM init failed` and the altmode deferral root-caused. Altmode cause **proven on device**: `&i2c3`/`&i2c6` disabled while their `typec-mux@e`/`@1c` nodes stay "available", so the graph lookup defers forever. Staged plan S0-S6 with risk, verification and rollback per step; no charge-path writes. |
