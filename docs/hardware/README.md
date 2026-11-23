@@ -16,3 +16,17 @@ most risky, and risks. Read docs/status.md first for what already works.
 | Sensors / misc | [n100-sensors-misc.md](n100-sensors-misc.md) | Sensors on ADSP (SSC/libssc); vibrator and LPG are DT-only; fingerprint not feasible (TZ-owned SPI). |
 | Telephony / BT / GNSS | [n100-telephony-bt-gnss.md](n100-telephony-bt-gnss.md) | IPA v4.2 node portable from agatti; ModemManager over QRTR; BT WCN3988 on UART SE3; GNSS via QMI LOC. |
 | Power / install | [n100-power-and-install.md](n100-power-and-install.md) | No MPM/system sleep state in mainline; phased install plan with every partition write listed and a go/no-go list. |
+
+## OnePlus 12 (waffle, SM8650)
+
+Written 2026-11-23. Unlike the N100 plans, the measurements quoted here were
+taken on the running phone in an owner-granted **read-only** session
+(`cat`/`ls`/`find`/`journalctl`/`upower` only, nothing written); every kernel
+statement is a `file:line` in the phone's own pinned tree
+(DaDDevil/linux `waffle-voice` @ `9359fc74`, 7.4.0-rc3) cross-checked against
+mainline v6.18.
+
+| Area | Plan | Headline |
+|---|---|---|
+| Charging / battery / USB | [waffle-charging-usb.md](waffle-charging-usb.md) | Charging and telemetry **work** (5 V PD/PPS, ~300-400 mAh/h); three separate userspace defects explain the missing charge icon and the 0 % health. Charging is entirely ADSP-side: the DT we boot has no charger nodes at all, so there is no Linux knob to raise or break. Slow charging is not the brick. |
+| USB Type-C / UCSI bring-up | [waffle-usb-typec-plan.md](waffle-usb-typec-plan.md) | `PPM init failed` and the altmode deferral root-caused. Altmode cause **proven on device**: `&i2c3`/`&i2c6` disabled while their `typec-mux@e`/`@1c` nodes stay "available", so the graph lookup defers forever. Staged plan S0-S6 with risk, verification and rollback per step; no charge-path writes. |

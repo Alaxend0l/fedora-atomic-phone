@@ -162,11 +162,17 @@
 &i2c_hub_7 { status = "disabled"; };
 
 /*
- * IR (SPI11), the I2C buses with charger/redriver/sensor parts. i2c3 also
- * holds the WCD9395 USB-C audio switch (wcd939x-usbss): analog headsets on
- * the USB-C port need it plus pmic-glink altmode, and the board DT doesn't
- * link the codec to it (no MBHC plug events). Later: the USB port is our
- * only link to the phone during RAM boots.
+ * IR (SPI11) and the I2C buses carrying parts we don't drive yet. What is
+ * actually on them (board DT at the pinned kernel commit): i2c3 =
+ * typec-mux@e, the WCD9395 USB-C SBU/orientation switch (wcd939x-usbss);
+ * i2c6 = typec-mux@1c, the NB7VPQ904M USB3 redriver; i2c9 = camera@10
+ * (sony,imx615) + eeprom@54 (atmel,24c32). No charger or fuel gauge sits on
+ * any of these buses - the tree we boot has no charger nodes at all,
+ * charging lives on the ADSP (docs/hardware/waffle-charging-usb.md §6).
+ * Analog headsets on the USB-C port need i2c3 plus pmic-glink altmode, and
+ * the board DT does not link the codec to the USBSS block (no MBHC plug
+ * events). Read docs/hardware/waffle-usb-typec-plan.md §5 S2a before
+ * re-enabling i2c3/i2c6.
  */
 &spi11 { status = "disabled"; };
 &i2c3 { status = "disabled"; };

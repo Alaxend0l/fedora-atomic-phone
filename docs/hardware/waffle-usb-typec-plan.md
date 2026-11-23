@@ -1,0 +1,701 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+# OnePlus 12 (waffle, SM8650): USB Type-C / pmic-glink UCSI bring-up plan
+
+Status: **desk research + live read-only measurements, 2026-11-23.** No DT,
+kernel, config or image change has been made, and nothing has been flashed. The
+phone data below comes from a **read-only** session the owner granted for this
+diagnosis (`cat`/`ls`/`find`/`journalctl`/`upower`/`gdbus` only — no writes of
+any kind); it is an explicit exception to hard rule 1 of
+`docs/agent-tasks/safety-audit.md`, which still stands for normal work. Every
+kernel/devicetree statement is a `file:line` read in a named tree: the phone's
+own pinned tree, cross-checked against mainline v6.18. Steps are ordered least
+→ most risky and each has its own verification and rollback.
+
+Goal: get rid of
+
+```
+auxiliary pmic_glink.altmode.0: deferred probe pending: pmic_glink_altmode: failed to acquire mode-switch for port: 0
+ucsi_glink.pmic_glink_ucsi pmic_glink.ucsi.0: PPM init failed, stop trying
+```
+
+and get `/sys/class/typec` populated, **without ever touching the charge
+path** (the owner's constraint: the battery must not be put at risk).
+
+## 1. Trees and sources used (so this is re-checkable)
+
+| Source | What | Where |
+|---|---|---|
+| **The phone's kernel** | DaDDevil/linux `waffle-voice` @ `9359fc748607247425fe0e8f0e4592fcbd3a72a4` (Makefile: 7.4.0-rc3), the tree pinned in `devices/oneplus-waffle/build-env/fap-waffle-build.sh:92-93`, plus our 7 patches in `kernels/qcom-sm8650/patches/series` | driver copies in `/tmp/opencode/w74/*.c` |
+| **The board DT the phone boots** | `arch/arm64/boot/dts/qcom/sm8650-oneplus-waffle.dts` from that same commit (1717 lines) — read, **never copied into this repo** (unlicensed, see `devices/oneplus-waffle/dts/README.md`) | `/tmp/opencode/waffle-board.dts` |
+| Our trim | `devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap.dtsi` (and the `-install`/`-netroot` variants that `#include` it) | repo |
+| Mainline reference | v6.18 sparse checkout (for cross-checking the same code paths in a released tag) | `/tmp/opencode/lk` |
+| Our kernel config | `kernels/qcom-sm8650/fap.config` | repo |
+
+Important: the phone's tree is **7.4-rc3-based**, so line numbers differ from
+the v6.18 cross-check. Below, "ucsi.c:NNNN" means the 7.4-rc3 file unless the
+v6.18 line is given explicitly.
+
+How to reproduce the device-side evidence (all read-only; note that
+`/proc/device-tree` is a **symlink**, so `find` needs `-L` or the real path):
+
+```sh
+B=/sys/firmware/devicetree/base           # NOT /proc/device-tree for find/grep -r
+grep -ral status=disabled $B/soc@0 | sed "s|$B||"        # which buses are off
+grep -ral sc8547 $B; grep -ral input-current-limit $B    # → no hits (charging is ADSP-side)
+cat /sys/devices/platform/soc@0/a600000.usb/dr_mode      # peripheral today
+ls /sys/class/typec/ 2>/dev/null                         # empty today
+cat /sys/kernel/debug/devices_deferred                   # 2 entries today
+journalctl -k -b | grep -ci "PPM init failed, stop trying"   # 1, and no
+journalctl -k -b | grep -i ppm | grep -v "stop trying"       # "PPM init failed (-E…)" line
+```
+
+That last pair of greps is the evidence for §4.2: the absence of the
+`dev_err_probe` variant is what proves the errno is `-EAGAIN`.
+
+## 2. How the stack is wired on this platform
+
+| Piece | Driver (7.4-rc3 tree) | Our config (`fap.config`) | DT node it needs |
+|---|---|---|---|
+| pmic_glink core (ADSP GLINK + PDR on `msm/adsp/charger_pd`) | `drivers/soc/qcom/pmic_glink.c` | `CONFIG_QCOM_PMIC_GLINK=m` (:109) | `pmic-glink` |
+| Battery/USB telemetry (**what works today**) | `pmic_glink` → `qcom_battmgr` aux `power-supply` | `CONFIG_BATTERY_QCOM_BATTMGR=m` (:111) | — |
+| Altmode (DP/TB + orientation + mux orchestration) | `drivers/soc/qcom/pmic_glink_altmode.c` — **separate module `pmic_glink_altmode.ko`** (`drivers/soc/qcom/Makefile:13-14`, both under `CONFIG_QCOM_PMIC_GLINK`) | same symbol | `pmic-glink/connector@N` + graph |
+| UCSI client | `drivers/usb/typec/ucsi/ucsi_glink.c` | `CONFIG_UCSI_PMIC_GLINK=m` (:110) | `pmic-glink/connector@N` + graph |
+| USB role switch provider | `drivers/usb/dwc3/drd.c` (`dwc3_setup_role_switch`, registered **only** when the dwc3 node has `usb-role-switch` **and** `dr_mode` resolves to OTG: `dwc3_drd_init()` gate at `drd.c:546-552` (w74; v6.18 `:541-546`), call from `core.c:1654` (w74; v6.18 `:1637`) — `dr_mode` itself comes from `usb_get_dr_mode()` at `core.c:1759`) | `CONFIG_USB_DWC3=y`, `CONFIG_USB_DWC3_DUAL_ROLE=y`, `CONFIG_USB_ROLE_SWITCH=y` (:58-63) | `usb_1` (`usb@a600000`) |
+| SBU mux + SS mode/orientation switch | `drivers/usb/typec/mux/wcd939x-usbss.c` (I2C) | `CONFIG_TYPEC_MUX_WCD939X_USBSS=m` (:112) | `typec-mux@e` on `&i2c3` |
+| SS redriver (retimer + orientation switch) | `drivers/usb/typec/mux/nb7vpq904m.c` (I2C) | `CONFIG_TYPEC_MUX_NB7VPQ904M=m` (:113) | `typec-mux@1c` on `&i2c6` |
+| USB3/DP combo PHY (also a typec switch+mux once DP is used) | `drivers/phy/qualcomm/phy-qcom-qmp-combo.c` (`qmp_combo_typec_register()` :3905-3935) | `CONFIG_PHY_QCOM_QMP_COMBO=m` (:114) | `usb_dp_qmpphy` + its 3 ports |
+| UCSI core | `drivers/usb/typec/ucsi/ucsi.c` | built with the client | — |
+
+PD policy and the charge state machine live on the **ADSP** (remoteproc1
+running `qcom/sm8650/oneplus/waffle/adsp.mdt`, PDR name
+`msm/adsp/charger_pd`): the Linux side is a consumer. See
+waffle-charging-usb.md §5.
+
+## 3. The device tree as it boots
+
+The board DT (`sm8650-oneplus-waffle.dts`, lines 117-167) already describes a
+textbook mainline pmic-glink graph — same shape as `sm8650-hdk.dts`:
+
+| connector@0 port | endpoint label | remote endpoint | remote parent node | declares |
+|---|---|---|---|---|
+| port@0 | `pmic_glink_hs_in` | `usb_1_dwc3_hs` | `usb_1` = `usb@a600000` (dwc3) | `usb-role-switch` (board line 407) |
+| port@1 | `pmic_glink_ss_in` | `redriver_ss_out` | `typec-mux@1c` = `onnn,nb7vpq904m` @0x1c on `&i2c6` (board 463-495) | `retimer-switch`, `orientation-switch` |
+| port@2 | `pmic_glink_sbu` | `wcd_usbss_sbu` | `typec-mux@e` = `qcom,wcd9395-usbss`,`qcom,wcd9390-usbss` @0xe on `&i2c3` (board 436-461) | `mode-switch`, `orientation-switch` |
+
+Other board-DT facts read from the same file:
+
+- `orientation-gpios = <&tlmm 29 GPIO_ACTIVE_HIGH>`; `io-channels` = three
+  pmk8550_vadc AMUX channels (battery-connector / usb-connector / subboard).
+- `connector@0` has `power-role = "dual"`, `data-role = "dual"` and
+  **`vbus-supply = <&otg_vbus>`**. `otg_vbus` (board 76-88) is a
+  `regulator-fixed` 5 V whose enable is **`pm8550vs_e_gpios 4`**, fed from an
+  `otg_ovp` (over-voltage-protection) switch — i.e. the OTG VBUS booster path.
+  This is the electrically interesting part of the port; see §6.
+- `&usb_1` (board 405-410): `dr_mode = "otg"`, `usb-role-switch`, `status = "okay"`.
+- `&usb_1_dwc3_hs` ↔ `pmic_glink_hs_in` (board 428-430) and
+  `&usb_dp_qmpphy_out` ↔ `redriver_ss_in` (board 432-434): the SS path is
+  dwc3 → QMP combo PHY → redriver → connector.
+- `&usb_1_hsphy` (412-419) supplies + `phys = <&pm8550b_eusb2_repeater>`;
+  `&usb_dp_qmpphy` (421-426) supplies, `status = "okay"`.
+- `&mdss_dp0` `status = "okay"` in the board DT.
+- `&i2c3` and `&i2c6` are `status = "okay"` in the board DT; other I2C:
+  `&i2c_master_hub_0` (1417), `&i2c_hub_7` (1421, the TFA9874 amps), `&i2c9` (1676).
+
+Our trim (`sm8650-oneplus-waffle-fap.dtsi`, all of it inherited by `-install`,
+`-netroot`, `-lptest` — see the `#include` list) changes exactly four things
+relevant here:
+
+| line | ours | effect |
+|---|---|---|
+| 89-103 | `&usb_1 { dr_mode = "peripheral"; maximum-speed = "high-speed"; phys = <&usb_1_hsphy>; phy-names = "usb2-phy"; qcom,select-utmi-as-pipe-clk; /delete-property/ usb-role-switch; }` | no role switch at all; USB2 only |
+| 115 | `&mdss_dp0 { status = "disabled"; };` | no DP controller |
+| 172-173 | `&i2c3 { status = "disabled"; }; &i2c6 { status = "disabled"; };` | **the two mux devices never exist** |
+| 162 | `&i2c_hub_7 { status = "disabled"; };` | amps off (unrelated) |
+
+Nothing in the repo re-enables i2c3/i2c6 (grep over `*.dts*`), and the disable
+has been there since the first DT commit `db2b6b3`.
+
+### 3.1 Live device tree, measured 2026-11-23 (read-only, `ls`/`cat` only)
+
+Method note that cost me a false conclusion earlier: **`/proc/device-tree` is a
+symlink, and `find` does not follow it** — `find /proc/device-tree -name 'i2c@*'`
+returns nothing. Always use `/sys/firmware/devicetree/base`.
+
+Measured on the running kernel (`/sys/firmware/devicetree/base`):
+
+| what | live value | reads as |
+|---|---|---|
+| `soc@0/usb@a600000` | `dr_mode = "peripheral"`, `maximum-speed = "high-speed"`, **`usb-role-switch` absent**, `status = "okay"` | our trim **is** in the `boot_b` DTB (plan §8 item 7 closed: the installed image matches HEAD here) |
+| `pmic-glink/connector@0/ports` | `port@0`, `port@1`, `port@2` | the board's 3-port graph **is** live |
+| `soc@0/geniqup@ac0000/i2c@a8c000/typec-mux@e` | exists; parent `i2c@a8c000` has **`status = "disabled"`** | `&i2c3` = `i2c@a8c000`: SBU/mode-switch provider's bus is off |
+| `soc@0/geniqup@ac0000/i2c@a98000/typec-mux@1c` | exists; parent `i2c@a98000` has **`status = "disabled"`** | `&i2c6` = `i2c@a98000`: retimer/orientation provider's bus is off |
+| the two `typec-mux@*` nodes themselves | no `status` property → `of_device_is_available()` = true | **exactly the blind spot of §4.1, confirmed on hardware**: the nodes are "available" while their bus can never probe |
+| `soc@0/phy@88e3000` = `&usb_1_hsphy` (`qcom,sm8650-snps-eusb2-phy`) | device exists, bound to driver `snps-eusb2-hsphy` | the USB2 PHY is live |
+| `soc@0/phy@88e8000` = `&usb_dp_qmpphy` (`qcom,sm8650-qmp-usb3-dp-phy`) | device exists, bound to driver `qcom-qmp-combo-phy` | **the QMP combo PHY probes and binds today** even though our dwc3 trim does not reference it (§8 item 4 closed for "does it probe") |
+| `soc@0/phy@88e2000` | **does not exist** — no such node in the live tree | an earlier guess of this address was wrong; the SM8650 PHYs are `phy@88e3000` (eUSB2) and `phy@88e8000` (QMP USB3+DP combo). Do not repeat that mistake. |
+| sysfs naming | OF platform devices are `<unit-addr>.<node-name>`, e.g. `a600000.usb`, `88e8000.phy`, `99c000.i2c` under `/sys/devices/platform/soc@0/` (84 entries) | `find /sys/devices -name of_node | while read n; do readlink $n; done` is how to map DT node → device without guessing |
+| `i2c@99c000` | `okay`, children `audio-amplifier@34`, `audio-amplifier@35` | the speaker bus is the one I2C adapter we currently enable |
+
+Also from the same pass:
+
+```
+$ cat /sys/kernel/debug/devices_deferred
+pmic_glink.altmode.0    pmic_glink_altmode.pmic_glink_altmode: failed to acquire mode-switch for port: 0
+aux_bridge.aux_bridge.0 aux_bridge.aux_bridge: failed to acquire drm_bridge
+```
+
+Two conclusions from that list:
+1. The altmode deferral is the **only** Type-C provider failure, and it is the
+   mux problem — proven, not inferred.
+2. `pmic_glink.ucsi.0` is **not** in the deferred list: the UCSI aux device is
+   bound and its module loaded, so its failure is inside `ucsi_init()` after
+   registration → §4.2, and it is *not* the role switch (deleted) and *not* the
+   muxes (`ucsi.c` never looks at muxes).
+
+Module/builtin state (from `modules.builtin` + the installed tree, kernel
+`7.4.0-rc3-fap-waffle+`):
+
+| built into the kernel | installed as modules (loadable) |
+|---|---|
+| `typec.ko`, `dwc3.ko`, `dwc3-qcom.ko`, `dwc3-qcom-legacy.ko`, `phy-qcom-qmp-combo.ko`, `phy-qcom-qmp-usbc.ko`, `phy-qcom-eusb2-repeater.ko` | `pmic_glink.ko`, `pmic_glink_altmode.ko`, `qcom_battmgr.ko`, `typec_ucsi.ko`, `ucsi_glink.ko`, `wcd939x-usbss.ko`, `nb7vpq904m.ko`, `typec_displayport.ko`, `qcom_pmic_tcpm.ko` |
+
+So everything S2 needs is already present in the image; no kernel-config change
+is required for phase 1 (that matters because a kernel change means a bigger
+flash than a DTB change — see safety-audit.md §0).
+
+Config-layering note, so nobody is surprised later: `fap.config:114` asks for
+`CONFIG_PHY_QCOM_QMP_COMBO=m` but the installed kernel has the QMP combo and
+usbc PHYs **built in** (they are in `modules.builtin`). Our fragment does not
+win for those symbols. Don't reason from the fragment alone — check
+`modules.builtin` / `modules.dep` on the running kernel. (`/proc/config.gz` is
+not enabled on this build, so there is no single file that dumps the effective
+config; `modules.builtin` + the module tree is the way to read it.)
+
+Blast-radius check for S2, also from the live tree: `i2c@a8c000` (`&i2c3`) has
+exactly one child, `typec-mux@e`, and `i2c@a98000` (`&i2c6`) exactly one child,
+`typec-mux@1c`. Enabling those two buses therefore creates exactly two devices
+and no other traffic. Every other I2C controller in the live tree is
+`status = "disabled"` except the one carrying the two TFA9874 amplifiers
+(`i2c@99c000`, re-enabled by `fap-speakers.dtsi:38`), so the label↔address
+mapping (`&i2c3` = `0xa8c000`, `&i2c6` = `0xa98000`) is confirmed twice: by the
+board DT (`&i2c3` block at line 436 holds `typec-mux@e`, `&i2c6` at line 463
+holds `typec-mux@1c`) and by the flattened tree the phone boots.
+
+## 4. Why the two messages happen (read in the phone's own tree)
+
+### 4.1 `failed to acquire mode-switch for port: 0` — mechanism is now known
+
+- `pmic_glink_altmode.c:634-640`: probe does
+  `alt_port->typec_mux = fwnode_typec_mux_get(connector_fwnode)` and fails on
+  `IS_ERR()` with exactly that string (the retimer variant is :649-655, the
+  orientation-switch one :664-670).
+- `drivers/usb/typec/mux.c:320-368`: `fwnode_typec_mux_get()` collects matches
+  for the connection property **`mode-switch`**; `count <= 0` → returns `NULL`
+  (no error); an element that is `ERR_PTR` → returns that error.
+- `typec_mux_match()` (`mux.c:277-297`): a graph-connected remote parent that
+  has the `mode-switch` property but whose mux class device is not registered
+  yet → **`ERR_PTR(-EPROBE_DEFER)`**.
+- The graph walk `fwnode_graph_devcon_matches()` (`drivers/base/property.c`
+  v6.18:1344-1375) skips remote parents that fail
+  `fwnode_device_is_available()`. But
+  `__of_device_is_available()` (`drivers/of/base.c:476-485`) looks **only at
+  that node's own `status` property and does not walk parents**.
+
+⇒ With our DT, `typec-mux@e` has no `status` of its own (it is "available")
+while its I2C bus `&i2c3` is disabled, so the device is never created, the mux
+never registers, and `pmic_glink_altmode` defers **forever**. Same for the
+retimer/orientation lookups on `&i2c6`. This explains the altmode message
+completely, with no firmware involvement.
+
+**Confirmed on the device** (see §3.1): both mux nodes are live in the flattened
+tree with `status` absent, their parent buses `i2c@a8c000`/`i2c@a98000 are
+`status = "disabled"`, and `devices_deferred` shows the altmode device waiting
+on exactly `mode-switch`.
+
+Corollary: because the two mux *nodes* stay in the graph, the connector's
+`mode-switch` lookup hits a provider that can never appear. Deleting the graph
+*edges* (not the nodes) would make the lookup return `NULL` — probe would
+succeed with no mux (`IS_ERR` false) — but that erases real hardware
+description, so treat it only as a diagnostic, not as a merged state.
+
+### 4.2 `PPM init failed, stop trying` — now narrowed by deduction, not guesswork
+
+Read the whole retry block in the phone's own tree (`ucsi.c:2247-2290`):
+
+```c
+	if (ret == -EPROBE_DEFER || ret == -EAGAIN) {
+		int limit = ret == -EPROBE_DEFER ? UCSI_ROLE_SWITCH_WAIT_COUNT
+						 : UCSI_PPM_READY_WAIT_COUNT;
+		if (ucsi->work_count++ < limit) {
+			dev_dbg(ucsi->dev, "PPM init failed (%pe), retrying\n", ERR_PTR(ret));
+			... queue_delayed_work(..., UCSI_ROLE_SWITCH_INTERVAL); return;
+		}
+		dev_err(ucsi->dev, "PPM init failed, stop trying\n");
+		return;
+	}
+	dev_err_probe(ucsi->dev, ret, "PPM init failed\n");
+```
+
+So the string we see **only** follows `-EPROBE_DEFER` or `-EAGAIN`; every other
+errno prints `PPM init failed (-E...)` instead (`dev_err_probe`, `:2289`). The
+boot log contains exactly **one** UCSI line, the "stop trying" one, and no
+`PPM init failed (-...)` line — therefore the failure **is** one of those two
+codes. Budgets (`ucsi.h:491-494`): `-EPROBE_DEFER` 100 × 100 ms ≈ 10 s,
+`-EAGAIN` 10 × 100 ms ≈ 1 s.
+
+`-EPROBE_DEFER` is excluded, in two steps:
+
+- `ucsi_register_port()` does `con->usb_role_sw = fwnode_usb_role_switch_get(cap->fwnode)`
+  (`ucsi.c:1849`).
+- `fwnode_usb_role_switch_get()` (`roles/class.c:190-202`) first tries
+  `usb_role_switch_is_parent()`, which bails unless the node is
+  `compatible = "usb-b-connector"` (`class.c:139-157`) — ours is
+  `usb-c-connector`; then it runs the graph walk with
+  `usb_role_switch_match()` (`class.c:126-137`):
+  `if (id && !fwnode_property_present(fwnode, id)) return NULL;` — so a
+  graph-connected remote parent **without** the `usb-role-switch` property is
+  skipped, not deferred. The live tree has no `usb-role-switch` on
+  `usb@a600000` (§3.1), so this lookup returns `NULL`.
+
+⇒ **The code path is `-EAGAIN`**, which has exactly two producers in
+`ucsi_init()`:
+
+| site | condition |
+|---|---|
+| `ucsi.c:2108-2111` | `if (!ucsi->cap.num_connectors) { ret = -EAGAIN; goto err_reset; }` — the PPM answered `UCSI_GET_CAPABILITY` with **0 connectors** |
+| `ucsi.c:2172-2185` (`err_reset`) | the PPM rejected a standard command (`ucsi_read_error()`'s `-EINVAL`) and the core maps it to `-EAGAIN` on purpose: "Some PPMs do that, or report zero connectors above, for a short while after boot before they are ready" |
+
+Either way the ADSP's PPM was not answering correctly for the whole ~1 s
+window. Which of the two it is still needs `dyndbg` (§5 S0-rem b), but the class
+of failure — and therefore the upstream-aligned shape of the fix (§7, last
+row) — is settled.
+
+Two more negative facts that survived re-checking:
+
+- `ucsi.c` contains **no** `typec_mux_get` / `typec_switch_get` / `retimer_get`
+  call — the disabled muxes cannot cause the UCSI failure. UCSI and altmode are
+  independent. This also corrects the popular "missing PHY ⇒ PPM init fails"
+  phrasing (§7, Neil Armstrong): what that breaks is the *mux lookup* path, i.e.
+  the altmode driver, which is exactly the other message we see.
+- `pmic_glink.ucsi.0` is not in `devices_deferred` (§3.1) — the client is bound,
+  so the failure is post-registration inside `ucsi_init()`.
+
+### 4.3 Two log lines that are normal here, and one that is ours
+
+```
+Oct 17 02:00:00 kernel: /pmic-glink/connector@0: Fixed dependency cycle(s) with /soc@0/usb@a600000
+Nov 23 06:57:07 kernel: auxiliary aux_bridge.aux_bridge.0: deferred probe pending: aux_bridge.aux_bridge: failed to acquire drm_bridge
+```
+
+- The **dependency cycle** is the expected consequence of the graph being
+  mutually connected (connector `port@0` → `usb_1_dwc3_hs`, and the dwc3 graph
+  node back to the connector). `fw_devlink` detects it and drops one link; it is
+  not an error and it is present on every mainline SM8650 board. Its practical
+  effect for us: probe order between dwc3 and pmic-glink is *not* enforced, so
+  with `usb-role-switch` restored (S2b) a first `-EAGAIN`/`-EPROBE_DEFER` round
+  is normal as long as it ends in `PPM init succeeded after N attempts`.
+  The `Oct 17` date is just the pre-NTP RTC epoch, not a stale boot.
+- **`aux_bridge` deferring is NOT caused by our DT**: `drm_aux_bridge_register()`
+  is called by `phy-qcom-qmp-combo.c` (and by `nb7vpq904m.c:443`). The combo PHY
+  *is* bound today (`88e8000.phy` → `qcom-qmp-combo-phy`, §3.1), so it publishes
+  an aux bridge and the `aux_bridge` aux driver then waits for the DisplayPort
+  bridge that `&mdss_dp0 { status = "disabled"; }` (fap.dtsi:115) removes. It is
+  a permanent, harmless defer (no power side effects) and it is the concrete
+  evidence for the S3 decision. Expect a **second** `aux_bridge.*` entry after
+  S2a, from the redriver, and expect both to disappear only when DP comes back.
+
+### 4.4 No hot-fix path for the altmode deferral
+
+`driver_deferred_probe_trigger()` runs when a driver successfully *binds* to a
+device (`drivers/base/dd.c:405-423`). So `modprobe wcd939x-usbss` on a running
+phone cannot help if the I2C device does not exist (bus disabled): nothing
+binds, nothing retriggers. It *would* help if the device exists and only the
+module is missing → measure first:
+
+```sh
+ls /sys/bus/i2c/devices/            # want 3-000e (wcd9395-usbss) and 6-001c (nb7vpq904m)
+cat /sys/kernel/debug/devices_deferred
+lsmod | grep -E 'ucsi|typec|wcd939|nb7vpq|qmp|pmic_glink'
+```
+
+## 5. The plan, staged
+
+Every step: build the DTB/kernel in this repo, flash only what the repo's
+install flow already flashes (`boot_b` = our kernel+DTB, see
+`docs/agent-tasks/safety-audit.md` §0), keep the previous image to roll back,
+and re-check the battery numbers from waffle-charging-usb.md §2 after each boot.
+
+Nothing in S0/S1/S2a needs a cable. For the S2b-onwards verification pass the
+owner will need to hand over: the wall charger (the 5 V PD/PPS brick is enough),
+one USB-C cable to a PC (to prove gadget/adb still enumerates with
+`dr_mode = "otg"`), and for S4 a USB3 stick or hub in a USB-C port. Say so
+before the boot is flashed, not after.
+
+### S0 — Measure (read-only, no change)
+
+Hard rule 1 of `docs/agent-tasks/safety-audit.md` forbids agents from ssh'ing
+to the phone. The measurements in §3.1 were taken in an **explicit one-off
+owner-granted read-only session** (`cat`/`ls`/`find`/`journalctl`/`upower`/
+`gdbus` only, nothing written); the commands are repeated here so the owner can
+re-run or extend them.
+
+Done (§3.1): live DT for `usb@a600000`, the connector ports, the mux nodes and
+their bus `status`; `devices_deferred`; module/builtin inventory; the PHY
+devices and their drivers; the battery and charger numbers in
+waffle-charging-usb.md §2.
+
+Remaining, all read-only except the last one:
+
+```sh
+# a. Does the altmode/HPD bridge chain explain the aux_bridge deferral?
+journalctl -k -b | grep -iE 'aux_bridge|drm_bridge|hpd|dp_aux'
+# b. Which of the two -EAGAIN producers it is (0 connectors, or a rejected
+#    command mapped to -EAGAIN at ucsi.c:2172-2185) — needs a bootargs change
+#    (our DT owns bootargs), so it is a *boot* change, not read-only. Add to
+#    chosen/bootargs for one test boot, then read the log:
+#      dyndbg="file drivers/usb/typec/ucsi/ucsi.c +p"
+#    and grep for "PPM init failed (%pe)"; the retry count in the eventual
+#    "PPM init succeeded after N attempts" line also tells you how late the
+#    ADSP comes up.
+journalctl -k -b | grep -E 'ucsi|ppm|PPM|pmic_glink|typec'
+```
+
+Decision points resolved by §3.1 and §4.2: the DTB **does** match HEAD (no
+stale-DTB branch); the role-switch `-EPROBE_DEFER` branch is excluded by code
+and live DT; the failure is `-EAGAIN`, i.e. the ADSP's PPM was not answering
+correctly inside the 1 s window. So the next measurement is about *when* the
+ADSP becomes ready, not about whether our graph is wrong.
+
+### S1 — Make the noise optional (module-level, fully reversible)
+
+`pmic_glink_altmode` and `ucsi_glink` are their own modules
+(`drivers/soc/qcom/Makefile:13-14`, `drivers/usb/typec/ucsi/Makefile:23`), so
+the battery client (`pmic_glink` + `qcom_battmgr`) keeps working without them.
+Blacklisting `pmic_glink_altmode` (and, if we decide not to chase UCSI,
+`ucsi_glink`) in the netroot's modprobe config removes the messages with **zero
+DT and zero kernel change**. Use it as a control: if after S3 something breaks,
+this is the one-line revert. Do not treat it as the fix.
+
+### S2 — UCSI + role switch, minimal and deliberate (the "proper" phase 1)
+
+Split into two commits so each one has its own A/B and its own rollback. They
+are independent: the mux buses affect the altmode driver, the dwc3 properties
+affect the role switch (measured fact from §3.1: the altmode deferral and the
+UCSI failure are separate problems).
+
+**S2a — give the graph its providers back (no power-role change at all)**
+
+```dts
+&i2c3 { status = "okay"; };   /* i2c@a8c000, qcom,wcd9395-usbss @0xe: mode-switch + orientation-switch */
+&i2c6 { status = "okay"; };   /* i2c@a98000, onnn,nb7vpq904m @0x1c: retimer-switch + orientation-switch */
+```
+
+`dr_mode` stays `peripheral`, `usb-role-switch` stays deleted, USB2-only stays.
+UCSI is still dead after this, so nothing in the kernel can touch VBUS: this
+step cannot change the port's power behaviour.
+
+Will the two mux drivers actually probe on this board? Checked in the phone's
+own tree against the board DT's node contents:
+
+| driver (7.4-rc3 tree) | what probe requires | waffle has it? |
+|---|---|---|
+| `wcd939x-usbss.c:600-645` | `reset` GPIO **optional** (`devm_gpiod_get_optional`) — a missing one just makes `gpiod_set_value()` a no-op; `vdd` is fetched with `devm_regulator_get_optional()` but the code then does `if (IS_ERR(vdd)) return PTR_ERR(vdd)`, so in *this* tree `vdd-supply` is effectively **required**; then `regulator_enable()`, 20 ms, regmap clears STANDBY and sets manual mode | `vdd-supply = <&vreg_l15b_1p8>` yes (board DT 442), `reset-gpios` no → fine |
+| `nb7vpq904m.c:401-443` | `enable` GPIO optional; `vcc` via `devm_regulator_get_optional()` + `if (IS_ERR(vcc)) return PTR_ERR(vcc)` → again effectively required; `regulator_enable()` failure is only `dev_warn()`; ends with `drm_aux_bridge_register()` at :443 | `vcc-supply = <&vreg_l15b_1p8>` yes (board DT 469) |
+| both | the codec-side lookups `fwnode_typec_mux_get()`/`typec_switch_get()` on their own fwnode (`wcd939x-usbss.c:614-624`) | waffle's `typec-mux@e` has only `port@0` (no WCD939x codec port), and `mux.c` returns `NULL` (not an error) when nothing in the graph declares the property → probe continues with `codec == NULL`. §8 item 3 therefore does **not** block S2a; it only blocks S6 (headset MBHC integration). |
+
+Expected: the two mux devices appear on I2C, `pmic_glink_altmode` binds,
+`devices_deferred` loses its `pmic_glink.altmode.0` line, and a **second**
+`aux_bridge.*` line appears (from `nb7vpq904m.c:443`, see §4.3). Unknown:
+whether binding the altmode driver then moves the deferral elsewhere — that is
+the S3 question, and if it shows up we stop here and look rather than pushing on.
+
+What S2a actually turns on, so the risk is honest rather than hand-waved:
+
+- Two SoC-side GENI SEs: `i2c3` = `i2c@a8c000` (`GCC_QUPV3_WRAP1_S3_CLK`) and
+  `i2c6` = `i2c@a98000` (`GCC_QUPV3_WRAP1_S6_CLK`), both under `qupv3_id_0`
+  (`geniqup@ac0000`) in `sm8650.dtsi:3122`, `:3344` — **not** LPASS-owned SEs,
+  so Linux is their normal master. Pin groups are the SoC defaults
+  (`qup_i2c3_data_clk`, `qup_i2c6_data_clk`, `sm8650.dtsi:3150`, `:3372`); the
+  board DT sets no override, so these are the same pins the vendor tree drives.
+- Each bus has exactly one child (verified by walking the board DT: `&i2c3` →
+  `typec-mux@e` only, `&i2c6` → `typec-mux@1c` only). No other device can be
+  disturbed by enabling them.
+- One 1.8 V LDO, `vreg_l15b_1p8` (`ldo15`, fixed 1.8 V, board DT 1049-1057),
+  which the muxes request as `vdd`/`vcc`. It is shared with the WCD939x codec's
+  `vdd-buck`/`vdd-rxtx`/`vdd-io` and the audio amps — **not** a battery or
+  charge rail. Bringing it up is what the vendor design does whenever the port
+  or the codec is in use.
+- The one real unknown is **co-ownership of the WCD9395 USBSS block**: if the
+  ADSP also drives I2C device `0xe` for its own SBU handling, Linux and ADSP
+  would be writing the same analog switch. Consequence of that is a
+  mis-routed SBU/audio path (the port behaves oddly, headset detection wrong) —
+  it is a 1.8 V signal switch, not a power path, so it cannot affect charge
+  current. Abort and go back to S1 if `status`/`capacity`/`voltage_now` move at
+  all, or if the audio path we do have (speaker via ADSP) regresses.
+
+**S2b — role switch + OTG (this is the step that grants VBUS control)**
+
+```dts
+&usb_1 {
+        dr_mode = "otg";                    /* back to the board DT: needed for the role switch */
+        usb-role-switch;                    /* undo our /delete-property/ */
+        /* no role-switch-default-mode: dwc3 then defaults to peripheral
+         * (drd.c:504-516 forces PERIPHERAL unless the property says "host") */
+        /* keep maximum-speed = "high-speed" and qcom,select-utmi-as-pipe-clk
+         * in this phase: USB3 stays off until S4 */
+};
+```
+
+Why this shape is the right one (three independent confirmations):
+
+1. **Mainline SM8650 boards**: `sm8650-hdk.dts:1304-1313`,
+   `sm8650-mtp.dts:859-868`, `sm8650-qrd.dts:1287-1296` all do
+   `&usb_1 { dr_mode = "otg"; usb-role-switch; }` + `&usb_1_dwc3_hs {
+   remote-endpoint = <&pmic_glink_hs_in>; }`. HDK's connector port@1 goes
+   straight to `usb_dp_qmpphy_out`; QRD and the waffle board DT insert a
+   redriver hop (`redriver_ss_out`/`redriver_ss_in`, `data-lanes = <3 2 1 0>`).
+2. **The binding**: `Documentation/devicetree/bindings/soc/qcom/qcom,pmic-glink.yaml`
+   (example, lines 84-124) documents exactly three connector ports: role
+   switch, SS PHY, SBU mux. Our graph already has all three.
+3. **`role-switch-default-mode`** is defined in
+   `Documentation/devicetree/bindings/usb/usb-drd.yaml:57` and dwc3's default
+   without it is **peripheral** (`drd.c:504-516`) — so the port keeps behaving
+   exactly as today (gadget, adb/netconsole) until something explicitly asks
+   for host role.
+
+Prerequisites to check while building S2: `qcom_pmic_glink.ko`,
+`ucsi_glink.ko`, `wcd939x-usbss.ko`, `nb7vpq904m.ko` are installed in the
+netroot modules tree and auto-load (they are all `=m` in `fap.config:109-114`).
+
+Verification (must all pass before the next stage):
+```sh
+ls /sys/class/typec/                      # want: <name>-port (+ partner on plug-in)
+cat /sys/kernel/debug/devices_deferred    # want: empty (no pmic_glink.altmode.0)
+journalctl -k -b | grep -iE "ucsi|ppm"    # want: no "stop trying"; or "PPM init succeeded after N attempts"
+upower -i .../battery_qcom_battmgr_bat    # battery telemetry unchanged vs waffle-charging-usb.md §2
+cat /sys/class/power_supply/qcom-battmgr-bat/status  # still Charging on the wall charger
+```
+Also test: plug in a wall charger, a PC (adb/gadget must still come up), and a
+USB stick (host role only if we deliberately ask for it — see §6).
+
+Rollback: restore the trim block above (one commit), rebuild the DTB, flash.
+Battery impact of S2: **none on the charge path** (the ADSP still owns
+charging), but it does give Linux the ability to switch power role / VBUS —
+§6 covers how we keep that inert.
+
+### S3 — Altmode consistency: DP is still off, say so explicitly
+
+With the muxes enabled (`S2`) the altmode driver finally binds; it creates a
+DRM HPD bridge per connector (`pmic_glink_altmode.c:626-631
+devm_drm_dp_hpd_bridge_alloc/…:680-686 devm_drm_dp_hpd_bridge_add`) and
+registers the DisplayPort altmode, while `&mdss_dp0` stays disabled in our DT.
+**Open item to verify before merging S2** (do not guess): whether the
+altmode/`displayport` altmode driver's component bind is happy with no DP
+controller, or whether it leaves the display/altmode in a deferred state.
+Decide between:
+- (a) keep DP off and confirm altmode binds cleanly (preferred if true),
+- (b) also re-enable `&mdss_dp0` — pulls in msm DP, the QMP DP lane graph
+  (`usb_dp_qmpphy_dp_in` ↔ `mdss_dp0_out`) and the GPU/display work item: this
+  is S5 territory and must not be bundled into S2.
+
+### S4 — USB3 (SuperSpeed) on the same graph
+
+Put the QMP combo PHY back: `phys = <&usb_1_hsphy>, <&usb_dp_qmpphy
+QMP_USB43DP_USB3_PHY>`, `phy-names = "usb2-phy", "usb3-phy"`, drop
+`maximum-speed = "high-speed"` and `qcom,select-utmi-as-pipe-clk`. This is the
+config the board DT and all mainline SM8650 boards use; the SS lane graph is
+already complete (`usb_1_dwc3_ss` ↔ `usb_dp_qmpphy_usb_ss_in` in the SoC dtsi,
+`usb_dp_qmpphy_out` ↔ `redriver_ss_in`, `redriver_ss_out` ↔ `pmic_glink_ss_in`).
+Risk we already hit and recorded: without a USB3 PHY the pipe clock had to come
+from UTMI (`qcom,select-utmi-as-pipe-clk`, comment at fap.dtsi:94-101) — with
+the PHY back, that property must go, and the "DWC3 controller soft reset
+failed (-ETIMEDOUT)" failure mode must be watched for. Verify with a USB3
+device/`lsusb -t` speed, and re-check §2 battery numbers (SS adds ~1 W).
+
+### S5 — DisplayPort altmode over Type-C
+
+Blocked on the display work: needs `&mdss_dp0` + msm DP bound + the QMP DP lane
+graph + the altmode bridge chain. Out of scope for S2; record in
+`docs/roadmap`-style status instead of half-doing it.
+
+### S6 — USB-C analog headsets (the reason `&i2c3` was kept off)
+
+Our own comment (fap.dtsi:165-167) already says the WCD9395 USB-C audio switch
+is on `&i2c3`. Enabling `&i2c3` in S2 is therefore not only for Type-C
+bookkeeping — it is the prerequisite for headset mode. Note a gap I found:
+`wcd939x-usbss.c:613-624` fetches the **codec's** mux/switch over the graph
+(`fwnode_typec_mux_get`/`fwnode_typec_switch_get` on its own fwnode, "failed to
+acquire codec mode-switch"), and the waffle board DT gives `typec-mux@e` only
+`port@0` — no port@1 to the WCD9395 codec — while `sm8650-qrd.dts` wires
+`wcd_usbss_headset_out` ↔ `wcd_codec_headset_in`. Also `typec-mux@e` has no
+`reset-gpios` on waffle (QRD: `reset-gpios = <&tlmm 152>`). Verify with the
+real hardware whether the driver probes with `codec == NULL` (a `NULL` mux get
+is not an error) and find the correct reset GPIO from the vendor DT before
+adding one — this belongs to a separate headset step, not to S2.
+
+## 6. Battery / hardware safety analysis (the owner's actual question)
+
+**Who can touch power, verified by grep:** `pmic_glink.c` and
+`pmic_glink_altmode.c` in the phone's tree contain **no** `regulator_*`,
+`power_supply_*` or VBUS code at all (their only power-adjacent line is the PDR
+lookup for `msm/adsp/charger_pd`, `pmic_glink.c:345-350`, `:397-398` — it is
+subscribing to a death notification, not writing anything). VBUS control lives
+in exactly one place, `ucsi_glink.c`:
+
+- `ucsi_glink.c:493-501` grabs the connector's **`vbus-supply`** regulator;
+  `pmic_glink_ucsi_connector_status()` (:246-259) then calls
+  `pmic_glink_ucsi_set_vbus(port, power_dir)` on every connector-change
+  notification, and `pmic_glink_ucsi_set_vbus()` (:89-119) does a real
+  `regulator_enable()`/`regulator_disable()`. It also forces VBUS off when the
+  ADSP's `charger_pd` service goes down (:369-375, :543).
+- On waffle that regulator is `otg_vbus`: `regulator-fixed`, 5 V,
+  `vin-supply = <&otg_ovp>` (an over-voltage-protection switch), enable on
+  **`pm8550vs_e_gpios 4`**, `enable-active-high` (board DT 76-88).
+
+Consequences, stage by stage:
+
+- **S1 and S2a cannot change the port's power behaviour.** `ucsi_glink` stays
+  failed (S2a) or unloaded (S1), and nothing else in the stack can enable
+  `otg_vbus`. S2a does power up two 1.8 V rails (`vreg_l15b_1p8`, already used
+  by the audio codec) and writes registers in the WCD9395 USBSS block and the
+  NB7VPQ904M redriver — SBU/SS lane switching, no power path.
+- **S2b is where the risk changes shape.** With UCSI working, the kernel will
+  enable `otg_vbus` whenever the ADSP reports `PWR_DIR` (source). That is
+  normal Type-C/OTG behaviour and it is how every mainline Qualcomm board runs,
+  but it means the connector can become a 5 V source, so:
+
+- Keep dwc3's default role **peripheral**: verified in the phone's tree,
+  `dwc3_setup_role_switch()` (`drd.c:504-516`) reads
+  `usb_get_role_switch_default_mode()` and *forces*
+  `USB_DR_MODE_PERIPHERAL` / `PRTCAP_DEVICE` unless the property says `host`.
+  So omitting `role-switch-default-mode` keeps the port behaving exactly as
+  today.
+- Note that `dwc3_role_switch.allow_userspace_control = true` (`drd.c:522`):
+  once S2b lands, **userspace can flip the role** through
+  `/config/usb_role/…/role`. Never write it from an agent; if we ever test host
+  role, do it deliberately, with the owner watching, and with nothing attached
+  that could be fed 5 V.
+- Nothing in S2-S4 writes a charge parameter. There is no
+  `input_current_limit` or `constant_charge_current_*` write anywhere in this
+  plan — and there is nothing to write to: the DT we boot has no charger nodes
+  at all (see waffle-charging-usb.md §6), so every charge knob is on the ADSP
+  side, out of Linux' reach.
+- Do **not** touch the ADSP: never stop/restart remoteproc1 while plugged in
+  (the charge IC would keep its last contract unsupervised).
+- Do **not** attempt SUPERVOOC/PPS forcing, and do not touch
+  `persist`/`ocdt`/`modemst*`/`oplusreserve*`/`vendor_boot_b`/`dtbo_b`/`vbmeta_b`.
+- Abort criteria for any step: `qcom-battmgr-bat/status` stops being
+  `Charging` while on the wall charger, `charge_counter` stops rising **within
+  that boot** (it is not comparable across boots, see waffle-charging-usb.md
+  §6), `temp` climbs above ~45 °C, or new `pmic_glink`/glink errors appear in
+  the log. Revert the DTB and move on.
+- One more thing to read before S2 lands: our own patch
+  `0011-rpmsg-glink-refuse-reopen-while-a-local-close-is-pending.patch`
+  (in `kernels/qcom-sm8650/patches/series`) touches the transport that all
+  pmic_glink traffic — including battery telemetry — uses. Review it against
+  the UCSI traffic pattern (bulk of small request/response messages) before
+  concluding a UCSI failure is upstream's and not ours. **Not yet reviewed.**
+
+## 7. How other projects did it (the triple-check)
+
+| Precedent | What it shows |
+|---|---|
+| `sm8650-hdk.dts` / `-mtp` / `-qrd` (v6.18) | The exact recipe of S2 (`dr_mode = "otg"` + `usb-role-switch` + hs endpoint), and that SS goes through the QMP combo PHY ± a redriver, SBU through `wcd9395-usbss`. |
+| `sm8650-qrd.dts:748-760` + `sm8650-hdk.dts:821-847` | The WCD9395 USBSS node (`qcom,wcd9395-usbss`,`qcom,wcd9390-usbss` @0xe, `mode-switch`, `orientation-switch`, `reset-gpios`, `vdd-supply`) and its second port to the codec — the model for our S6 gap. |
+| Abel Vesa, "arm64: dts: qcom: x1e80100: Describe 3 USB Type-C connectors" (v1 2024-05-27, applied as v2 2024-06-06) | Adding the port graph to PHYs/controllers is *the* upstream way to fix this; Johan Hovold still saw `PPM init failed, stop trying` on CRD afterwards, i.e. the graph alone is not always sufficient. |
+| Johan Hovold, "fix USB OTG regressions" (2024-12-10) and Jonathan Marek, "enable OTG on USB-C controllers" (2024-10-11) | Both report the identical `ucsi_glink … PPM init failed, stop trying` when controllers go host mode → the message tracks role/OTG configuration, not PD itself. |
+| Neil Armstrong on the OnePlus Pad Pro (caihong, SM8650) thread, 2025-05-26: *"Are you sure the QMP PHY and the dwc3 probe? if one is missing, UCSI PPM init will timeout because it doesn't find the connectors muxes & otg devices."* | Exactly the mechanism §4.1 (provider in graph, never probes → permanent defer). |
+| Pengyu Luo, "[PATCH 2/2] arm64: dts: qcom: sm8650: Add support for Oneplus Pad Pro (caihong)" (2025-05-20) | The closest sibling device (SM8650 OnePlus): its own status list reports "Battery charging (up to 5v 0.5a) via pmic-glink", "Charging pump (dual sc8547)" and "UCSI over GLINK (PPM init fails)" as **not working** — our charge-rate ceiling and UCSI failure are the same family, not a waffle-specific break. |
+| Dmitry Baryshkov on that thread | "caused by the UCSI not responding to the PPM_RESET command. A trace from pmic-glink would be helpful." → the next diagnostic if S0 shows an early UCSI transaction failure. |
+| Jacob Riff, "ucsi: retry init when the PPM answers early commands incorrectly" (2026-07-25 → accepted direction by Heikki Krogerus 2026-08-24) | Upstream's own answer to "PPM answers garbage/zero early in boot": retry. **It is already in the phone's tree** as the `-EAGAIN` branch with `UCSI_PPM_READY_WAIT_COUNT = 10` × 100 ms = 1 s (`ucsi.c:2108-2111`, `:2172-2185`, `:2274-2287`, `ucsi.h:491-494`). §4.2 shows our failure **is** `-EAGAIN`, so a one-line increase of that window in our fork is the upstream-aligned experiment to try — but it is a kernel change (a bigger flash than a DTB change), so it comes after S2a/S2b, not before. |
+
+Cross-check of the mechanism in a released tag (v6.18, `/tmp/opencode/lk`):
+`drivers/usb/typec/ucsi/ucsi.c:1901-1919` (retry loop), `:1588-1591` (role
+switch get), `drivers/usb/roles/class.c:126-137` (EPROBE_DEFER semantics),
+`drivers/usb/typec/mux.c:265-322` (mode-switch/EPROBE_DEFER semantics),
+`drivers/base/property.c:1344-1375` + `drivers/of/base.c:476-485`
+(disabled-parent blind spot), `drivers/usb/dwc3/drd.c:541-546` +
+`core.c:1635-1639` (role switch only with `usb-role-switch` + OTG),
+`drivers/soc/qcom/pmic_glink.c` (`client_mask` always creates ucsi+altmode+batt
+aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
+
+## 8. Open items (check before/at each step)
+
+1. ~~S0 measurements: actual live DT, module/device state.~~ **Done** (§3.1).
+   Still open: which of the two `-EAGAIN` producers it is (needs a dyndbg
+   bootargs boot, §5 S0-rem b).
+2. ~~Why `aux_bridge` defers.~~ **Answered** (§4.3): `phy-qcom-qmp-combo` is
+   bound and registers a DRM aux bridge, which waits for the DisplayPort bridge
+   that `&mdss_dp0 { status = "disabled"; }` removes. No power side effects.
+   The open S3 question is narrower now: with the muxes enabled, does
+   `pmic_glink_altmode` bind cleanly and simply leave the DP altmode unusable,
+   or does it add a third permanently-deferring aux device?
+3. ~~Does `qcom,wcd9395-usbss` probe with no codec port (waffle has only
+   `port@0`)?~~ **Answered for the probe question**: yes, it probes —
+   `reset-gpios` is optional and the codec lookups return `NULL`, not an error,
+   when nothing in the graph declares the property (§5 S2a table). What the
+   missing codec port *does* block is headset MBHC integration (S6), and waffle
+   has no `reset-gpios` for `typec-mux@e` (QRD uses `<&tlmm 152>`) — if S6 is
+   ever attempted, the right GPIO has to come from a vendor source, not a guess.
+4. ~~Does `phy-qcom-qmp-combo` probe at all today?~~ **Closed**: yes —
+   `soc@0/phy@88e8000` (`qcom,sm8650-qmp-usb3-dp-phy`, = `&usb_dp_qmpphy`) is a
+   live device bound to `qcom-qmp-combo-phy`, and `phy@88e3000` (`&usb_1_hsphy`,
+   `qcom,sm8650-snps-eusb2-phy`) is bound to `snps-eusb2-hsphy` (§3.1). Still
+   open: whether the combo PHY's typec switch/mux provider is registered and
+   used — the connector's `port@1` points at the redriver, not at the PHY, so
+   for the altmode lookup the redriver is what matters (§3).
+5. Review of our glink patch 0011 against UCSI traffic (§6).
+6. Which UPower/plasma-settings property feeds the "battery health" figure
+   (open from waffle-charging-usb.md §4) — independent of this plan.
+7. ~~Whether the phone's current `boot_b` DTB matches the repo HEAD.~~
+   **Closed**: `usb@a600000` in the live tree carries our trim (§3.1).
+8. Charge rate, corrected: **the DT we boot contains no charger nodes at all.**
+   Grepping the live flattened tree for `sc8547`, `pm8550b-charger`,
+   `input-current-limit`, `qcom,bcl`, `oplus-charge`, `fcp` returns nothing, and
+   the board DT at our pinned commit has none either (its only battery-related
+   node is `pmic-glink` plus its three `io-channels` NTC inputs). So charging is
+   entirely ADSP-side and there is no Linux driver, psy or DT knob to touch.
+   My earlier note here claimed two `qcom,sc8547-charger` instances on waffle —
+   that was an unverified analogy with the OnePlus Pad Pro patch text, and it is
+   **wrong for waffle**; corrected in waffle-charging-usb.md §6. If the charge
+   rate ever needs to go up, step one is finding out what pumps waffle actually
+   has, from a vendor DT dump (stock `dtbo_b`/vendor boot DTB) or the vendor
+   kernel's OPLUS DTS — not from analogy.
+
+## 9. Files touched by this work so far
+
+- `docs/hardware/waffle-usb-typec-plan.md` — this file (new, **uncommitted**).
+- `docs/hardware/waffle-charging-usb.md` — measurements + the three defects
+  (new, **uncommitted**); §5 is the pointer into this plan.
+- `docs/hardware/README.md` — added the "OnePlus 12 (waffle, SM8650)" index
+  section so the two files above are discoverable (modified, **uncommitted**).
+- No DT, config, kernel or image change has been made. No commit, no flash.
+- Research caches used (temporary, do not rely on them surviving):
+  `/tmp/opencode/lk` (v6.18 sparse tree), `/tmp/opencode/w74/*` (driver +
+  Kconfig + Makefile copies from the phone's pinned tree),
+  `/tmp/opencode/waffle-board.dts` (board DT, research copy only — licensing
+  note in `devices/oneplus-waffle/dts/README.md`). Anything needed long-term is
+  quoted in this file with `file:line`.
+
+## 10. Where the diagnosis stands, in four lines
+
+1. **Proven on the device**: the altmode deferral is our own DT — `&i2c3`
+   (`i2c@a8c000`) and `&i2c6` (`i2c@a98000`) are `status = "disabled"` while the
+   `typec-mux@e` / `typec-mux@1c` nodes under them have no `status` of their own
+   and stay graph-connected, so the provider can never register and
+   `pmic_glink_altmode` defers forever. Fix = S2a, two lines, no power-role
+   change, and those two buses contain nothing else (§3.1).
+2. **Proven not to be the cause**: the USB role switch (deleted from the live
+   DT), the missing muxes (`ucsi.c` never looks at muxes), a stale DTB (the live
+   tree carries our trim), and the QMP PHY (bound, `qcom-qmp-combo-phy`).
+3. **Narrowed by code, not guessed**: `PPM init failed, stop trying` can only
+   follow `-EPROBE_DEFER` or `-EAGAIN` (`ucsi.c:2274-2287`), and the
+   `-EPROBE_DEFER` producer is switched off by our own DT (§4.2) ⇒ it is
+   **`-EAGAIN`**: the ADSP's PPM reported 0 connectors, or rejected a standard
+   command, for the whole 1 s retry window. What `dyndbg` still has to tell us
+   is which of those two it is (§5 S0-rem b). That decides whether S2b closes
+   UCSI or whether we also need the upstream-aligned retry-window change (§7,
+   last row).
+4. **Untouched on purpose**: everything charge-related. The ADSP owns charging;
+   no step in this plan writes a charge parameter, and S2a cannot change VBUS
+   behaviour at all.
