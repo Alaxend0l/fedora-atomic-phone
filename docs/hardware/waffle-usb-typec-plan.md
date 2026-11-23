@@ -734,8 +734,17 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
      this image: the modem is enabled (board DT enables `&remoteproc_mpss`,
      fap.dtsi:193 points it at this unit's `modem.mdt`), so ModemManager really
      does open and close `rpmsg_wwan_ctrl` channels here.
-6. Which UPower/plasma-settings property feeds the "battery health" figure
-   (open from waffle-charging-usb.md §4) — independent of this plan.
+6. ~~Which UPower/plasma-settings property feeds the "battery health" figure.~~
+   **Closed 2026-11-23** (owner named the screen): the battery quick-setting
+   opens `kcm_mobile_power`, whose "Health" row prints
+   `Number(battery.capacity)` — `Solid::Battery.capacity` ← UPower `Capacity`,
+   measured `0.0` on the live bus while `Percentage = 20.0`. That `Capacity` is
+   not the kernel's `capacity` attribute (20 vs 0.0), and neither `upowerd` nor
+   `libupower-glib` contains a `state_of_health` string, so the kernel's real 100
+   % has no route to the UI; the missing `ENERGY_*` entries in `sm8550_bat_props`
+   are the likeliest cause of the 0 (one inference step remains, see
+   waffle-charging-usb.md §4 step 4). Independent of this plan, and not touched
+   by any step in it.
 7. ~~Whether the phone's current `boot_b` DTB matches the repo HEAD.~~
    **Closed**: `usb@a600000` in the live tree carries our trim (§3.1).
 8. Charge rate, corrected: **the DT we boot contains no charger nodes at all.**
@@ -765,14 +774,50 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
   in that commit: the block disabling `&i2c3`/`&i2c6`/`&i2c9` claimed those buses
   carry charger parts, which is false (§8 item 8). Replaced with the real
   contents of each bus. No functional DT line changed.
-- Still true: **no functional DT, config, kernel or image change, and no
-  flash.** S1/S2a exist as described steps, not as built artifacts.
+- `oneplus12-typec-s2a` (branch, **not merged to `main`**): S2a itself, i.e.
+  `&i2c3 { status = "okay"; };` + `&i2c6 { status = "okay"; };` in the dtsi.
+  Compile-verified before booting: the DTB was built in the pinned tree and
+  decompiled, before and after, and the diff is **exactly two `status`
+  properties** changing `disabled` → `okay` — one under `i2c@a8c000` (its only
+  child `typec-mux@e`) and one under `i2c@a98000` (its only child
+  `typec-mux@1c`) — in both `sm8650-oneplus-waffle-fap.dts` and
+  `…-install.dts`, with bootargs and `dr_mode = "peripheral"` unchanged
+  (evidence in the commit message; `.dtb` shrinks by 8 bytes = the two shorter
+  strings). It has **not been booted**: that needs the owner (fastboot cable),
+  see §10 item 5.
+- Still true for `main`: **no functional DT, config, kernel or image change, and
+  no flash.** S1 is a described step; S2a is a built artifact on a branch.
 - Research caches used (temporary, do not rely on them surviving):
   `/tmp/opencode/lk` (v6.18 sparse tree), `/tmp/opencode/w74/*` (driver +
   Kconfig + Makefile copies from the phone's pinned tree),
   `/tmp/opencode/waffle-board.dts` (board DT, research copy only — licensing
   note in `devices/oneplus-waffle/dts/README.md`). Anything needed long-term is
   quoted in this file with `file:line`.
+
+Build environment notes from bootstrapping the DTB build (2026-11-23), because
+each one cost a failed run:
+
+- `fap-waffle-build.sh dtb` builds fine on this **x86_64** workstation — a DTB
+  needs no cross-compiler — but `images` (and therefore `try-kernel.sh`, which
+  wants `ramboot/waffle-uniloader-v4-install.img` **and**
+  `parts/modules-<kver>.tar.gz`) does **not**: the Containerfile installs Fedora's
+  native gcc and no `gcc-aarch64-linux-gnu`, so the kernel/modules step has to
+  run on an aarch64 host (`atl-mini-vm`), and its OUT folder then has to reach
+  the machine holding the fastboot cable.
+- The podman mounts in `fap-waffle-build.sh` (the outer run, around its
+  `exec podman run … -v "$REPO:/repo:ro" -v "$OUT:/out"`) carry no `,z`, so on a
+  host with SELinux **Enforcing** the inner run dies with
+  `bash /repo/devices/oneplus-waffle/build-env/fap-waffle-build.sh: Permission
+  denied` after building the image successfully. Workaround used, no repo change:
+  run the inner command by hand with `-v "$REPO:/repo:ro,z" -v "$OUT:/out,z"
+  -e FAP_WAFFLE_INNER=1 …`. Worth a real fix (`,z` on both mounts) in a separate
+  change, not inside a Type-C step.
+- The build volume `waffle-build` bootstraps only with network access (the
+  pinned vendor tree is fetched into it), so `FAP_OFFLINE=0` is needed for the
+  first run on every host; it is per-host state, so the aarch64 host needs its
+  own first-online run too.
+- DTB evidence copies: `/tmp/opencode/dtb-base/` and `/tmp/opencode/dtb-s2a/`
+  (built `.dtb` plus `dtc -I dtb -O dts` output for baseline and S2a).
 
 ## 10. Where the diagnosis stands, in four lines
 
@@ -798,7 +843,9 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
 4. **Untouched on purpose**: everything charge-related. The ADSP owns charging;
    no step in this plan writes a charge parameter, and S2a cannot change VBUS
    behaviour at all.
-5. **Blocked on the owner, not on knowledge**: S2a and later need the phone in
+5. **Blocked on the owner, not on knowledge**: S2a is committed on the branch
+   `oneplus12-typec-s2a` and compile-verified (two `status` properties, §9), but
+   never booted. S2a and later need the phone in
    fastboot (one USB-C cable) and a decision about how the new DTB gets booted —
    RAM boot through `try-kernel.sh` (recommended for S1-S3: no partition
    written, reboot is the rollback) or a `boot_b` flash (previous image kept).

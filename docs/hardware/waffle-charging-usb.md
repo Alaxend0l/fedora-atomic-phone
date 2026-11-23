@@ -19,7 +19,8 @@ through `qcom_battmgr` (PMIC GLINK / ADSP): psy devices
 - The charging indicator appears for ~2–3 s after plugging in, then the
   battery icon goes back to "discharging", even though the phone is on a wall
   charger.
-- Plasma Mobile's battery page shows **battery health 0 %**.
+- Plasma Mobile's battery page (`kcm_mobile_power`, see §4) shows **battery health
+  0 %**.
 - Question raised: is the phone actually charging, or discharging?
 
 It **is charging**. The display layer is wrong, three separate ways.
@@ -157,33 +158,68 @@ Another tree detail that explains why `status` behaves at all: this vendor tree
 has a waffle-specific path, `status_follows_power_online` →
 `qcom_battmgr_bat_waffle_update_status()` (`battmgr.c:687-689`).
 
-The kernel *does* know the health figure — `bat/state_of_health = 100` — but
-`upower-1.91.5` has no `StateOfHealth` D-Bus property at all (`git grep
-state_of_health v1.91.5 -- src` → nothing) and its introspection of
-`org.freedesktop.UPower.Device` ends with `Capacity = 0.0`, no SoH. **Still
-not verified which widget shows the health figure**, re-checked 2026-11-23 with
-a wider net and the same negative result:
+The kernel *does* know the health figure — `bat/state_of_health = 100` — but it
+never reaches the UI. The widget that displays 0 % is now identified (owner:
+"plasma-settings battery page", 2026-11-23). Full chain, every link verified
+the same day:
 
-- `grep -rliI health /usr/share` → only data/dictionary files
-  (`hwdata/usb.ids`, `hunspell/en_US.dic`, `koko/cities1000.txt`, …), no UI;
-- the 413 `.qml`/`.js` files owned by `plasma-mobile`, `libplasma`,
-  `plasma-desktop` and `plasma-workspace` contain **no** "health" string;
-- `plasma-desktop` ships no battery KCM at all (its only battery-related file is
-  `/usr/share/solid/devices/solid-device-Battery.desktop`);
-- the mobile shell's own battery source
-  (`/usr/lib64/qt6/qml/org/kde/plasma/private/mobileshell/BatteryInfo.qml`)
-  exposes only `percent`, `pluggedIn` and `hasInternalBatteries` from
-  `BatteryControlModel` — no health, no EnergyFull use.
+1. The battery **quick-setting tile** only shows the percentage
+   (`org.kde.plasma.quicksetting.battery/contents/ui/main.qml`:
+   `status: i18n("%1%", MobileShell.BatteryInfo.percent)`, i.e. the correct
+   20 %) and hands off with
+   `settingsCommand: "plasma-open-settings kcm_mobile_power"`.
+2. That opens **`kcm_mobile_power`** (package `plasma-settings-26.08.3-1.fc45`,
+   `/usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_mobile_power.so`). Its
+   QML is **not on disk**: it is a zstd-compressed Qt resource inside the plugin
+   `.so` (frames at offsets 103636/105858/107143), which is why every filesystem
+   grep came up empty. Decompressed, the row is (`/tmp/opencode/w74/ui/frame1.txt
+   :113-117`):
 
-So the figure is not produced by anything world-readable in the image: either it
-lives in the user's home or a flatpak (not read: privacy, and hard rule 2 of
-`docs/agent-tasks/safety-audit.md`), or the label is inside a compiled
-translation catalog. Fastest way to close it: ask the owner **which screen**
-shows it. Either way the diagnosis of the *number* stands: every
-full-charge-based ratio the stack can compute is 0, because full-charge capacity
-never leaves the driver on this device (`-ENODATA` for `charge_full*`, no
-`energy_*` property in the list), while the kernel's real
-`state_of_health = 100` has no UPower D-Bus property to reach the UI.
+   ```qml
+   FormCard.FormTextDelegate {
+       text: i18n("Health")
+       description: i18nc("%1 is percentage value", "%1 %",
+                          Number(battery.capacity).toLocaleString(Qt.locale(), "f", 0))
+   }
+   ```
+
+   The row above it, "Current Charge", uses `battery.chargePercent` — that is
+   the one that reads correctly, which is exactly what is seen on screen.
+   The KCM has **no** charge-threshold UI (no `chargeStopThreshold` binding in
+   any of its three QML frames), so §6's warning is about UPower's
+   `EnableChargeThreshold()`/`charge_control_*` path, not about a button here.
+3. `battery` is a `Solid::Battery`: `libKF6Solid.so.6` exports `capacity`,
+   `capacityChanged`, `energyFull`, `energyFullDesign`. Live D-Bus on
+   `/org/freedesktop/UPower/devices/battery_qcom_battmgr_bat`
+   (`gdbus … Properties.GetAll org.freedesktop.UPower.Device`):
+   `Percentage = 20.0`, **`Capacity = 0.0`**, `Energy = EnergyEmpty =
+   EnergyFull = EnergyFullDesign = 0.0`, `EnergyRate = 14.584761`. So "Health"
+   prints UPower's `Capacity`, and `Capacity` is 0.
+4. `upowerd` exports `Capacity` — the interface docs
+   (upower.freedesktop.org/docs/Device.html) describe it as "the capacity of the
+   power source expressed as a percentage between 0 and 100 … some primitive
+   power sources are not capable reporting capacity and in this case the
+   capacity property will be unset", and an unset double reads back as `0.0` on
+   the bus. What it is **not**: it is not the kernel's `capacity` attribute,
+   which says 20 while the bus says `0.0`. What feeds it: `/usr/libexec/upowerd`
+   names `charge_full`, `charge_full_design`, `energy_full`,
+   `energy_full_design`, `charge_control_start_threshold`,
+   `charge_control_end_threshold` and has **no** `state_of_health` string
+   anywhere in `upowerd` or `libupower-glib`, and on this device both
+   `charge_full*` are `-ENODATA` with no `energy_*` attribute at all. That
+   link is inference from those names, not a source read: the raw files of
+   upower 1.91.5 could not be fetched (GitLab serves an anti-scraper
+   challenge), so the exact arithmetic in `up_native_device` is the one unverified
+   step in this chain. Everything else here is measured.
+
+Correcting the wording this file used earlier: UPower *does* expose the property
+the UI reads — `Capacity` — it is simply exported as `0.0`, which the interface
+docs describe as the "unset" case for a source that cannot report capacity.
+There is no `StateOfHealth` D-Bus property in `upower-1.91.5`, which is why the
+kernel's real `state_of_health = 100` cannot get through. The negative result of
+`grep -rliI health /usr/share` and of searching the 413 `.qml`/`.js` files of
+`plasma-mobile`, `libplasma`, `plasma-desktop` and `plasma-workspace` is
+explained by the compiled-in qrc in step 2, not by a home-dir or flatpak widget.
 
 Fix options, in the order the evidence now suggests:
 
@@ -200,7 +236,14 @@ Fix options, in the order the evidence now suggests:
     `POWER_SUPPLY_PROP_STATE_OF_HEALTH`, `:1084`, and sysfs reads
     `state_of_health = 100`); only UPower 1.91.5 has no such D-Bus property.
 
-Confirm which one the UI actually reads before doing either.
+Which one the UI reads is now settled (step 3 above: `capacity`), so **(a) is
+the change most likely to make the number appear**: `energy_full` /
+`energy_full_design` are the only full-charge pair this device could produce, and
+they are the only full-charge inputs UPower is known to look at (step 4, with its
+caveat — worth confirming against the upower source from a network that is not
+behind the anti-scraper wall before writing the patch). (b) on its own would
+**not** move this row: the KCM binds `capacity`, not a state-of-health property,
+so a UPower SoH property only helps once some UI reads it.
 
 ## 5. Defect 3 — `PPM init failed, stop trying` (and the altmode deferral)
 
@@ -374,8 +417,10 @@ Do not attempt PPS/SUPERVOOC forcing under any circumstances.
 
 ## 7. Next steps, in risk order
 
-1. Confirm the health-figure source in plasma-settings (read-only file
-   search in the right package path) — needed before choosing §4(a) or (b).
+1. ~~Confirm the health-figure source in plasma-settings.~~ **Closed
+   2026-11-23**: it is `kcm_mobile_power`'s "Health" row printing
+   `battery.capacity` ← UPower `Capacity` = 0.0 (§4). Consequence: §4(a) is the
+   fix that changes what is displayed; §4(b) alone would not.
 2. Fork-side patch for §3 (sign fix) in `kernels/qcom-sm8650`; A/B the
    `upower -i` output and the Plasma icon on the **next** boot the owner
    chooses to flash, not as a hot patch.

@@ -6,10 +6,13 @@ notebooks (not in git; contain unit data) are `~/Develop/OnePlus12/`
 (`AGENTS.md` = safety rules, `log/2026-11-20-recon.md` = everything tested),
 `~/Develop/Pixel8/` and `~/Develop/UBports-N100/`.
 
-## Update 2026-11-23: USB-C / charging diagnosis written up, no changes made
+## Update 2026-11-23: USB-C / charging diagnosis written up; S2a prepared, not booted
 
-Docs only, three commits on `main` (`2ba293d`, `1b0a081`, `03a8ada`). No DT,
-config, kernel or image change, **nothing flashed**. Device reads were an
+Four docs commits on `main` (`2ba293d`, `1b0a081`, `03a8ada`, plus the health
+chain and build notes below), and one **DT commit on the branch
+`oneplus12-typec-s2a`** (`2ea9564`), deliberately not merged to `main` and
+**never booted**. Nothing on the phone changed: **no flash, no partition
+written**, its `boot_b` still runs the same kernel as before. Device reads were an
 explicit owner-granted read-only exception to hard rule 1 of
 `docs/agent-tasks/safety-audit.md` (`cat`/`ls`/`find`/`journalctl`/`upower`/
 `gdbus`/sysfs attribute reads only, nothing written).
@@ -33,28 +36,48 @@ against mainline v6.18):
   not our glink patch 0011.
 - VBUS control exists only in `ucsi_glink.c`; `pmic_glink*` contain no
   regulator/power_supply code, so S1/S2a cannot change port power.
-- "0 % health": `charge_full*` is `-ENODATA` because the ADSP reports **mWh**
-  and `sm8550_bat_props` has no `ENERGY_*` entry — the smallest fix is that
-  property list, and the kernel's real `state_of_health = 100` never reaches
-  UPower (1.91.5 has no `StateOfHealth` D-Bus property).
+- "0 % health": the widget is `kcm_mobile_power` ("Health" row prints
+  `Number(battery.capacity)` ← UPower `Capacity`, measured `0.0` while
+  `Percentage = 20.0`); its QML is a zstd qrc **inside** the plugin `.so`, which
+  is why file searches found nothing. `charge_full*` is `-ENODATA` because the
+  ADSP reports **mWh** and `sm8550_bat_props` has no `ENERGY_*` entry — the
+  smallest fix is that property list. The kernel's real `state_of_health = 100`
+  has no route to the UI: no `state_of_health` string in `upowerd` or
+  `libupower-glib`.
 - The DT we boot has **no charger nodes at all**; the only charge parameter
   reachable from Linux is `qcom_battmgr`'s `charge_control_start/end_threshold`
   pair, which both docs declare off limits.
 
-Blocked on the owner, not on knowledge: (1) how a new DTB gets booted — RAM boot
-via `devices/oneplus-waffle/try-kernel.sh` (recommended for S1-S3, no partition
-written) or a `boot_b` flash; (2) permission for one diagnostic boot with
-`dyndbg="file drivers/usb/typec/ucsi/ucsi.c +p"` in our DT's bootargs; (3) which
-screen shows the 0 % health figure (searching the image found nothing).
-Hardware for the verification pass: one USB-C cable to the workstation (any DTB
-boot needs fastboot), a 5 V PD/PPS brick, a cable to a PC for the gadget check,
-a USB3 stick for S4.
+Owner decisions this session: boot vehicle for S1-S3 = **RAM boot** through
+`devices/oneplus-waffle/try-kernel.sh` (nothing written to any partition, reboot
+is the rollback); bootstrap the DTB build now, no flash; the 0 % figure is the
+**plasma-settings battery page** (that closed the last open diagnosis question).
 
-Local build gap to close before S2a: `fap-waffle-build.sh dtb` needs the podman
-build volume, which is **empty** here and on `atl-mini-vm`, no `~/Develop/fap-build`,
-and `dtc`/`fdtget` are not installed. The volume bootstraps only with network
-(`FAP_OFFLINE=0`) plus a fetch of the pinned vendor tree, so the S2a edit is not
-yet compile-verified.
+Still blocked on the owner / on hardware, not on knowledge: (1) one USB-C cable
+to the workstation — `try-kernel.sh` needs `fastboot boot` plus `FAP_SERIAL`, so
+no DTB step can be tested without the phone physically attached; (2) permission
+for one diagnostic boot with
+`dyndbg="file drivers/usb/typec/ucsi/ucsi.c +p"` in our DT's bootargs, to say
+which of the two `-EAGAIN` producers `PPM init failed, stop trying` is; (3) a
+5 V PD/PPS brick for the charge check, a cable to a PC for the gadget check, a
+USB3 stick for S4.
+
+Build state after bootstrapping: `localhost/fap-waffle-build` built here, the
+`waffle-build` podman volume now holds the pinned vendor tree
+(DaDDevil/linux `9359fc74`) and all four DTBs, and the S2a change is
+**compile-verified**: decompiled before/after with `dtc -I dtb -O dts`, the diff
+is exactly two `status = "disabled"` → `"okay"` properties (in `i2c@a8c000` and
+`i2c@a98000`), bootargs and `dr_mode = "peripheral"` unchanged
+(`/tmp/opencode/dtb-base`, `/tmp/opencode/dtb-s2a`). Two environment traps to
+remember: the outer `podman run` mounts in `fap-waffle-build.sh` have no `,z`,
+so on this SELinux-Enforcing host the inner run dies with
+`bash /repo/…: Permission denied` (workaround: run the inner command by hand with
+`-v "$REPO:/repo:ro,z" -v "$OUT:/out,z"` — worth a real fix, not in a Type-C
+step); and `try-kernel.sh` needs the **`images`** output (`ramboot/…-install.img`
++ `parts/modules-<kver>.tar.gz`), which needs an aarch64 host — the container has
+no cross-compiler — so the RAM-boot image has to be built on `atl-mini-vm`
+(whose own `waffle-build` volume still needs its first online run) and then
+copied to whatever machine holds the cable.
 
 ## Update 2026-11-21 (day): merged to main, phone state
 
