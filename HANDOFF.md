@@ -6,6 +6,50 @@ notebooks (not in git; contain unit data) are `~/Develop/OnePlus12/`
 (`AGENTS.md` = safety rules, `log/2026-11-20-recon.md` = everything tested),
 `~/Develop/Pixel8/` and `~/Develop/UBports-N100/`.
 
+## Update 2026-12-01: hygiene pass on a branch; S2a RAM boot authorized (owner present)
+
+**Repo work, branch `s0-hygiene-20261201` (nothing merged, `main` still
+`b57b5f7`):** five S0 commits — the three untagged kernel patches now carry an
+SPDX line so `tools/check-spdx.sh` is green again (`7efbcd5`);
+`fap-waffle-build.sh` labels its host bind mounts `:z`/`:ro,z` when
+`getenforce` says Enforcing/Permissive (`a04b0dd`, the trap in the
+2026-11-23 note below is now code, not a workaround); `features.yaml` and the
+generated `docs/devices.md` refreshed from this file (21 works / 4 partial /
+8 broken / 12 untested / 1 n-a) and the stale README status rewritten
+(`1bf64ca`); the log rows for this pass (`05838b5`); `DEVICE_STATUS="usable"`
+per the owner's call (`f5c61d1`). **CI's lint job is still red**:
+`shellcheck -S warning` fails on two pre-existing scripts
+(`fap-waydroid-omx-fix:20` SC2010, `typec-check.sh:98` SC2046) — owner's call on
+a follow-up.
+
+**Owner-granted exception for the S2a RAM boot (this session, owner at the
+keyboard), scoped:** an agent may run `fastboot devices` and
+`fastboot boot ~/Develop/fap-build/waffle/ramboot/waffle-uniloader-v4-install.img`
+(RAM only, **no** `flash`/`erase`/`set-active`/any write), and may open the
+read-only ssh session as the unprivileged `phone` user to run
+`devices/oneplus-waffle/typec-check.sh` and read logs. **Entering fastboot is the
+owner's hands** (Power + Vol Down), because writing the reboot parameter file
+needs root on the phone. Everything else in hard rule 1 of
+`docs/agent-tasks/safety-audit.md` stands. Note `port-status-and-briefs.md` §0
+already allows the read-only ssh list, so rules 1 there and there are still
+contradictory — an open decision, not settled by this exception.
+
+**Why today is possible, and one correction to the note below:** `try-kernel.sh`
+is **not** needed for S2a. Its whole purpose is to stage a *different module
+tree* for a candidate kernel; S2a is a DT-only change and the plan already
+verified `wcd939x-usbss.ko` and `nb7vpq904m.ko` are present in the installed
+`7.4.0-rc3-fap-waffle+` tree, so `fastboot boot` of the install image uses the
+modules already in `fap_root` and needs no root ssh at all. Also measured today:
+the phone's gadget enumerates on bus 5 port 1 at 480 Mbit on the **same**
+`0000:c5:00.0` xHCI that printed `error -71`, host side
+`enp197s0f0u1i2 = 172.16.42.2/24` and `/dev/ttyACM0` present — that failure was
+the cable, not the port. Preflight re-run today: `shasum -a 256 -c SHA256SUMS`
+clean over all 17 entries of `~/Develop/fap-build/waffle`.
+
+Two host setup gaps for the run: this user is not in `dialout`, so
+`/dev/ttyACM0` needs sudo; and `dtc` is not installed here, so DTB re-verification
+would have to happen in the build container or after `dnf install dtc`.
+
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
 The S2a branch tip is now `461dd0b` (the branch was rebased on `main`'s docs
