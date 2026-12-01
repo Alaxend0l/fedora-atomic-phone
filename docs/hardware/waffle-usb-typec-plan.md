@@ -469,6 +469,93 @@ What S2a actually turns on, so the risk is honest rather than hand-waved:
   current. Abort and go back to S1 if `status`/`capacity`/`voltage_now` move at
   all, or if the audio path we do have (speaker via ADSP) regresses.
 
+**S2a result — first attempt 2026-12-01: NOT measured. The vehicle was invalid,
+not the DT change.** The image was RAM-booted under the owner's scoped exception
+(`fastboot boot` only, nothing written; rollback = reboot). The payload reached
+the phone and systemd came up: gadget `ramboot debug shell` on the bus at 12 s,
+ssh at 26 s, `/proc/cmdline` = our bootargs (`nokaslr fap.menu=3 panic=5`),
+`uname -v` = `#1 SMP … Nov 23 08:03 UTC` (the aarch64 build). But the kernel
+could not use the installed root:
+
+- `/sys/bus/i2c/devices/` was **empty** — no adapter at all, so no touch, no
+  `3-000e`/`6-001c`, no headset jack. That is why the screen did not respond to
+  touch during the boot.
+- **161 module loads were refused**: `module <name>: .gnu.linkonce.this_module
+  section size must match the kernel's built struct module size at run time`
+  (`i2c_dev`, `qcom_spmi_haptics`, `camcc_sm8650`, `icc_*`, `bpf_preload`, …).
+- `qcom-battmgr-bat` did not exist (also a module), so **the abort criteria
+  above could not be monitored at all** — on its own a reason to stop, and we
+  stopped rather than pushing on.
+
+Cause: the Nov 23 candidate and the installed kernel were built with **different
+kernel configs**. Measured by comparing the running phone's own tree against the
+candidate build's artifacts — *not* against `fap.config`, which is what the §5
+S2b prerequisite note warns about:
+
+| | installed `#20` (Nov 21, the one that works) | Nov 23 RAM candidate |
+|---|---|---|
+| built-in drivers (`modules.builtin`) | 539 | 779 |
+| `.ko` on the root | 5230 | 1210 (module tarball) |
+| `i2c-qcom-geni` | **y** (no `.ko` installed) | **m** |
+| `i2c-dev` | m | y |
+| `wcd939x-usbss`, `nb7vpq904m`, `pmic_glink`, `pmic_glink_altmode`, `ucsi_glink`, `typec_ucsi`, `qcom_battmgr` | m | m — same |
+| `typec`, `dwc3`, `dwc3-qcom`, `phy-qcom-qmp-combo`, `synaptics-s3910`, `aux-bridge` | y | y — same |
+
+333 drivers flip between built-in and module across the two builds (50 y→m,
+283 m→y; 1026 `.ko` are common to both trees). Two independent blockers follow:
+
+1. `i2c-qcom-geni` is a module in the candidate but was built in by the installed
+   build, so **no `.ko` for it exists on the root at all** → zero I2C adapters
+   → no mux devices, no touch. S2a's DT change cannot be observed, in either
+   direction.
+2. Every `.ko` that *is* on the root belongs to the Nov 21 build and the
+   candidate kernel refuses it by `struct module` size. Note what does **not**
+   catch this: `vermagic` is byte-identical on both sides
+   (`7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64`) and the kver string
+   is the same, yet the modules are unusable. Neither `vermagic` nor the kver is
+   a compatibility check; only loading is.
+
+What the boot *did* prove — the DTB inside the image really carries S2a. The
+live OF graph has both muxes as children of the two buses, which only happens
+when both are `okay` (with the installed DT these lines never appear):
+
+```
+/soc@0/geniqup@ac0000/i2c@a8c000/typec-mux@e:  Fixed dependency cycle(s) with /pmic-glink/connector@0
+/soc@0/geniqup@ac0000/i2c@a98000/typec-mux@1c: Fixed dependency cycle(s) with /pmic-glink/connector@0
+```
+
+So: **DT change confirmed present in the booted image; driver binding still
+untested.** Snapshots: `before.txt` (installed kernel), `after.txt` (the RAM
+boot), `ramboot-dmesg.txt` — on the workstation, not in git (unit data).
+
+One more fact that matters for how strict to be: the installed root's module
+tree is dated **2026-11-21 09:31** while the running kernel is build **#20 at
+11:21**. The *shipped* system already relies on the config being stable between
+builds, not on kernel and modules coming from one build. So the config drift
+above is the thing to fix, not a curiosity.
+
+**What S2a needs before it can be measured** (all three need a build on
+`atl-mini-vm`; A and C also need a `build-env` change, so owner diff review):
+
+- **A. Give the RAM boot its own matched module tree.** Add the family
+  (`i2c-qcom-geni`, `qcom_icc_gsi`/geni deps, `wcd939x-usbss`, `nb7vpq904m`,
+  `pmic_glink`, `pmic_glink_altmode`, `ucsi_glink`, `typec_ucsi`,
+  `qcom_battmgr`) to `RAMBOOT_MODULES` in `build-env/fap-waffle-build.sh`;
+  `cmd_initramfs` already resolves dependencies with
+  `modprobe --show-depends`, so they are insmod'ed from the initramfs *before*
+  `switch_root` and come from the same build as the kernel. Cheapest, and it
+  also puts battery telemetry back — which the abort criteria need. Cost: the
+  rest of the root's modules are still refused, so that boot stays feature-poor
+  (no Wi-Fi, no audio), i.e. not a like-for-like daily environment.
+- **B. Swap only the DTB on the installed kernel** — the honest DT-only A/B, and
+  the only variant where every module matches by construction. Needs the
+  installed kernel `Image` out of `boot_b` (a read-only partition dump, owner's
+  hands), then rebuild just the `images` step with that `Image` + the S2a DTB.
+- **C. Fix the reproducibility hole first** (§8 item 9): commit a config fragment
+  that reproduces the working build and gate on the `modules.builtin`/`.ko` diff
+  against the installed tree. Slower, but it is the reason a "DT-only" change
+  turned into a 333-driver change without anyone noticing.
+
 **S2b — role switch + OTG (this is the step that grants VBUS control)**
 
 ```dts
@@ -504,7 +591,10 @@ Prerequisites, **checked** on the running kernel rather than assumed:
 `wcd939x-usbss.ko` and `nb7vpq904m.ko` are all installed module files, and
 `typec`, `dwc3`, `dwc3-qcom`, `dwc3-of-simple`, `phy-qcom-qmp-combo`,
 `phy-qcom-qmp-usbc`, `qcom-geni-se` and `i2c-qcom-geni` appear in
-`modules.builtin` — built in, not loadable. So S2b is DT-only as well, and the
+`modules.builtin` — built in, not loadable. (That is true of **the installed
+build**; a candidate build must be checked the same way, because the Nov 23
+candidate had `i2c-qcom-geni` as a module and the boot could not be read — see
+the S2a result above.) So S2b is DT-only as well, and the
 only thing that can go wrong at module level is a modalias not matching, which
 `journalctl -k` shows directly. (Do not read `fap.config` line numbers as
 proof: the shipped config and `modules.builtin` can differ, so verify with
@@ -762,6 +852,25 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
    rate ever needs to go up, step one is finding out what pumps waffle actually
    has, from a vendor DT dump (stock `dtbo_b`/vendor boot DTB) or the vendor
    kernel's OPLUS DTS — not from analogy.
+9. **The config of the build that actually works is not recorded anywhere.** The
+   installed kernel (`#20`, 2026-11-21 11:21 UTC) has no `/proc/config.gz`
+   (`IKCONFIG_PROC` off), its `.config` was not copied out of the container, the
+   build volume's `stage/` only holds Nov 23 files, and the box that built it was
+   offline when checked. Neither current mode reproduces it: `SLIM`
+   (`arm64 defconfig` + fragments) gives 779 built-in / 1210 `.ko` and
+   `i2c-qcom-geni=m`; `--daddevil` (`waffle_defconfig`) sets `IKCONFIG_PROC=y`,
+   `BATTERY_QCOM_BATTMGR=y` and `QCOM_PMIC_GLINK=y`, which the installed build
+   does not. So a "DT-only" change silently became a 333-driver change on
+   2026-12-01 (§5 S2a result) and the RAM boot could not be read at all.
+   The check that catches it — cheap, run before booting any candidate:
+   `zcat /proc/config.gz` (or the build's `kernel-<tree>.config`) and compare the
+   y/m placement against the phone's own tree:
+   `cat /usr/lib/modules/<kver>/modules.builtin` and
+   `find /usr/lib/modules/<kver> -name '*.ko'`. Anything that flips from `y` on
+   the phone to `m` in the candidate needs its `.ko` staged for the RAM boot
+   (§5 S2a options A/B), because the root's modules belong to the other build.
+   The fix is a committed fragment that reproduces the working build plus that
+   diff as a gate; until then every RAM boot must carry its own modules.
 
 ## 9. Files touched by this work so far
 

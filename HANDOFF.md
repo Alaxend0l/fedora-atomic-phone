@@ -39,7 +39,12 @@ is **not** needed for S2a. Its whole purpose is to stage a *different module
 tree* for a candidate kernel; S2a is a DT-only change and the plan already
 verified `wcd939x-usbss.ko` and `nb7vpq904m.ko` are present in the installed
 `7.4.0-rc3-fap-waffle+` tree, so `fastboot boot` of the install image uses the
-modules already in `fap_root` and needs no root ssh at all. Also measured today:
+modules already in `fap_root` and needs no root ssh at all. ~~…~~ **That
+paragraph is wrong, and the boot below is what proved it**: the `.ko` are in
+the installed tree but belong to the *installed build*, and the candidate kernel
+refuses them — `try-kernel.sh`'s job (matching modules for a candidate) is
+exactly what S2a still needs. See "S2a run" at the end of this section.
+Also measured today:
 the phone's gadget enumerates on bus 5 port 1 at 480 Mbit on the **same**
 `0000:c5:00.0` xHCI that printed `error -71`, host side
 `enp197s0f0u1i2 = 172.16.42.2/24` and `/dev/ttyACM0` present — that failure was
@@ -49,6 +54,57 @@ clean over all 17 entries of `~/Develop/fap-build/waffle`.
 Two host setup gaps for the run: this user is not in `dialout`, so
 `/dev/ttyACM0` needs sudo; and `dtc` is not installed here, so DTB re-verification
 would have to happen in the build container or after `dnf install dtc`.
+
+### S2a run (2026-12-01, owner present): booted, and the verdict is "vehicle invalid"
+
+Ran the exception as scoped: `fastboot devices`, `getvar` (added read-only by the
+owner mid-run), `fastboot -s 74f53f80 reboot bootloader`,
+`fastboot boot …/ramboot/waffle-uniloader-v4-install.img`, and the read-only
+`phone`-user ssh. **Nothing was written to the phone**: no `flash`, no
+`erase`, no `set-active`, no partition touched; rollback was a reboot, and the
+unit is back on `boot_b` running the installed kernel with touch, i2c, haptics
+and battery telemetry all as before.
+
+Two tooling facts worth knowing (both contradict what `tools/fap-dev` assumes
+about USB ids):
+
+- the button combo Power + Vol Down lands in **fastbootd**, and from fastbootd
+  `fastboot reboot bootloader` returned OKAY while the device did not even drop
+  off the bus (devnum unchanged for 25 s);
+- once in **ABL** fastboot the USB id is still `18d1:d00d` "Google Android", so
+  vendor/product sniffing cannot tell ABL from fastbootd on this device. The
+  working test is `fastboot getvar is-userspace` (`no` = ABL, `yes` = fastbootd),
+  which is what `fresh_fastboot()` already uses. Also read-only:
+  `product: pineapple`, `secure: yes`, `version-bootloader:` empty.
+
+The boot itself reached systemd in 26 s, but the candidate kernel could not use
+the installed root: `/sys/bus/i2c/devices/` empty (**that is why touch did not
+work during the boot** — not a regression, no I2C adapter existed), **161 modules
+refused** with `.gnu.linkonce.this_module section size must match`, and no
+`qcom-battmgr-bat`, so the §5 abort criteria were unmonitorable. Root cause is
+**kernel config drift** between the Nov 21 build that is installed and the Nov 23
+RAM candidate: 539 built-in / 5230 `.ko` on the phone vs 779 / 1210 in the
+candidate, 333 drivers flipping y/m, and `i2c-qcom-geni` specifically built-in on
+the phone (so no `.ko` on disk) but `m` in the candidate. `vermagic` and the kver
+string are identical on both sides, which is why nothing in the pipeline caught
+it. Full table, both blockers and the three ways to fix the vehicle:
+`docs/hardware/waffle-usb-typec-plan.md` §5 (S2a result) and §8 item 9.
+
+What S2a *did* get: the DTB inside the image is proven to carry the change, from
+the booted device itself — the live OF graph contains
+`i2c@a8c000/typec-mux@e` and `i2c@a98000/typec-mux@1c`, which is only possible
+with both buses `okay`. Driver binding remains untested.
+
+Also found while doing this: **the config of the build that works was never
+recorded anywhere** (no `/proc/config.gz` in it, no `.config` in the build
+volume, the box that built it offline), and the installed root's module tree is
+dated 2026-11-21 09:31 while the installed kernel is build #20 at 11:21 — the
+shipped system already depends on config stability rather than one-build
+identity. That is now §8 item 9, and it is the thing to fix before the next RAM
+boot. Note the owner also ran `dnf update` on the phone during this session;
+checked afterwards, it left our reference tree untouched (`modules` tree md5
+identical, `kernel-core`/`linux-firmware` not installed, touch/i2c/lsmod still
+healthy), so the A/B baseline stands.
 
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
