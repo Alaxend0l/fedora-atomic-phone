@@ -64,11 +64,21 @@ directory named `/out,z`" (verified: `mount` shows `tmpfs on /out,z`), so the
 build looks fine and `cmd_images` dies at `cp: target '/out/'`. Use
 `-v "$OUT:/out:z"`.
 
-Known repo-wide breakage, not mine and not fixed here: `tools/check-spdx.sh`
-exits 1 on three pre-existing files under `kernels/qcom-sm8650/patches/`
+Known repo-wide breakage, not mine and not fixed here (the SPDX part was fixed
+later, see the correction below): `tools/check-spdx.sh` exits 1 on three
+pre-existing files under `kernels/qcom-sm8650/patches/`
 (`0011-…patch`, `0012-…patch`, `0099-DEBUG-…patch`), so CI's lint step is red on
 `main`; the fix is either exempting `*.patch` in that script or tagging the
 spdx line inside the `git am` message body — owner's call.
+**Correction 2026-12-01, branch `s0-hygiene-20261201`:** fixed by the second
+option — those three patches now carry `SPDX-License-Identifier: GPL-2.0-only` as
+line 1, like the other patches, and `tools/check-spdx.sh` is green again (patch
+bodies untouched; all seven `series` patches still reverse-apply against the
+pinned tree).
+**Still red, found 2026-12-01, unfixed:** CI's `shellcheck -S warning` step fails
+on two pre-existing scripts — `installroot/usr/libexec/fap-waydroid-omx-fix:20`
+(SC2010, `ls | grep`) and `typec-check.sh:98` (SC2046, unquoted `$(ls …)` inside a
+path). Both are S0 one-liners, but they are outside the task that found them.
 
 ## Update 2026-11-23: USB-C / charging diagnosis written up; S2a prepared, not booted
 
@@ -133,12 +143,14 @@ Build state after bootstrapping: `localhost/fap-waffle-build` built here, the
 is exactly two `status = "disabled"` → `"okay"` properties (in `i2c@a8c000` and
 `i2c@a98000`), bootargs and `dr_mode = "peripheral"` unchanged
 (`/tmp/opencode/dtb-base`, `/tmp/opencode/dtb-s2a`). Two environment traps to
-remember: the outer `podman run` mounts in `fap-waffle-build.sh` have no `,z`,
-so on this SELinux-Enforcing host the inner run dies with
-`bash /repo/…: Permission denied` (workaround: run the inner command by hand with
-`-v "$REPO:/repo:ro,z" -v "$OUT:/out:z"` — the SELinux option needs the **second**
-colon; `-v "$OUT:/out,z"` silently mounts at `/out,z`, see the trap above — worth
-a real fix, not in a Type-C step); and `try-kernel.sh` needs the **`images`**
+remember: the outer `podman run` mounts in `fap-waffle-build.sh` had no SELinux
+label, so on this SELinux-Enforcing host the inner run dies with
+`bash /repo/…: Permission denied` (interim workaround was to run the inner
+command by hand with `-v "$REPO:/repo:ro,z" -v "$OUT:/out:z"` — the SELinux option
+needs the **second** colon; `-v "$OUT:/out,z"` silently mounts at `/out,z`, see the
+trap above. **Fixed 2026-12-01** on branch `s0-hygiene-20261201`: the script now
+adds `:z`/`:ro,z` itself when `getenforce` says Enforcing/Permissive); and
+`try-kernel.sh` needs the **`images`**
 output (`ramboot/…-install.img`
 + `parts/modules-<kver>.tar.gz`), which needs an aarch64 host — the container has
 no cross-compiler — so the RAM-boot image has to be built on `atl-mini-vm`
