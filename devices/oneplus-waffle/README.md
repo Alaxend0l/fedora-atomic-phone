@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # OnePlus 12 (`oneplus-waffle`)
 
-Status as of 2026-12-01: the phone **dual-boots our kernel from internal
+Status as of 2026-12-01: **usable**. The phone **dual-boots our kernel from internal
 storage** (`boot_b` + `fap_root` in `super`) and runs Plasma Mobile with
 display, touch, GPU, Wi‑Fi, Bluetooth, speakers, mics, torch, battery
 reporting and the modem at boot. Not yet: suspend, USB host/altmode,

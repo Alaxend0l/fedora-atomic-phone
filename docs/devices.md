@@ -14,7 +14,7 @@ Status: **works** · **partial** (works with limits or a workaround) ·
 | Device | Name | SoC | Status | Boot method | Maintainer | Works | Updated |
 |---|---|---|---|---|---|---|---|
 | [`oneplus-billie2`](../devices/oneplus-billie2/README.md) | OnePlus Nord N100 | qcom-sm6115 | usable | uboot-android | Alaxend0l | 11/46 (+6 partial) | 2026-11-20 |
-| [`oneplus-waffle`](../devices/oneplus-waffle/README.md) | OnePlus 12 | qcom-sm8650 | planned | android-bootimg | Alaxend0l | 21/46 (+4 partial) | 2026-12-01 |
+| [`oneplus-waffle`](../devices/oneplus-waffle/README.md) | OnePlus 12 | qcom-sm8650 | usable | android-bootimg | Alaxend0l | 21/46 (+4 partial) | 2026-12-01 |
 
 ## Feature matrix
 
