@@ -106,6 +106,73 @@ checked afterwards, it left our reference tree untouched (`modules` tree md5
 identical, `kernel-core`/`linux-firmware` not installed, touch/i2c/lsmod still
 healthy), so the A/B baseline stands.
 
+### S2a vehicle chosen (option D) and building on `atl-mini-vm`
+
+Owner picked **D: rebuild in `--full` mode** rather than A/B/C, because `--full`
+is an existing CLI mode, so **no `build-env` edit is needed and nothing awaits
+diff review**. It also turns out to be the config the *installed* build used:
+Fedora's `kernel-aarch64-fedora.config` has `CONFIG_I2C_QCOM_GENI=y` and 5287
+`=m` lines (phone: 5230 `.ko`), and our fragments are what put `TYPEC=y`,
+`USB_DWC3=y`, `USB_DWC3_QCOM=y` — exactly the installed kernel's placement.
+
+Pre-build gate (`config-check --full`, then a config-vs-tree diff). The gate
+script is `/tmp/opencode/s2a-full/gap.py`: it flags every candidate `=m` whose
+driver the phone has built-in with no `.ko` on disk.
+
+| | SLIM (Nov 23, the vehicle that failed) | FULL (new) |
+|---|---|---|
+| `=y` / `=m` | 2330 / 1065 | 3156 / 5016 |
+| `CONFIG_I2C_QCOM_GENI` | `m` (no `.ko` exists on the root) | **`y`** |
+| FATAL symbols (phone built in, candidate wants `.ko`) | **10** (`i2c-qcom-geni`, `i2c-hid-of`, `arm-ccn`, `rc-core`, `can`, `can-dev`, `crc-ccitt`, `dm-mirror`, `dm-zero`, `pci-meson`) | **0** |
+| `IKCONFIG_PROC` | `y` | `off` (matches the installed build) |
+
+Root cause of the 161 refusals, now identified instead of inferred: the phone's
+installed `.ko` have **no `__versions` section** (`readelf -S` on `i2c-dev.ko`,
+`qcom_battmgr.ko`, `nb7vpq904m.ko`), so the installed build had MODVERSIONS off
+and the `.gnu.linkonce.this_module` size check was the only guard left; that
+size is set by **`MODULE_SIG`** and **`LIVEPATCH`**, both `off` in the SLIM
+candidate and **`y`** in the FULL one. Candidate and phone both have
+MODVERSIONS off, so there is still no CRC safety net — the next boot is the
+test of this hypothesis, not a confirmation of it.
+
+Build as launched (owner away, no phone contact until they are back):
+
+```
+# atl-mini-vm, tree ~/Develop/fedora-atomic-phone = oneplus12-typec-s2a @ 461dd0b
+#   (verified: ...-fap.dtsi md5 7889235be646d78aab863c3a81380ff7 = the branch;
+#    kernels/qcom-sm8650/fap.config, build-env/waffle.config, build.config
+#    byte-identical to this branch)
+OUT=~/Develop/fap-build/waffle-full FAP_OFFLINE=0 JOBS=8 KERNEL_TREE=waffle \
+  devices/oneplus-waffle/build-env/fap-waffle-build.sh \
+  helpers kernel --full dtb initramfs images
+# log: ~/Develop/fap-build/logs/build-full-20261201-1517.log
+```
+
+Out of caution, `OUT` is a **new** directory, so the Nov 23 SLIM artifacts under
+`~/Develop/fap-build/waffle` stay as the reference; `STOCK_BACKUP` was not set
+(the directory it points at is not readable by agents). `FAP_OFFLINE=0` because
+the Fedora src.rpm had to be fetched into the volume; it now sits at
+`/work/src/srpm/kernel-aarch64-fedora.config`, so later `--full` runs can be
+offline.
+
+To check on it (it survives ssh: `Linger=yes`, the container lives in its own
+`libpod-conmon-*.scope`, and its logs are journald-backed):
+
+```
+ssh atl-mini-vm 'pgrep -af "fap-waffle-build|podman run"; \
+  tail -3 $(ls -t ~/Develop/fap-build/logs/* | head -1); \
+  ls -l --time-style=+%F_%H:%M $(podman volume inspect waffle-build --format "{{.Mountpoint}}")/stage/Image-waffle'
+# progress without the log: find $(podman volume inspect waffle-build -f {{.Mountpoint}})/out-waffle-full -name '*.o' | wc -l
+```
+
+Note the volume's `stage/` is shared, so `stage/Image-waffle` still shows the
+Nov 23 file (03:03) until this build's `kernel` step replaces it.
+
+When it lands, before any boot: re-run the gate on the build's real
+`modules.builtin`/`.ko` list (not the `.config` approximation used above), and
+only then ask the owner for the button press (Power + Vol Down lands in
+fastbootd, then `fastboot reboot bootloader` to reach ABL).
+
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
 The S2a branch tip is now `461dd0b` (the branch was rebased on `main`'s docs

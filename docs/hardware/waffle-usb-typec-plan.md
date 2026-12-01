@@ -537,6 +537,21 @@ above is the thing to fix, not a curiosity.
 **What S2a needs before it can be measured** (all three need a build on
 `atl-mini-vm`; A and C also need a `build-env` change, so owner diff review):
 
+**Chosen 2026-12-01: option D — rebuild the same tree with `--full`.** Not
+listed below when this was written, and the cheapest of all: `--full` is an
+existing mode of `fap-waffle-build.sh` (no `build-env` edit, no diff review),
+and the evidence says it is the config the *installed* build used, so the
+candidate stops drifting from the root at all. Gate measured before building:
+`i2c-qcom-geni=y` again, the S2a chain still `m` (all six `.ko` exist on the
+root), FATAL flips 10 → 0. The mechanism of the 161 refusals is now named
+rather than inferred: the installed `.ko` carry no `__versions` (MODVERSIONS
+off on the phone), so the `struct module` size check was the only guard, and
+that size differs because `MODULE_SIG`/`LIVEPATCH` are `off` in SLIM and `y`
+in a Fedora-based build. Candidate and phone both have MODVERSIONS off, so
+there is still no CRC safety net: the next boot tests this, it is not proof.
+Build log, invocation and monitor command: `HANDOFF.md`, 2026-12-01, "S2a
+vehicle chosen (option D)".
+
 - **A. Give the RAM boot its own matched module tree.** Add the family
   (`i2c-qcom-geni`, `qcom_icc_gsi`/geni deps, `wcd939x-usbss`, `nb7vpq904m`,
   `pmic_glink`, `pmic_glink_altmode`, `ucsi_glink`, `typec_ucsi`,
@@ -871,6 +886,12 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
    (§5 S2a options A/B), because the root's modules belong to the other build.
    The fix is a committed fragment that reproduces the working build plus that
    diff as a gate; until then every RAM boot must carry its own modules.
+   **Status 2026-12-01:** the mode is now identified (`--full`, see §5's option
+   D), so the "which config" half of the hole is closed; the "gate it before
+   booting" half is still not in the pipeline — the diff was run by hand.
+   Turning it into a build step (`modules.builtin`/`.ko` list compared against
+   the phone's own tree, refusing to emit an image whose FATAL count is
+   non-zero) is a `build-env` change and still the owner's call.
 
 ## 9. Files touched by this work so far
 
