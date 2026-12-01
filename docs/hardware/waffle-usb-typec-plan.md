@@ -809,17 +809,26 @@ each one cost a failed run:
   run on an aarch64 host (`atl-mini-vm`), and its OUT folder then has to reach
   the machine holding the fastboot cable.
 - The podman mounts in `fap-waffle-build.sh` (the outer run, around its
-  `exec podman run … -v "$REPO:/repo:ro" -v "$OUT:/out"`) carry no `,z`, so on a
-  host with SELinux **Enforcing** the inner run dies with
+  `exec podman run … -v "$REPO:/repo:ro" -v "$OUT:/out"`) used to carry no SELinux
+  label, so on a host with SELinux **Enforcing** the inner run dies with
   `bash /repo/devices/oneplus-waffle/build-env/fap-waffle-build.sh: Permission
-  denied` after building the image successfully. Workaround used, no repo change:
-  run the inner command by hand with `-v "$REPO:/repo:ro,z" …`. **Trap, learned
-  the hard way twice:** the SELinux option must go after a *second* colon —
-  `-v "$OUT:/out,z"` is parsed as "mount `$OUT` at the directory literally named
-  `/out,z`" (verified: `mount` shows `tmpfs on /out,z`), so the build succeeds
-  and `cmd_images` ends with `cp: target '/out/': No such file or directory`.
-  Write `-v "$OUT:/out:z"`. Worth a real fix (`,z` on both mounts) in a separate
-  change, not inside a Type-C step.
+  denied` after building the image successfully. Interim workaround, no repo
+  change: run the inner command by hand with `-v "$REPO:/repo:ro,z" …`.
+  **Trap, learned the hard way twice:** the SELinux option goes after a *second*
+  colon — `-v "$OUT:/out,z"` is parsed as "mount `$OUT` at the directory literally
+  named `/out,z`" (verified: `mount` shows `tmpfs on /out,z`, and in a container
+  `touch /out/x` then fails with `No such file or directory`), so the build
+  succeeds and `cmd_images` ends with `cp: target '/out/': No such file or
+  directory`. Write `-v "$OUT:/out:z"`; the comma form is only right when the
+  mount already has an option (`-v "$REPO:/repo:ro,z"`).
+  **Fixed in the script (2026-12-01):** it now adds `:z`/`:ro,z` to every
+  host-side mount when `getenforce` says Enforcing or Permissive, and leaves the
+  argv alone elsewhere (macOS podman machine, SELinux off). Measured on an
+  Enforcing host with the stock Fedora image: without the label option a bind of
+  `$HOME` gives `Permission denied` on read and write, `--security-opt
+  label=disable` removes that (so it is SELinux, not Unix permissions), `:z` fixes
+  both, and the host can still read the build output afterwards (that is why it
+  is `:z`, shared, and not `:Z`, private).
 - The build volume `waffle-build` bootstraps only with network access (the
   pinned vendor tree is fetched into it), so `FAP_OFFLINE=0` is needed for the
   first run on every host; it is per-host state, so the aarch64 host needs its
