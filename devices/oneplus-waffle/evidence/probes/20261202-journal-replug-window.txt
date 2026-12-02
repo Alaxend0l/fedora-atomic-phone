@@ -1,0 +1,262 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Read-only journal window around the owner's unplug+replug on the INSTALLED
+# merged `main` (boot_id 932ed8a7-699f-4330-80be-8839057711d0, 2026-12-02):
+#   journalctl -b -o short-monotonic --no-pager | sed 's/^\[ *//' \
+#     | awk '$1+0 >= 420 && $1+0 <= 470'
+# Unplug is at monotonic 433.50 s (dwc3 ep1in complaint, then
+# serial-getty@ttyGS0 deactivates at 433.505 s); the getty restarts at
+# 434.18-434.20 s. 251 lines in the window, and
+#   grep -icE 'ucsi|ppm|pmic_glink|typec|connector|role.switch|altmode'
+# matches 0 of them - the only kernel lines are that one dwc3 line and audit
+# records. So no UCSI/PPM message follows the cable cycle.
+433.500286] waffle kernel: dwc3-qcom a600000.usb: request 000000005f402436 was not queued to ep1in
+433.502109] waffle login[793]: pam_unix(login:session): session closed for user root
+433.500456] waffle audit[793]: USER_END pid=793 uid=0 auid=0 ses=4 subj=kernel msg='op=PAM:session_close grantors=pam_selinux,pam_loginuid,pam_selinux,pam_namespace,pam_keyinit,pam_keyinit,pam_limits,pam_systemd,pam_unix,pam_umask,pam_lastlog2 acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+433.500456] waffle audit[793]: CRED_DISP pid=793 uid=0 auid=0 ses=4 subj=kernel msg='op=PAM:setcred grantors=pam_env,pam_unix acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+433.504124] waffle kernel: audit: type=1106 audit(1796220789.033:188): pid=793 uid=0 auid=0 ses=4 subj=kernel msg='op=PAM:session_close grantors=pam_selinux,pam_loginuid,pam_selinux,pam_namespace,pam_keyinit,pam_keyinit,pam_limits,pam_systemd,pam_unix,pam_umask,pam_lastlog2 acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+433.504195] waffle kernel: audit: type=1104 audit(1796220789.033:189): pid=793 uid=0 auid=0 ses=4 subj=kernel msg='op=PAM:setcred grantors=pam_env,pam_unix acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+433.504604] waffle systemd[1]: serial-getty@ttyGS0.service: Deactivated successfully.
+433.502456] waffle audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=serial-getty@ttyGS0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+433.505631] waffle kernel: audit: type=1131 audit(1796220789.035:190): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=serial-getty@ttyGS0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+434.178554] waffle systemd[1]: session-4.scope: Deactivated successfully.
+434.182149] waffle systemd[1]: serial-getty@ttyGS0.service: Scheduled restart job, restart counter is at 1.
+434.189321] waffle systemd-logind[664]: Session 4 logged out. Waiting for processes to exit.
+434.196247] waffle systemd[1]: Started serial-getty@ttyGS0.service - Serial Getty on ttyGS0.
+434.194456] waffle audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=serial-getty@ttyGS0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+434.197034] waffle kernel: audit: type=1130 audit(1796220789.727:191): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=serial-getty@ttyGS0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+434.197665] waffle systemd-logind[664]: Removed session 4.
+434.225298] waffle org_kde_powerdevil[1056]: Failed to play sound with canberra: No such driver
+444.008319] waffle accounts-daemon[651]: Unable to open /etc/tcb: No such file or directory
+444.329414] waffle systemd[1]: Stopping user@0.service - User Manager for UID 0...
+444.349490] waffle systemd[1287]: Activating special unit exit.target...
+444.354265] waffle systemd[1287]: Removed slice background.slice - User Background Tasks Slice.
+444.354694] waffle systemd[1287]: Stopped target default.target - Main User Target.
+444.359223] waffle systemd[1287]: Stopping unity-gtk-module.service - Unity GTK Module Environment variables...
+444.382432] waffle systemd[1287]: Stopped unity-gtk-module.service - Unity GTK Module Environment variables.
+444.384611] waffle systemd[1287]: Stopped target basic.target - Basic System.
+444.385093] waffle systemd[1287]: Stopped target paths.target - Paths.
+444.385509] waffle systemd[1287]: Stopped target sockets.target - Sockets.
+444.385925] waffle systemd[1287]: Stopped target timers.target - Timers.
+444.386427] waffle systemd[1287]: Stopped systemd-tmpfiles-clean.timer - Daily Cleanup of User's Temporary Directories.
+444.387070] waffle systemd[1287]: Closed systemd-ask-password.socket - Query the User Interactively for a Password.
+444.387778] waffle systemd[1287]: Closed systemd-journalctl.socket - Journal Log Access Socket.
+444.388714] waffle systemd[1287]: Closed systemd-storage-fs.socket - Simple File System Backed Storage Provider.
+444.390105] waffle dbus-broker[1419]: Dispatched 175 messages @ 2(±4)μs / message.
+444.395742] waffle systemd[1287]: Stopping dbus-broker.service - D-Bus User Message Bus...
+444.396057] waffle systemd[1287]: Stopped systemd-tmpfiles-setup.service - Create User Files and Directories.
+444.398427] waffle systemd[1287]: Stopped dbus-broker.service - D-Bus User Message Bus.
+444.400392] waffle systemd[1287]: Removed slice session.slice - User Core Session Slice.
+444.401806] waffle systemd[1287]: Closed dbus.socket - D-Bus User Message Bus Socket.
+444.402903] waffle systemd[1287]: Removed slice app.slice - User Application Slice.
+444.403066] waffle systemd[1287]: Reached target shutdown.target - Shutdown.
+444.403341] waffle systemd[1287]: Finished systemd-exit.service - Exit the Session.
+444.403453] waffle systemd[1287]: Reached target exit.target - Exit the Session.
+444.428820] waffle systemd-logind[664]: Removed session 5.
+444.430507] waffle systemd[1]: user@0.service: Deactivated successfully.
+444.431176] waffle systemd[1]: Stopped user@0.service - User Manager for UID 0.
+444.429456] waffle audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=user@0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+444.432026] waffle kernel: audit: type=1131 audit(1796220799.962:192): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=user@0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+444.434058] waffle systemd[1]: Stopping user-runtime-dir@0.service - User Runtime Directory /run/user/0...
+444.456792] waffle systemd[1]: run-user-0.mount: Deactivated successfully.
+444.458977] waffle systemd[1]: user-runtime-dir@0.service: Deactivated successfully.
+444.459734] waffle systemd[1]: Stopped user-runtime-dir@0.service - User Runtime Directory /run/user/0.
+444.458456] waffle audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=user-runtime-dir@0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+444.461030] waffle kernel: audit: type=1131 audit(1796220799.991:193): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=user-runtime-dir@0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+444.464447] waffle systemd[1]: Removed slice user-0.slice - User Slice of UID 0.
+448.906361] waffle kernel: power_supply_show_enum_with_available: 2 callbacks suppressed
+448.906649] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+448.967482] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+448.988496] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+448.976702] waffle org_kde_powerdevil[1056]: Failed to play sound with canberra: No such driver
+449.013988] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+449.038156] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+449.056711] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+449.079120] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+449.111662] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+449.134940] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+449.160425] waffle kernel: power_supply qcom-battmgr-usb: driver reporting unavailable enum value 17
+449.346773] waffle NetworkManager[650]: <info>  [1796220804.8792] device (usb0): carrier: link connected
+449.477645] waffle dnsmasq[701]: dnsmasq-dhcp: DHCPREQUEST(usb0) 172.16.42.2 92:20:b4:1b:31:c5
+449.477645] waffle dnsmasq[701]: dnsmasq-dhcp: DHCPACK(usb0) 172.16.42.2 92:20:b4:1b:31:c5 hpStation
+449.477603] waffle dnsmasq-dhcp[701]: DHCPREQUEST(usb0) 172.16.42.2 92:20:b4:1b:31:c5
+449.477667] waffle dnsmasq-dhcp[701]: DHCPACK(usb0) 172.16.42.2 92:20:b4:1b:31:c5 hpStation
+449.681456] waffle audit[1828]: USER_ACCT pid=1828 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='op=PAM:accounting grantors=pam_unix acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+449.684258] waffle kernel: audit: type=1101 audit(1796220805.214:194): pid=1828 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='op=PAM:accounting grantors=pam_unix acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+449.682457] waffle audit[1828]: CRED_ACQ pid=1828 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='op=PAM:setcred grantors=pam_env,pam_unix acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+449.683456] waffle audit[1828]: SYSCALL arch=c00000b7 syscall=64 success=yes exit=1 a0=3 a1=ffffdd29b7f0 a2=1 a3=0 items=0 ppid=1 pid=1828 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=ttyGS0 ses=6 comm="login" exe="/usr/bin/login" subj=kernel key=(null)
+449.683456] waffle audit: PROCTITLE proctitle=2F62696E2F6C6F67696E002D66002D2D
+449.686177] waffle kernel: audit: type=1103 audit(1796220805.215:195): pid=1828 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='op=PAM:setcred grantors=pam_env,pam_unix acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+449.686286] waffle kernel: audit: type=1006 audit(1796220805.216:196): pid=1828 uid=0 subj=kernel old-auid=4294967295 auid=0 tty=ttyGS0 old-ses=4294967295 ses=6 res=1
+449.686359] waffle kernel: audit: type=1300 audit(1796220805.216:196): arch=c00000b7 syscall=64 success=yes exit=1 a0=3 a1=ffffdd29b7f0 a2=1 a3=0 items=0 ppid=1 pid=1828 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=ttyGS0 ses=6 comm="login" exe="/usr/bin/login" subj=kernel key=(null)
+449.686416] waffle kernel: audit: type=1327 audit(1796220805.216:196): proctitle=2F62696E2F6C6F67696E002D66002D2D
+449.726280] waffle systemd[1]: Created slice user-0.slice - User Slice of UID 0.
+449.730363] waffle systemd[1]: Starting user-runtime-dir@0.service - User Runtime Directory /run/user/0...
+449.732834] waffle systemd-logind[664]: New session '6' of user 'root' with class 'user-early' and type 'tty'.
+449.760456] waffle audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=user-runtime-dir@0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+449.761747] waffle systemd[1]: Finished user-runtime-dir@0.service - User Runtime Directory /run/user/0.
+449.764115] waffle kernel: audit: type=1130 audit(1796220805.293:197): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=user-runtime-dir@0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+449.766971] waffle systemd[1]: Starting user@0.service - User Manager for UID 0...
+449.778456] waffle audit[1851]: USER_ACCT pid=1851 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='op=PAM:accounting grantors=pam_unix acct="root" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=success'
+449.778456] waffle audit[1851]: CRED_ACQ pid=1851 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='op=PAM:setcred grantors=? acct="root" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=failed'
+449.778456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=64 success=yes exit=1 a0=7 a1=fffff213c610 a2=1 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="(systemd)" exe="/usr/lib/systemd/systemd-executor" subj=kernel key=(null)
+449.778456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.781089] waffle kernel: audit: type=1101 audit(1796220805.311:198): pid=1851 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='op=PAM:accounting grantors=pam_unix acct="root" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=success'
+449.781186] waffle kernel: audit: type=1103 audit(1796220805.311:199): pid=1851 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='op=PAM:setcred grantors=? acct="root" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=failed'
+449.781264] waffle kernel: audit: type=1006 audit(1796220805.311:200): pid=1851 uid=0 subj=kernel old-auid=4294967295 auid=0 tty=(none) old-ses=4294967295 ses=7 res=1
+449.781323] waffle kernel: audit: type=1300 audit(1796220805.311:200): arch=c00000b7 syscall=64 success=yes exit=1 a0=7 a1=fffff213c610 a2=1 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="(systemd)" exe="/usr/lib/systemd/systemd-executor" subj=kernel key=(null)
+449.791165] waffle systemd-logind[664]: New session '7' of user 'root' with class 'manager-early' and type 'unspecified'.
+449.790456] waffle audit[1851]: USER_START pid=1851 uid=0 auid=0 ses=7 subj=kernel msg='op=PAM:session_open grantors=pam_selinux,pam_selinux,pam_loginuid,pam_keyinit,pam_namespace,pam_systemd_home,pam_umask,pam_keyinit,pam_limits,pam_systemd,pam_unix acct="root" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=success'
+449.792312] waffle (systemd)[1851]: pam_unix(systemd-user:session): session opened for user root(uid=0) by root(uid=0)
+449.806456] waffle audit: BPF prog-id=62 op=LOAD
+449.806456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=8 a0=5 a1=ffffd8b26b00 a2=a8 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.806456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.806456] waffle audit: BPF prog-id=62 op=UNLOAD
+449.806456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=8 a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.806456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.807456] waffle audit: BPF prog-id=63 op=LOAD
+449.807456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=10 a0=5 a1=ffffd8b26770 a2=94 a3=ffffa2bf011c items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.807456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.807456] waffle audit: BPF prog-id=63 op=UNLOAD
+449.807456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=a a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.807456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.807456] waffle audit: BPF prog-id=64 op=LOAD
+449.807456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=10 a0=5 a1=ffffd8b26790 a2=a8 a3=ffffa2bf011c items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.807456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.808456] waffle audit: BPF prog-id=64 op=UNLOAD
+449.808456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=a a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.808456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.808456] waffle audit: BPF prog-id=65 op=LOAD
+449.808456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=11 a0=5 a1=ffffd8b26470 a2=94 a3=ffffa2bca958 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.808456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.808456] waffle audit: BPF prog-id=65 op=UNLOAD
+449.808456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=b a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.808456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.808456] waffle audit: BPF prog-id=66 op=LOAD
+449.808456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=11 a0=5 a1=ffffd8b26590 a2=a8 a3=ffffa2bf00e0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.808456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.809456] waffle audit: BPF prog-id=66 op=UNLOAD
+449.809456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=b a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.809456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.809456] waffle audit: BPF prog-id=67 op=LOAD
+449.809456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=11 a0=5 a1=ffffd8b26040 a2=a8 a3=ffffa2bf00e0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.809456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.810456] waffle audit: BPF prog-id=68 op=LOAD
+449.810456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=12 a0=5 a1=ffffd8b26040 a2=a8 a3=ffffa2bf00e0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.810456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.812456] waffle audit: BPF prog-id=67 op=UNLOAD
+449.812456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=b a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.812456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.812455] waffle audit: BPF prog-id=68 op=UNLOAD
+449.812456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=c a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.812456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.812456] waffle audit: BPF prog-id=69 op=LOAD
+449.812456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=10 a0=5 a1=ffffd8b26730 a2=a8 a3=ffffa2bf011c items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.812456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.812456] waffle audit: BPF prog-id=69 op=UNLOAD
+449.812456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=a a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.812456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.812456] waffle audit: BPF prog-id=70 op=LOAD
+449.812456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=12 a0=5 a1=ffffd8b26520 a2=a8 a3=ffffa2bf011c items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.812456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.813456] waffle audit: BPF prog-id=70 op=UNLOAD
+449.813456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=c a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.813456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.813456] waffle audit: BPF prog-id=71 op=LOAD
+449.813456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=11 a0=5 a1=ffffd8b25e20 a2=a8 a3=ffffa2bf011c items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.813456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.813456] waffle audit: BPF prog-id=71 op=UNLOAD
+449.813456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=b a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.813455] waffle audit: PROCTITLE proctitle="(systemd)"
+449.813456] waffle audit: BPF prog-id=72 op=LOAD
+449.813456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=11 a0=5 a1=ffffd8b25fe0 a2=a8 a3=ffffa2bf00e0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.813456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.814456] waffle audit: BPF prog-id=73 op=LOAD
+449.814456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=13 a0=5 a1=ffffd8b25dd0 a2=a8 a3=ffffa2bf011c items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.814456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.814456] waffle audit: BPF prog-id=73 op=UNLOAD
+449.814456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=d a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.814456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.814456] waffle audit: BPF prog-id=74 op=LOAD
+449.814456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=12 a0=5 a1=ffffd8b25fe0 a2=a8 a3=ffffa2bf00e0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.814456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.814456] waffle audit: BPF prog-id=72 op=UNLOAD
+449.814456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=b a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.814456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.814456] waffle audit: BPF prog-id=74 op=UNLOAD
+449.814456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=c a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.814456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.815456] waffle audit: BPF prog-id=75 op=LOAD
+449.815456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=9 a0=5 a1=ffffd8b26840 a2=a8 a3=ffffa2bf011c items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.815456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.815456] waffle audit: BPF prog-id=75 op=UNLOAD
+449.815456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=9 a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.815456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.815456] waffle audit: BPF prog-id=76 op=LOAD
+449.815456] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=280 success=yes exit=10 a0=5 a1=ffffd8b260f0 a2=a8 a3=ffffa2bf00e0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.815456] waffle audit: PROCTITLE proctitle="(systemd)"
+449.816456] waffle audit: BPF prog-id=76 op=UNLOAD
+449.816455] waffle audit[1851]: SYSCALL arch=c00000b7 syscall=57 success=yes exit=0 a0=a a1=0 a2=0 a3=0 items=0 ppid=1 pid=1851 auid=0 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=7 comm="systemd" exe="/usr/lib/systemd/systemd" subj=kernel key=(null)
+449.816456] waffle audit: PROCTITLE proctitle="(systemd)"
+450.300974] waffle systemd[1851]: Queued start job for default target default.target.
+450.311454] waffle systemd[1851]: Created slice app.slice - User Application Slice.
+450.311470] waffle systemd[1851]: Started systemd-tmpfiles-clean.timer - Daily Cleanup of User's Temporary Directories.
+450.311480] waffle systemd[1851]: Reached target paths.target - Paths.
+450.311512] waffle systemd[1851]: Reached target timers.target - Timers.
+450.312183] waffle systemd[1851]: Starting dbus.socket - D-Bus User Message Bus Socket...
+450.312192] waffle systemd[1851]: pipewire-pulse.socket - PipeWire PulseAudio skipped, unmet condition check ConditionUser=!root
+450.312201] waffle systemd[1851]: pipewire.socket - PipeWire Multimedia System Sockets skipped, unmet condition check ConditionUser=!root
+450.312703] waffle systemd[1851]: Listening on systemd-ask-password.socket - Query the User Interactively for a Password.
+450.313085] waffle systemd[1851]: Listening on systemd-journalctl.socket - Journal Log Access Socket.
+450.313527] waffle systemd[1851]: Listening on systemd-storage-fs.socket - Simple File System Backed Storage Provider.
+450.314592] waffle systemd[1851]: Starting systemd-tmpfiles-setup.service - Create User Files and Directories...
+450.319370] waffle systemd[1851]: Listening on dbus.socket - D-Bus User Message Bus Socket.
+450.319407] waffle systemd[1851]: Reached target sockets.target - Sockets.
+450.332437] waffle systemd[1851]: Finished systemd-tmpfiles-setup.service - Create User Files and Directories.
+450.332500] waffle systemd[1851]: Reached target basic.target - Basic System.
+450.333452] waffle systemd[1851]: Starting unity-gtk-module.service - Unity GTK Module Environment variables...
+450.334316] waffle systemd[1]: Started user@0.service - User Manager for UID 0.
+450.332456] waffle audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=user@0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+450.344834] waffle systemd[1]: Started session-6.scope - Session 6 of User root.
+450.349728] waffle login[1828]: pam_unix(login:session): session opened for user root(uid=0) by root(uid=0)
+450.351421] waffle systemd[1851]: Created slice session.slice - User Core Session Slice.
+450.352137] waffle systemd[1851]: Starting dbus-broker.service - D-Bus User Message Bus...
+450.356850] waffle dbus-broker-launch[1865]: Service file '/usr/share//dbus-1/services/org.kde.modemdaemon.service' is not named after the D-Bus name 'org.kde.telephony'.
+450.356868] waffle dbus-broker-launch[1865]: Service file '/usr/share//dbus-1/services/org.kde.plasma.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+450.373167] waffle dbus-broker-launch[1865]: Policy to allow eavesdropping in /usr/share/dbus-1/session.conf +31: Eavesdropping is deprecated and ignored
+450.373167] waffle dbus-broker-launch[1865]: Policy to allow eavesdropping in /usr/share/dbus-1/session.conf +33: Eavesdropping is deprecated and ignored
+450.356896] waffle dbus-broker-launch[1865]: Ignoring duplicate name 'org.kde.telephony' in service file '/usr/share//dbus-1/services/org.kde.telephony.service'
+450.357115] waffle systemd[1851]: Started dbus-broker.service - D-Bus User Message Bus.
+450.362680] waffle dbus-broker-launch[1865]: Ready
+450.365689] waffle systemd[1851]: Finished unity-gtk-module.service - Unity GTK Module Environment variables.
+450.366031] waffle systemd[1851]: Reached target default.target - Main User Target.
+450.366146] waffle systemd[1851]: Startup finished in 566ms.
+450.376456] waffle audit[1828]: USER_START pid=1828 uid=0 auid=0 ses=6 subj=kernel msg='op=PAM:session_open grantors=pam_selinux,pam_loginuid,pam_selinux,pam_namespace,pam_keyinit,pam_keyinit,pam_limits,pam_systemd,pam_unix,pam_umask,pam_lastlog2 acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+450.377456] waffle audit[1828]: CRED_REFR pid=1828 uid=0 auid=0 ses=6 subj=kernel msg='op=PAM:setcred grantors=pam_env,pam_unix acct="root" exe="/usr/bin/login" hostname=waffle addr=? terminal=/dev/ttyGS0 res=success'
+450.377456] waffle audit[1828]: USER_LOGIN pid=1828 uid=0 auid=0 ses=6 subj=kernel msg='op=login id=0 exe="/usr/bin/login" hostname=waffle addr=? terminal=ttyGS0 res=success'
+450.379984] waffle login[1828]: ROOT LOGIN ON ttyGS0
+450.394456] waffle audit: BPF prog-id=40 op=UNLOAD
+450.394456] waffle audit: BPF prog-id=39 op=UNLOAD
+450.395455] waffle audit: BPF prog-id=77 op=LOAD
+450.396456] waffle audit: BPF prog-id=78 op=LOAD
+450.397456] waffle audit: BPF prog-id=79 op=LOAD
+450.402580] waffle systemd[1]: Starting systemd-hostnamed.service - Hostname Service...
+450.496973] waffle systemd[1]: Started systemd-hostnamed.service - Hostname Service.
+450.497456] waffle audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=systemd-hostnamed comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+458.465456] waffle audit[1031]: USER_LOGIN pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+458.466456] waffle audit[1031]: USER_START pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+458.469330] waffle kernel: kauditd_printk_skb: 102 callbacks suppressed
+458.469413] waffle kernel: audit: type=1112 audit(1796220813.998:242): pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+458.469471] waffle kernel: audit: type=1105 audit(1796220813.999:243): pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+458.605457] waffle audit[1031]: USER_END pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+458.605456] waffle audit[1031]: USER_LOGOUT pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+458.609071] waffle kernel: audit: type=1106 audit(1796220814.138:244): pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+458.609189] waffle kernel: audit: type=1113 audit(1796220814.138:245): pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+460.011243] waffle accounts-daemon[651]: Unable to open /etc/tcb: No such file or directory
+468.884456] waffle audit[1031]: USER_LOGIN pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+468.885456] waffle audit[1031]: USER_START pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+468.888909] waffle kernel: audit: type=1112 audit(1796220824.417:246): pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+468.889100] waffle kernel: audit: type=1105 audit(1796220824.418:247): pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+469.033456] waffle audit[1031]: USER_END pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+469.036350] waffle kernel: audit: type=1106 audit(1796220824.566:248): pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+469.034456] waffle audit[1031]: USER_LOGOUT pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'
+469.037023] waffle kernel: audit: type=1113 audit(1796220824.567:249): pid=1031 uid=0 auid=1000 ses=3 subj=kernel msg='op=login id=1000 exe="/usr/libexec/openssh/sshd-session" hostname=? addr=172.16.42.2 terminal=ssh res=success'

@@ -135,3 +135,43 @@ never captured an `upowerd` line, so this is *not* a measured `#20` vs `#21`
 difference; it only says where the aux devices stand on the new build, and
 `pd_running` (the `tms/servreg` PDR client UP) is a separate, later event that
 these userspace lines do not date.
+
+8. Replug test (owner's hands, same boot) - no UCSI line after a cable cycle
+-----------------------------------------------------------------------------
+The owner unplugged and replugged the cable; the event is dated in the journal:
+
+    unplug at monotonic 433.50 s:
+      dwc3-qcom a600000.usb: request ... was not queued to ep1in   (gadget link
+      dropping, as expected when VBUS/data goes away)
+      login[793]: session closed for user root (the ttyGS0 console)
+      serial-getty@ttyGS0.service: Deactivated successfully (433.505 s)
+    replug:
+      serial-getty@ttyGS0.service: Scheduled restart job, restart counter 1
+      Started serial-getty@ttyGS0.service (434.18-434.20 s)
+
+    full window 420-470 s: evidence/probes/20261202-journal-replug-window.txt
+      (251 lines; grep -icE 'ucsi|ppm|pmic_glink|typec|connector|role.switch|
+       altmode' = 0 - the only kernel lines are the one dwc3 line and audit
+       records)
+    state after the replug (probes/20261202-typec-check-kernel21-replug.out):
+      /sys/class/typec port0 + port0-partner
+        data_role=host [device]  power_role=source [sink]  partner=no
+      i2c 1-000e wcd939x-usbss / 2-001c nb7vpq904m
+      usb dr_mode=otg, a600000.usb-role-switch=device
+      udc a600000.usb state=configured, devices_deferred empty
+      qcom-battmgr-usb online=1, 5057000 mV, input_current_limit/current_max
+        1500000; qcom-battmgr-bat status=Charging, capacity=100
+      failed units: (empty)
+
+⇒ **No `PPM init failed` / `stop trying` and no new UCSI message of any kind
+after the cable cycle**, and the port returns to the same host/source state
+with the gadget `configured` again.
+
+Honest limit on what this proves: without `dyndbg` the UCSI stack logs nothing
+on a normal connector change, so the window shows no *failure* line but also
+does not positively date a PD DOWN→UP renegotiation. Combined with §5-7
+(2/2 boots clean, no `succeeded after N attempts`), the consistent reading is
+that `ucsi_register()` succeeded at attempt 0 early in the boot and the
+already-registered PPM needs no re-attempt on replug - which is exactly what
+`ucsi_glink.c` predicts, since the retry loop only runs inside
+`ucsi_register()`.

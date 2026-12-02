@@ -542,6 +542,17 @@ before reboot. Read-only measurement
   rate for the opposite direction (a rare late-`pd_running` boot is not ruled
   out), and the installed-vs-RAM delta still spans the build, initramfs and
   cmdline.
+- **Replug test (owner's hands, same boot `932ed8a7…`): no UCSI line after a
+  cable cycle.** Unplug dated at monotonic **433.50 s** (`dwc3-qcom a600000.usb:
+  request … was not queued to ep1in`, `serial-getty@ttyGS0` deactivates), getty
+  restarts at 434.18 s; the whole 420–470 s window
+  (`evidence/probes/20261202-journal-replug-window.txt`, 251 lines) matches
+  `ucsi|ppm|pmic_glink|typec|connector|role.switch|altmode` **0 times**, and
+  afterwards `port0` is back to `host`/`source`, udc `configured`,
+  `usb/online=1`, `status=Charging`, 0 failed units. Limit: without `dyndbg` the
+  UCSI stack logs nothing on a normal connector change, so this shows no
+  *failure* line rather than positively dating a PD DOWN→UP — consistent with
+  `ucsi_glink.c`, whose retry loop only runs inside `ucsi_register()`.
 - **Rule 2 re-captured**: `20261202-kernel21-installed-modules-ko.txt` (5230,
   `cmp`-identical to `#20`) and `-modules.builtin.txt` (539, `fd87ccfa…` ==
   `#20` == the clean build). Root file dates are still `#20`-era — `flash
