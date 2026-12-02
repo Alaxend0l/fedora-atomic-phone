@@ -122,7 +122,11 @@ row "udc" "$(ls /sys/class/udc 2>/dev/null | tr '\n' ' ')"
 udc=$(ls /sys/class/udc 2>/dev/null | head -1)
 row "udc state" "$(val "/sys/class/udc/$udc/state")"
 row "usb dr_mode" "$(val /sys/firmware/devicetree/base/soc@0/usb@a600000/dr_mode | tr -d '\0')"
-row "role switch" "$(ls -d /sys/bus/platform/devices/usb_role_* 2>/dev/null | tr '\n' ' ')"
+rs=""
+for d in /sys/class/usb_role/*/role; do
+    [ -e "$d" ] && rs="$rs$(basename "$(dirname "$d")")=$(cat "$d") "
+done
+row "role switch" "$rs"
 
 echo
 echo "== health of the image as a whole =="

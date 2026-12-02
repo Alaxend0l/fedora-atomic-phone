@@ -336,7 +336,7 @@ and `/sys/class/typec` empty — while the same script printed present+bound
 during the RAM boot. So the before/after delta is the DT+vehicle, not the
 script. Record: `devices/oneplus-waffle/evidence/20261202-s2a-negative-control.txt`.
 
-### S2b vehicle built and gated (2026-12-02): ready to boot, awaiting the owner
+### S2b MEASURED (2026-12-02, owner present): pass; rollback is outstanding
 
 S2b = `&usb_1`: `dr_mode = "otg"`, board `usb-role-switch` restored (our
 `/delete-property/` dropped); nothing else. Branch **`oneplus12-typec-s2b`**
@@ -362,14 +362,18 @@ sweep of both vehicles' module tars. Artifacts:
 `~/Develop/fap-build/waffle-full-s2b/ramboot/waffle-uniloader-v4-install.img`
 (61 018 112 B, sha256 `6b0beb25…`, on workstation + mini).
 
-**Needs the owner**: ABL fastboot (button combo) + `fastboot boot
-~/Develop/fap-build/waffle-full-s2b/ramboot/waffle-uniloader-v4-install.img`
-(the session exception as for S2a). After boot: `typec-check.sh` must show
-the S2a state again **plus** `/sys/bus/platform/devices/usb_role_*`; journal
-must have no `failed to get usb role switch` (probe-order hazard, plan §5);
-then plug tests (wall charger: charging + battery telemetry unchanged;
-PC: gadget/ssh still comes up; USB stick: no host role unless deliberately
-asked). Runner used: `atl-mini-vm` (builds); no other agent worked there.
+**Boot done (owner entered ABL, `fastboot boot` under the standing exception)
+and S2b MEASURED PASS** — kernel #3, records
+`evidence/20261202-s2b-after.txt` + `20261202-s2b-journal.txt`:
+`dr_mode=otg` live; dwc3 registered `a600000.usb-role-switch`
+(`role=device`, writable) — the probe-order hazard did not bite; gadget
+`configured` with the data cable plugged, ssh +12 s (the fail-safe case,
+measured); S2a intact (muxes bound, no deferrals); no ucsi/PPM failure
+lines; battery normal (`Charging`, `usb/online=1`); 0 failed units, 0
+errors. Not exercised: a real role *change* (writing `host` would drop
+ssh), charger plug transitions, USB stick. **Rollback outstanding:** the
+phone is still running the RAM kernel — needs an owner button reboot back
+to installed `#20`.
 
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 

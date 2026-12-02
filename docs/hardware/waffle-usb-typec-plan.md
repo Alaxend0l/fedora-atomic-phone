@@ -741,6 +741,33 @@ Vehicle: `~/Develop/fap-build/waffle-full-s2b/` (mini + workstation),
 `ramboot/waffle-uniloader-v4-install.img` 61 018 112 B,
 sha256 `6b0beb25…` — see `evidence/20261202-s2b-vehicle-SHA256SUMS.txt`.
 
+**S2b MEASURED (2026-12-02, owner present): PASS.** RAM boot from ABL
+(kernel #3, `uname -v` Dec 2 06:35 UTC). Records:
+`evidence/20261202-s2b-after.txt`, `evidence/20261202-s2b-journal.txt`.
+What the boot showed, point by point against the checks above:
+- `dr_mode` now reads **`otg`**; dwc3 registered the class device
+  `a600000.usb-role-switch` with `role=device` (writable) — the
+  `ucsi.c:1849` probe-order hazard **did not bite**: the class device
+  existed when ucsi looked (pmic_glink's glink-gated probe runs long after
+  dwc3's; the journal's new `usb@a600000 ↔ connector@0` "Fixed dependency
+  cycle" pair confirms the role-switch graph edge is live).
+- The predicted fail-safe case is measured, not argued: with the **data
+  cable plugged** and no explicit role push, the gadget was `configured`
+  and ssh came up at +12 s — identical to S2a behaviour.
+- S2a is intact (buses present, both muxes bound, `devices_deferred`
+  empty); no ucsi/PPM failure lines at all this boot (the only `ppm` in
+  the journal is chrony drift); 0 failed units, 0 errors; battery normal
+  (`Charging`, `usb/online=1`).
+- Still open (unchanged from S2a): port0's roles are pmic-glink's
+  `host [device]`/`source [sink]` defaults with `partner=no` even with a
+  plugged cable, and whether ucsi's connector-change push ever reaches
+  dwc3 (a *role change* has not been exercised — writing
+  `host` to the role attribute would drop ssh and is left for a deliberate
+  later test with a known-good rollback). The `PPM init failed` line on
+  installed `#20` vs silence on RAM boots also remains open.
+- Not tested (needs cable swaps with the owner): wall-charger plug/unplug
+  transitions and a USB stick (dormant while role is `device`).
+
 Rollback: restore the trim block above (one commit), rebuild the DTB, flash.
 Battery impact of S2: **none on the charge path** (the ADSP still owns
 charging), but it does give Linux the ability to switch power role / VBUS —
