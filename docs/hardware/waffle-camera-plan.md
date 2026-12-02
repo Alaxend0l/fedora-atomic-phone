@@ -282,4 +282,14 @@ SoC, which is exactly why every negative result gets pinned.
   attempt.out:1135/:1486/:1837`), so it carries no signal. Lane-count
   semantics ruled out for 4.2; next per §5 C2 item 2: longer post-reset/
   stream-on delay.
+- **2026-12-02 C2 run 2** — `0x0100` post-streaming settle `10–12 ms →
+  30–35 ms` (patch `0021`, stacked on `0020`): **negative**. Gate green
+  (`modules.builtin fd87ccfa…`/539, 5231 `.ko`, new `imx615.ko 3cd13f2ef4225bcc
+  a32347750debd0bd382d936021d7a37ef618b263fd6bd53c`); identify ok
+  (`id 0x0615, fab 0xb4`); `CSIPHY4 enabled: settle_cnt=30` and `CSID4 ISR
+  top=0x1 rx=0x00000000 buf_done=0x00000000 en_vc=0x1` (unchanged ISR bit
+  pattern), `status0 Ln0..3=0x0` during the window, `status1` after off
+  `Ln0=0x0 Ln1..3=0x5`, 0-byte `--stream-to` file (`evidence/probes/
+  20261202-c2a2-delay-stream.out`). Timing is not the 4.2 lever either.
+  Next: §5 C2 item 3 — lower mode row / `link-frequencies`.
 - (append next findings here, newest last, with `file:line` or journal quotes)
