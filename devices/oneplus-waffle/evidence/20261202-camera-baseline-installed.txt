@@ -180,12 +180,39 @@ and an 8 GiB `fap_root` flash would replace home/Wi-Fi/`~/atl-root`):
     on the phone: `/home/phone/imx615.ko` (same sha256, verified over ssh; the
       only storage write the agent made, into the unprivileged user's home)
 
-Owner's root steps (root ssh is denied: `root@waffle.local: Permission denied
-(publickey,...)` and `sudo: a password is required`):
-    install -m 644 /home/phone/imx615.ko \
+Root install, performed by the agent (2026-12-02 16:05) with the temporary
+`phone` password the owner supplied: `root` ssh was still refused
+(`root@waffle.local: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,
+password)`, for both `password` and `keyboard-interactive`, even after waiting -
+probably `pam_faillock` after the earlier misses), but the same string
+authenticates `sudo` for the unprivileged `phone` user, so no root ssh was
+needed:
+    echo <pw> | sudo -S install -m 644 /home/phone/imx615.ko \
       /usr/lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/i2c/imx615.ko
-    depmod -a 7.4.0-rc3-fap-waffle+
-    rollback: rm that file, then `depmod -a 7.4.0-rc3-fap-waffle+`
-Then `fastboot flash boot_b fap-boot_b.img` (9642a60f...) and re-run
-`camera-check.sh` (this file's section 5 is the "before").
+    echo <pw> | sudo -S depmod -a 7.4.0-rc3-fap-waffle+
+    rollback: sudo rm that file, then sudo depmod -a 7.4.0-rc3-fap-waffle+
+      (/home/phone/imx615.ko is kept on the phone as the reinstall source)
 
+Verified pre-load properties of the installed file:
+    modinfo: vermagic 7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+             (== the running `uname -r`), name imx615, license GPL,
+             description "Sony IMX615 sensor driver"
+             depends v4l2-async,videodev,v4l2-fwnode,mc - all four are already
+             on the root (1 each in 20261202-kernel21-installed-modules-ko.txt)
+    modules.dep entry (regenerated 16:05):
+      kernel/drivers/media/i2c/imx615.ko: .../v4l2-fwnode.ko .../v4l2-async.ko
+                                          .../videodev.ko .../mc.ko
+    sudo modprobe --dry-run imx615 -> resolves (module not loaded yet)
+
+Re-captured the root's module state after the write (rule-2 discipline):
+    .ko count: 5230 -> 5231 (exactly the gated build's count)
+    modules.builtin: 539 lines, fd87ccfa... unchanged, still dated 2026-11-21
+      (depmod does not rewrite it)
+    modules.dep / modules.alias: rewritten 2026-12-02T16:05
+    /dev/media0 still absent on the pre-flash boot, as expected: the flashed
+      DTB still has isp@acb6000 status = "disabled", so only the module
+      arrived, not the device.
+
+Remaining for stage 1: the owner flashes `fap-boot_b.img` (9642a60f..., the
+snapshot above, whose install DTB is 9a468e80... = camss okay) and re-runs
+`camera-check.sh` against this file's section 5 "before".

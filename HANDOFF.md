@@ -554,12 +554,26 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   **`9642a60f0a76b02875f1005694bf08cafc1c78d6517ff41c5bc9c61800ddc0cf`**.
 - **Module delivery (owner-approved file-level copy, not `installroot`):** the
   gated `imx615.ko` (`b3fe1e671a01111733b6d2c080acf05ab3b0f2ae1c32375741b0e8ecc1e5b4b4`,
-  32608 B) is on the phone at `/home/phone/imx615.ko` — the agent's only
-  storage write, into the unprivileged home. Root install needs the owner
-  (root ssh: `Permission denied`; `sudo: a password is required`):
-  `install -m 644 /home/phone/imx615.ko /usr/lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/i2c/imx615.ko`
-  + `depmod -a 7.4.0-rc3-fap-waffle+` (rollback: `rm` that file + `depmod`).
-  Then `fastboot flash boot_b` `9642a60f…` and re-run `camera-check.sh`.
+  32608 B) is on the phone at `/home/phone/imx615.ko` and **installed** on the
+  root (2026-12-02 16:05) with the temporary `phone` password the owner gave:
+  `sudo install -m 644 … /usr/lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/i2c/imx615.ko`
+  + `sudo depmod -a 7.4.0-rc3-fap-waffle+`. **`root` ssh itself is still
+  refused** (`Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password)`
+  for both `password` and `keyboard-interactive`, before and after waiting —
+  likely `pam_faillock` from the earlier misses), but the same string
+  authenticates `sudo` for `phone`, so no root session was needed.
+  Rollback: `sudo rm` that file + `sudo depmod -a 7.4.0-rc3-fap-waffle+`
+  (`/home/phone/imx615.ko` is kept as the reinstall source).
+  Re-captured after the write: root `.ko` count **5230 → 5231** (the gated
+  build's exact count), `modules.builtin` still 539/`fd87ccfa…`/2026-11-21,
+  `modules.dep`+`modules.alias` regenerated, `modinfo` vermagic matches the
+  running `uname -r`, all four deps (`v4l2-async`, `videodev`, `v4l2-fwnode`,
+  `mc`) already on the root, `modprobe --dry-run imx615` resolves — and
+  `/dev/media0` is still absent pre-flash, as expected, because the flashed DTB
+  still has `isp@acb6000 status = "disabled"`.
+- ⇒ **Only the flash is left** for stage 1: `fastboot flash boot_b` the
+  snapshotted `9642a60f…` (install DTB `9a468e80…` = camss okay, plus the
+  dyndbg bootargs), then re-run `camera-check.sh`.
   The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
