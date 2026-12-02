@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+== module refusals in this boot (journalctl -b) ==
+0
+modules refused, by name (first 10):
+
+total modules loaded: 160
+any 'Disagrees about version of symbol': 0
+
+== altmode driver: bound devices on the auxiliary bus ==
+aux_bridge.aux_bridge.0 aux_bridge.aux_bridge.1 aux_hpd_bridge.dp_hpd_bridge.0 pmic_glink.altmode.0 pmic_glink.power-supply.0 pmic_glink.ucsi.0 qcom_common.pd-mapper.0 qcom_common.pd-mapper.1 qcom_common.pd-mapper.2 
+  pmic_glink.altmode.0         driver=pmic_glink_altmode.pmic_glink_altmode
+  pmic_glink.power-supply.0    driver=qcom_battmgr.pmic_glink_power_supply
+  pmic_glink.ucsi.0            driver=ucsi_glink.pmic_glink_ucsi
+aux_bridge.aux_bridge aux_hpd_bridge.aux_hpd_bridge pmic_glink_altmode.pmic_glink_altmode qcom_battmgr.pmic_glink_power_supply qcom_pd_mapper.qcom-pdm-mapper qcom_qseecom_uefisecapp ucsi_glink.pmic_glink_ucsi 
+
+== typec port0 roles (this decides the VBUS question for S2b) ==
+  data_role            host [device]
+  power_role           source [sink]
+  preferred_data_role  -
+  preference           -
+  of_node: /sys/devices/platform/pmic-glink/pmic_glink.ucsi.0/typec/port0/of_node
+  partner: accessory_mode device number_of_alternate_modes pd0 power subsystem supports_usb_power_delivery uevent usb_power_delivery usb_power_delivery_revision 
+
+== regressions vs the installed baseline ==
+touch:
+Synaptics TCM Touchscreen
+Synaptics TCM Touchscreen
+haptics: 
+i2c clients: 0-0034 0-0035 1-000e 2-001c 3-0010 3-0054 
+speaker amps: 3
+gpu: by-path card1 renderD128 
+wifi: lo rmnet_ipa0 usb0 veth3U9jEi waydroid0 wlp1s0 
+failed units: 0

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Tree gate: installed root (539 builtin / 5230 .ko) vs the --full 2026-12-01
+# vehicle (539 / 5231), computed 2026-12-02 from the real build output.
+#
+modules.builtin: byte-identical (diff = 0 lines)
+phone .ko missing from vehicle: 0
+vehicle-only .ko:
+  kernel/drivers/media/i2c/imx615.ko
+FATAL (builtin on phone but .ko in vehicle): 0

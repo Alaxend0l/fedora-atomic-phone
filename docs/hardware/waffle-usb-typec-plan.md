@@ -461,6 +461,30 @@ and `i2c-6` exist, `3-000e` and `6-001c` appear, that auxiliary line loses the
 `failed to acquire mode-switch` reason, and `/sys/class/typec` gains a port.
 The `PPM init failed` line belongs to S3 and is expected to survive S2a.
 
+**Measured 2026-12-02: S2a passes.** Written against the corrected criterion,
+because the bus-number half of the paragraph above was itself wrong: Linux
+numbers I2C adapters in probe order, so the SoC buses appeared as `i2c-1` and
+`i2c-2` and `i2c-3` was an unrelated bus. Identity is the `of_node` path:
+
+```
+wcd939x-usbss 1-000e  of=…/geniqup@ac0000/i2c@a8c000/typec-mux@e
+nb7vpq904m    2-001c  of=…/geniqup@ac0000/i2c@a98000/typec-mux@1c
+    nb7vpq904m 2-001c: using inverted data lanes mapping
+auxiliary pmic_glink.altmode.0 -> pmic_glink_altmode.pmic_glink_altmode   (bound)
+    (the "failed to acquire mode-switch for port: 0" deferral is gone)
+auxiliary bus now also has aux_bridge.aux_bridge.1   (§4.3's prediction: correct)
+/sys/class/typec: port0 port0-partner   data_role=host [device]  power_role=source [sink]
+```
+
+`ucsi_glink: PPM init failed` did not appear in this boot's log at all, so the
+S3 question is now "why does it work in the RAM boot and not on the installed
+kernel", not "why does it fail". Never key anything on `i2c-N`: use the DT path.
+
+Before/after captures, the module-tree gate data and the `this_module` size
+table are pinned in `devices/oneplus-waffle/evidence/` (see its README for the
+gate rules; `/tmp` is not an archive — the 2026-12-01 baselines were cleaned
+and had to be re-captured).
+
 What S2a actually turns on, so the risk is honest rather than hand-waved:
 
 - Two SoC-side GENI SEs: `i2c3` = `i2c@a8c000` (`GCC_QUPV3_WRAP1_S3_CLK`) and

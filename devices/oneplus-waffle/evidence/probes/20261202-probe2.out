@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+== DT i2c aliases -> adapter node (which SoC SE each alias names) ==
+
+== adapters: number -> DT node -> driver -> children ==
+i2c-0   of=/sys/firmware/devicetree/base/soc@0/geniqup@9c0000/i2c@99c000
+i2c-1   of=/sys/firmware/devicetree/base/soc@0/geniqup@ac0000/i2c@a8c000
+i2c-2   of=/sys/firmware/devicetree/base/soc@0/geniqup@ac0000/i2c@a98000
+i2c-3   of=/sys/firmware/devicetree/base/soc@0/geniqup@8c0000/i2c@884000
+
+== the two mode switches: which adapter, which driver ==
+1-000e    drv=wcd939x-usbss          comp=qcom,wcd9395-usbss qcom,wcd9390-usbss      of=/sys/firmware/devicetree/base/soc@0/geniqup@ac0000/i2c@a8c000/typec-mux@e
+2-001c    drv=nb7vpq904m             comp=onnn,nb7vpq904m                            of=/sys/firmware/devicetree/base/soc@0/geniqup@ac0000/i2c@a98000/typec-mux@1c
+3-0010    drv=none                   comp=sony,imx615                                of=/sys/firmware/devicetree/base/soc@0/geniqup@8c0000/i2c@884000/camera@10
+
+== all i2c client devices with their drivers ==
+0-0034    tfa9874
+0-0035    tfa9874
+1-000e    wcd939x-usbss
+2-001c    nb7vpq904m
+3-0010    UNBOUND
+3-0054    at24
+
+== typec ports ==
+bash: line 42: /sys/class/typec/port0/of_node/compatible: No such file or directory
+port0: host [device]/source [sink] 
+port0-partner: / 
+
+== aux bridge / altmode module state ==
+bash: line 42: /sys/class/typec/port0-partner/of_node/compatible: No such file or directory
+pmic_glink           used=3 state=
+pmic_glink_altmode   used=0 state=
+typec_ucsi           used=1 state=
+aux_hpd_bridge       used=1 state=
+aux_bridge           used=- state=
+wcd939x_usbss        used=4 state=
+nb7vpq904m           used=4 state=
+i2c_qcom_geni        used=- state=
+

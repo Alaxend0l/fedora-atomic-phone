@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+# OnePlus 12 (waffle): measurement evidence, pinned in git
+
+Why this directory exists: on 2026-11-21 the kernel `.config` of the build that
+was **installed** on the phone was never saved anywhere, and on 2026-11-23 a
+candidate built from a different config was RAM-booted against the installed
+root. The result was 161 module refusals (`.gnu.linkonce.this_module section
+size must match`) and a wasted boot — see HANDOFF.md 2026-12-01, "config drift".
+Anything under `/tmp` also gets cleaned between sessions: the 2026-12-01
+baseline snapshots were already gone by 2026-12-02 morning. So the reference
+data that gates a kernel swap is recorded here as text. Binaries are not
+committed; they are identified by SHA256 and by their on-disk location.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `20261202-installed-modules.builtin.txt` | `modules.builtin` of the kernel **installed on the phone** (#20, built 2026-11-21): the 539 built-ins the root has **no `.ko` for**. A candidate that flips one of these to a module (or vice versa) breaks the installed root. |
+| `20261202-installed-modules-ko.txt` | every `.ko` present on the installed root (5230 paths). |
+| `20261202-vehicle-SHA256SUMS.txt` | SHA256 of the exact `--full` artifacts RAM-booted on 2026-12-02 and passed S2a. Binaries live at `~/Develop/fap-build/waffle-full/` (workstation + atl-mini-vm), not in git. |
+| `20261202-vehicle-ko-delta.txt` | the gate result: builtins byte-identical, 0 phone `.ko` missing, 1 vehicle-only `.ko` (`imx615`), FATAL flips 0 (the failed SLIM build had 10). |
+| `20261202-komod-sizes.txt` | `.gnu.linkonce.this_module` sizes for installed vs SLIM-2026-11-23 vs FULL-2026-12-01. With MODVERSIONS off this number is the **only** module-compatibility guard; the SLIM mismatches were the 2026-12-01 failure mechanism, and the FULL build matches everywhere sampled. |
+| `20261202-s2a-before.txt` | `typec-check.sh` output on the installed kernel, 2026-12-02 (pre-boot baseline). |
+| `20261202-s2a-after.txt` | `typec-check.sh` (DT-path version) output on the RAM-booted vehicle: S2a pass record. |
+| `20261202-s2a-ramboot-journal.txt` | `journalctl -b` excerpts from the RAM boot: both muxes bound, `geni_i2c a8c000.i2c`/`a98000.i2c` up, dependency cycles between `typec-mux@*` and `/pmic-glink/connector@0` resolved by the core. |
+| `probes/` | the read-only probe scripts used and their raw output (kept so the numbers above can be re-derived; `dmesg` is denied to the `phone` user — use `journalctl -b`). |
+
+## Rules this directory encodes
+
+1. **Before RAM-booting a candidate against the installed root, gate it against
+   the two lists above** (builtin/`.ko` overlap = FATAL count must be 0, and
+   spot-check `.gnu.linkonce.this_module` sizes against `komod-sizes.txt`).
+   A `.config` comparison is not sufficient — that is what failed on 2026-12-01.
+2. **After any successful install of a new kernel build, re-capture both lists
+   and a copy of the build's `.config`** here (name them by build number, e.g.
+   `20261202-kernel21-*`), and record the artifacts' SHA256. The installed
+   kernel #20's own `.config` was never captured; its effective config was
+   reconstructed from `BUILDINFO` of a `--full` rebuild (HANDOFF.md
+   2026-12-02). If a later root still carries
+   `/usr/lib/modules/<ver>/config`, capture it when convenient.
+3. **Never key I2C (or any) identity on the Linux bus number.** Numbers are
+   allocated in probe order and moved between boots (SoC `i2c3`/`i2c6` appeared
+   as `i2c-1`/`i2c-2` on 2026-12-02, while `i2c-3` was an unrelated bus). Use
+   the `of_node` path under `/sys/firmware/devicetree/base`, as `typec-check.sh`
+   now does.

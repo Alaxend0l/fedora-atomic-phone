@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+== kernel ==
+#1 SMP PREEMPT_DYNAMIC Tue Dec  1 20:34:08 UTC 2026
+25.46 166.94
+== blocker 1: module refusals (was 161) ==
+dmesg: read kernel buffer failed: Operation not permitted
+0
+insmod failures from fap-init:
+dmesg: read kernel buffer failed: Operation not permitted
+0
+modules now loaded: 135
+ac97_bus apr at24 ath12k ath12k_wifi7 aux_hpd_bridge bluetooth bnep btbcm btintel btqca btrtl 
+== blocker 2: battery telemetry (was absent) ==
+qcom-battmgr-bat qcom-battmgr-usb qcom-battmgr-wls ucsi-source-psy-pmic_glink.ucsi.01 
+bat/status         Charging
+bat/capacity       100
+bat/voltage_now    4472000
+bat/charge_counter 2513000
+bat/temp           229
+== S2a: the two buses and their devices ==
+0-0034 0-0035 1-000e 2-001c 3-0010 3-0054 i2c-0 i2c-1 i2c-2 i2c-3 
+i2c-3: /sys/bus/i2c/devices/i2c-3
+i2c-6: MISSING
+3-000e   MISSING
+6-001c   MISSING
+== S2a: altmode / typec ==
+devices_deferred: 
+typec class:
+port0 port0-partner 
+aux deferred lines:
+3
+== i2c adapter drivers ==
+i2c_dev                24576  0

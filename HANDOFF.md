@@ -81,7 +81,11 @@ The boot itself reached systemd in 26 s, but the candidate kernel could not use
 the installed root: `/sys/bus/i2c/devices/` empty (**that is why touch did not
 work during the boot** — not a regression, no I2C adapter existed), **161 modules
 refused** with `.gnu.linkonce.this_module section size must match`, and no
-`qcom-battmgr-bat`, so the §5 abort criteria were unmonitorable. Root cause is
+`qcom-battmgr-bat`, so the §5 abort criteria were unmonitorable. ~~that is why
+touch did not work~~ **Retracted 2026-12-02:** touch on this device is on SPI
+(`…/ac0000.geniqup/a90000.spi/spi_master/spi0/spi0.0/input/input4`), so missing
+I2C adapters cannot explain it; the input failure in that boot is unexplained
+and needs its own look. Root cause is
 **kernel config drift** between the Nov 21 build that is installed and the Nov 23
 RAM candidate: 539 built-in / 5230 `.ko` on the phone vs 779 / 1210 in the
 candidate, 333 drivers flipping y/m, and `i2c-qcom-geni` specifically built-in on
@@ -253,6 +257,81 @@ fastbootd; from there `fastboot reboot bootloader` reached ABL last time), then
 under the existing scoped exception `fastboot boot
 ~/Develop/fap-build/waffle-full/ramboot/waffle-uniloader-v4-install.img`, ssh
 the gadget, run `typec-check.sh` for the "after", and reboot for rollback.
+
+### S2a MEASURED (2026-12-02, owner present): the DT change works
+
+Booted the `--full` image into RAM under the scoped exception (`fastboot devices`,
+read-only `getvar`, `fastboot boot …waffle-full/ramboot/waffle-uniloader-v4-install.img`,
+read-only `phone` ssh). **Nothing written to the phone.** ABL confirmed first
+(`is-userspace: no`, `product: pineapple`, `secure: yes`). Payload sent 07:08:29,
+ssh up at +9 s, `/proc/cmdline` ours, `uname -v` = `#1 SMP … Tue Dec 1 20:34:08
+UTC 2026`.
+
+**Both blockers from 2026-12-01 are gone, as the gate predicted:**
+
+| | 2026-12-01 (SLIM vehicle) | **2026-12-02 (`--full` vehicle)** |
+|---|---|---|
+| module refusals (`.gnu.linkonce…`) | 161 | **0** (`journalctl -b`: 0; no "Disagrees about version" either) |
+| modules loaded | a handful | **160** |
+| battery telemetry | absent | `qcom-battmgr-bat`: Charging, 100 %, 2 513 000 charge_counter |
+| failed systemd units | many | **0** |
+| I2C adapters | none | 4 (`geni_i2c a8c000.i2c` / `a98000.i2c` both probe at 100 kHz) |
+
+**S2a itself — the muxes register and bind:**
+
+```
+wcd939x-usbss 1-000e   of=…/geniqup@ac0000/i2c@a8c000/typec-mux@e   (qcom,wcd9395-usbss)
+nb7vpq904m    2-001c   of=…/geniqup@ac0000/i2c@a98000/typec-mux@1c  (onnn,nb7vpq904m)
+nb7vpq904m 2-001c: using inverted data lanes mapping
+```
+
+The driver that failed on the installed kernel now binds:
+`pmic_glink.altmode.0 -> pmic_glink_altmode.pmic_glink_altmode`, and the
+`failed to acquire mode-switch for port: 0` deferral line is **gone**. The
+**second `aux_bridge` instance the plan predicted appeared**: the auxiliary bus
+now has `aux_bridge.aux_bridge.0` **and** `aux_bridge.aux_bridge.1` (§4.3's
+prediction from `nb7vpq904m.c:443`). `ucsi_glink`'s `PPM init failed, stop
+trying` is also absent from this boot's log. A Type-C port exists now where
+`/sys/class/typec` was empty before: `port0` + `port0-partner`,
+`data_role = host [device]`, `power_role = source [sink]` — pmic-glink's
+default roles, and the thing S2b must pin down before any VBUS work.
+
+**Two corrections to what we believed, both measured today:**
+
+1. **I2C adapter numbers are not stable and must never be used as identity.**
+   The SoC buses `i2c3`/`i2c6` came up as Linux **`i2c-1`** and **`i2c-2`** in
+   this boot, while `i2c-3` was an unrelated bus (`i2c@884000`, carrying the
+   `imx615` camera). Identity has to come from the `of_node` path.
+   `typec-check.sh` was hard-coded to `i2c-3`/`i2c-6` and `3-000e`/`6-001c`, so
+   it reported MISSING for both muxes while they were bound, and "present" for
+   an unrelated bus. Rewritten to resolve by DT path; it now prints
+   `i2c@a8c000 adapter present (i2c-1)`, `typec-mux@e (1-000e) wcd939x-usbss`
+   etc. Committed on `s0-hygiene-20261201` — the rewrite is part of the branch
+   diff for the owner's review at merge time.
+2. **Touch is on SPI, not I2C** — `Synaptics TCM Touchscreen as
+   …/ac0000.geniqup/a90000.spi/spi_master/spi0/spi0.0/input/input4`. So
+   yesterday's dead touch during the failed RAM boot was **not** "missing I2C
+   adapters" as recorded: that boot had no I2C at all yet touch should still
+   have worked; the display/input path in that boot needs its own explanation,
+   and the claim in the 2026-12-01 notes is retracted here.
+
+Battery numbers moved between the two snapshots (`current_now -4000 → 131000`,
+`usb/current_now 262000 → 1397000`, `temp 217 → 243`) with `capacity` steady at
+100 and `charge_counter` climbing: drawn through a different USB path than the
+installed boot, 5 minutes apart, not a regression by §5's abort criterion.
+
+**Everything that gates the next kernel swap is now pinned in git**, not in
+`/tmp`: `devices/oneplus-waffle/evidence/` holds the installed kernel's
+`modules.builtin` + full `.ko` list, the vehicle's `SHA256SUMS` and tree delta,
+the `this_module` size table, and the S2a before/after/journal records (the
+2026-12-01 `/tmp` snapshots had already been cleaned once — see README there
+for the rules this encodes).
+
+**Rollback is still outstanding:** the phone is **still running the RAM kernel**
+at the time of writing. `systemctl reboot` as the unprivileged `phone` user is
+refused by polkit (`Access denied … requires interactive authentication`), and
+plain `fastboot reboot` is outside the granted exception, so the owner has to do
+it (power cycle, or grant the exception for `fastboot reboot`).
 
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 

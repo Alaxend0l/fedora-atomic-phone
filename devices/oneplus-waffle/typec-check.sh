@@ -28,17 +28,41 @@ row "uname -v" "$(uname -v)"          # which build we booted (#N = build #)
 
 echo
 echo "== the two buses S2a enables (expect: enabled, one device each) =="
-for a in 3 6; do
-    ad=/sys/bus/i2c/devices/i2c-$a
-    row "i2c-$a adapter" "$([ -e "$ad" ] && echo present || echo MISSING)"
-done
-for d in 3-000e 6-001c; do            # bus-addr of typec-mux@e / typec-mux@1c
-    dd=/sys/bus/i2c/devices/$d
-    if [ -e "$dd" ]; then
-        drv=$(readlink -f "$dd/driver" 2>/dev/null)
-        row "$d driver" "${drv##*/}"      # empty = present but bound to no driver
+# Identify buses and devices by DT path, never by adapter number: the Linux
+# i2c-N number is allocated in driver-probe order, so it moves between boots.
+# Measured 2026-12-02 in a RAM boot: the two S2a buses came up as i2c-1 and
+# i2c-2, while i2c-3 was an unrelated bus (i2c@884000) - the old hard-coded
+# `i2c-3`/`6-001c` checks were both wrong, reporting MISSING for present buses
+# and present for an unrelated one.
+# Prints the sysfs device whose of_node path ends with $1 (e.g.
+# "geniqup@ac0000/i2c@a8c000"). Suffix match, not substring: the substring
+# version also matched the mux children of that bus.
+find_of() {
+    local c p
+    for c in /sys/bus/i2c/devices/*/of_node; do
+        p=$(readlink -f "$c")
+        if [[ "${p:0-${#1}}" == *"$1" ]]; then
+            echo "${c%/of_node}"
+            return 0
+        fi
+    done
+    return 1
+}
+for bus in "geniqup@ac0000/i2c@a8c000" "geniqup@ac0000/i2c@a98000"; do
+    ad=$(find_of "$bus")
+    if [ -n "$ad" ]; then
+        row "${bus##*/} adapter" "present (${ad##*/})"
     else
-        row "$d" "MISSING (probe failed or I2C address wrong)"
+        row "${bus##*/} adapter" "MISSING"
+    fi
+done
+for mux in typec-mux@e typec-mux@1c; do
+    dd=$(find_of "$mux")
+    if [ -n "$dd" ]; then
+        drv=$(readlink -f "$dd/driver" 2>/dev/null)
+        row "$mux (${dd##*/})" "${drv##*/}"    # empty = present but bound to no driver
+    else
+        row "$mux" "MISSING (bus down, probe failed or I2C address wrong)"
     fi
 done
 row "modules" "$(lsmod | awk '$1 ~ /wcd939x_usbss|nb7vpq904m|pmic_glink|typec/ {printf "%s(%s) ", $1, $3}')"
@@ -95,7 +119,8 @@ done
 echo
 echo "== the port must still work as a peripheral gadget =="
 row "udc" "$(ls /sys/class/udc 2>/dev/null | tr '\n' ' ')"
-row "udc state" "$(val /sys/class/udc/$(ls /sys/class/udc 2>/dev/null | head -1)/state)"
+udc=$(ls /sys/class/udc 2>/dev/null | head -1)
+row "udc state" "$(val "/sys/class/udc/$udc/state")"
 row "usb dr_mode" "$(val /sys/firmware/devicetree/base/soc@0/usb@a600000/dr_mode | tr -d '\0')"
 row "role switch" "$(ls -d /sys/bus/platform/devices/usb_role_* 2>/dev/null | tr '\n' ' ')"
 
