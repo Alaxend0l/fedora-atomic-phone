@@ -115,6 +115,31 @@ if [[ -z ${FAP_WAFFLE_INNER:-} ]]; then
   REPO=$(cd "$HERE/../.." && pwd)
   OUT=${OUT:-$HOME/Develop/fap-build/waffle}
   mkdir -p "$OUT"
+  # SELinux: our host-side bind mounts need a shared container label, or the
+  # container cannot read or write what we hand it. The symptom is a run that
+  # builds the image fine and then dies at "bash
+  # /repo/devices/oneplus-waffle/build-env/fap-waffle-build.sh: Permission
+  # denied" (seen 2026-11-23 on a Fedora host with SELinux Enforcing; the same
+  # command is fine where SELinux is off, e.g. the podman machine on macOS).
+  # Measured on such a host with the stock fedora image:
+  #   -v ~/Develop/x:/out          touch /out/x -> Permission denied
+  #   -v ~/Develop/x:/out:z        touch /out/x -> ok, file becomes container_file_t
+  #   -v ... --security-opt label=disable -> also ok, which proves it is SELinux
+  # Two traps, both learned the hard way (docs/hardware/waffle-usb-typec-plan.md):
+  #   - the label option follows a *colon* ("-v $SRC:/out:z"), or a comma only
+  #     when the mount already has an option ("-v $SRC:/repo:ro,z"). Written as
+  #     "-v $SRC:/out,z" podman reads the target as "/out,z" and mounts it
+  #     there: the build then succeeds and cmd_images dies at
+  #     "cp: target '/out/'". Hence one suffix per mount shape below.
+  #   - :z (shared), not :Z: a private MCS label leaves the repo and the build
+  #     output unreadable to our own shell afterwards.
+  # Added only where SELinux is enforcing/permissive, so other hosts keep the
+  # old argv.
+  opt_z=""; opt_ro=":ro"
+  if command -v getenforce >/dev/null 2>&1 &&
+     [[ "$(getenforce 2>/dev/null || echo Disabled)" == @(Enforcing|Permissive) ]]; then
+    opt_z=":z"; opt_ro=":ro,z"
+  fi
   if [[ ${REBUILD_IMAGE:-0} == 1 ]] || ! podman image exists "$IMAGE"; then
     podman build -t "$IMAGE" -f "$HERE/build-env/Containerfile" "$HERE/build-env"
   fi
@@ -122,19 +147,19 @@ if [[ -z ${FAP_WAFFLE_INNER:-} ]]; then
   extra=()
   if [[ -n ${STOCK_BACKUP:-} ]]; then
     [[ -f $STOCK_BACKUP/vendor_boot_a.img ]] || { echo "no $STOCK_BACKUP/vendor_boot_a.img" >&2; exit 1; }
-    extra+=(-v "$STOCK_BACKUP/vendor_boot_a.img:/stock/vendor_boot_a.img:ro")
+    extra+=(-v "$STOCK_BACKUP/vendor_boot_a.img:/stock/vendor_boot_a.img$opt_ro")
   fi
   if [[ -n ${PHONE_BACKUP:-} ]]; then
     [[ -f $PHONE_BACKUP/modem_a.img ]] || { echo "no $PHONE_BACKUP/modem_a.img" >&2; exit 1; }
-    extra+=(-v "$(cd "$PHONE_BACKUP" && pwd):/backup:ro")
+    extra+=(-v "$(cd "$PHONE_BACKUP" && pwd):/backup$opt_ro")
   fi
   if [[ -n ${VENDOR_FILES:-} ]]; then
     [[ -f $VENDOR_FILES/phone-manifest.sha256 && -d $VENDOR_FILES/tree/vendor/firmware ]] ||
       { echo "VENDOR_FILES needs tree/ and phone-manifest.sha256" >&2; exit 1; }
-    extra+=(-v "$(cd "$VENDOR_FILES" && pwd):/vendor-files:ro")
+    extra+=(-v "$(cd "$VENDOR_FILES" && pwd):/vendor-files$opt_ro")
   fi
-  [[ -n ${INSTALLROOT_SRC:-} ]] && extra+=(-v "$(cd "$(dirname "$INSTALLROOT_SRC")" && pwd)/$(basename "$INSTALLROOT_SRC"):/installroot-src.tar.gz:ro" -e INSTALLROOT_SRC_NAME="$INSTALLROOT_SRC" -e INSTALLROOT_SIZE="${INSTALLROOT_SIZE:-8589934592}")
-  [[ -n ${NETROOT_GENERIC:-} ]] && extra+=(-v "$(cd "$(dirname "$NETROOT_GENERIC")" && pwd)/$(basename "$NETROOT_GENERIC"):/netroot-generic.tar.gz:ro")
+  [[ -n ${INSTALLROOT_SRC:-} ]] && extra+=(-v "$(cd "$(dirname "$INSTALLROOT_SRC")" && pwd)/$(basename "$INSTALLROOT_SRC"):/installroot-src.tar.gz$opt_ro" -e INSTALLROOT_SRC_NAME="$INSTALLROOT_SRC" -e INSTALLROOT_SIZE="${INSTALLROOT_SIZE:-8589934592}")
+  [[ -n ${NETROOT_GENERIC:-} ]] && extra+=(-v "$(cd "$(dirname "$NETROOT_GENERIC")" && pwd)/$(basename "$NETROOT_GENERIC"):/netroot-generic.tar.gz$opt_ro")
   tty=(); [[ -t 0 && -t 1 ]] && tty=(-it)
   net=(--network=none)
   for c in "$@"; do
@@ -142,7 +167,7 @@ if [[ -z ${FAP_WAFFLE_INNER:-} ]]; then
   done
   [[ ${FAP_OFFLINE:-1} == 0 ]] && net=()
   extra+=(${net[@]+"${net[@]}"})
-  exec podman run --rm ${tty[@]+"${tty[@]}"} -v "$VOLUME:/work" -v "$REPO:/repo:ro" -v "$OUT:/out" \
+  exec podman run --rm ${tty[@]+"${tty[@]}"} -v "$VOLUME:/work$opt_z" -v "$REPO:/repo$opt_ro" -v "$OUT:/out$opt_z" \
     ${extra[@]+"${extra[@]}"} -e FAP_WAFFLE_INNER=1 -e JOBS="${JOBS:-}" \
     -e KERNEL_TREE="${KERNEL_TREE:-waffle}" -e NETROOT_OUTDIR="${NETROOT_OUTDIR:-netroot}" \
     "$IMAGE" bash /repo/devices/oneplus-waffle/build-env/fap-waffle-build.sh "$@"

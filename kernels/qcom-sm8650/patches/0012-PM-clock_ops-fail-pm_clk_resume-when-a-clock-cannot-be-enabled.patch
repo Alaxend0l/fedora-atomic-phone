@@ -1,3 +1,4 @@
+SPDX-License-Identifier: GPL-2.0-only
 From: Alaxendol <alecjakopin@mailbox.org>
 Subject: [PATCH] PM: clock_ops: fail pm_clk_resume() when a clock cannot be enabled
 

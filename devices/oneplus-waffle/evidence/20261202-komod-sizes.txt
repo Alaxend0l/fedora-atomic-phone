@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# this_module (.gnu.linkonce.this_module) section sizes: the only thing the kernel
+# compares when MODVERSIONS is off (it is, everywhere here: __versions=no,
+# vermagic identical). Generated 2026-12-02 (readelf -S -W via komod.py) from
+# three trees: the .ko installed on the phone (kernel #20), the failed SLIM
+# 2026-11-23 build, the --full 2026-12-01 S2a vehicle.
+# ABSENT = not built as a .ko in that tree; NOT-FETCHED = phone copy not taken
+# (phone was in RAM boot). Sizes quoted in HANDOFF.md were measured live on
+# 2026-12-02 before booting: gpio_keys 11608, pm8941-pwrkey 7104, rtc-pm8xxx 8808.
+== kernel/drivers/power/supply/qcom_battmgr.ko
+  installed-phone-20  qcom_battmgr.ko            this_module=33504    __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  SLIM-2026-11-23  qcom_battmgr.ko            this_module=27760    __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  qcom_battmgr.ko            this_module=33504    __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/drivers/usb/typec/mux/wcd939x-usbss.ko
+  installed-phone-20  wcd939x-usbss.ko           this_module=5736     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  SLIM-2026-11-23  wcd939x-usbss.ko           this_module=5072     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  wcd939x-usbss.ko           this_module=5736     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/drivers/usb/typec/mux/nb7vpq904m.ko
+  installed-phone-20  nb7vpq904m.ko              this_module=5104     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  SLIM-2026-11-23  nb7vpq904m.ko              this_module=4520     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  nb7vpq904m.ko              this_module=5104     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/drivers/soc/qcom/pmic_glink.ko
+  installed-phone-20  pmic_glink.ko              this_module=5632     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  SLIM-2026-11-23  pmic_glink.ko              this_module=5072     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  pmic_glink.ko              this_module=5632     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/drivers/soc/qcom/pmic_glink_altmode.ko
+  installed-phone-20  pmic_glink_altmode.ko      this_module=8784     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  SLIM-2026-11-23  pmic_glink_altmode.ko      this_module=5808     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  pmic_glink_altmode.ko      this_module=8784     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/drivers/i2c/i2c-dev.ko
+  installed-phone-20  i2c-dev.ko                 this_module=10080    __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  SLIM-2026-11-23  ABSENT
+  FULL-2026-12-01  i2c-dev.ko                 this_module=10080    __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/drivers/input/keyboard/gpio_keys.ko
+  installed-phone-20  NOT-FETCHED
+  SLIM-2026-11-23  gpio_keys.ko               this_module=9552     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  gpio_keys.ko               this_module=11608    __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/drivers/input/misc/pm8941-pwrkey.ko
+  installed-phone-20  NOT-FETCHED
+  SLIM-2026-11-23  pm8941-pwrkey.ko           this_module=5264     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  pm8941-pwrkey.ko           this_module=7104     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/drivers/rtc/rtc-pm8xxx.ko
+  installed-phone-20  NOT-FETCHED
+  SLIM-2026-11-23  rtc-pm8xxx.ko              this_module=5480     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  rtc-pm8xxx.ko              this_module=8808     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/drivers/usb/dwc3/dwc3-generic-plat.ko
+  installed-phone-20  NOT-FETCHED
+  SLIM-2026-11-23  ABSENT
+  FULL-2026-12-01  dwc3-generic-plat.ko       this_module=4808     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== kernel/sound/core/snd.ko
+  installed-phone-20  NOT-FETCHED
+  SLIM-2026-11-23  snd.ko                     this_module=50560    __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  snd.ko                     this_module=77504    __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+== summary of the three initramfs modules (phone values quoted, see note above)
+  FULL-2026-12-01  gpio_keys.ko               this_module=11608    __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  SLIM-2026-11-23  gpio_keys.ko               this_module=9552     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  pm8941-pwrkey.ko           this_module=7104     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  SLIM-2026-11-23  pm8941-pwrkey.ko           this_module=5264     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  FULL-2026-12-01  rtc-pm8xxx.ko              this_module=8808     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64
+  SLIM-2026-11-23  rtc-pm8xxx.ko              this_module=5480     __versions=no        vermagic=7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64

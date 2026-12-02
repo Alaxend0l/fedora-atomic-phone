@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SHA256 of the S2b vehicle (branch oneplus12-typec-s2b @ 31a44f8, --full rebuild on
+# atl-mini-vm 2026-12-02, log build-full-s2b-retry-20261202-0134.log). Built from the
+# tree = oneplus12-typec-s2a @ 461dd0b + only the S2b dtsi (md5 18ae1a3e86a1fd98e28e07fccb641b20).
+# Binaries: ~/Develop/fap-build/waffle-full-s2b/ (mini + workstation; workstation copy of
+# ramboot/waffle-uniloader-v4-install.img verified sha256 6b0beb25...). Compare with
+# 20261202-vehicle-SHA256SUMS.txt (S2a vehicle): kernel.config identical; Image/.ko tar
+# differ by rebuild timestamps only (verified by the section-size sweep); DTBs differ by
+# the one S2b hunk (see 20261202-s2b-dtb-diff.txt).
+#
+7795c8518d8e26cb3878a02172a3c1dd23a7e4f2a1bb68f2f6f296148b25d29b  boot_b/fap-boot_b.img
+a390b4e89a8dfd4aff3894e8382e17e71ee36e72d979c119787831b7d92ba690  parts/Image
+0a4f0b8d25e13560f219a86c5622e47dd64658e7ab344e00c270e910e443f07b  parts/initramfs.cpio.gz
+12ff8ef72a9f67f6613e07ba6ed2ad7d525d5802270031e016e58164ec73aa2e  parts/kernel.config
+7653d956df30203218152cedbbdcb1c1581e817b8e6697efdc0e76b40c92a55b  parts/modules-7.4.0-rc3-fap-waffle+.tar.gz
+fcf86bd28fed17bfeaeadc34fe8b232e53814064ae87fb8e31aa7aba7ce4bb76  parts/sm8650-oneplus-waffle-fap-install.dtb
+9605d44956e0d3b1f08966847c46b52edea242388e50c37555a5ffcd7a2ff641  parts/sm8650-oneplus-waffle-fap-lptest.dtb
+536486806fb47b108532d32e40210dfd00eea0b1c93b33dac57523a849a0b729  parts/sm8650-oneplus-waffle-fap-netroot.dtb
+01273ab7fab5f8f9829431eebf83e01cff52afb28af8fecdec46600de727fe21  parts/sm8650-oneplus-waffle-fap.dtb
+1790113a27735cf0bb2b02e25ddd17d1bd26ccddf2b435fd1dd8e74f1f50b3b0  parts/uniLoader-install.bin
+e026c6cff26a87115c1c0f4fe6160d822b55d4ea46ee2484236292324e2f86e3  parts/uniLoader-lptest.bin
+519da5d658b5c77f6a3239d116654b98bb59e58b7e990022bf568e3c82ae3c5b  parts/uniLoader-netroot.bin
+eb70214c19180b034038ceaeb064d5b4e033229120bbd63b038061f76c681aa9  parts/uniLoader-plain.bin
+6b0beb2510a4568514c911349915eb8a14f1b315c0a36e686cde2c444c211e1a  ramboot/waffle-uniloader-v4-install.img
+0f07862499c884ebf6d0c18505fd7a18c71e8fca5b41c745f8a1f8440eaf6483  ramboot/waffle-uniloader-v4-lptest.img
+e75227551418bec1b731bd6445b29d1eb74f37789876f093296e44effc96a166  ramboot/waffle-uniloader-v4-netroot.img
+590296f4fe37382acf1566acc01be99e117af152b8a21fd66bb67e6b54dec8ac  ramboot/waffle-uniloader-v4.img

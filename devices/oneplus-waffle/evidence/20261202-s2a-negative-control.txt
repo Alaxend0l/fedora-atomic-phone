@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Negative control: typec-check.sh (DT-path version) on the INSTALLED kernel #20,
+# 2026-12-02, after the owner button-rebooted out of the RAM kernel. The SAME
+# script that printed 'present (i2c-1)'/'bound to wcd939x-usbss' during the RAM
+# boot (20261202-s2a-after.txt) reports MISSING for both buses and both muxes
+# here, with the altmode deferral line back and /sys/class/typec empty. That
+# proves the DT-path lookup does not match spuriously: the before/after delta
+# is the DT+vehicle, not the script.
+#
+== kernel ==
+uname -r                     7.4.0-rc3-fap-waffle+
+uname -v                     #20 SMP PREEMPT_DYNAMIC Sat Nov 21 11:21:32 UTC 2026
+
+== the two buses S2a enables (expect: enabled, one device each) ==
+i2c@a8c000 adapter           MISSING
+i2c@a98000 adapter           MISSING
+typec-mux@e                  MISSING (bus down, probe failed or I2C address wrong)
+typec-mux@1c                 MISSING (bus down, probe failed or I2C address wrong)
+modules                      pmic_glink_altmode(0) typec_ucsi(1) pmic_glink(3) 
+
+== altmode provider (the thing that defers today) ==
+devices_deferred             
+/sys/class/typec             
+altmode/ucsi log:
+  wcd939x_codec audio-codec: bound sdw:2:0:0217:010e:00:4 (ops wcd_sdw_component_ops [snd_soc_wcd_common])
+  wcd939x_codec audio-codec: bound sdw:3:0:0217:010e:00:3 (ops wcd_sdw_component_ops [snd_soc_wcd_common])
+  auxiliary pmic_glink.altmode.0: deferred probe pending: pmic_glink_altmode.pmic_glink_altmode: failed to acquire mode-switch for port: 0
+
+== battery: must match the unplugged/plugged baseline, not get worse ==
+bat/status                   Charging
+bat/capacity                 100
+bat/voltage_now              4474000
+bat/current_now              -12000
+bat/temp                     271
+bat/charge_counter           2523000
+bat/cycle_count              5
+usb/online                   1
+usb/type                     USB
+usb/voltage_now              5040000
+usb/current_now              472000
+usb/input_current_limit      1500000
+usb/current_max              1500000
+
+== charge-control surface: unchanged from the baseline, and untouched ==
+psy attrs with a write bit   qcom-battmgr-usb/current_now(-rw-r--r--) qcom-battmgr-usb/voltage_now(-rw-r--r--) 
+debugfs/pps                  -
+debugfs/charger              -
+debugfs/thermal              -
+debugfs/mos_state            -
+debugfs/direct_state         -
+
+== the port must still work as a peripheral gadget ==
+udc                          a600000.usb 
+udc state                    configured
+usb dr_mode                  peripheral
+role switch                  
+
+== health of the image as a whole ==
+failed units                 
+modem=running adsp=running cdsp=running 
+sound card                   2
+errors this boot             0
+
+Rollback: reboot normally. Nothing was written to any partition.

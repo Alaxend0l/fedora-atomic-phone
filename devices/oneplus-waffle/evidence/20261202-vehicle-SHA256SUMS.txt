@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SHA256 of every artifact of the S2a --full vehicle that RAM-booted on 2026-12-02.
+# Built on atl-mini-vm 2026-12-01; copied to ~/Develop/fap-build/waffle-full/
+# (workstation) and ~/Develop/fap-build/waffle-full/ (atl-mini-vm); binaries are
+# NOT in git. sha256sum -c verified on both machines and again after rsync.
+#
+45721f16327a23f334fd502e614993609757829cafbab0462f950dad3f21aca9  boot_b/fap-boot_b.img
+e4acb7b6657268258aa45dd6159b39efd395cb4cf3e3ab9ce7ff440df89527f6  parts/Image
+e73388583e2fa3c7a380d4ccafa40831b734b991b41a5cb681f9054b950a4201  parts/initramfs.cpio.gz
+12ff8ef72a9f67f6613e07ba6ed2ad7d525d5802270031e016e58164ec73aa2e  parts/kernel.config
+842c977b82c94fbaefcfc97435372b5444e30ae97f64b5cf4fcbfcb4933d1ad1  parts/modules-7.4.0-rc3-fap-waffle+.tar.gz
+5ef8e22fee8610a398f3292c35209e05f9b6dc48840c63ccb8822ce7fcc8f95c  parts/sm8650-oneplus-waffle-fap-install.dtb
+18e08bc199f568e3ed11ce4b57de2c9eacb8a4d5a8aa985b31e1dd08ff9ac341  parts/sm8650-oneplus-waffle-fap-lptest.dtb
+7e4406767d05343cadcebc721f8b8d605aacf68ab91604e1a83e9670910063b6  parts/sm8650-oneplus-waffle-fap-netroot.dtb
+55a0d3f654c5cd82d298f6b6fc28139fd6d9ef172ad193eb206eb6b0b02a1a79  parts/sm8650-oneplus-waffle-fap.dtb
+c2e457fc30deb4e44749371427f1c76fb9476ec8f1e4435bafed65a70dd6dc9f  parts/uniLoader-install.bin
+81c98faee0a0ccf29b0c54b68be1fcef593f70ba27fb718270da632227e82781  parts/uniLoader-lptest.bin
+ebbc1beb1a47d0697646009a06c4fd61ac73b6c3aaa8e78355a8a071e062d581  parts/uniLoader-netroot.bin
+ffc81d7808606b3edf634aa016111b36dec0f082735f4604f558f82026d9f4db  parts/uniLoader-plain.bin
+fa9167effb7b863c3a1d8490b78493e0060ae926f2eb259d7ccf124f7b237d35  ramboot/waffle-uniloader-v4-install.img
+bb3fcfaf00e3fac10df9dba19a728780a610a8ff426e7fe079be3662cdaa50cd  ramboot/waffle-uniloader-v4-lptest.img
+f6f1ca669beb0113ecde11d45e54c33aaeaca02cd2651a98a2b688fbdaf9cfd5  ramboot/waffle-uniloader-v4-netroot.img
+85d4997a75961ecee0d42c015baf13f00e38fe41dd1cf32e7e359af71329fbfa  ramboot/waffle-uniloader-v4.img

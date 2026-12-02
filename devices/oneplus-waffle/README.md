@@ -1,12 +1,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # OnePlus 12 (`oneplus-waffle`)
 
-Status: **planned** (2026-11-20). Nothing of ours has run on the phone yet.
-First-light RAM-boot images are built (below); the next step is one
-`fastboot boot`, which writes nothing. Feature status:
-[features.yaml](features.yaml). Desk research (hardware, boot chain, ARB,
-EDL, mainline status): the dossier on branch `oneplus12-research`,
-`devices/oneplus-waffle/research/`.
+Status as of 2026-12-01: **usable**. The phone **dual-boots our kernel from internal
+storage** (`boot_b` + `fap_root` in `super`) and runs Plasma Mobile with
+display, touch, GPU, Wi‑Fi, Bluetooth, speakers, mics, torch, battery
+reporting and the modem at boot. Not yet: suspend, USB host/altmode,
+cameras, sensors, GNSS, calls. The current per-feature truth is
+[features.yaml](features.yaml) (rendered in [docs/devices.md](../../docs/devices.md));
+the day's state and next steps are `HANDOFF.md`. Desk research (hardware,
+boot chain, ARB, EDL, mainline status): the dossier on branch
+`oneplus12-research`, `devices/oneplus-waffle/research/`.
 
 Facts below come from the unit's read-only backup
 (`OnePlus12/backup/partitions-20261120/`, 144 entries, SHA256SUMS; read with
@@ -20,6 +23,11 @@ unlocked (orange), 16 GB RAM (ddr_info; verify). **Anti-rollback fuse is
 1**: never flash any firmware or an older build.
 
 ## Hardware
+Chips and mainline status (the reference below is still good). The
+**Works here?** column is the 2026-11-20 build snapshot — what was compiled
+into the first-light images — not what has been tested on the unit; for
+tested status use [features.yaml](features.yaml).
+
 | Part | Chip | Mainline status | Works here? |
 |---|---|---|---|
 | SoC | SM8650 "pineapple", msm-id 557 rev 2 | upstream since v6.8 | untested |

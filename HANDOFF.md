@@ -6,6 +6,384 @@ notebooks (not in git; contain unit data) are `~/Develop/OnePlus12/`
 (`AGENTS.md` = safety rules, `log/2026-11-20-recon.md` = everything tested),
 `~/Develop/Pixel8/` and `~/Develop/UBports-N100/`.
 
+## Update 2026-12-01: hygiene pass on a branch; S2a RAM boot authorized (owner present)
+
+**Repo work, branch `s0-hygiene-20261201` (nothing merged, `main` still
+`b57b5f7`):** five S0 commits — the three untagged kernel patches now carry an
+SPDX line so `tools/check-spdx.sh` is green again (`7efbcd5`);
+`fap-waffle-build.sh` labels its host bind mounts `:z`/`:ro,z` when
+`getenforce` says Enforcing/Permissive (`a04b0dd`, the trap in the
+2026-11-23 note below is now code, not a workaround); `features.yaml` and the
+generated `docs/devices.md` refreshed from this file (21 works / 4 partial /
+8 broken / 12 untested / 1 n-a) and the stale README status rewritten
+(`1bf64ca`); the log rows for this pass (`05838b5`); `DEVICE_STATUS="usable"`
+per the owner's call (`f5c61d1`). **CI's lint job is still red**:
+`shellcheck -S warning` fails on two pre-existing scripts
+(`fap-waydroid-omx-fix:20` SC2010, `typec-check.sh:98` SC2046) — owner's call on
+a follow-up.
+
+**Owner-granted exception for the S2a RAM boot (this session, owner at the
+keyboard), scoped:** an agent may run `fastboot devices` and
+`fastboot boot ~/Develop/fap-build/waffle/ramboot/waffle-uniloader-v4-install.img`
+(RAM only, **no** `flash`/`erase`/`set-active`/any write), and may open the
+read-only ssh session as the unprivileged `phone` user to run
+`devices/oneplus-waffle/typec-check.sh` and read logs. **Entering fastboot is the
+owner's hands** (Power + Vol Down), because writing the reboot parameter file
+needs root on the phone. Everything else in hard rule 1 of
+`docs/agent-tasks/safety-audit.md` stands. Note `port-status-and-briefs.md` §0
+already allows the read-only ssh list, so rules 1 there and there are still
+contradictory — an open decision, not settled by this exception.
+
+**Why today is possible, and one correction to the note below:** `try-kernel.sh`
+is **not** needed for S2a. Its whole purpose is to stage a *different module
+tree* for a candidate kernel; S2a is a DT-only change and the plan already
+verified `wcd939x-usbss.ko` and `nb7vpq904m.ko` are present in the installed
+`7.4.0-rc3-fap-waffle+` tree, so `fastboot boot` of the install image uses the
+modules already in `fap_root` and needs no root ssh at all. ~~…~~ **That
+paragraph is wrong, and the boot below is what proved it**: the `.ko` are in
+the installed tree but belong to the *installed build*, and the candidate kernel
+refuses them — `try-kernel.sh`'s job (matching modules for a candidate) is
+exactly what S2a still needs. See "S2a run" at the end of this section.
+Also measured today:
+the phone's gadget enumerates on bus 5 port 1 at 480 Mbit on the **same**
+`0000:c5:00.0` xHCI that printed `error -71`, host side
+`enp197s0f0u1i2 = 172.16.42.2/24` and `/dev/ttyACM0` present — that failure was
+the cable, not the port. Preflight re-run today: `shasum -a 256 -c SHA256SUMS`
+clean over all 17 entries of `~/Develop/fap-build/waffle`.
+
+Two host setup gaps for the run: this user is not in `dialout`, so
+`/dev/ttyACM0` needs sudo; and `dtc` is not installed here, so DTB re-verification
+would have to happen in the build container or after `dnf install dtc`.
+
+### S2a run (2026-12-01, owner present): booted, and the verdict is "vehicle invalid"
+
+Ran the exception as scoped: `fastboot devices`, `getvar` (added read-only by the
+owner mid-run), `fastboot -s 74f53f80 reboot bootloader`,
+`fastboot boot …/ramboot/waffle-uniloader-v4-install.img`, and the read-only
+`phone`-user ssh. **Nothing was written to the phone**: no `flash`, no
+`erase`, no `set-active`, no partition touched; rollback was a reboot, and the
+unit is back on `boot_b` running the installed kernel with touch, i2c, haptics
+and battery telemetry all as before.
+
+Two tooling facts worth knowing (both contradict what `tools/fap-dev` assumes
+about USB ids):
+
+- the button combo Power + Vol Down lands in **fastbootd**, and from fastbootd
+  `fastboot reboot bootloader` returned OKAY while the device did not even drop
+  off the bus (devnum unchanged for 25 s);
+- once in **ABL** fastboot the USB id is still `18d1:d00d` "Google Android", so
+  vendor/product sniffing cannot tell ABL from fastbootd on this device. The
+  working test is `fastboot getvar is-userspace` (`no` = ABL, `yes` = fastbootd),
+  which is what `fresh_fastboot()` already uses. Also read-only:
+  `product: pineapple`, `secure: yes`, `version-bootloader:` empty.
+
+The boot itself reached systemd in 26 s, but the candidate kernel could not use
+the installed root: `/sys/bus/i2c/devices/` empty (**that is why touch did not
+work during the boot** — not a regression, no I2C adapter existed), **161 modules
+refused** with `.gnu.linkonce.this_module section size must match`, and no
+`qcom-battmgr-bat`, so the §5 abort criteria were unmonitorable. ~~that is why
+touch did not work~~ **Retracted 2026-12-02:** touch on this device is on SPI
+(`…/ac0000.geniqup/a90000.spi/spi_master/spi0/spi0.0/input/input4`), so missing
+I2C adapters cannot explain it; the input failure in that boot is unexplained
+and needs its own look. Root cause is
+**kernel config drift** between the Nov 21 build that is installed and the Nov 23
+RAM candidate: 539 built-in / 5230 `.ko` on the phone vs 779 / 1210 in the
+candidate, 333 drivers flipping y/m, and `i2c-qcom-geni` specifically built-in on
+the phone (so no `.ko` on disk) but `m` in the candidate. `vermagic` and the kver
+string are identical on both sides, which is why nothing in the pipeline caught
+it. Full table, both blockers and the three ways to fix the vehicle:
+`docs/hardware/waffle-usb-typec-plan.md` §5 (S2a result) and §8 item 9.
+
+What S2a *did* get: the DTB inside the image is proven to carry the change, from
+the booted device itself — the live OF graph contains
+`i2c@a8c000/typec-mux@e` and `i2c@a98000/typec-mux@1c`, which is only possible
+with both buses `okay`. Driver binding remains untested.
+
+Also found while doing this: **the config of the build that works was never
+recorded anywhere** (no `/proc/config.gz` in it, no `.config` in the build
+volume, the box that built it offline), and the installed root's module tree is
+dated 2026-11-21 09:31 while the installed kernel is build #20 at 11:21 — the
+shipped system already depends on config stability rather than one-build
+identity. That is now §8 item 9, and it is the thing to fix before the next RAM
+boot. Note the owner also ran `dnf update` on the phone during this session;
+checked afterwards, it left our reference tree untouched (`modules` tree md5
+identical, `kernel-core`/`linux-firmware` not installed, touch/i2c/lsmod still
+healthy), so the A/B baseline stands.
+
+### S2a vehicle chosen (option D) and building on `atl-mini-vm`
+
+Owner picked **D: rebuild in `--full` mode** rather than A/B/C, because `--full`
+is an existing CLI mode, so **no `build-env` edit is needed and nothing awaits
+diff review**. It also turns out to be the config the *installed* build used:
+Fedora's `kernel-aarch64-fedora.config` has `CONFIG_I2C_QCOM_GENI=y` and 5287
+`=m` lines (phone: 5230 `.ko`), and our fragments are what put `TYPEC=y`,
+`USB_DWC3=y`, `USB_DWC3_QCOM=y` — exactly the installed kernel's placement.
+
+Pre-build gate (`config-check --full`, then a config-vs-tree diff). The gate
+script is `/tmp/opencode/s2a-full/gap.py`: it flags every candidate `=m` whose
+driver the phone has built-in with no `.ko` on disk.
+
+| | SLIM (Nov 23, the vehicle that failed) | FULL (new) |
+|---|---|---|
+| `=y` / `=m` | 2330 / 1065 | 3156 / 5016 |
+| `CONFIG_I2C_QCOM_GENI` | `m` (no `.ko` exists on the root) | **`y`** |
+| FATAL symbols (phone built in, candidate wants `.ko`) | **10** (`i2c-qcom-geni`, `i2c-hid-of`, `arm-ccn`, `rc-core`, `can`, `can-dev`, `crc-ccitt`, `dm-mirror`, `dm-zero`, `pci-meson`) | **0** |
+| `IKCONFIG_PROC` | `y` | `off` (matches the installed build) |
+
+Root cause of the 161 refusals, now identified instead of inferred: the phone's
+installed `.ko` have **no `__versions` section** (`readelf -S` on `i2c-dev.ko`,
+`qcom_battmgr.ko`, `nb7vpq904m.ko`), so the installed build had MODVERSIONS off
+and the `.gnu.linkonce.this_module` size check was the only guard left; that
+size is set by **`MODULE_SIG`** and **`LIVEPATCH`**, both `off` in the SLIM
+candidate and **`y`** in the FULL one. Candidate and phone both have
+MODVERSIONS off, so there is still no CRC safety net — the next boot is the
+test of this hypothesis, not a confirmation of it.
+
+Build as launched (owner away, no phone contact until they are back):
+
+```
+# atl-mini-vm, tree ~/Develop/fedora-atomic-phone = oneplus12-typec-s2a @ 461dd0b
+#   (verified: ...-fap.dtsi md5 7889235be646d78aab863c3a81380ff7 = the branch;
+#    kernels/qcom-sm8650/fap.config, build-env/waffle.config, build.config
+#    byte-identical to this branch)
+OUT=~/Develop/fap-build/waffle-full FAP_OFFLINE=0 JOBS=8 KERNEL_TREE=waffle \
+  devices/oneplus-waffle/build-env/fap-waffle-build.sh \
+  helpers kernel --full dtb initramfs images
+# log: ~/Develop/fap-build/logs/build-full-20261201-1517.log
+```
+
+Out of caution, `OUT` is a **new** directory, so the Nov 23 SLIM artifacts under
+`~/Develop/fap-build/waffle` stay as the reference; `STOCK_BACKUP` was not set
+(the directory it points at is not readable by agents). `FAP_OFFLINE=0` because
+the Fedora src.rpm had to be fetched into the volume; it now sits at
+`/work/src/srpm/kernel-aarch64-fedora.config`, so later `--full` runs can be
+offline.
+
+To check on it (it survives ssh: `Linger=yes`, the container lives in its own
+`libpod-conmon-*.scope`, and its logs are journald-backed):
+
+```
+ssh atl-mini-vm 'pgrep -af "fap-waffle-build|podman run"; \
+  tail -3 $(ls -t ~/Develop/fap-build/logs/* | head -1); \
+  ls -l --time-style=+%F_%H:%M $(podman volume inspect waffle-build --format "{{.Mountpoint}}")/stage/Image-waffle'
+# progress without the log: find $(podman volume inspect waffle-build -f {{.Mountpoint}})/out-waffle-full -name '*.o' | wc -l
+```
+
+Note the volume's `stage/` is shared, so `stage/Image-waffle` still shows the
+Nov 23 file (03:03) until this build's `kernel` step replaces it.
+
+When it lands, before any boot: re-run the gate on the build's real
+`modules.builtin`/`.ko` list (not the `.config` approximation used above), and
+only then ask the owner for the button press (Power + Vol Down lands in
+fastbootd, then `fastboot reboot bootloader` to reach ABL).
+
+### S2a vehicle built and gated (2026-12-02): ready to boot, awaiting the owner
+
+The `--full` build finished on `atl-mini-vm` (started 15:17, images copied out
+15:36 UTC+; 17 files, `sha256sum -c SHA256SUMS` clean on the mini **and** again
+after rsync to `~/Develop/fap-build/waffle-full`). `BUILDINFO` records the mode:
+"Fedora kernel-aarch64-fedora.config (kernel-7.3.4-300.fc45) + fap.config +
+waffle.config + build.config, other SoC platforms off", tree `waffle-voice
+9359fc74…` + our 7 patches, gcc 16.2.1, header v4. Image 57.9 MB, boot images
+61 018 112 B (same size as the image that RAM-booted on 2026-12-01).
+
+**The gate, now measured on real build output instead of a `.config`:** this
+build's module tree is `modules.builtin` **539** entries and **5231** `.ko`,
+against the phone's **539** and **5230**.
+
+- `modules.builtin` is **byte-for-byte identical** to the installed kernel's.
+- Every one of the phone's 5230 `.ko` exists in this build; the build has
+  exactly **one** extra (`kernel/drivers/media/i2c/imx615.ko`, the camera work
+  that landed after the Nov 21 build).
+- FATAL count (built-in on the phone, therefore no `.ko` on the root, but a
+  module in the candidate): **0**. On the failed SLIM build it was 10.
+
+Structural confirmation, independent of any config inference — the size of
+`.gnu.linkonce.this_module`, i.e. the number the kernel actually compares:
+
+| `.ko` | installed (#20) | SLIM Nov 23 | **FULL Dec 01** |
+|---|---|---|---|
+| `qcom_battmgr` | 33504 | **27760** | **33504** |
+| `nb7vpq904m` | 5104 | **4520** | **5104** |
+| `wcd939x-usbss` | 5736 | **5072** | **5736** |
+| `pmic_glink` | 5632 | — | **5632** |
+| `pmic_glink_altmode` | 8784 | 5808 | **8784** |
+| `i2c-dev` | 10080 | — | **10080** |
+
+All matching, no `__versions` on either side (MODVERSIONS off both), vermagic
+identical. So the option-D hypothesis is as well supported as a pre-boot check
+can make it; the boot still has to confirm it.
+
+DT and payload verified in the artifacts, with `dtc` now installed on this
+workstation (1.8.1): decompiling `parts/sm8650-oneplus-waffle-fap-install.dtb`
+shows `i2c@a8c000` and `i2c@a98000` each with `status = "okay"` and their child
+`typec-mux@e` (`qcom,wcd9395-usbss`, `qcom,wcd9390-usbss`, reg 0x0e) and
+`typec-mux@1c` (`onnn,nb7vpq904m`, reg 0x1c). All four DTBs are byte-identical
+to the Nov 23 ones, which is the proof we want: that build's boot put both mux
+nodes in the live OF graph, so the DT half is already proven and only the
+kernel/module half changed. The `ramboot` image carries the same nodes
+(`typec-mux` x2, `i2c@a8c000`, both compatibles).
+
+Initramfs is unchanged and minimal: `/etc/modules.order` = `pm8941-pwrkey`,
+`gpio_keys`, `rtc-pm8xxx`; all three exist in the new tree and their
+`this_module` sizes are the ones the phone already loads. `ramboot debug shell`
+gadget is present. The new build's own tree is self-consistent (0 overlap
+between `modules.builtin` and the `.ko`).
+
+New baseline captured on the phone before booting (`/tmp/opencode/s2a/`
+`before-20261202.txt`, plus fresh `installed-builtin.txt`/`inst-ko.txt` —
+yesterday's copies were cleaned from tmp). It is sharper than the Nov 23 one:
+
+```
+i2c-3 adapter   MISSING        i2c-6 adapter   MISSING
+3-000e          MISSING        6-001c          MISSING
+modules         pmic_glink_altmode(0) typec_ucsi(1) pmic_glink(3)
+devices_deferred  (empty)
+  auxiliary pmic_glink.altmode.0: deferred probe pending:
+      pmic_glink_altmode: failed to acquire mode-switch for port: 0
+  ucsi_glink pmic_glink.ucsi.0: PPM init failed, stop trying
+```
+
+That is the exact mechanism S2a targets, stated by the running kernel:
+`pmic_glink_altmode` **is loaded** and probes, and fails to *acquire the
+mode-switch* because no mux is registered on a bus that is disabled. Note
+`devices_deferred` is now empty (the Nov 23 snapshot had entries), so the
+criterion to watch is that auxiliary deferral line and the appearance of
+`3-000e`/`6-001c`, not `devices_deferred`. `ucsi_glink`'s "PPM init failed" is
+the S3 question, already logged as such.
+
+Next action is the owner's: enter ABL fastboot (Power + Vol Down lands in
+fastbootd; from there `fastboot reboot bootloader` reached ABL last time), then
+under the existing scoped exception `fastboot boot
+~/Develop/fap-build/waffle-full/ramboot/waffle-uniloader-v4-install.img`, ssh
+the gadget, run `typec-check.sh` for the "after", and reboot for rollback.
+
+### S2a MEASURED (2026-12-02, owner present): the DT change works
+
+Booted the `--full` image into RAM under the scoped exception (`fastboot devices`,
+read-only `getvar`, `fastboot boot …waffle-full/ramboot/waffle-uniloader-v4-install.img`,
+read-only `phone` ssh). **Nothing written to the phone.** ABL confirmed first
+(`is-userspace: no`, `product: pineapple`, `secure: yes`). Payload sent 07:08:29,
+ssh up at +9 s, `/proc/cmdline` ours, `uname -v` = `#1 SMP … Tue Dec 1 20:34:08
+UTC 2026`.
+
+**Both blockers from 2026-12-01 are gone, as the gate predicted:**
+
+| | 2026-12-01 (SLIM vehicle) | **2026-12-02 (`--full` vehicle)** |
+|---|---|---|
+| module refusals (`.gnu.linkonce…`) | 161 | **0** (`journalctl -b`: 0; no "Disagrees about version" either) |
+| modules loaded | a handful | **160** |
+| battery telemetry | absent | `qcom-battmgr-bat`: Charging, 100 %, 2 513 000 charge_counter |
+| failed systemd units | many | **0** |
+| I2C adapters | none | 4 (`geni_i2c a8c000.i2c` / `a98000.i2c` both probe at 100 kHz) |
+
+**S2a itself — the muxes register and bind:**
+
+```
+wcd939x-usbss 1-000e   of=…/geniqup@ac0000/i2c@a8c000/typec-mux@e   (qcom,wcd9395-usbss)
+nb7vpq904m    2-001c   of=…/geniqup@ac0000/i2c@a98000/typec-mux@1c  (onnn,nb7vpq904m)
+nb7vpq904m 2-001c: using inverted data lanes mapping
+```
+
+The driver that failed on the installed kernel now binds:
+`pmic_glink.altmode.0 -> pmic_glink_altmode.pmic_glink_altmode`, and the
+`failed to acquire mode-switch for port: 0` deferral line is **gone**. The
+**second `aux_bridge` instance the plan predicted appeared**: the auxiliary bus
+now has `aux_bridge.aux_bridge.0` **and** `aux_bridge.aux_bridge.1` (§4.3's
+prediction from `nb7vpq904m.c:443`). `ucsi_glink`'s `PPM init failed, stop
+trying` is also absent from this boot's log. A Type-C port exists now where
+`/sys/class/typec` was empty before: `port0` + `port0-partner`,
+`data_role = host [device]`, `power_role = source [sink]` — pmic-glink's
+default roles, and the thing S2b must pin down before any VBUS work.
+
+**Two corrections to what we believed, both measured today:**
+
+1. **I2C adapter numbers are not stable and must never be used as identity.**
+   The SoC buses `i2c3`/`i2c6` came up as Linux **`i2c-1`** and **`i2c-2`** in
+   this boot, while `i2c-3` was an unrelated bus (`i2c@884000`, carrying the
+   `imx615` camera). Identity has to come from the `of_node` path.
+   `typec-check.sh` was hard-coded to `i2c-3`/`i2c-6` and `3-000e`/`6-001c`, so
+   it reported MISSING for both muxes while they were bound, and "present" for
+   an unrelated bus. Rewritten to resolve by DT path; it now prints
+   `i2c@a8c000 adapter present (i2c-1)`, `typec-mux@e (1-000e) wcd939x-usbss`
+   etc. Committed on `s0-hygiene-20261201` — the rewrite is part of the branch
+   diff for the owner's review at merge time.
+2. **Touch is on SPI, not I2C** — `Synaptics TCM Touchscreen as
+   …/ac0000.geniqup/a90000.spi/spi_master/spi0/spi0.0/input/input4`. So
+   yesterday's dead touch during the failed RAM boot was **not** "missing I2C
+   adapters" as recorded: that boot had no I2C at all yet touch should still
+   have worked; the display/input path in that boot needs its own explanation,
+   and the claim in the 2026-12-01 notes is retracted here.
+
+Battery numbers moved between the two snapshots (`current_now -4000 → 131000`,
+`usb/current_now 262000 → 1397000`, `temp 217 → 243`) with `capacity` steady at
+100 and `charge_counter` climbing: drawn through a different USB path than the
+installed boot, 5 minutes apart, not a regression by §5's abort criterion.
+
+**Everything that gates the next kernel swap is now pinned in git**, not in
+`/tmp`: `devices/oneplus-waffle/evidence/` holds the installed kernel's
+`modules.builtin` + full `.ko` list, the vehicle's `SHA256SUMS` and tree delta,
+the `this_module` size table, and the S2a before/after/journal records (the
+2026-12-01 `/tmp` snapshots had already been cleaned once — see README there
+for the rules this encodes).
+
+**Rollback: done by the owner** (button reboot to installed `#20`, same day —
+`systemctl reboot` as `phone` is refused by polkit and plain `fastboot reboot`
+was outside the exception, so it needed the owner's hands). Negative control
+then passed: the DT-path `typec-check.sh` on `#20` reports both buses and both
+muxes MISSING, the `failed to acquire mode-switch for port: 0` deferral back
+and `/sys/class/typec` empty — while the same script printed present+bound
+during the RAM boot. So the before/after delta is the DT+vehicle, not the
+script. Record: `devices/oneplus-waffle/evidence/20261202-s2a-negative-control.txt`.
+
+### S2b MEASURED (2026-12-02, owner present): pass; rollback is outstanding
+
+S2b = `&usb_1`: `dr_mode = "otg"`, board `usb-role-switch` restored (our
+`/delete-property/` dropped); nothing else. Branch **`oneplus12-typec-s2b`**
+@ `31a44f8`, forked from S2a's `461dd0b`, worktree `~/Develop/fap-s2b`
+(the DT change must live on the s2a lineage — the *first* build synced the
+dtsi from `s0-hygiene-20261201`, which forked before S2a, and the vehicle
+silently lost the bus enables; the stage-to-stage built-DTB diff caught it,
+rule 4 in `evidence/README.md`).
+
+Mechanism verified in the phone's own 7.4-rc3 tree before building — the
+plan §5 "S2b implementation record" has the file:line chain and the
+fail-safe argument (no cable → `USB_ROLE_NONE` → dwc3 default case →
+`PRTCAP_DEVICE`, gadget unchanged). Key risk: UCSI dead **with a cable
+plugged** is exactly what the boot must measure (ssh-over-gadget is the
+abort criterion — a RAM boot rolls back by power cycle).
+
+Vehicle gate vs the S2a vehicle (`evidence/20261202-s2b-*`): `kernel.config`
+byte-identical, `modules.builtin` sha identical, `.ko` list identical
+(5231; 0 phone-only, only `imx615` vehicle-only, FATAL 0), install-DTB diff
+= exactly the one `dr_mode`/`usb-role-switch` hunk; `Image`/`.ko` bytes
+differ by rebuild timestamps only, cross-checked by a full section-size
+sweep of both vehicles' module tars. Artifacts:
+`~/Develop/fap-build/waffle-full-s2b/ramboot/waffle-uniloader-v4-install.img`
+(61 018 112 B, sha256 `6b0beb25…`, on workstation + mini).
+
+**Boot done (owner entered ABL, `fastboot boot` under the standing exception)
+and S2b MEASURED PASS** — kernel #3, records
+`evidence/20261202-s2b-after.txt` + `20261202-s2b-journal.txt`:
+`dr_mode=otg` live; dwc3 registered `a600000.usb-role-switch`
+(`role=device`, writable) — the probe-order hazard did not bite; gadget
+`configured` with the data cable plugged, ssh +12 s (the fail-safe case,
+measured); S2a intact (muxes bound, no deferrals); no ucsi/PPM failure
+lines; battery normal (`Charging`, `usb/online=1`); 0 failed units, 0
+errors. Not exercised: a real role *change* (writing `host` would drop
+ssh), USB stick. The **charger-swap test passed** (owner did cable→charger→
+cable): connector-change noise only, gadget back up, charging renegotiated
+by the ADSP, `otg_vbus` regulator present but disabled throughout
+(`evidence/20261202-s2b-charger-swap.txt`).
+
+**Rollback: done by the owner** (button reboot to `#20`, same day). The
+negative control passed: the same script now reports both buses/muxes
+MISSING, `/sys/class/typec` empty, `dr_mode=peripheral`, and the
+role-switch line **blank** — matching the RAM boot point for point. The
+unit is in its exact known-good baseline (i2c `0-0034 0-0035 i2c-0`,
+battery 100, 0 failed units). Record:
+`evidence/20261202-s2b-negative-control.txt`. **S2b is closed.**
+
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
 The S2a branch tip is now `461dd0b` (the branch was rebased on `main`'s docs
@@ -64,11 +442,21 @@ directory named `/out,z`" (verified: `mount` shows `tmpfs on /out,z`), so the
 build looks fine and `cmd_images` dies at `cp: target '/out/'`. Use
 `-v "$OUT:/out:z"`.
 
-Known repo-wide breakage, not mine and not fixed here: `tools/check-spdx.sh`
-exits 1 on three pre-existing files under `kernels/qcom-sm8650/patches/`
+Known repo-wide breakage, not mine and not fixed here (the SPDX part was fixed
+later, see the correction below): `tools/check-spdx.sh` exits 1 on three
+pre-existing files under `kernels/qcom-sm8650/patches/`
 (`0011-…patch`, `0012-…patch`, `0099-DEBUG-…patch`), so CI's lint step is red on
 `main`; the fix is either exempting `*.patch` in that script or tagging the
 spdx line inside the `git am` message body — owner's call.
+**Correction 2026-12-01, branch `s0-hygiene-20261201`:** fixed by the second
+option — those three patches now carry `SPDX-License-Identifier: GPL-2.0-only` as
+line 1, like the other patches, and `tools/check-spdx.sh` is green again (patch
+bodies untouched; all seven `series` patches still reverse-apply against the
+pinned tree).
+**Still red, found 2026-12-01, unfixed:** CI's `shellcheck -S warning` step fails
+on two pre-existing scripts — `installroot/usr/libexec/fap-waydroid-omx-fix:20`
+(SC2010, `ls | grep`) and `typec-check.sh:98` (SC2046, unquoted `$(ls …)` inside a
+path). Both are S0 one-liners, but they are outside the task that found them.
 
 ## Update 2026-11-23: USB-C / charging diagnosis written up; S2a prepared, not booted
 
@@ -133,12 +521,14 @@ Build state after bootstrapping: `localhost/fap-waffle-build` built here, the
 is exactly two `status = "disabled"` → `"okay"` properties (in `i2c@a8c000` and
 `i2c@a98000`), bootargs and `dr_mode = "peripheral"` unchanged
 (`/tmp/opencode/dtb-base`, `/tmp/opencode/dtb-s2a`). Two environment traps to
-remember: the outer `podman run` mounts in `fap-waffle-build.sh` have no `,z`,
-so on this SELinux-Enforcing host the inner run dies with
-`bash /repo/…: Permission denied` (workaround: run the inner command by hand with
-`-v "$REPO:/repo:ro,z" -v "$OUT:/out:z"` — the SELinux option needs the **second**
-colon; `-v "$OUT:/out,z"` silently mounts at `/out,z`, see the trap above — worth
-a real fix, not in a Type-C step); and `try-kernel.sh` needs the **`images`**
+remember: the outer `podman run` mounts in `fap-waffle-build.sh` had no SELinux
+label, so on this SELinux-Enforcing host the inner run dies with
+`bash /repo/…: Permission denied` (interim workaround was to run the inner
+command by hand with `-v "$REPO:/repo:ro,z" -v "$OUT:/out:z"` — the SELinux option
+needs the **second** colon; `-v "$OUT:/out,z"` silently mounts at `/out,z`, see the
+trap above. **Fixed 2026-12-01** on branch `s0-hygiene-20261201`: the script now
+adds `:z`/`:ro,z` itself when `getenforce` says Enforcing/Permissive); and
+`try-kernel.sh` needs the **`images`**
 output (`ramboot/…-install.img`
 + `parts/modules-<kver>.tar.gz`), which needs an aarch64 host — the container has
 no cross-compiler — so the RAM-boot image has to be built on `atl-mini-vm`

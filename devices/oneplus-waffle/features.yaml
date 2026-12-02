@@ -1,72 +1,210 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Feature status for OnePlus 12 (nothing booted yet: everything untested): the source of truth for what works
-# (docs/features.md has the schema; docs/devices.md is generated from all
-# devices' files by tools/support-matrix.py).
+# OnePlus 12 feature status: the source of truth (schema: docs/features.md;
+# docs/devices.md is generated from this by tools/support-matrix.py). TODO.md
+# keeps the prioritised work list; keep the two in step.
 #
-# This template is also the feature catalogue: groups, feature ids and their
-# order, and each feature's `title`. Device files repeat groups and ids but
-# leave out `title`. Adding a feature = add it here and to every device.
+# Refreshed 2026-12-01 from HANDOFF.md and docs/agent-tasks/port-status-and-briefs.md
+# §2 (the two documents that describe the real unit). "installed" = seen on the
+# dual-boot system in boot_b/fap_root; "RAM boot" = seen with fastboot boot only.
 #
 # status: works | partial | broken | untested | n-a
 # notes: one line, what's missing or how it's worked around
 # evidence: a repo path, a URL or a commit hash (where it was shown to work/fail)
 schema: 1
-device: "oneplus-waffle"
-updated: "2026-11-20"
+device: oneplus-waffle
+updated: 2026-12-01
 features:
   core:
-    ram-boot:          {title: "RAM boot (fastboot boot) dev loop", status: untested, notes: "stock boot_a RAM-boots (2026-11-20, USB 2.0 cable only); our uniLoader images built, not booted", evidence: ""}
-    boot-storage:      {title: "Boot from internal storage", status: untested, notes: "nothing written; RAM boots only until first light works", evidence: ""}
-    usb-gadget:        {title: "USB networking / serial (gadget)", status: untested, notes: "DT forces dwc3 peripheral + high speed (eUSB2 only); gadget built into the kernel", evidence: ""}
-    cpufreq:           {title: "CPU frequency scaling", status: untested, notes: "", evidence: ""}
-    thermal:           {title: "Thermal zones and cooling", status: untested, notes: "", evidence: ""}
-    suspend:           {title: "Suspend (s2idle)", status: untested, notes: "", evidence: ""}
-    reboot-bootloader: {title: "Reboot to bootloader from Linux", status: untested, notes: "", evidence: ""}
-    crash-logs:        {title: "Crash logs (ramoops/pstore)", status: untested, notes: "ramoops at 0x85000000 (0x240000) in DaDDevil's DT; PSTORE_RAM built in", evidence: ""}
+    ram-boot:
+      status: works
+      notes: "our uniLoader images and stock boot_a both RAM-boot; needs a USB 2.0 cable (USB3 crashes ABL fastboot); try-kernel.sh RAM-tests a candidate kernel"
+      evidence: e0d7956
+    boot-storage:
+      status: works
+      notes: "installed dual boot: fap_root logical partition in super, our kernel in boot_b, 3 s volume-key boot menu; active slot b"
+      evidence: 086756d
+    usb-gadget:
+      status: works
+      notes: "SSH + NCM networking over Type-C on the installed boot (dr_mode=peripheral, high speed only); this is the atl-harness runner link"
+      evidence: docs/hardware/waffle-usb-typec-plan.md
+    cpufreq:
+      status: works
+      notes: "qcom-cpufreq-hw over the 1+4+2 cores; the 90 C passive trips throttle it"
+      evidence: devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap-power.dtsi
+    thermal:
+      status: partial
+      notes: "CPU zones have cooling maps; no skin-temperature zone and no GPU cooling maps"
+      evidence: devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap-power.dtsi
+    suspend:
+      status: partial
+      notes: "s2idle allowed through logind, RTC and power-key wake work, DDR self-refresh works; CX collapse blocked by the PCIe0 CESTA vote (that attempt reset the SoC), calls/SMS cannot wake, owner keeps auto-suspend off"
+      evidence: e90eb05
+    reboot-bootloader:
+      status: untested
+      notes: "the boot menu and fap-switch-os exist, but qbootctl -s/-m writes are untested (runbook W6); systemctl reboot --reboot-argument=bootloader needs root"
+      evidence: devices/oneplus-waffle/INSTALL.md
+    crash-logs:
+      status: partial
+      notes: "ramoops record/console/pmsg sizes now set in our DT and panic=5 oops=panic on the install cmdline; pstore was always empty before (LineageOS reuses the RAM), so the three spontaneous resets still have no record"
+      evidence: devices/oneplus-waffle/RESETS-GPS-RESEARCH.md
   display:
-    display:           {title: "Display panel", status: untested, notes: "first light: simple-framebuffer on the splash buffer 0xd5100000 (1440x3168); panel-boe-aa545 in DaDDevil's tree (module), MDSS off", evidence: ""}
-    backlight:         {title: "Backlight", status: untested, notes: "", evidence: ""}
-    gpu:               {title: "GPU acceleration", status: untested, notes: "v7: Adreno 750 (msm/freedreno), gpucc built in, Fedora SQE/GMU + unit zap shader, mesa in the netroot; built, not tested", evidence: ""}
-    video-codec:       {title: "Hardware video decode/encode", status: untested, notes: "v7: Iris (vpu33) with the unit vpu33_4v.mbn; built, not tested", evidence: ""}
+    display:
+      status: works
+      notes: "BOE AA545 1440x3168 DSC cmd-mode panel over msm DSI (out-of-tree panel-boe-aa545); punch-hole and rounded corners unhandled"
+      evidence: c92a514
+    backlight:
+      status: works
+      notes: "brightness and screen off/on owner-tested; panel writes kept off the bus while the backlight is off"
+      evidence: kernels/qcom-sm8650/patches/0010-drm-panel-boe-aa545-keep-backlight-writes-off-the-bus-while-off.patch
+    gpu:
+      status: works
+      notes: "Adreno 750 on msm/freedreno (gpucc, GMU, unit zap shader); Plasma Mobile is smooth on it"
+      evidence: 81c3d67
+    video-codec:
+      status: works
+      notes: "Iris VPU33 with the unit's own vpu33_4v.mbn, seen in a RAM boot"
+      evidence: devices/oneplus-waffle/firmware.yaml
   input:
-    keys:              {title: "Buttons (power, volume)", status: untested, notes: "power + volume up on PON (resin = vol up), volume down on PM8550 GPIO6 (DaDDevil's DT)", evidence: ""}
-    touchscreen:       {title: "Touchscreen", status: untested, notes: "Synaptics S3910 driver in DaDDevil's tree (module); SPI4 off in the first-light DT", evidence: ""}
+    keys:
+      status: partial
+      notes: "power key wakes the device and the volume keys drive the boot menu; in-desktop key events not checked; the alert slider needs a new MXM1120 hall-sensor driver"
+      evidence: devices/oneplus-waffle/README.md
+    touchscreen:
+      status: works
+      notes: "Synaptics S3910 on SPI4 (out-of-tree driver in the pinned tree)"
+      evidence: 30be382
   connectivity:
-    wifi:              {title: "Wi-Fi", status: untested, notes: "WCN7850/ath12k upstream + DaDDevil's 0x1107 board-data fallback; PCIe off in the first-light DT", evidence: ""}
-    bluetooth:         {title: "Bluetooth", status: untested, notes: "v7: WCN7850 over UART14 (hci_qca), firmware from the bluetooth_a backup, bluez; built, not tested", evidence: ""}
-    usb-host:          {title: "USB host / OTG", status: untested, notes: "", evidence: ""}
-    tethering:         {title: "Hotspot / USB tethering", status: untested, notes: "", evidence: ""}
-    nfc:               {title: "NFC", status: untested, notes: "", evidence: ""}
+    wifi:
+      status: works
+      notes: "WCN7850/ath12k over PCIe0 on the installed boot; Plasma's connection-details page stays blank (cosmetic)"
+      evidence: 30be382
+    bluetooth:
+      status: works
+      notes: "WCN7850 on UART14 (hci_qca) with the unit's firmware, address from fap-bt-addr; BT audio still untested"
+      evidence: 2fb4fbc
+    usb-host:
+      status: broken
+      notes: "DT forces peripheral mode: no role switch, no USB3 PHY, no DP altmode; the staged fix is S2b/S4 of the Type-C plan"
+      evidence: docs/hardware/waffle-usb-typec-plan.md
+    tethering:
+      status: untested
+      notes: "the NCM gadget link works, but rndis/QMI tethering and a Wi-Fi hotspot have never been tried; USB host (for a wired client) is off"
+      evidence: docs/hardware/waffle-usb-typec-plan.md
+    nfc:
+      status: untested
+      notes: "SN220 on the board; no driver path and no plan"
+      evidence: devices/oneplus-waffle/README.md
   audio:
-    speaker:           {title: "Loudspeaker", status: broken, notes: "2x TFA9874 (i2c_hub_7): no driver, needs OnePlus tuning container from vendor; kept off", evidence: "devices/oneplus-waffle/README.md"}
-    earpiece:          {title: "Earpiece", status: broken, notes: "most likely the top TFA9874 (stereo); blocked with the speakers", evidence: "devices/oneplus-waffle/README.md"}
-    headphones:        {title: "Headphone jack / USB-C audio", status: untested, notes: "v6: WCD9395 HPH path on; USB-C analog switch (wcd939x-usbss, i2c3) still off", evidence: ""}
-    microphone:        {title: "Microphones", status: untested, notes: "v6: WCD9395 AMIC1/3/4/5 via SoundWire TX, UCM Mic1/3/4/5", evidence: ""}
+    speaker:
+      status: works
+      notes: "both TFA9874 amps play over SECONDARY_MI2S/SD1 with the MFC topology and a -12 dB UCM cap; WirePlumber software-dsp protection is stage 0 only"
+      evidence: a5e7a93
+    earpiece:
+      status: works
+      notes: "the top TFA9874 doubles as the earpiece (audio device 0x34) and plays"
+      evidence: a5e7a93
+    headphones:
+      status: broken
+      notes: "no 3.5 mm jack; the USB-C analog path needs the wcd939x-usbss switch on i2c3 plus pmic-glink altmode and a codec graph link (plan step S6)"
+      evidence: docs/hardware/waffle-usb-typec-plan.md
+    microphone:
+      status: works
+      notes: "WCD9395 AMIC inputs through SoundWire, UCM Mic1/Mic2/Mic3, 2-channel capture"
+      evidence: 99c7c7a
   power:
-    battery:           {title: "Battery level", status: untested, notes: "", evidence: ""}
-    charging:          {title: "Charging and charge status", status: untested, notes: "", evidence: ""}
-    fast-charging:     {title: "Fast charging", status: untested, notes: "", evidence: ""}
+    battery:
+      status: works
+      notes: "capacity and telemetry come from the ADSP through pmic-glink; the PMIC RTC still reads 1970 and fap-clock works around it"
+      evidence: HANDOFF.md
+    charging:
+      status: works
+      notes: "charging happens and battery-manager events are seen; charge status and charge limits not verified, and we never write charger values"
+      evidence: docs/hardware/waffle-charging-usb.md
+    fast-charging:
+      status: untested
+      notes: "needs a 5 V PD/PPS brick and a charge check; the 80 W path lives in the ADSP's battery manager"
+      evidence: docs/hardware/waffle-charging-usb.md
   sensors:
-    vibrator:          {title: "Vibrator / haptics", status: untested, notes: "v7: PM8550B LRA (qcom-spmi-haptics, DaDDevil) at the stock 1.72 V vmax; built, not tested", evidence: ""}
-    accelerometer:     {title: "Accelerometer / gyroscope (rotation)", status: untested, notes: "", evidence: ""}
-    proximity:         {title: "Proximity sensor", status: untested, notes: "", evidence: ""}
-    light-sensor:      {title: "Ambient light sensor", status: untested, notes: "", evidence: ""}
-    compass:           {title: "Magnetometer", status: untested, notes: "", evidence: ""}
-    fingerprint:       {title: "Fingerprint reader", status: untested, notes: "", evidence: ""}
-    microsd:           {title: "microSD card", status: untested, notes: "", evidence: ""}
-    notification-led:  {title: "Notification LED", status: untested, notes: "", evidence: ""}
+    vibrator:
+      status: works
+      notes: "PM8550B LRA at the stock 1.72 V vmax, seen in a RAM boot; built-in fftest effects only"
+      evidence: 81c3d67
+    accelerometer:
+      status: broken
+      notes: "sensors live in the ADSP sensor PD (the same DSP as charging and USB-C); starting hexagonrpcd hard-reset the phone"
+      evidence: devices/oneplus-waffle/RESETS-GPS-RESEARCH.md
+    proximity:
+      status: broken
+      notes: "same ADSP sensor PD path as the accelerometer; reset-prone, waits for crash capture"
+      evidence: devices/oneplus-waffle/RESETS-GPS-RESEARCH.md
+    light-sensor:
+      status: broken
+      notes: "same ADSP sensor PD path as the accelerometer"
+      evidence: devices/oneplus-waffle/RESETS-GPS-RESEARCH.md
+    compass:
+      status: broken
+      notes: "same ADSP sensor PD path as the accelerometer; no separate plan"
+      evidence: devices/oneplus-waffle/RESETS-GPS-RESEARCH.md
+    fingerprint:
+      status: untested
+      notes: "in-display reader; no driver, no plan, low value next to the other gaps"
+      evidence: devices/oneplus-waffle/README.md
+    microsd:
+      status: untested
+      notes: "no card slot listed for this model; confirm from the hardware table before calling it n-a"
+      evidence: devices/oneplus-waffle/README.md
+    notification-led:
+      status: n-a
+      notes: "no notification LED on this unit (unverified: the repo lists none)"
+      evidence: devices/oneplus-waffle/README.md
   cameras:
-    camera-rear:       {title: "Rear camera", status: untested, notes: "", evidence: ""}
-    camera-front:      {title: "Front camera", status: untested, notes: "", evidence: ""}
-    camera-flash:      {title: "Camera flash / torch", status: untested, notes: "", evidence: ""}
+    camera-rear:
+      status: untested
+      notes: "stage 1 covers the front only; rear sensors and their CCI buses are still off"
+      evidence: devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap-cameras.dtsi
+    camera-front:
+      status: untested
+      notes: "stage 1 groundwork only: IMX615 on csiphy4/i2c9 in the install DT, not built, not tested, libcamera not installed; this is what blocks Fossify Camera under ATL"
+      evidence: aa182d4
+    camera-flash:
+      status: works
+      notes: "flash LED / torch works on the installed boot, capped at 100 mA charge pump / 1 A LED"
+      evidence: 588b800
   telephony:
-    modem:             {title: "Modem firmware boots", status: untested, notes: "mpss off in the first-light DT; ARB fuse 1: never flash firmware", evidence: ""}
-    sim:               {title: "SIM detection", status: untested, notes: "", evidence: ""}
-    sms:               {title: "SMS", status: untested, notes: "", evidence: ""}
-    mobile-data:       {title: "Mobile data", status: untested, notes: "", evidence: ""}
-    calls:             {title: "Voice calls (incl. call audio)", status: untested, notes: "", evidence: ""}
-    gnss:              {title: "GNSS / GPS", status: untested, notes: "", evidence: ""}
+    modem:
+      status: works
+      notes: "mpss comes up at boot through fap-efs-ram, fap-tqftpserv, fap-rmtfs (-r) and fap-modem-start; ModemManager sees it and is kept off the GLINK AT ports"
+      evidence: devices/oneplus-waffle/installroot/usr/lib/systemd/system/fap-rmtfs.service
+    sim:
+      status: untested
+      notes: "no SIM in this unit; MM without a card has not been recorded"
+      evidence: HANDOFF.md
+    sms:
+      status: untested
+      notes: "needs a SIM; SMS also cannot wake the device from suspend"
+      evidence: HANDOFF.md
+    mobile-data:
+      status: untested
+      notes: "needs a SIM; the legacy xtables switch for netd is in (mobile data is expected to work with a card)"
+      evidence: 1616cdb
+    calls:
+      status: broken
+      notes: "no call audio path and no VoLTE; voice topology on the ADSP is unwritten"
+      evidence: devices/oneplus-waffle/TODO.md
+    gnss:
+      status: broken
+      notes: "QMI LOC start returns error 46 and event registration 48, though the LOC service is registered and the engine reports lock/standalone; plain GNSS needs no SIM"
+      evidence: devices/oneplus-waffle/RESETS-GPS-RESEARCH.md
   software:
-    desktop:           {title: "Mobile desktop (Plasma Mobile / Phosh)", status: untested, notes: "Plasma Mobile RAM-boot dev root built (make-devroot.sh + fap-waffle-build.sh netroot, llvmpipe: GPU off in the DT); not booted", evidence: "boot/android-bootimg/make-devroot.sh"}
-    waydroid:          {title: "Android apps (Waydroid)", status: untested, notes: "", evidence: ""}
-    bootc-updates:     {title: "Image updates (bootc upgrade/rollback)", status: untested, notes: "", evidence: ""}
+    desktop:
+      status: works
+      notes: "Plasma Mobile on the installed root and the GPU, owner-tested; system Flatpaks live on /home"
+      evidence: 122b9e3
+    waydroid:
+      status: works
+      notes: "runs with internet at density 480; Android storage fixed by removing the OMX HAL (waydroid#2453); camera and telephony apps still blocked"
+      evidence: b1b1dac
+    bootc-updates:
+      status: untested
+      notes: "the installed root is a hand-built ext4 fap_root; the bootc migration is an open decision and no registry publishes images, so bootc upgrade/rollback has never run here"
+      evidence: HANDOFF.md

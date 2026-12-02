@@ -445,6 +445,50 @@ Expected: the two mux devices appear on I2C, `pmic_glink_altmode` binds,
 whether binding the altmode driver then moves the deferral elsewhere — that is
 the S3 question, and if it shows up we stop here and look rather than pushing on.
 
+Re-measured 2026-12-02, which sharpens what to look for: on the live installed
+kernel `devices_deferred` is now **empty** and `pmic_glink_altmode` is **loaded**
+(`lsmod`: `pmic_glink_altmode(0) typec_ucsi(1) pmic_glink(3)`), and the deferral
+shows up only on the auxiliary bus:
+
+```
+auxiliary pmic_glink.altmode.0: deferred probe pending:
+    pmic_glink_altmode.pmic_glink_altmode: failed to acquire mode-switch for port: 0
+ucsi_glink pmic_glink.ucsi.0: PPM init failed, stop trying
+```
+
+So the criterion is not `devices_deferred` (it is already empty) but: `i2c-3`
+and `i2c-6` exist, `3-000e` and `6-001c` appear, that auxiliary line loses the
+`failed to acquire mode-switch` reason, and `/sys/class/typec` gains a port.
+The `PPM init failed` line belongs to S3 and is expected to survive S2a.
+
+**Measured 2026-12-02: S2a passes.** Written against the corrected criterion,
+because the bus-number half of the paragraph above was itself wrong: Linux
+numbers I2C adapters in probe order, so the SoC buses appeared as `i2c-1` and
+`i2c-2` and `i2c-3` was an unrelated bus. Identity is the `of_node` path:
+
+```
+wcd939x-usbss 1-000e  of=…/geniqup@ac0000/i2c@a8c000/typec-mux@e
+nb7vpq904m    2-001c  of=…/geniqup@ac0000/i2c@a98000/typec-mux@1c
+    nb7vpq904m 2-001c: using inverted data lanes mapping
+auxiliary pmic_glink.altmode.0 -> pmic_glink_altmode.pmic_glink_altmode   (bound)
+    (the "failed to acquire mode-switch for port: 0" deferral is gone)
+auxiliary bus now also has aux_bridge.aux_bridge.1   (§4.3's prediction: correct)
+/sys/class/typec: port0 port0-partner   data_role=host [device]  power_role=source [sink]
+```
+
+`ucsi_glink: PPM init failed` did not appear in this boot's log at all, so the
+S3 question is now "why does it work in the RAM boot and not on the installed
+kernel", not "why does it fail". Never key anything on `i2c-N`: use the DT path.
+
+Before/after captures, the module-tree gate data and the `this_module` size
+table are pinned in `devices/oneplus-waffle/evidence/` (see its README for the
+gate rules; `/tmp` is not an archive — the 2026-12-01 baselines were cleaned
+and had to be re-captured). Negative control closed the loop 2026-12-02: after
+the owner's rollback reboot, the same DT-path script on installed `#20`
+reports both muxes MISSING with the deferral line back
+(`evidence/20261202-s2a-negative-control.txt`) — the delta is the DT+vehicle,
+not the script.
+
 What S2a actually turns on, so the risk is honest rather than hand-waved:
 
 - Two SoC-side GENI SEs: `i2c3` = `i2c@a8c000` (`GCC_QUPV3_WRAP1_S3_CLK`) and
@@ -468,6 +512,118 @@ What S2a actually turns on, so the risk is honest rather than hand-waved:
   it is a 1.8 V signal switch, not a power path, so it cannot affect charge
   current. Abort and go back to S1 if `status`/`capacity`/`voltage_now` move at
   all, or if the audio path we do have (speaker via ADSP) regresses.
+
+**S2a result — first attempt 2026-12-01: NOT measured. The vehicle was invalid,
+not the DT change.** The image was RAM-booted under the owner's scoped exception
+(`fastboot boot` only, nothing written; rollback = reboot). The payload reached
+the phone and systemd came up: gadget `ramboot debug shell` on the bus at 12 s,
+ssh at 26 s, `/proc/cmdline` = our bootargs (`nokaslr fap.menu=3 panic=5`),
+`uname -v` = `#1 SMP … Nov 23 08:03 UTC` (the aarch64 build). But the kernel
+could not use the installed root:
+
+- `/sys/bus/i2c/devices/` was **empty** — no adapter at all, so no touch, no
+  `3-000e`/`6-001c`, no headset jack. That is why the screen did not respond to
+  touch during the boot.
+- **161 module loads were refused**: `module <name>: .gnu.linkonce.this_module
+  section size must match the kernel's built struct module size at run time`
+  (`i2c_dev`, `qcom_spmi_haptics`, `camcc_sm8650`, `icc_*`, `bpf_preload`, …).
+- `qcom-battmgr-bat` did not exist (also a module), so **the abort criteria
+  above could not be monitored at all** — on its own a reason to stop, and we
+  stopped rather than pushing on.
+
+Cause: the Nov 23 candidate and the installed kernel were built with **different
+kernel configs**. Measured by comparing the running phone's own tree against the
+candidate build's artifacts — *not* against `fap.config`, which is what the §5
+S2b prerequisite note warns about:
+
+| | installed `#20` (Nov 21, the one that works) | Nov 23 RAM candidate |
+|---|---|---|
+| built-in drivers (`modules.builtin`) | 539 | 779 |
+| `.ko` on the root | 5230 | 1210 (module tarball) |
+| `i2c-qcom-geni` | **y** (no `.ko` installed) | **m** |
+| `i2c-dev` | m | y |
+| `wcd939x-usbss`, `nb7vpq904m`, `pmic_glink`, `pmic_glink_altmode`, `ucsi_glink`, `typec_ucsi`, `qcom_battmgr` | m | m — same |
+| `typec`, `dwc3`, `dwc3-qcom`, `phy-qcom-qmp-combo`, `synaptics-s3910`, `aux-bridge` | y | y — same |
+
+333 drivers flip between built-in and module across the two builds (50 y→m,
+283 m→y; 1026 `.ko` are common to both trees). Two independent blockers follow:
+
+1. `i2c-qcom-geni` is a module in the candidate but was built in by the installed
+   build, so **no `.ko` for it exists on the root at all** → zero I2C adapters
+   → no mux devices, no touch. S2a's DT change cannot be observed, in either
+   direction.
+2. Every `.ko` that *is* on the root belongs to the Nov 21 build and the
+   candidate kernel refuses it by `struct module` size. Note what does **not**
+   catch this: `vermagic` is byte-identical on both sides
+   (`7.4.0-rc3-fap-waffle+ SMP preempt mod_unload aarch64`) and the kver string
+   is the same, yet the modules are unusable. Neither `vermagic` nor the kver is
+   a compatibility check; only loading is.
+
+What the boot *did* prove — the DTB inside the image really carries S2a. The
+live OF graph has both muxes as children of the two buses, which only happens
+when both are `okay` (with the installed DT these lines never appear):
+
+```
+/soc@0/geniqup@ac0000/i2c@a8c000/typec-mux@e:  Fixed dependency cycle(s) with /pmic-glink/connector@0
+/soc@0/geniqup@ac0000/i2c@a98000/typec-mux@1c: Fixed dependency cycle(s) with /pmic-glink/connector@0
+```
+
+So: **DT change confirmed present in the booted image; driver binding still
+untested.** Snapshots: `before.txt` (installed kernel), `after.txt` (the RAM
+boot), `ramboot-dmesg.txt` — on the workstation, not in git (unit data).
+
+One more fact that matters for how strict to be: the installed root's module
+tree is dated **2026-11-21 09:31** while the running kernel is build **#20 at
+11:21**. The *shipped* system already relies on the config being stable between
+builds, not on kernel and modules coming from one build. So the config drift
+above is the thing to fix, not a curiosity.
+
+**What S2a needs before it can be measured** (all three need a build on
+`atl-mini-vm`; A and C also need a `build-env` change, so owner diff review):
+
+**Chosen 2026-12-01: option D — rebuild the same tree with `--full`.** Not
+listed below when this was written, and the cheapest of all: `--full` is an
+existing mode of `fap-waffle-build.sh` (no `build-env` edit, no diff review),
+and the evidence says it is the config the *installed* build used, so the
+candidate stops drifting from the root at all. Gate measured before building:
+`i2c-qcom-geni=y` again, the S2a chain still `m` (all six `.ko` exist on the
+root), FATAL flips 10 → 0. The mechanism of the 161 refusals is now named
+rather than inferred: the installed `.ko` carry no `__versions` (MODVERSIONS
+off on the phone), so the `struct module` size check was the only guard, and
+that size differs because `MODULE_SIG`/`LIVEPATCH` are `off` in SLIM and `y`
+in a Fedora-based build. Candidate and phone both have MODVERSIONS off, so
+there is still no CRC safety net: the next boot tests this, it is not proof.
+Build log, invocation and monitor command: `HANDOFF.md`, 2026-12-01, "S2a
+vehicle chosen (option D)".
+**Built and gated 2026-12-02:** the build's `modules.builtin` is byte-identical
+to the installed kernel's (539 entries), all 5230 of the phone's `.ko` exist in
+it plus one extra (`imx615.ko`), FATAL count 0, and `.gnu.linkonce.this_module`
+sizes match the installed ones exactly (`qcom_battmgr` 33504 vs SLIM's 27760,
+`wcd939x-usbss` 5736 vs 5072, `nb7vpq904m` 5104 vs 4520). The four DTBs are
+byte-identical to the Nov 23 build's, which already proved itself in the live
+OF graph. Awaiting only the owner's button press; the pre-boot baseline is
+`typec-check.sh` output showing `pmic_glink_altmode` loaded and failing with
+`failed to acquire mode-switch for port: 0` — the mechanism this step removes.
+Details: `HANDOFF.md` 2026-12-02, "S2a vehicle built and gated".
+
+- **A. Give the RAM boot its own matched module tree.** Add the family
+  (`i2c-qcom-geni`, `qcom_icc_gsi`/geni deps, `wcd939x-usbss`, `nb7vpq904m`,
+  `pmic_glink`, `pmic_glink_altmode`, `ucsi_glink`, `typec_ucsi`,
+  `qcom_battmgr`) to `RAMBOOT_MODULES` in `build-env/fap-waffle-build.sh`;
+  `cmd_initramfs` already resolves dependencies with
+  `modprobe --show-depends`, so they are insmod'ed from the initramfs *before*
+  `switch_root` and come from the same build as the kernel. Cheapest, and it
+  also puts battery telemetry back — which the abort criteria need. Cost: the
+  rest of the root's modules are still refused, so that boot stays feature-poor
+  (no Wi-Fi, no audio), i.e. not a like-for-like daily environment.
+- **B. Swap only the DTB on the installed kernel** — the honest DT-only A/B, and
+  the only variant where every module matches by construction. Needs the
+  installed kernel `Image` out of `boot_b` (a read-only partition dump, owner's
+  hands), then rebuild just the `images` step with that `Image` + the S2a DTB.
+- **C. Fix the reproducibility hole first** (§8 item 9): commit a config fragment
+  that reproduces the working build and gate on the `modules.builtin`/`.ko` diff
+  against the installed tree. Slower, but it is the reason a "DT-only" change
+  turned into a 333-driver change without anyone noticing.
 
 **S2b — role switch + OTG (this is the step that grants VBUS control)**
 
@@ -504,7 +660,10 @@ Prerequisites, **checked** on the running kernel rather than assumed:
 `wcd939x-usbss.ko` and `nb7vpq904m.ko` are all installed module files, and
 `typec`, `dwc3`, `dwc3-qcom`, `dwc3-of-simple`, `phy-qcom-qmp-combo`,
 `phy-qcom-qmp-usbc`, `qcom-geni-se` and `i2c-qcom-geni` appear in
-`modules.builtin` — built in, not loadable. So S2b is DT-only as well, and the
+`modules.builtin` — built in, not loadable. (That is true of **the installed
+build**; a candidate build must be checked the same way, because the Nov 23
+candidate had `i2c-qcom-geni` as a module and the boot could not be read — see
+the S2a result above.) So S2b is DT-only as well, and the
 only thing that can go wrong at module level is a modalias not matching, which
 `journalctl -k` shows directly. (Do not read `fap.config` line numbers as
 proof: the shipped config and `modules.builtin` can differ, so verify with
@@ -520,6 +679,106 @@ cat /sys/class/power_supply/qcom-battmgr-bat/status  # still Charging on the wal
 ```
 Also test: plug in a wall charger, a PC (adb/gadget must still come up), and a
 USB stick (host role only if we deliberately ask for it — see §6).
+
+**S2b implementation record (2026-12-02).** Branch `oneplus12-typec-s2b`
+(commit `31a44f8`) on top of S2a's `461dd0b`; worktree
+`~/Develop/fap-s2b`. Implementation detail: we do **not** write
+`usb-role-switch;` back — we drop the `/delete-property/`, so the property
+comes from the board DT (the built-DTB diff below proves it is present).
+
+The mechanism was then verified end-to-end in the phone's own 7.4-rc3 tree
+(`waffle-build` volume, `linux-waffle`), which also changed the risk
+assessment: **S2b is fail-safe in the no-cable case.**
+- dwc3 registers its role switch only for `dr_mode=otg`
+  (`drivers/usb/dwc3/drd.c:552` → `dwc3_setup_role_switch`, :504-535), keyed
+  on *this node's* fwnode (one merged node `usb@a600000` on this board).
+- No `role-switch-default-mode` anywhere (we set none, the board DT sets
+  none): `dwc3_usb_role_switch_set()`'s `default:` case forces
+  `PRTCAP_DEVICE` (`drd.c:450-475`, `role_switch_default_mode` forced to
+  PERIPHERAL at :510-513). UCSI's unconnected path pushes `USB_ROLE_NONE`
+  (`drivers/usb/typec/ucsi/ucsi.c:1331` init, `:1376` push), which lands in
+  that `default:` → **gadget behaviour is unchanged when nothing is
+  plugged**. `ucsi_glink` (`drivers/usb/typec/ucsi/ucsi_glink.c`) forces
+  `set_vbus(false)` whenever `!connected`.
+- The role pusher is the **ucsi core**, not typec class:
+  `typec_set_data_role()` (`typec/class.c:2267`) only updates sysfs; the
+  push to dwc3 is `usb_role_switch_set_role()` from `ucsi.c:1376` (connector
+  change) and at port registration. `ucsi_register_port()` resolves
+  `con->usb_role_sw` from the connector fwnode (`ucsi.c:1849`) by the DT
+  graph walk; our graph is complete in the RAM-booted install.dts
+  (connector@0 port@0 → `usb@a600000/ports/port@0` [phandles 0xe4 ↔ 0x16f],
+  port@1 → `typec-mux@1c`, port@2 → `typec-mux@e`). PARTNER_TYPE_UFP →
+  `TYPEC_HOST`+`USB_ROLE_HOST`, DFP → device (`ucsi.c:1943-1947`).
+- **Hazard to probe after boot:** `ucsi.c:1849` resolves the switch once at
+  port registration. If dwc3's class device appears later, the result is
+  NULL (not `-EPROBE_DEFER`), and `usb_role_switch_set_role(NULL)` is a
+  silent no-op (`roles/class.c:75-83`, `IS_ERR_OR_NULL`) → roles never
+  pushed. Check `/sys/bus/platform/devices/usb_role_*` exists and
+  `journalctl -b` has no "con1: failed to get usb role switch".
+  What is *not* fail-safe: if UCSI is dead **and a cable is plugged**, dwc3
+  sits in the OTG default with no pusher; that is exactly what the boot
+  measures (ssh-over-gadget must survive — abort = power cycle, RAM boot).
+
+Gate of the built vehicle vs the S2a vehicle (rules in
+`devices/oneplus-waffle/evidence/README.md`; record:
+`evidence/20261202-s2b-*`): `parts/kernel.config` byte-identical,
+`modules.builtin` byte-identical (sha256 `fd87ccfa…`), `.ko` list identical
+(5231, phone-only 0, vehicle-only = `imx615` only, FATAL 0), BUILDINFO
+identical, and the install-DTB diff is **exactly one hunk**:
+`dr_mode "peripheral"→"otg"` + `usb-role-switch` present. `Image`/`.ko`
+bytes differ only by rebuild timestamps (§8 item 9), so the `.ko`
+section-size sweep (S2a tar vs S2b tar, all 5231) stands in for the
+lost `komod.py`.
+
+Near-miss worth recording: the **first** S2b build synced the dtsi from the
+hygiene branch (`s0-hygiene-20261201`, which forked *before* S2a) — the
+vehicle silently lost S2a. The stage-to-stage built-DTB diff caught it
+(two extra hunks: `i2c@a8c000`/`i2c@a98000` `okay→disabled`). Rule added:
+for every DT step, diff the **built DTBs of adjacent stages**, not just
+against the installed one, and sync from the branch under test.
+
+Vehicle: `~/Develop/fap-build/waffle-full-s2b/` (mini + workstation),
+`ramboot/waffle-uniloader-v4-install.img` 61 018 112 B,
+sha256 `6b0beb25…` — see `evidence/20261202-s2b-vehicle-SHA256SUMS.txt`.
+
+**S2b MEASURED (2026-12-02, owner present): PASS.** RAM boot from ABL
+(kernel #3, `uname -v` Dec 2 06:35 UTC). Records:
+`evidence/20261202-s2b-after.txt`, `evidence/20261202-s2b-journal.txt`.
+What the boot showed, point by point against the checks above:
+- `dr_mode` now reads **`otg`**; dwc3 registered the class device
+  `a600000.usb-role-switch` with `role=device` (writable) — the
+  `ucsi.c:1849` probe-order hazard **did not bite**: the class device
+  existed when ucsi looked (pmic_glink's glink-gated probe runs long after
+  dwc3's; the journal's new `usb@a600000 ↔ connector@0` "Fixed dependency
+  cycle" pair confirms the role-switch graph edge is live).
+- The predicted fail-safe case is measured, not argued: with the **data
+  cable plugged** and no explicit role push, the gadget was `configured`
+  and ssh came up at +12 s — identical to S2a behaviour.
+- S2a is intact (buses present, both muxes bound, `devices_deferred`
+  empty); no ucsi/PPM failure lines at all this boot (the only `ppm` in
+  the journal is chrony drift); 0 failed units, 0 errors; battery normal
+  (`Charging`, `usb/online=1`).
+- Still open (unchanged from S2a): port0's roles are pmic-glink's
+  `host [device]`/`source [sink]` defaults with `partner=no` even with a
+  plugged cable, and whether ucsi's connector-change push ever reaches
+  dwc3 (a *role change* has not been exercised — writing
+  `host` to the role attribute would drop ssh and is left for a deliberate
+  later test with a known-good rollback). The `PPM init failed` line on
+  installed `#20` vs silence on RAM boots also remains open.
+- Charger plug transitions **tested** (owner, 2026-12-02, same boot):
+  cable→wall charger→cable. PASS: connector-change noise only (battmgr-usb
+  re-advertisement bursts, one benign `request ... not queued to ep1in`
+  gadget-disconnect line), gadget reconfigured after replug, battery kept
+  charging with the ADSP renegotiating `input_current_limit`, and the
+  `otg_vbus` regulator `ucsi_glink` owns was present but **disabled
+  throughout** — we never sourced VBUS. Record:
+  `evidence/20261202-s2b-charger-swap.txt`. USB stick still untested
+  (dormant while role is `device`).
+- **Closed 2026-12-02**: owner button-rebooted to `#20`; the negative
+  control passed (buses/muxes MISSING, typec empty, `dr_mode=peripheral`,
+  role-switch line blank — every S2b trait absent, the RAM-boot traits
+  were not script artifacts). Phone back in its exact baseline. Record:
+  `evidence/20261202-s2b-negative-control.txt`.
 
 Rollback: restore the trim block above (one commit), rebuild the DTB, flash.
 Battery impact of S2: **none on the charge path** (the ADSP still owns
@@ -762,6 +1021,31 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
    rate ever needs to go up, step one is finding out what pumps waffle actually
    has, from a vendor DT dump (stock `dtbo_b`/vendor boot DTB) or the vendor
    kernel's OPLUS DTS — not from analogy.
+9. **The config of the build that actually works is not recorded anywhere.** The
+   installed kernel (`#20`, 2026-11-21 11:21 UTC) has no `/proc/config.gz`
+   (`IKCONFIG_PROC` off), its `.config` was not copied out of the container, the
+   build volume's `stage/` only holds Nov 23 files, and the box that built it was
+   offline when checked. Neither current mode reproduces it: `SLIM`
+   (`arm64 defconfig` + fragments) gives 779 built-in / 1210 `.ko` and
+   `i2c-qcom-geni=m`; `--daddevil` (`waffle_defconfig`) sets `IKCONFIG_PROC=y`,
+   `BATTERY_QCOM_BATTMGR=y` and `QCOM_PMIC_GLINK=y`, which the installed build
+   does not. So a "DT-only" change silently became a 333-driver change on
+   2026-12-01 (§5 S2a result) and the RAM boot could not be read at all.
+   The check that catches it — cheap, run before booting any candidate:
+   `zcat /proc/config.gz` (or the build's `kernel-<tree>.config`) and compare the
+   y/m placement against the phone's own tree:
+   `cat /usr/lib/modules/<kver>/modules.builtin` and
+   `find /usr/lib/modules/<kver> -name '*.ko'`. Anything that flips from `y` on
+   the phone to `m` in the candidate needs its `.ko` staged for the RAM boot
+   (§5 S2a options A/B), because the root's modules belong to the other build.
+   The fix is a committed fragment that reproduces the working build plus that
+   diff as a gate; until then every RAM boot must carry its own modules.
+   **Status 2026-12-01:** the mode is now identified (`--full`, see §5's option
+   D), so the "which config" half of the hole is closed; the "gate it before
+   booting" half is still not in the pipeline — the diff was run by hand.
+   Turning it into a build step (`modules.builtin`/`.ko` list compared against
+   the phone's own tree, refusing to emit an image whose FATAL count is
+   non-zero) is a `build-env` change and still the owner's call.
 
 ## 9. Files touched by this work so far
 
@@ -809,17 +1093,26 @@ each one cost a failed run:
   run on an aarch64 host (`atl-mini-vm`), and its OUT folder then has to reach
   the machine holding the fastboot cable.
 - The podman mounts in `fap-waffle-build.sh` (the outer run, around its
-  `exec podman run … -v "$REPO:/repo:ro" -v "$OUT:/out"`) carry no `,z`, so on a
-  host with SELinux **Enforcing** the inner run dies with
+  `exec podman run … -v "$REPO:/repo:ro" -v "$OUT:/out"`) used to carry no SELinux
+  label, so on a host with SELinux **Enforcing** the inner run dies with
   `bash /repo/devices/oneplus-waffle/build-env/fap-waffle-build.sh: Permission
-  denied` after building the image successfully. Workaround used, no repo change:
-  run the inner command by hand with `-v "$REPO:/repo:ro,z" …`. **Trap, learned
-  the hard way twice:** the SELinux option must go after a *second* colon —
-  `-v "$OUT:/out,z"` is parsed as "mount `$OUT` at the directory literally named
-  `/out,z`" (verified: `mount` shows `tmpfs on /out,z`), so the build succeeds
-  and `cmd_images` ends with `cp: target '/out/': No such file or directory`.
-  Write `-v "$OUT:/out:z"`. Worth a real fix (`,z` on both mounts) in a separate
-  change, not inside a Type-C step.
+  denied` after building the image successfully. Interim workaround, no repo
+  change: run the inner command by hand with `-v "$REPO:/repo:ro,z" …`.
+  **Trap, learned the hard way twice:** the SELinux option goes after a *second*
+  colon — `-v "$OUT:/out,z"` is parsed as "mount `$OUT` at the directory literally
+  named `/out,z`" (verified: `mount` shows `tmpfs on /out,z`, and in a container
+  `touch /out/x` then fails with `No such file or directory`), so the build
+  succeeds and `cmd_images` ends with `cp: target '/out/': No such file or
+  directory`. Write `-v "$OUT:/out:z"`; the comma form is only right when the
+  mount already has an option (`-v "$REPO:/repo:ro,z"`).
+  **Fixed in the script (2026-12-01):** it now adds `:z`/`:ro,z` to every
+  host-side mount when `getenforce` says Enforcing or Permissive, and leaves the
+  argv alone elsewhere (macOS podman machine, SELinux off). Measured on an
+  Enforcing host with the stock Fedora image: without the label option a bind of
+  `$HOME` gives `Permission denied` on read and write, `--security-opt
+  label=disable` removes that (so it is SELinux, not Unix permissions), `:z` fixes
+  both, and the host can still read the build output afterwards (that is why it
+  is `:z`, shared, and not `:Z`, private).
 - The build volume `waffle-build` bootstraps only with network access (the
   pinned vendor tree is fetched into it), so `FAP_OFFLINE=0` is needed for the
   first run on every host; it is per-host state, so the aarch64 host needs its
