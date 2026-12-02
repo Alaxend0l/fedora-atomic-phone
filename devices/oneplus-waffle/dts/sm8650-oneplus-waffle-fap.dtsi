@@ -78,16 +78,35 @@
 /delete-node/ &max98357a;
 
 /*
- * USB: device mode, high speed only. The board DT runs dwc3 as OTG with
- * role switching from pmic-glink (ADSP), which first light doesn't start;
- * peripheral mode needs no role source. Only the eUSB2 PHY (+ PM8550B
- * repeater, both built in) is used: the QMP USB3/DP combo PHY stays
- * out of dwc3's phys (no USB3 at first light); it is built in only as the
- * DP clock provider dispcc needs (build-env/waffle.config). USB 2.0 is
- * plenty for a shell and the netroot.
+ * USB: high speed only (the eUSB2 PHY + PM8550B repeater; the QMP USB3/DP
+ * combo PHY stays out of dwc3's phys and is built in only as the DP clock
+ * provider dispcc needs, build-env/waffle.config). USB 2.0 is plenty for a
+ * shell and the netroot.
+ *
+ * S2b (2026-12-02): dr_mode is back to the board DT's "otg" and the board's
+ * usb-role-switch restored. Mechanism, read in the phone's own 7.4-rc3 tree
+ * (waffle-build volume, linux-waffle):
+ * - dwc3 only registers a role switch when dr_mode=otg
+ *   (drivers/usb/dwc3/drd.c:552 -> dwc3_setup_role_switch, :504-535),
+ *   keyed on this node's fwnode having "usb-role-switch".
+ * - Without role-switch-default-mode, dwc3_usb_role_switch_set()'s default
+ *   case falls back to PRTCAP_DEVICE (drd.c:450-475, role_switch_default_mode
+ *   forced to PERIPHERAL at :510-513), so no cable / no role push keeps the
+ *   gadget up exactly as before: UCSI's unconnected path pushes
+ *   USB_ROLE_NONE (drivers/usb/typec/ucsi/ucsi.c:1331,1376), which lands in
+ *   that default case. This is what makes S2b fail-safe if UCSI is dead.
+ * - The pusher is the ucsi core, not typec class: ucsi_register_port()
+ *   resolves con->usb_role_sw from the DT connector's fwnode
+ *   (ucsi.c:1849, fwnode_graph walk) and pushes on connector change.
+ *   Verified complete in the S2a RAM-boot install.dts: connector@0
+ *   port@0 -> usb@a600000/ports/port@0, port@1 -> typec-mux@1c,
+ *   port@2 -> typec-mux@e.
+ * Known hazard (S2b probe to watch): ucsi.c:1849 does the lookup once at
+ * port registration; if dwc3's class device appears later, it gets NULL
+ * (not -EPROBE_DEFER) and roles are silently never pushed.
  */
 &usb_1 {
-	dr_mode = "peripheral";
+	dr_mode = "otg";
 	maximum-speed = "high-speed";
 	phys = <&usb_1_hsphy>;
 	phy-names = "usb2-phy";
@@ -99,7 +118,7 @@
 	 * (devices/oneplus-billie2/hidden-dependencies.md).
 	 */
 	qcom,select-utmi-as-pipe-clk;
-	/delete-property/ usb-role-switch;
+	/* the board DT's usb-role-switch stays: S2b undoes only its removal */
 };
 
 
