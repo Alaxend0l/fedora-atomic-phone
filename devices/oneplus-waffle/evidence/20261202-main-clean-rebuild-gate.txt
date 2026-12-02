@@ -1,0 +1,113 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+Clean-room `--full` rebuild of merged `main`, and the pre-flash gate (2026-12-02)
+===============================================================================
+
+Question (evidence rule 5): the merged-`main` rebuild recorded in
+`20261202-merge-main-rebuild.txt` was **incremental** — it reused the S2b
+build's objects, so it proved "same build input, same artifacts" but not a
+from-scratch compile. This record closes that caveat and is the gate for
+installing merged `main` on the phone.
+
+Runner: `atl-mini-vm` (aarch64, 8 vCPU). Tree: rsync of merged `main` @
+`6caebaf9589a049e8e8a8db5cb5aa756b5d79d38` (no `.git`; marker
+`~/Develop/fap-build-source.txt`). Nothing was written to the phone: no
+fastboot, no partition, no reboot.
+
+Command, with the incremental state removed on purpose
+------------------------------------------------------
+    V=~/.local/share/containers/storage/volumes/waffle-build/_data
+    rm -rf "$V/out-waffle-full"            # was 3.7 G of S2b objects
+    cd ~/Develop/fedora-atomic-phone && setsid nohup \
+      env OUT=$HOME/Develop/fap-build/waffle-full-main \
+      devices/oneplus-waffle/build-env/fap-waffle-build.sh \
+      helpers kernel --full dtb initramfs images \
+      > ~/Develop/fap-build/logs/build-full-main-20261202-1100.log 2>&1 &
+
+`OUT/` existed at 0 B before the run and `$V/out-waffle-full` was absent, so
+every object file is new. Wall clock 07:44 -> 08:04 EST (~20 min).
+
+1. Kernel patches applied by the merged tree
+--------------------------------------------
+    applied: 0001-power-sequencing-qcom-wcn-power-down-at-shutdown.patch
+    applied: 0002-ASoC-codecs-add-TFA9874-amplifier-driver.patch
+    applied: 0003-ASoC-qcom-sc8280xp-32-bit-SECONDARY_MI2S_RX-on-OnePlus-12.patch
+    applied: 0004-ASoC-qcom-q6apm-dai-accept-S32_LE-playback.patch
+    applied: 0010-drm-panel-boe-aa545-keep-backlight-writes-off-the-bus-while-off.patch
+    applied: 0011-rpmsg-glink-refuse-reopen-while-a-local-close-is-pending.patch
+    applied: 0012-PM-clock_ops-fail-pm_clk_resume-when-a-clock-cannot-be-enabled.patch
+    ==> Config (full): Fedora kernel-aarch64-fedora.config + kernels/qcom-sm8650/fap.config
+        + waffle.config + build.config ; fragment check: ok
+
+2. Artifacts vs the measured S2b vehicle (`20261202-s2b-vehicle-SHA256SUMS.txt`)
+-------------------------------------------------------------------------------
+    parts/sm8650-oneplus-waffle-fap-install.dtb  151517 B
+        fcf86bd28fed17bfeaeadc34fe8b232e53814064ae87fb8e31aa7aba7ce4bb76  == pinned
+    parts/sm8650-oneplus-waffle-fap.dtb          149527 B
+        01273ab7fab5f8f9829431eebf83e01cff52afb28af8fecdec46600de727fe21  == pinned
+    parts/sm8650-oneplus-waffle-fap-netroot.dtb  151151 B
+        536486806fb47b108532d32e40210dfd00eea0b1c93b33dac57523a849a0b729  == pinned
+    parts/sm8650-oneplus-waffle-fap-lptest.dtb   149559 B
+        9605d44956e0d3b1f08966847c46b52edea242388e50c37555a5ffcd7a2ff641  == pinned
+    parts/kernel.config                          318041 B
+        12ff8ef72a9f67f6613e07ba6ed2ad7d525d5802270031e016e58164ec73aa2e  == pinned
+
+⇒ all four DTBs and the `.config` are **byte-identical** to what the phone
+RAM-booted and what S2b was measured on. This is the rule-5 proof: no
+incremental caveat.
+
+3. Module gate (rule 1: compare real build output, never a `.config` diff)
+-------------------------------------------------------------------------
+    $V/out-waffle-full/modules.builtin   539 lines
+        fd87ccfac3905ef721014c3c7b40c9bb791035ef1a963bc4b6cb56d7b78ece3d  == pinned
+    parts/modules-7.4.0-rc3-fap-waffle+.tar.gz | tar -tzf | grep '\.ko$' | sort
+        5231 paths, `cmp` against the S2b vehicle's tarball: identical (0 differing lines)
+    vs evidence/20261202-installed-modules-ko.txt (5230 paths on the installed root):
+        installed .ko missing from this build: 0        (FATAL count = 0)
+        build-only .ko: kernel/drivers/media/i2c/imx615.ko   (same single extra as S2b)
+
+4. Why Image / initramfs / uniLoader / the modules tarball differ in bytes
+-------------------------------------------------------------------------
+    new:  parts/Image c9e9f839... | S2b: a390b4e8...
+    new:  parts/initramfs.cpio.gz 4c7bcb34... | S2b: 0a4f0b8d...
+    new:  parts/modules-...tar.gz f3c33097... | S2b: 7653d956...
+    new:  boot_b/fap-boot_b.img 3e312b3c... | S2b: 7795c851...
+    new:  ramboot/waffle-uniloader-v4-install.img 0ba91567... | S2b: 6b0beb25...
+
+Not a code difference: `uname -v` embeds the build timestamp and the container
+hostname, and the tarball/gzip headers embed mtimes. Same release string, same
+compiler, same toolchain versions:
+
+    new:  Linux version 7.4.0-rc3-fap-waffle+ (root@8cc6a8ff3335) (gcc (GCC) 16.2.1
+          20261029 (Red Hat 16.2.1-3), GNU ld 2.47.20260726) # SMP PREEMPT_DYNAMIC
+    S2b:  Linux version 7.4.0-rc3-fap-waffle+ (root@ff53af1bded3) (same gcc/ld)
+          # SMP PREEMPT_DYNAMIC
+    stage/kernel-release-waffle: 7.4.0-rc3-fap-waffle+   (identical)
+    BUILDINFO: kernel waffle-voice 9359fc748607247425fe0e8f0e4592fcbd3a72a4 + 7 patches;
+      uniLoader 0bd1dd1b55420bebf6ddf24a4e46b16372ae53fb waffle_defconfig;
+      config (full) as in §1; boot image header v4, os_version 16.0.0, patch_level 2026-06
+
+The identical `.ko` path set + identical `modules.builtin` sha are the
+compatibility claim (rule 1); the 2026-12-01 failure mechanism (a SLIM build
+flipping built-ins, 161 `.gnu.linkonce.this_module` refusals) is excluded by the
+539-line builtin match, not by a `.config` diff.
+
+5. Rollback snapshot taken (evidence rule 6, plan open item 10)
+--------------------------------------------------------------
+Because `images` recreates `OUT/{ramboot,parts,boot_b}` on the next run
+(`fap-waffle-build.sh:571`), the gated artifacts were copied to a dated path
+no build touches, before any flash:
+
+    ~/Develop/fap-build/snapshots/20261202-main/   (on atl-mini-vm AND on the
+      workstation, `sha256sum -c SHA256SUMS` clean on both ends)
+      fap-boot_b.img                    201326592 B  3e312b3cd0494210df06d51c0d4739da947cb8fc6ced75ab0a31417717d963ea
+      waffle-uniloader-v4-install.img    61018112 B  0ba915679329682962f02c3a1053b1f5705a9c30a0d353cb6ea8e4cbf4dda4d9
+      sm8650-oneplus-waffle-fap-install.dtb 151517 B fcf86bd28fed17bfeaeadc34fe8b232e53814064ae87fb8e31aa7aba7ce4bb76
+
+Conclusion
+----------
+Merged `main` @ `6caebaf` compiles from scratch into the measured S2b device
+state: same four DTBs, same `.config`, same 539 built-ins, same 5231 `.ko`,
+0 installed `.ko` missing, 7/7 patches apply. The vehicle is flash-ready, but
+the flash itself stays the owner's hands (and the DTB sha match means the S2a
++S2b DT result is what gets installed, exactly as RAM-measured).

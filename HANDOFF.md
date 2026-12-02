@@ -515,6 +515,42 @@ rule 6: **snapshot the gated `boot_b` to a dated path no build touches before
 any flash** — and the two stale path references in this file are marked as
 such above.
 
+### Clean rebuild of merged `main` gated for install (2026-12-02): flash-ready, awaiting the owner
+
+The rule-5 caveat ("the compile was incremental") is closed. On `atl-mini-vm`,
+`/work/out-waffle-full` (3.7 G of S2b objects) was deleted and merged `main` @
+`6caebaf` rebuilt from scratch — `helpers kernel --full dtb initramfs images`,
+`OUT=~/Develop/fap-build/waffle-full-main`, ~20 min, log
+`~/Develop/fap-build/logs/build-full-main-20261202-1100.log`. Result
+(`evidence/20261202-main-clean-rebuild-gate.txt`):
+
+- **all four DTBs byte-identical to the RAM-measured S2b vehicle** — install
+  `fcf86bd2…` (151 517 B), plain `01273ab7…`, netroot `53648680…`, lptest
+  `9605d449…` — and `kernel.config` `12ff8ef7…` identical;
+- `modules.builtin` 539 lines, sha `fd87ccfa…` identical; the tarball's 5231
+  `.ko` paths `cmp`-identical to the vehicle's; **0 of the 5230 installed `.ko`
+  missing** (FATAL 0), same single build-only `imx615.ko`;
+- 7/7 `series` patches apply, `fragment check: ok`.
+- `Image`/`initramfs`/`modules.tar.gz`/`boot_b`/`ramboot` shas *do* differ
+  (`3e312b3c…` / `0ba91567…`): `uname -v` carries the build date and the
+  container hostname (`root@8cc6a8ff3335` vs `root@ff53af1bded3`), and gzip/tar
+  carry mtimes. Same release `7.4.0-rc3-fap-waffle+`, same gcc 16.2.1/ld 2.47,
+  same `waffle-voice 9359fc74`, same uniLoader `0bd1dd1b`.
+
+**Rollback snapshot taken first (evidence rule 6):** since `images` recreates
+`OUT/boot_b` on the next run, the gated artifacts now sit in a dated path no
+build touches — `~/Develop/fap-build/snapshots/20261202-main/` on both the mini
+and the workstation (`sha256sum -c` clean on each end): `fap-boot_b.img`
+`3e312b3c…`, `waffle-uniloader-v4-install.img` `0ba91567…`, install DTB
+`fcf86bd2…`. That is the image to flash, and the state to fall back to is the
+stock `5bc8c79d…` (see the rollback inventory above).
+
+Not done: the two diagnostics (installroot `fap-waffle.conf`, install-DT
+`dyndbg` bootargs) are *not* in this artifact — they land as separate commits
+with a second, incremental build so rule 4 can show each DTB hunk. Flash remains
+the owner's hands; after it, rule 2 says re-capture the installed `.ko`/
+`modules.builtin`/`.config` as `2026120x-kernel21-*`.
+
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
 The S2a branch tip is now `461dd0b` (the branch was rebased on `main`'s docs
@@ -809,6 +845,14 @@ EFS/IMEI copies and OEM firmware; never commit or upload):
    2026-12-02**, that directory no longer exists (see the 2026-12-02 rollback
    inventory evidence); the shas quoted above (`d01416bd…`, `7feeffad…`) name
    no file we still hold.
+0a. **Done 2026-12-02: merged `main` @ `6caebaf` is built, gated and
+    snapshot-ready for install** (`evidence/20261202-main-clean-rebuild-gate.txt`):
+    clean-room `--full` rebuild, DTBs/`kernel.config`/`modules.builtin`/5231 `.ko`
+    all identical to the RAM-measured S2b vehicle, FATAL 0, and
+    `~/Develop/fap-build/snapshots/20261202-main/fap-boot_b.img` (`3e312b3c…`)
+    is the dated artifact to flash. **Blocked on the owner's hands** for
+    `fastboot flash boot_b`; the two UCSI diagnostics still have to land as
+    separate commits + a second build before the *diagnostic* vehicle exists.
 1. Done 2026-11-21: `oneplus12-power` merged into `oneplus12-dualboot` and installed;
    clock save/restore (`fap-clock`), modem at boot (from `oneplus12-tel`).
    Still to merge: `oneplus12-hw` (speakers/sensors/cameras) and the branches into main.
