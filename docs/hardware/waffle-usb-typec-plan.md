@@ -879,6 +879,14 @@ rather than fixing a break:
    `dyndbg` bootargs boot to name the errno (**in the install DTB as
    `491feed`, i.e. inside `boot_b`** — see
    `evidence/20261202-main-clean-rebuild-gate.txt` for the rule-4 hunk).
+   **Update 2026-12-02 (post-flash): the line did not reproduce on the
+   installed merged `main`** — at uptime 265.8 s the journal has no `ucsi`/`PPM`
+   line at all, and the absence of `PPM init succeeded after N attempts` means
+   the PPM answered on attempt 0 (`evidence/20261202-kernel21-installed-boot.txt`).
+   `/sys/class/typec/port0` is registered, so the practical symptom is gone on
+   this boot; whether `#20` was deterministically bad still needs more boots of
+   the new build (or the `waffle-full-main-dbg` `boot_b` for the errno if it
+   returns). The replug test remains the cheapest owner-only experiment.
 
 With the muxes enabled (`S2`) the altmode driver finally binds; it creates a
 DRM HPD bridge per connector (`pmic_glink_altmode.c:626-631
@@ -1028,7 +1036,14 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
    GLINK client state only goes UP ~225 s into the installed boot (§4.2,
    `evidence/20261202-s33-ppm-installed.txt`). Both need one `dyndbg` bootargs
    boot (§5 S0-rem b), and the replug test may answer the practical half of it
-   without any rebuild.
+   without any rebuild. **Status 2026-12-02 after the flash: the symptom no
+   longer reproduces on installed `main`** — `/sys/class/typec/port0` is
+   registered and the journal has no `ucsi`/`PPM` line at uptime 265 s, with no
+   `succeeded after N attempts` either (⇒ attempt 0), so the ADSP PPM was ready
+   in time on that boot (`evidence/20261202-kernel21-installed-boot.txt`). The
+   two sub-questions stay open as "why was `#20` late/deterministically bad",
+   answerable by more boots of the new build or by the `waffle-full-main-dbg`
+   `boot_b` if the line returns.
 2. ~~Why `aux_bridge` defers.~~ **Answered** (§4.3): `phy-qcom-qmp-combo` is
    bound and registers a DRM aux bridge, which waits for the DisplayPort bridge
    that `&mdss_dp0 { status = "disabled"; }` removes. No power side effects.
@@ -1153,6 +1168,12 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
     output dir, and have the owner confirm the stock `5bc8c79d…` and the
     `backup/boot_b-20261121-*` copies as the fallbacks. Evidence rule 6 in
     `evidence/README.md` now encodes this.
+    **Done 2026-12-02**: the snapshot exists on both hosts
+    (`~/Develop/fap-build/snapshots/20261202-main/`, `sha256sum -c` clean,
+    `fap-boot_b.img` `3e312b3c…`) and is what the owner flashed. Outstanding:
+    the `boot_b` **read-back** hash from the partition (`/dev/block/by-name/boot_b`,
+    owner's access) has not been compared to `3e312b3c…` yet, and the
+    `waffle-full-main-dbg` artifact has no dated snapshot of its own.
 
 ## 9. Files touched by this work so far
 

@@ -515,6 +515,44 @@ rule 6: **snapshot the gated `boot_b` to a dated path no build touches before
 any flash** — and the two stale path references in this file are marked as
 such above.
 
+### Installed `main` on the phone (2026-12-02, owner flashed): typec live, `stop trying` not reproduced
+
+Owner flashed `boot_b` with the gated snapshot (`snapshots/20261202-main/fap-boot_b.img`,
+`3e312b3c…`); `fastboot getvar current-slot` = `b`, `is-userspace: no` were read
+before reboot. Read-only measurement
+(`evidence/20261202-kernel21-installed-boot.txt`):
+
+- **Build identity proves the gate**: `uname -v` = `#1 SMP PREEMPT_DYNAMIC Wed
+  Dec  2 13:01:40 UTC 2026`, `/proc/version` shows `root@8cc6a8ff3335` — the
+  container of the clean-room `--full` build.
+- **`/sys/class/typec` now exists on the installed build**: `port0` +
+  `port0-partner` under `pmic-glink/pmic_glink.ucsi.0/typec/`,
+  `data_role=host [device]`, `power_role=source [sink]`, both S2a buses up
+  (`typec-mux@e` → `wcd939x-usbss`, `typec-mux@1c` → `nb7vpq904m`),
+  `a600000.usb-role-switch=device`, `dr_mode=otg`, `devices_deferred` empty,
+  gadget `configured`, the six dependency-cycle pairs resolved — i.e. the
+  installed state now equals the RAM-measured S2b record.
+- **S3 item 3: the failure did not reproduce.** At uptime 265.8 s (past the
+  `#20` timestamps 226.56/226.71/228.46 s) `journalctl -b | grep -iE 'ucsi|PPM'`
+  prints nothing: no `stop trying`, and also **no `PPM init succeeded after N
+  attempts`**, which per `ucsi_glink.c` means the PPM answered on attempt 0 —
+  the ADSP service was ready when `ucsi_register()` ran. Not a rate yet: 1/1
+  clean boots vs 3/3 on `#20`, and the installed-vs-RAM delta still spans the
+  build, initramfs and cmdline.
+- **Rule 2 re-captured**: `20261202-kernel21-installed-modules-ko.txt` (5230,
+  `cmp`-identical to `#20`) and `-modules.builtin.txt` (539, `fd87ccfa…` ==
+  `#20` == the clean build). Root file dates are still `#20`-era — `flash
+  boot_b` writes no module tree, which is precisely why the pre-flash gate was
+  mandatory. `/usr/lib/modules/<kver>/config` remains absent, so the build's
+  `.config` stays pinned as `parts/kernel.config` `12ff8ef7…`.
+- **No regression**: 0 `gnu.linkonce.this_module` refusals, 0 failed units,
+  modem/adsp/cdsp running, sound card 2, battery/usb telemetry on the known
+  baseline (capacity 100, `usb/online=1`, `current_max 1500000`).
+- **What this flash deliberately did *not* carry**: `/proc/cmdline` has no
+  `dyndbg=+p` (the clean `6caebaf` artifact), so the `#20` `-EAGAIN`'s errno is
+  still unnamed, and `installroot/…/fap-waffle.conf` needs a separate
+  `installroot` build + `fastboot flash fap_root` (not done).
+
 ### Clean rebuild of merged `main` gated for install (2026-12-02): flash-ready, awaiting the owner
 
 The rule-5 caveat ("the compile was incremental") is closed. On `atl-mini-vm`,
@@ -777,7 +815,7 @@ still on slot a, but its data was given up for Fedora (owner's choice):
 
 | What | Where |
 |---|---|
-| Fedora kernel (uniLoader boot image; **full Fedora config + power patches** since 2026-11-21, sha `dde4b84b…`, `install-full-power/`) | `boot_b` (sha256 `d01416bd…`, `fap-build/waffle/install-waydroid-net/boot_b/`; before: `c30a7be6…` `install-waydroid/`, `f870e95f…` `install/`; module backups in `/root/modules-*` on the phone). **2026-12-02: no file at those paths survives, and `d01416bd…` conflicts with `7feeffad…` below — see `evidence/20261202-bootb-rollback-inventory.txt`.** |
+| Fedora kernel (uniLoader boot image; **full Fedora config + power patches** since 2026-11-21, sha `dde4b84b…`, `install-full-power/`) | `boot_b` — **installed 2026-12-02 with `3e312b3cd0494210df06d51c0d4739da947cb8fc6ced75ab0a31417717d963ea`** (`fap-build/snapshots/20261202-main/fap-boot_b.img`, the clean-room gated `main` @ `6caebaf`; running `#1 SMP … Wed Dec 2 13:01:40 UTC 2026`, read-back hash of the partition not yet taken). Earlier shas (`d01416bd…`, `7feeffad…`, `c30a7be6…`, `f870e95f…`) name no surviving file — see `evidence/20261202-bootb-rollback-inventory.txt`. Module backups in `/root/modules-*` on the phone. |
 | Fedora root (ext4, label `fap-root`, 8 GiB) | logical partition `fap_root` in `super` (raw sha256 `cd29c50f…`) |
 | Fedora `/home` + Waydroid images (`/home/.waydroid-images`) | ext4 `fap-home` on the former **userdata** (`/dev/sda14`, 447 GiB), fstab `nofail` |
 | LineageOS 23.2 (rooted: Magisk + KernelSU) | slot a system unchanged; **its userdata is gone** |
@@ -881,14 +919,15 @@ EFS/IMEI copies and OEM firmware; never commit or upload):
    2026-12-02**, that directory no longer exists (see the 2026-12-02 rollback
    inventory evidence); the shas quoted above (`d01416bd…`, `7feeffad…`) name
    no file we still hold.
-0a. **Done 2026-12-02: merged `main` @ `6caebaf` is built, gated and
-    snapshot-ready for install** (`evidence/20261202-main-clean-rebuild-gate.txt`):
-    clean-room `--full` rebuild, DTBs/`kernel.config`/`modules.builtin`/5231 `.ko`
-    all identical to the RAM-measured S2b vehicle, FATAL 0, and
-    `~/Develop/fap-build/snapshots/20261202-main/fap-boot_b.img` (`3e312b3c…`)
-    is the dated artifact to flash. **Blocked on the owner's hands** for
-    `fastboot flash boot_b`; the two UCSI diagnostics still have to land as
-    separate commits + a second build before the *diagnostic* vehicle exists.
+0a. **Done 2026-12-02: merged `main` @ `6caebaf` was built, gated, snapshotted
+    and flashed by the owner** (`evidence/20261202-kernel21-installed-boot.txt`):
+    the phone runs `#1 SMP … Wed Dec  2 13:01:40 UTC 2026` from
+    `snapshots/20261202-main/fap-boot_b.img` (`3e312b3c…`), `/sys/class/typec/port0`
+    is live on the installed build, rule-2 lists re-captured, 0 refusals,
+    0 failed units. The `PPM init failed, stop trying` line did **not**
+    reproduce (and no `succeeded after N attempts`, i.e. attempt 0).
+    Still open: the errno needs the `waffle-full-main-dbg` `boot_b`, and
+    `fap-waffle.conf` needs a separate `installroot` + `flash fap_root`.
 1. Done 2026-11-21: `oneplus12-power` merged into `oneplus12-dualboot` and installed;
    clock save/restore (`fap-clock`), modem at boot (from `oneplus12-tel`).
    Still to merge: `oneplus12-hw` (speakers/sensors/cameras) and the branches into main.

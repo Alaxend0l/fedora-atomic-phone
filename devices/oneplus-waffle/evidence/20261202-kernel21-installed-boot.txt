@@ -1,0 +1,107 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+Installed `main` after the flash (2026-12-02): `/sys/class/typec` is live, and the
+`PPM init failed` line is gone
+================================================================================
+
+Owner flashed `boot_b` with the gated clean-room artifact
+(`~/Develop/fap-build/snapshots/20261202-main/fap-boot_b.img`, sha `3e312b3cd0494210df06d51c0d4739da947cb8fc6ced75ab0a31417717d963ea`);
+this record is the read-only `phone`-ssh measurement of the result, plus the
+evidence-rule-2 re-capture of the installed module lists.
+
+1. Which build is running
+-------------------------
+    uname -r  7.4.0-rc3-fap-waffle+
+    uname -v  #1 SMP PREEMPT_DYNAMIC Wed Dec  2 13:01:40 UTC 2026
+    /proc/version  (root@8cc6a8ff3335) gcc 16.2.1 20261029, ld 2.47.20260726
+    boot_id fb6835fb-09b7-4333-9efa-f3973275fe59
+
+`root@8cc6a8ff3335` is the container id of the clean-room `--full` build
+(`build-full-main-20261202-1100.log`), and `#1` is its build number: the phone
+is running the artifact whose DTBs/`modules.builtin`/5231 `.ko` were gated
+byte-identical to the RAM-measured S2b vehicle (`20261202-main-clean-rebuild-gate.txt`).
+
+2. Rule-2 re-capture of the installed root
+------------------------------------------
+    20261202-kernel21-installed-modules-ko.txt   5230 paths, cmp-identical to the
+                                                 pre-flash #20 capture
+    20261202-kernel21-modules.builtin.txt         539 entries,
+                                                 sha256 fd87ccfac3905ef721014c3c7b40c9bb791035ef1a963bc4b6cb56d7b78ece3d
+                                                 == #20 == the clean-room build
+    /usr/lib/modules/<kver>/config: still absent (as on #20), so the build's
+    .config stays pinned as parts/kernel.config 12ff8ef7...
+    Root file dates are still #20-era (modules.builtin mtime 2026-11-21 09:31):
+    `fastboot flash boot_b` writes only the kernel image, not the root's module
+    tree - which is exactly why the pre-flash .ko/builtin gate was mandatory.
+
+3. Boot health
+--------------
+    journalctl -b | grep -c "gnu.linkonce.this_module"  = 0     (no section-size refusals)
+    failed units: (empty)
+    remoteproc: modem=running adsp=running cdsp=running
+    sound card: 2
+    udc a600000.usb state=configured, usb dr_mode=otg,
+    role switch a600000.usb-role-switch=device
+
+4. The S2a+S2b DT result, now on the installed build
+----------------------------------------------------
+`typec-check.sh` (as unprivileged `phone`), compared with the RAM-boot pass
+record `20261202-s2b-after.txt` - the installed build now matches it:
+
+    i2c@a8c000 adapter present (i2c-1)   typec-mux@e  (1-000e) wcd939x-usbss
+    i2c@a98000 adapter present (i2c-2)   typec-mux@1c (2-001c) nb7vpq904m
+    modules loaded: pmic_glink_altmode(0) typec_ucsi(1) nb7vpq904m(4)
+                    wcd939x_usbss(4) pmic_glink(3)
+    /sys/class/typec: port0  port0-partner            <-- was absent on #20
+      port0        data_role=host [device]  power_role=source [sink]  partner=no
+      of_node path: .../pmic-glink/pmic_glink.ucsi.0/typec/port0
+    devices_deferred: (empty)
+    the six `Fixed dependency cycle(s)` pairs (phy@88e8000 <-> typec-mux@1c,
+    typec-mux@e/@1c <-> connector@0) are resolved by the core, as in the RAM boot.
+
+5. The S3 item 3 question: the line did not reproduce on the installed build
+---------------------------------------------------------------------------
+    journalctl -b -o short-monotonic | grep -iE "ucsi|PPM"  ->  nothing
+      (checked at uptime 265.8 s, well past the 226.56 / 226.71 / 228.46 s at
+      which 3/3 #20 boots printed `ucsi_glink.pmic_glink_ucsi pmic_glink.ucsi.0:
+      PPM init failed, stop trying`)
+
+    No `stop trying`, no per-retry `PPM init failed (%pe), retrying` (dev_dbg,
+    off here), and **no `PPM init succeeded after N attempts` either** - which
+    is the informative part: `ucsi_register()`'s success dev_info prints only
+    when `attempts > 0`, so its absence plus a registered port means the ADSP's
+    PPM accepted `UCSI_CMD_GET_CONNECTOR_COUNT` on the **first** try.
+
+    ⇒ On this installed build the `pd_running` gate opened early enough and the
+    PPM was ready: the failure does not reproduce. What is *not* established is
+    why: the installed-vs-RAM delta still spans the kernel build, the initramfs
+    and the cmdline, and a single boot cannot separate "the new build is
+    deterministic" from "this boot got lucky". 3/3 #20 boots reproduced the
+    failure, so 1/1 clean boots is not yet a rate.
+
+6. What this flash did and did not carry
+----------------------------------------
+    /proc/cmdline: console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr
+      androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3
+      panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30
+      -> NO `typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p`:
+      the snapshot flashed is the clean `6caebaf` vehicle, by design (the
+      diagnostics are `490e056` + `491feed`, built as waffle-full-main-dbg).
+      So the errno behind the #20 `-EAGAIN` is still unnamed, and
+      `installroot/etc/modules-load.d/fap-waffle.conf` (qrtr/qcom_pd_mapper)
+      reaches the root only via a separate `installroot` build +
+      `fastboot flash fap_root`, which has not been done.
+
+Battery/charging surface unchanged from the baseline (no regression):
+`qcom-battmgr-bat` capacity 100, voltage 4474000, current -9000, temp 261,
+charge_counter 2525000, cycle 5; `qcom-battmgr-usb` online=1, 5044000 mV,
+481000 mA, input_current_limit/current_max 1500000; no writable debugfs knobs.
+
+Conclusion
+----------
+Merged `main` is installed and healthy; the USB-C DT work (S2a buses + S2b
+role switch) is now live on the phone, `/sys/class/typec/port0` exists, and the
+UCSI `stop trying` line did not reproduce on the first clean boot. The open
+question narrows to "is the #20 failure deterministic on that build?" - answer:
+re-measure on further boots, and/or flash the `waffle-full-main-dbg` `boot_b`
+to get the errno if it does come back.
