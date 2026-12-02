@@ -536,9 +536,12 @@ before reboot. Read-only measurement
   `#20` timestamps 226.56/226.71/228.46 s) `journalctl -b | grep -iE 'ucsi|PPM'`
   prints nothing: no `stop trying`, and also **no `PPM init succeeded after N
   attempts`**, which per `ucsi_glink.c` means the PPM answered on attempt 0 —
-  the ADSP service was ready when `ucsi_register()` ran. Not a rate yet: 1/1
-  clean boots vs 3/3 on `#20`, and the installed-vs-RAM delta still spans the
-  build, initramfs and cmdline.
+  the ADSP service was ready when `ucsi_register()` ran. A second reboot
+  (`boot_id 932ed8a7…`, captured at uptime 266.6 s) repeats the clean result:
+  **2/2 installed boots of `main` clean, vs 3/3 failing on `#20`**. Still not a
+  rate for the opposite direction (a rare late-`pd_running` boot is not ruled
+  out), and the installed-vs-RAM delta still spans the build, initramfs and
+  cmdline.
 - **Rule 2 re-captured**: `20261202-kernel21-installed-modules-ko.txt` (5230,
   `cmp`-identical to `#20`) and `-modules.builtin.txt` (539, `fd87ccfa…` ==
   `#20` == the clean build). Root file dates are still `#20`-era — `flash

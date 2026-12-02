@@ -105,3 +105,33 @@ UCSI `stop trying` line did not reproduce on the first clean boot. The open
 question narrows to "is the #20 failure deterministic on that build?" - answer:
 re-measure on further boots, and/or flash the `waffle-full-main-dbg` `boot_b`
 to get the errno if it does come back.
+
+7. Second boot of the same installed build (reproducibility check)
+------------------------------------------------------------------
+The owner rebooted the same `boot_b`; captured read-only again
+(`probes/` output of `typec-check.sh` for this boot is the same file, and the
+numbers below are from the second boot):
+
+    boot_id 932ed8a7-699f-4330-80be-8839057711d0, uptime 266.60 s at capture
+    journalctl -b -o short-monotonic | grep -iE 'ucsi|PPM init|pmic_glink':
+      no `stop trying`, no retry line, no `succeeded after N attempts`
+      (only upowerd userspace noise, see below)
+    /sys/class/typec: port0 + port0-partner
+      data_role=host [device]  power_role=source [sink]  partner=no
+    i2c@a8c000 (1-000e) wcd939x-usbss / i2c@a98000 (2-001c) nb7vpq904m
+    usb dr_mode=otg, role switch a600000.usb-role-switch=device
+    devices_deferred empty, six cycle pairs resolved
+    gnu.linkonce.this_module refusals: 0; failed units: (empty)
+
+⇒ **2/2 installed boots of merged `main` are clean**, against 3/3 failing boots
+on `#20`. The PPM line has not been seen at all on the new build.
+
+One dated hint about *why* `#20` may have been late (this build only, not a
+comparison): `upowerd` already reads
+`/sys/devices/platform/pmic-glink/pmic_glink.power-supply.0/power_supply/qcom-battmgr-bat`
+at monotonic **6.298 s** - i.e. the `pmic_glink` power-supply aux device exists
+very early here. The pinned `#20` records (`20261202-s33-ppm-installed.txt`)
+never captured an `upowerd` line, so this is *not* a measured `#20` vs `#21`
+difference; it only says where the aux devices stand on the new build, and
+`pd_running` (the `tms/servreg` PDR client UP) is a separate, later event that
+these userspace lines do not date.

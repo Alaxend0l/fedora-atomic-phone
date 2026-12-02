@@ -880,13 +880,15 @@ rather than fixing a break:
    `491feed`, i.e. inside `boot_b`** — see
    `evidence/20261202-main-clean-rebuild-gate.txt` for the rule-4 hunk).
    **Update 2026-12-02 (post-flash): the line did not reproduce on the
-   installed merged `main`** — at uptime 265.8 s the journal has no `ucsi`/`PPM`
-   line at all, and the absence of `PPM init succeeded after N attempts` means
-   the PPM answered on attempt 0 (`evidence/20261202-kernel21-installed-boot.txt`).
-   `/sys/class/typec/port0` is registered, so the practical symptom is gone on
-   this boot; whether `#20` was deterministically bad still needs more boots of
-   the new build (or the `waffle-full-main-dbg` `boot_b` for the errno if it
-   returns). The replug test remains the cheapest owner-only experiment.
+   installed merged `main`** — at uptime 265.8 s and again on a second boot
+   (`boot_id 932ed8a7…`, uptime 266.6 s) the journal has no `ucsi`/`PPM` line at
+   all, and the absence of `PPM init succeeded after N attempts` means the PPM
+   answered on attempt 0 (`evidence/20261202-kernel21-installed-boot.txt`).
+   **2/2 installed boots clean, vs 3/3 failing on `#20`.** `/sys/class/typec/port0`
+   is registered, so the practical symptom is gone; whether `#20` was
+   deterministically bad still needs more boots of the new build (or the
+   `waffle-full-main-dbg` `boot_b` for the errno if it returns). The replug
+   test remains the cheapest owner-only experiment.
 
 With the muxes enabled (`S2`) the altmode driver finally binds; it creates a
 DRM HPD bridge per connector (`pmic_glink_altmode.c:626-631
@@ -1038,9 +1040,10 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
    boot (§5 S0-rem b), and the replug test may answer the practical half of it
    without any rebuild. **Status 2026-12-02 after the flash: the symptom no
    longer reproduces on installed `main`** — `/sys/class/typec/port0` is
-   registered and the journal has no `ucsi`/`PPM` line at uptime 265 s, with no
-   `succeeded after N attempts` either (⇒ attempt 0), so the ADSP PPM was ready
-   in time on that boot (`evidence/20261202-kernel21-installed-boot.txt`). The
+   registered and on two reboots (uptime 265.8 s and 266.6 s) the journal has
+   no `ucsi`/`PPM` line at all, with no `succeeded after N attempts` either
+   (⇒ attempt 0), so the ADSP PPM was ready in time on both boots
+   (`evidence/20261202-kernel21-installed-boot.txt`). The
    two sub-questions stay open as "why was `#20` late/deterministically bad",
    answerable by more boots of the new build or by the `waffle-full-main-dbg`
    `boot_b` if the line returns.
