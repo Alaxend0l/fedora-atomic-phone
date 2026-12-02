@@ -445,6 +445,22 @@ Expected: the two mux devices appear on I2C, `pmic_glink_altmode` binds,
 whether binding the altmode driver then moves the deferral elsewhere — that is
 the S3 question, and if it shows up we stop here and look rather than pushing on.
 
+Re-measured 2026-12-02, which sharpens what to look for: on the live installed
+kernel `devices_deferred` is now **empty** and `pmic_glink_altmode` is **loaded**
+(`lsmod`: `pmic_glink_altmode(0) typec_ucsi(1) pmic_glink(3)`), and the deferral
+shows up only on the auxiliary bus:
+
+```
+auxiliary pmic_glink.altmode.0: deferred probe pending:
+    pmic_glink_altmode.pmic_glink_altmode: failed to acquire mode-switch for port: 0
+ucsi_glink pmic_glink.ucsi.0: PPM init failed, stop trying
+```
+
+So the criterion is not `devices_deferred` (it is already empty) but: `i2c-3`
+and `i2c-6` exist, `3-000e` and `6-001c` appear, that auxiliary line loses the
+`failed to acquire mode-switch` reason, and `/sys/class/typec` gains a port.
+The `PPM init failed` line belongs to S3 and is expected to survive S2a.
+
 What S2a actually turns on, so the risk is honest rather than hand-waved:
 
 - Two SoC-side GENI SEs: `i2c3` = `i2c@a8c000` (`GCC_QUPV3_WRAP1_S3_CLK`) and
@@ -551,6 +567,16 @@ in a Fedora-based build. Candidate and phone both have MODVERSIONS off, so
 there is still no CRC safety net: the next boot tests this, it is not proof.
 Build log, invocation and monitor command: `HANDOFF.md`, 2026-12-01, "S2a
 vehicle chosen (option D)".
+**Built and gated 2026-12-02:** the build's `modules.builtin` is byte-identical
+to the installed kernel's (539 entries), all 5230 of the phone's `.ko` exist in
+it plus one extra (`imx615.ko`), FATAL count 0, and `.gnu.linkonce.this_module`
+sizes match the installed ones exactly (`qcom_battmgr` 33504 vs SLIM's 27760,
+`wcd939x-usbss` 5736 vs 5072, `nb7vpq904m` 5104 vs 4520). The four DTBs are
+byte-identical to the Nov 23 build's, which already proved itself in the live
+OF graph. Awaiting only the owner's button press; the pre-boot baseline is
+`typec-check.sh` output showing `pmic_glink_altmode` loaded and failing with
+`failed to acquire mode-switch for port: 0` — the mechanism this step removes.
+Details: `HANDOFF.md` 2026-12-02, "S2a vehicle built and gated".
 
 - **A. Give the RAM boot its own matched module tree.** Add the family
   (`i2c-qcom-geni`, `qcom_icc_gsi`/geni deps, `wcd939x-usbss`, `nb7vpq904m`,

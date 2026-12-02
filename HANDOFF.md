@@ -173,6 +173,87 @@ When it lands, before any boot: re-run the gate on the build's real
 only then ask the owner for the button press (Power + Vol Down lands in
 fastbootd, then `fastboot reboot bootloader` to reach ABL).
 
+### S2a vehicle built and gated (2026-12-02): ready to boot, awaiting the owner
+
+The `--full` build finished on `atl-mini-vm` (started 15:17, images copied out
+15:36 UTC+; 17 files, `sha256sum -c SHA256SUMS` clean on the mini **and** again
+after rsync to `~/Develop/fap-build/waffle-full`). `BUILDINFO` records the mode:
+"Fedora kernel-aarch64-fedora.config (kernel-7.3.4-300.fc45) + fap.config +
+waffle.config + build.config, other SoC platforms off", tree `waffle-voice
+9359fc74…` + our 7 patches, gcc 16.2.1, header v4. Image 57.9 MB, boot images
+61 018 112 B (same size as the image that RAM-booted on 2026-12-01).
+
+**The gate, now measured on real build output instead of a `.config`:** this
+build's module tree is `modules.builtin` **539** entries and **5231** `.ko`,
+against the phone's **539** and **5230**.
+
+- `modules.builtin` is **byte-for-byte identical** to the installed kernel's.
+- Every one of the phone's 5230 `.ko` exists in this build; the build has
+  exactly **one** extra (`kernel/drivers/media/i2c/imx615.ko`, the camera work
+  that landed after the Nov 21 build).
+- FATAL count (built-in on the phone, therefore no `.ko` on the root, but a
+  module in the candidate): **0**. On the failed SLIM build it was 10.
+
+Structural confirmation, independent of any config inference — the size of
+`.gnu.linkonce.this_module`, i.e. the number the kernel actually compares:
+
+| `.ko` | installed (#20) | SLIM Nov 23 | **FULL Dec 01** |
+|---|---|---|---|
+| `qcom_battmgr` | 33504 | **27760** | **33504** |
+| `nb7vpq904m` | 5104 | **4520** | **5104** |
+| `wcd939x-usbss` | 5736 | **5072** | **5736** |
+| `pmic_glink` | 5632 | — | **5632** |
+| `pmic_glink_altmode` | 8784 | 5808 | **8784** |
+| `i2c-dev` | 10080 | — | **10080** |
+
+All matching, no `__versions` on either side (MODVERSIONS off both), vermagic
+identical. So the option-D hypothesis is as well supported as a pre-boot check
+can make it; the boot still has to confirm it.
+
+DT and payload verified in the artifacts, with `dtc` now installed on this
+workstation (1.8.1): decompiling `parts/sm8650-oneplus-waffle-fap-install.dtb`
+shows `i2c@a8c000` and `i2c@a98000` each with `status = "okay"` and their child
+`typec-mux@e` (`qcom,wcd9395-usbss`, `qcom,wcd9390-usbss`, reg 0x0e) and
+`typec-mux@1c` (`onnn,nb7vpq904m`, reg 0x1c). All four DTBs are byte-identical
+to the Nov 23 ones, which is the proof we want: that build's boot put both mux
+nodes in the live OF graph, so the DT half is already proven and only the
+kernel/module half changed. The `ramboot` image carries the same nodes
+(`typec-mux` x2, `i2c@a8c000`, both compatibles).
+
+Initramfs is unchanged and minimal: `/etc/modules.order` = `pm8941-pwrkey`,
+`gpio_keys`, `rtc-pm8xxx`; all three exist in the new tree and their
+`this_module` sizes are the ones the phone already loads. `ramboot debug shell`
+gadget is present. The new build's own tree is self-consistent (0 overlap
+between `modules.builtin` and the `.ko`).
+
+New baseline captured on the phone before booting (`/tmp/opencode/s2a/`
+`before-20261202.txt`, plus fresh `installed-builtin.txt`/`inst-ko.txt` —
+yesterday's copies were cleaned from tmp). It is sharper than the Nov 23 one:
+
+```
+i2c-3 adapter   MISSING        i2c-6 adapter   MISSING
+3-000e          MISSING        6-001c          MISSING
+modules         pmic_glink_altmode(0) typec_ucsi(1) pmic_glink(3)
+devices_deferred  (empty)
+  auxiliary pmic_glink.altmode.0: deferred probe pending:
+      pmic_glink_altmode: failed to acquire mode-switch for port: 0
+  ucsi_glink pmic_glink.ucsi.0: PPM init failed, stop trying
+```
+
+That is the exact mechanism S2a targets, stated by the running kernel:
+`pmic_glink_altmode` **is loaded** and probes, and fails to *acquire the
+mode-switch* because no mux is registered on a bus that is disabled. Note
+`devices_deferred` is now empty (the Nov 23 snapshot had entries), so the
+criterion to watch is that auxiliary deferral line and the appearance of
+`3-000e`/`6-001c`, not `devices_deferred`. `ucsi_glink`'s "PPM init failed" is
+the S3 question, already logged as such.
+
+Next action is the owner's: enter ABL fastboot (Power + Vol Down lands in
+fastbootd; from there `fastboot reboot bootloader` reached ABL last time), then
+under the existing scoped exception `fastboot boot
+~/Develop/fap-build/waffle-full/ramboot/waffle-uniloader-v4-install.img`, ssh
+the gadget, run `typec-check.sh` for the "after", and reboot for rollback.
+
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
 The S2a branch tip is now `461dd0b` (the branch was rebased on `main`'s docs
