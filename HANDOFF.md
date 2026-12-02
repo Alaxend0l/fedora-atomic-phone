@@ -374,9 +374,15 @@ errors. Not exercised: a real role *change* (writing `host` would drop
 ssh), USB stick. The **charger-swap test passed** (owner did cable→charger→
 cable): connector-change noise only, gadget back up, charging renegotiated
 by the ADSP, `otg_vbus` regulator present but disabled throughout
-(`evidence/20261202-s2b-charger-swap.txt`). **Rollback outstanding:** the
-phone is still running the RAM kernel — needs an owner button reboot back
-to installed `#20`.
+(`evidence/20261202-s2b-charger-swap.txt`).
+
+**Rollback: done by the owner** (button reboot to `#20`, same day). The
+negative control passed: the same script now reports both buses/muxes
+MISSING, `/sys/class/typec` empty, `dr_mode=peripheral`, and the
+role-switch line **blank** — matching the RAM boot point for point. The
+unit is in its exact known-good baseline (i2c `0-0034 0-0035 i2c-0`,
+battery 100, 0 failed units). Record:
+`evidence/20261202-s2b-negative-control.txt`. **S2b is closed.**
 
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 

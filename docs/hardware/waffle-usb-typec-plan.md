@@ -774,6 +774,11 @@ What the boot showed, point by point against the checks above:
   throughout** — we never sourced VBUS. Record:
   `evidence/20261202-s2b-charger-swap.txt`. USB stick still untested
   (dormant while role is `device`).
+- **Closed 2026-12-02**: owner button-rebooted to `#20`; the negative
+  control passed (buses/muxes MISSING, typec empty, `dr_mode=peripheral`,
+  role-switch line blank — every S2b trait absent, the RAM-boot traits
+  were not script artifacts). Phone back in its exact baseline. Record:
+  `evidence/20261202-s2b-negative-control.txt`.
 
 Rollback: restore the trim block above (one commit), rebuild the DTB, flash.
 Battery impact of S2: **none on the charge path** (the ADSP still owns

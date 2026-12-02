@@ -29,6 +29,7 @@ committed; they are identified by SHA256 and by their on-disk location.
 | `20261202-s2b-after.txt` | `typec-check.sh` (role-switch probe fixed) on the RAM-booted S2b vehicle: pass record — role class device `a600000.usb-role-switch=device`, `dr_mode=otg`, gadget configured with cable plugged. |
 | `20261202-s2b-journal.txt` | journal excerpts of the same boot: new `usb@a600000 ↔ connector@0` cycle pair (graph edge live), zero ucsi/PPM failure lines, no deferred probes left. |
 | `20261202-s2b-charger-swap.txt` | owner's cable→wall-charger→cable test on the same boot: connector-change noise only, gadget recovered, `otg_vbus` regulator present but disabled throughout. |
+| `20261202-s2b-negative-control.txt` | same script on installed `#20` after the rollback: every S2b trait absent (incl. the blank role-switch line) — closes the S2b A/B. |
 | `20261202-s2a-ramboot-journal.txt` | `journalctl -b` excerpts from the RAM boot: both muxes bound, `geni_i2c a8c000.i2c`/`a98000.i2c` up, dependency cycles between `typec-mux@*` and `/pmic-glink/connector@0` resolved by the core. |
 | `probes/` | the read-only probe scripts used and their raw output (kept so the numbers above can be re-derived; `dmesg` is denied to the `phone` user — use `journalctl -b`). |
 
