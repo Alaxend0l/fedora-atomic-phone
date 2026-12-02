@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Charger-swap test on the S2b RAM boot (owner: data cable out -> wall charger
+# ~3 min -> data cable back; 07:43-07:48 local, kernel #3). PASS:
+# - journal in the window: battmgr-usb re-advertisement bursts at the two
+#   connector changes (07:43:40 unplug, 07:47:39 replug) and the benign
+#   gadget-disconnect notice 'request ... was not queued to ep1in' at
+#   07:46:58. No regulator/VBUS errors, no role-change lines, no OOPS.
+# - after replug: gadget configured again (ssh back), role still device,
+#   battery Charging/100% with input_current_limit 1.5 A (ADSP charger
+#   renegotiated normally through the swap).
+# - the VBUS regulator ucsi_glink owns is present and DISABLED throughout
+#   (we are sink/device, never sourced):
+regulator.37 name=otg_vbus state=disabled
+regulator.12 name=otg_ovp  state=disabled
+#
+## post-swap typec-check.sh (relevant sections)
+== battery: must match the unplugged/plugged baseline, not get worse ==
+bat/status                   Charging
+bat/capacity                 100
+bat/voltage_now              4473000
+bat/current_now              -14000
+bat/temp                     263
+bat/charge_counter           2526000
+bat/cycle_count              5
+usb/online                   1
+usb/type                     USB
+usb/voltage_now              5058000
+usb/current_now              375000
+usb/input_current_limit      1500000
+usb/current_max              1500000
+
+== charge-control surface: unchanged from the baseline, and untouched ==
+psy attrs with a write bit   qcom-battmgr-usb/current_now(-rw-r--r--) qcom-battmgr-usb/voltage_now(-rw-r--r--) 
+typec/port0                  data_role=host [device] power_role=source [sink] partner=no
+udc                          a600000.usb 
+udc state                    configured
+usb dr_mode                  otg
+role switch                  a600000.usb-role-switch=device 
+failed units                 
+errors this boot             0

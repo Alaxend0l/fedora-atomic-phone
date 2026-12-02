@@ -765,8 +765,15 @@ What the boot showed, point by point against the checks above:
   `host` to the role attribute would drop ssh and is left for a deliberate
   later test with a known-good rollback). The `PPM init failed` line on
   installed `#20` vs silence on RAM boots also remains open.
-- Not tested (needs cable swaps with the owner): wall-charger plug/unplug
-  transitions and a USB stick (dormant while role is `device`).
+- Charger plug transitions **tested** (owner, 2026-12-02, same boot):
+  cable→wall charger→cable. PASS: connector-change noise only (battmgr-usb
+  re-advertisement bursts, one benign `request ... not queued to ep1in`
+  gadget-disconnect line), gadget reconfigured after replug, battery kept
+  charging with the ADSP renegotiating `input_current_limit`, and the
+  `otg_vbus` regulator `ucsi_glink` owns was present but **disabled
+  throughout** — we never sourced VBUS. Record:
+  `evidence/20261202-s2b-charger-swap.txt`. USB stick still untested
+  (dormant while role is `device`).
 
 Rollback: restore the trim block above (one commit), rebuild the DTB, flash.
 Battery impact of S2: **none on the charge path** (the ADSP still owns

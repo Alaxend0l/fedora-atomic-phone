@@ -371,7 +371,10 @@ and S2b MEASURED PASS** — kernel #3, records
 measured); S2a intact (muxes bound, no deferrals); no ucsi/PPM failure
 lines; battery normal (`Charging`, `usb/online=1`); 0 failed units, 0
 errors. Not exercised: a real role *change* (writing `host` would drop
-ssh), charger plug transitions, USB stick. **Rollback outstanding:** the
+ssh), USB stick. The **charger-swap test passed** (owner did cable→charger→
+cable): connector-change noise only, gadget back up, charging renegotiated
+by the ADSP, `otg_vbus` regulator present but disabled throughout
+(`evidence/20261202-s2b-charger-swap.txt`). **Rollback outstanding:** the
 phone is still running the RAM kernel — needs an owner button reboot back
 to installed `#20`.
 
