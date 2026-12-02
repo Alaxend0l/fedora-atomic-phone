@@ -917,8 +917,10 @@ Done and on the phone:
   Owner set Plasma auto-suspend to "never" for testing.
 
 Next: camera stage 1 (front IMX615; branch commit aa182d4, not built yet:
-plan in research-cameras.md section 7; libcamera not yet installed on the
-phone). Open decisions: sensors, bootc migration (D1-D7), speaker
+plan now in `docs/hardware/waffle-camera-plan.md` (the referenced
+`research-cameras.md` never existed in git; stale pointer fixed 2026-12-02);
+libcamera not yet installed on the phone). Open decisions: sensors, bootc
+migration (D1-D7), speaker
 protection stages 1+, PCIe CESTA, call/SMS wake, lockfile regeneration.
 
 ## Headline
