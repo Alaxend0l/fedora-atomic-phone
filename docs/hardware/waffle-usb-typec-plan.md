@@ -483,7 +483,11 @@ kernel", not "why does it fail". Never key anything on `i2c-N`: use the DT path.
 Before/after captures, the module-tree gate data and the `this_module` size
 table are pinned in `devices/oneplus-waffle/evidence/` (see its README for the
 gate rules; `/tmp` is not an archive — the 2026-12-01 baselines were cleaned
-and had to be re-captured).
+and had to be re-captured). Negative control closed the loop 2026-12-02: after
+the owner's rollback reboot, the same DT-path script on installed `#20`
+reports both muxes MISSING with the deferral line back
+(`evidence/20261202-s2a-negative-control.txt`) — the delta is the DT+vehicle,
+not the script.
 
 What S2a actually turns on, so the risk is honest rather than hand-waved:
 

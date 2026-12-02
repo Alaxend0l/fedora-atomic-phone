@@ -22,6 +22,7 @@ committed; they are identified by SHA256 and by their on-disk location.
 | `20261202-komod-sizes.txt` | `.gnu.linkonce.this_module` sizes for installed vs SLIM-2026-11-23 vs FULL-2026-12-01. With MODVERSIONS off this number is the **only** module-compatibility guard; the SLIM mismatches were the 2026-12-01 failure mechanism, and the FULL build matches everywhere sampled. |
 | `20261202-s2a-before.txt` | `typec-check.sh` output on the installed kernel, 2026-12-02 (pre-boot baseline). |
 | `20261202-s2a-after.txt` | `typec-check.sh` (DT-path version) output on the RAM-booted vehicle: S2a pass record. |
+| `20261202-s2a-negative-control.txt` | same script on installed `#20` after the rollback: reports MISSING everywhere + the deferral line back — proves the lookup never matches spuriously. |
 | `20261202-s2a-ramboot-journal.txt` | `journalctl -b` excerpts from the RAM boot: both muxes bound, `geni_i2c a8c000.i2c`/`a98000.i2c` up, dependency cycles between `typec-mux@*` and `/pmic-glink/connector@0` resolved by the core. |
 | `probes/` | the read-only probe scripts used and their raw output (kept so the numbers above can be re-derived; `dmesg` is denied to the `phone` user — use `journalctl -b`). |
 

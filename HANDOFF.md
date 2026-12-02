@@ -327,11 +327,14 @@ the `this_module` size table, and the S2a before/after/journal records (the
 2026-12-01 `/tmp` snapshots had already been cleaned once — see README there
 for the rules this encodes).
 
-**Rollback is still outstanding:** the phone is **still running the RAM kernel**
-at the time of writing. `systemctl reboot` as the unprivileged `phone` user is
-refused by polkit (`Access denied … requires interactive authentication`), and
-plain `fastboot reboot` is outside the granted exception, so the owner has to do
-it (power cycle, or grant the exception for `fastboot reboot`).
+**Rollback: done by the owner** (button reboot to installed `#20`, same day —
+`systemctl reboot` as `phone` is refused by polkit and plain `fastboot reboot`
+was outside the exception, so it needed the owner's hands). Negative control
+then passed: the DT-path `typec-check.sh` on `#20` reports both buses and both
+muxes MISSING, the `failed to acquire mode-switch for port: 0` deferral back
+and `/sys/class/typec` empty — while the same script printed present+bound
+during the RAM boot. So the before/after delta is the DT+vehicle, not the
+script. Record: `devices/oneplus-waffle/evidence/20261202-s2a-negative-control.txt`.
 
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
