@@ -515,6 +515,52 @@ rule 6: **snapshot the gated `boot_b` to a dated path no build touches before
 any flash** — and the two stale path references in this file are marked as
 such above.
 
+### Cameras: stage 1 root cause found and fixed in code (2026-12-02), awaiting flashes
+
+Owner chose the lane ("finish stage 1: front camera to first frame") and the
+division (agent edits/builds/measures, owner flashes). Baseline pinned first
+(`evidence/20261202-camera-baseline-installed.txt`, probe
+`evidence/probes/20261202-camera-check-before.out`, new
+`devices/oneplus-waffle/camera-check.sh`):
+
+- **Live on the installed build already:** `i2c9` (`soc@0/geniqup@8c0000/i2c@884000`)
+  up, `eeprom@54` bound to `at24` (`4096 byte 24c32, read-only`), `cci0/cci1`
+  and `csiphy0/1/2` off as designed, flash LED works, `v4l2-ctl`/`media-ctl`
+  present.
+- **What was missing, and it was not the sensor node:** decoding the exact
+  flashed DTB (`fcf86bd2…`) shows the whole graph — `sony,imx615` at `i2c9@0x10`
+  (4 lanes, 455 MHz, avdd/dvdd/dovdd, reset GPIO, rotation 90) wired
+  `port` ↔ `isp@acb6000/port@4` (csiphy4) — but `isp@acb6000`
+  (`qcom,sm8650-camss`) carried **`status = "disabled"`**, inherited from
+  `dts/sm8650-oneplus-waffle-fap.dtsi:184`, which `aa182d4`'s `cameras.dtsi`
+  never reversed. So CAMSS never probed: `/dev/media0` absent,
+  `/dev/video0/1` are the **Iris VPU** (`aa00000.video-codec`), not cameras.
+- **Fix:** `cameras.dtsi` now adds `&camss { status = "okay"; }`. Rule-4 gate
+  against the adjacent `-dbg` vehicle (`0d524bf6…`): install DTB
+  `9a468e80…`, diff = **exactly one hunk** (`status = "disabled"` →
+  `"okay"` inside `isp@acb6000`), nothing else moved.
+- **Second blocker, unrelated to the DT:** the gated build's single extra `.ko`
+  *is* `kernel/drivers/media/i2c/imx615.ko` (5231 vs the root's 5230), absent
+  because `flash boot_b` never writes `/usr/lib/modules`. `qcom-camss.ko` *is*
+  on the root.
+- ⇒ **Stage 1 to a first frame needs both**: a `boot_b` carrying `9a468e80…`
+  (camss okay) **and** the module tree on the root (`installroot` →
+  `flash fap_root`, or a file-level copy of the one `.ko` with a backup).
+  The `installroot` route has a prerequisite chain the phone has not built
+  yet: `make-devroot.sh` produces the generic `netroot.tar.gz` that
+  `fap-waffle-build.sh installroot` needs as `INSTALLROOT_SRC`, and no such
+  tarball exists on `atl-mini-vm` today.
+- **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
+  Timed out. Forcing sync_state()` at monotonic 42.47 s on this boot (re-check
+  once camss is enabled); and the live DT already describes the three rear
+  sensors under the disabled CCI buses (`sony,imx581`, `sony,lyt808`,
+  `ovti,ov64b`) plus `reserved-memory/camera@9b300000` — the C-PHY question
+  stays out of stage 1 while `cci0/cci1` remain off.
+- Build note (reproducible, not a rule): `atl-mini-vm:~/Develop/fedora-atomic-phone`
+  is a **plain copy, not a git checkout**, so a workstation edit only reaches
+  the build after `scp`ing the file; `cmd_dtb` writes `stage/<name>.dtb` in the
+  build volume, not `OUT/parts/` (that is `images`).
+
 ### Installed `main` on the phone (2026-12-02, owner flashed): typec live, `stop trying` not reproduced
 
 Owner flashed `boot_b` with the gated snapshot (`snapshots/20261202-main/fap-boot_b.img`,

@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Raw camera-check.sh output, INSTALLED merged `main` (build #1,
+# boot_id 932ed8a7-699f-4330-80be-8839057711d0, uptime 1967 s), unprivileged
+# `phone`: ssh atl-oneplus12 'bash -s' < devices/oneplus-waffle/camera-check.sh
+# The stage-1 'before' record: /dev/video0/1 are the Iris VPU, no /dev/media0,
+# isp@acb6000 (qcom,sm8650-camss) and all three cci@* are disabled in the live
+# DT, qcom_camss/imx615 not loaded, and camcc-sm8650 logs a sync_state timeout.
+== kernel ==
+uname -r                       7.4.0-rc3-fap-waffle+
+uname -v                       #1 SMP PREEMPT_DYNAMIC Wed Dec  2 13:01:40 UTC 2026
+boot_id                        932ed8a7-699f-4330-80be-8839057711d0
+uptime (s)                     1999.48
+
+== the media devices the kernel registered ==
+video0                         crwxrwxrwx+ root 81, 0 2
+video1                         crwxrwxrwx+ root 81, 1 2
+v4l2-ctl --list-devices:
+  Iris Decoder (platform:aa00000.video-codec:de):
+  	/dev/video0
+  
+  Iris Encoder (platform:aa00000.video-codec:en):
+  	/dev/video1
+
+== CAMSS media graph (/dev/media0) ==
+  no /dev/media0: CAMSS never registered
+
+== camera modules: loaded? ==
+lsmod qcom_camss               not loaded
+lsmod imx615                   not loaded
+lsmod camcc_sm8650             0
+lsmod i2c_qcom_cci             not loaded
+lsmod videobuf2_dma_contig     1
+lsmod at24                     0
+lsmod mc                       4
+lsmod videodev                 3
+
+== the DT the kernel is actually running (identity = the DT node, not an i2c number) ==
+  soc@0/cci@ac15000                            compat=qcom,sm8650-cci qcom,msm8996-cci         status=disabled
+  soc@0/cci@ac16000                            compat=qcom,sm8650-cci qcom,msm8996-cci         status=disabled
+  soc@0/cci@ac17000                            compat=qcom,sm8650-cci qcom,msm8996-cci         status=disabled
+  soc@0/isp@acb6000                            compat=qcom,sm8650-camss                        status=disabled
+  reserved-memory/camera@9b300000                                  compat=-                        status=(no status -> okay)
+  soc@0/cci@ac15000/i2c-bus@0/camera@1a                            compat=sony,imx581              status=(no status -> okay)
+  soc@0/cci@ac15000/i2c-bus@1/camera@1a                            compat=sony,lyt808              status=(no status -> okay)
+  soc@0/cci@ac16000/i2c-bus@0/camera@10                            compat=ovti,ov64b               status=(no status -> okay)
+  soc@0/geniqup@8c0000/i2c@884000/camera@10                        compat=sony,imx615              status=(no status -> okay)
+  soc@0/geniqup@8c0000/i2c@884000/eeprom@54                        compat=atmel,24c32              status=(no status -> okay)
+i2c9 alias ->                  aliases/i2c9
+  child soc@0/geniqup@8c0000/i2c@884000/camera@10                  compat=sony,imx615 
+  child soc@0/geniqup@8c0000/i2c@884000/eeprom@54                  compat=atmel,24c32 
+
+== i2c adapters: number -> DT node (never key a device on the number) ==
+i2c-0                          soc@0/geniqup@9c0000/i2c@99c000
+i2c-1                          soc@0/geniqup@ac0000/i2c@a8c000
+i2c-2                          soc@0/geniqup@ac0000/i2c@a98000
+i2c-3                          soc@0/geniqup@8c0000/i2c@884000
+eeprom 3-0054                  at24
+
+== kernel log: camera subsystem (monotonic) ==
+  [    6.272037] waffle kernel: at24 3-0054: 4096 byte 24c32 EEPROM, read-only
+  [   42.468920] waffle kernel: camcc-sm8650 ade0000.clock-controller: Timed out. Forcing sync_state()
+
+== no regression: battery / USB / units ==
+bat/status                     Charging
+bat/capacity                   100
+bat/voltage_now                4463000
+usb/online                     1
+usb/voltage_now                4870000
+usb/current_max                1500000
+failed units                   0

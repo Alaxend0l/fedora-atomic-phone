@@ -8,7 +8,22 @@
  * The front IMX615 is D-PHY (4 lanes, 455 MHz) on csiphy4, on the plain
  * GENI i2c9 bus at 0x10. Its calibration EEPROM (24c32 @0x54) stays
  * read-only. Research: OnePlus12/log/2026-11-21-research-cameras.md.
+ *
+ * &camss has to be re-enabled here: sm8650-oneplus-waffle-fap.dtsi turns the
+ * whole camera subsystem off (`&camss { status = "disabled"; }`) for the
+ * non-camera builds, and nothing re-enabled it, so the flashed install DTB
+ * (2026-12-02, sha fcf86bd2...) carried `isp@acb6000 status = "disabled"`
+ * with an otherwise complete graph: the sony,imx615 node (i2c9, 4 lanes,
+ * 455 MHz, avdd/dvdd/dovdd, reset GPIO) and its endpoint <->
+ * isp@acb6000/port@4 (csiphy4) pair are both there, eeprom@54 binds to at24,
+ * yet CAMSS never probes and /dev/media0 does not exist
+ * (evidence/20261202-camera-baseline-installed.txt). cci0/cci1 and
+ * csiphy0/1/2 stay off: the front sensor uses plain GENI i2c + D-PHY.
  */
+
+&camss {
+	status = "okay";
+};
 
 &csiphy0_ep {
 	status = "disabled";

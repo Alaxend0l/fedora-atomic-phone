@@ -78,3 +78,60 @@ UCSI work already needs for `etc/modules-load.d/fap-waffle.conf`: an
 `OUT/install-images/fap-root.img` → owner `fastboot flash fap_root` in
 fastbootd. That carries the gated build's 5231-module tree, including
 `imx615.ko`, and would let `qcom-camss` + `imx615` bind on the flashed DT.
+
+5. The DT root cause: `&camss` was never re-enabled (fixed in code)
+-------------------------------------------------------------------
+Decoding the exact flashed DTB (`snapshots/20261202-main/sm8650-oneplus-waffle-fap-install.dtb`,
+sha `fcf86bd28fed17bfeaeadc34fe8b232e53814064ae87fb8e31aa7aba7ce4bb76`) shows
+the graph is complete except for one property:
+
+    soc@0/isp@acb6000   compatible = "qcom,sm8650-camss"   status = "disabled"
+                        reg-names = csid_wrapper, csid0..2, csid_lite0/1,
+                                    csiphy0..5, vfe0..2, vfe_lite0/1
+                        port@4 -> endpoint { data-lanes = <0 1 2 3>; } <-> 0x10e
+    soc@0/geniqup@8c0000/i2c@884000/camera@10
+                        compatible = "sony,imx615", reg = <0x10>,
+                        4 lanes, link-frequencies 0x1b1ebfc0 (455 MHz),
+                        avdd/dvdd/dovdd, reset-gpios, orientation 0, rotation 90
+                        port -> endpoint { remote-endpoint = <0x5e> }  (no status -> okay)
+    soc@0/geniqup@8c0000/i2c@884000/eeprom@54
+                        compatible = "atmel,24c32", read-only            (okay)
+    soc@0/cci@ac15000 / ac16000 / ac17000   qcom,sm8650-cci   status = "disabled"
+    soc@0/clock-controller@ade0000          qcom,sm8650-camcc (no status -> okay)
+
+The `disabled` on `isp@acb6000` comes from the base overlay
+`dts/sm8650-oneplus-waffle-fap.dtsi:184` (`&camss { status = "disabled"; };`),
+which `sm8650-oneplus-waffle-fap-cameras.dtsi` never reversed - so `aa182d4`'s
+stage 1 enabled the bus and the EEPROM but left the ISP itself off, and
+`qcom-camss` had no device to bind. `cameras.dtsi` now adds
+`&camss { status = "okay"; }`.
+
+    rule-4 gate of the change (adjacent build `0d524bf6...` = the -dbg vehicle):
+      install DTB `9a468e80a59c2b25222ab2a65b5b03e1fb8b2e84509eeb3b301584d35f94a18b`
+      diff = exactly one hunk:
+      		    power-domain-names = "ife0", "ife1", "ife2", "top";
+      -		    status = "disabled";
+      +		    status = "okay";
+      (inside isp@acb6000; nothing else moved)
+
+`camera-check.sh` (`probes/20261202-camera-check-before.out`) is the read-only
+probe for before/after this lands.
+
+6. Two side observations from the same pass (not yet explained)
+---------------------------------------------------------------
+    [   42.468920] camcc-sm8650 ade0000.clock-controller: Timed out.
+                   Forcing sync_state()
+      the camera clock controller is a consumer-side provider that hits the
+      `fw_devlink.sync_state=timeout` deadline; with `&camss` about to be
+      enabled, re-check whether this line disappears or moves (a consumer
+      waiting on camcc, or camcc's own `sync_state`), and whether it affects
+      probe ordering.
+
+    The live DT also carries the three rear sensors, all under disabled CCI
+      buses: `cci@ac15000/i2c-bus@0/camera@1a` `sony,imx581`,
+      `cci@ac15000/i2c-bus@1/camera@1a` `sony,lyt808`,
+      `cci@ac16000/i2c-bus@0/camera@10` `ovti,ov64b`, plus
+      `reserved-memory/camera@9b300000`. They stay unbound while
+      `cci0/cci1`/`csiphy0/1/2` are off, which is what keeps the C-PHY
+      question out of stage 1.
+
