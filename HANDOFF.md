@@ -339,7 +339,7 @@ and `/sys/class/typec` empty — while the same script printed present+bound
 during the RAM boot. So the before/after delta is the DT+vehicle, not the
 script. Record: `devices/oneplus-waffle/evidence/20261202-s2a-negative-control.txt`.
 
-### S2b+S2a merged into `main` (2026-12-02, night): `main` is `b47bf61`
+### S2b+S2a merged into `main` (2026-12-02, night): merge commit `b47bf61`
 
 Two `--no-ff` merges, repo style, each message saying what was run:
 **`761337f`** merges **`oneplus12-typec-s2b`** (the DT change — one file, the
@@ -351,7 +351,9 @@ main *after* the S2a rollback, so it never touched `dts/` — the dtsi-conflict
 plan from the S2b session was moot. Verified instead by content: merged
 `sm8650-oneplus-waffle-fap.dtsi` md5 `18ae1a3e…`, byte-identical to
 `oneplus12-typec-s2b`'s, i.e. `main` now holds exactly the tree that produced
-the vehicle the phone RAM-booted. Post-merge validators green:
+the vehicle the phone RAM-booted. (A comment-only follow-up on top of the
+merge — see the next entry — changes that md5; what matters is that the built
+DTB shas do not move.) Post-merge validators green:
 `tools/check-spdx.sh`, `tools/check-device.sh devices/oneplus-waffle`,
 `bash tools/tests/run.sh` (28 tests), `bash -n` on the touched scripts.
 

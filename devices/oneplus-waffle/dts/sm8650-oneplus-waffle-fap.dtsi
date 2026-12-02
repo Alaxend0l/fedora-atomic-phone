@@ -104,6 +104,12 @@
  * Known hazard (S2b probe to watch): ucsi.c:1849 does the lookup once at
  * port registration; if dwc3's class device appears later, it gets NULL
  * (not -EPROBE_DEFER) and roles are silently never pushed.
+ * Measured 2026-12-02 (RAM boot, evidence/20261202-s2b-after.txt): the class
+ * device was there ("a600000.usb-role-switch", role=device), so the hazard did
+ * not bite. The fail-safe did not come from a UCSI push - ucsi_glink never
+ * registered a port on either RAM boot - it came from dwc3's own default case
+ * above. Role pushes themselves remain untested: writing "host" drops the
+ * console (plan §5 S3 item 2).
  */
 &usb_1 {
 	dr_mode = "otg";
@@ -193,10 +199,13 @@
  * providers pmic_glink_altmode waits for, each bus has exactly one child, and
  * the only rail they bring up is vreg_l15b_1p8 (1.8 V, already used by the
  * audio codec). They switch SBU and SS lanes only - no VBUS, no charge path.
- * dr_mode stays "peripheral" and usb-role-switch stays deleted, so ucsi_glink
- * still fails and nothing in the kernel can switch port power. Step S2a of
- * docs/hardware/waffle-usb-typec-plan.md §5 has the risk accounting and the
- * abort criteria; re-read it before touching this block.
+ * Since S2b (see the &usb_1 block above) dr_mode is "otg" and the board's
+ * usb-role-switch is back, so dwc3 can be *told* a role; that still puts no
+ * current on VBUS - pmic-glink advertises source with partner=no and no PPM
+ * request has ever been sent (S2b boot: the otg_vbus regulator is present but
+ * disabled, evidence/20261202-s2b-charger-swap.txt). Steps S2a and S2b of
+ * docs/hardware/waffle-usb-typec-plan.md §5 have the risk accounting and the
+ * abort criteria; re-read them before touching this block.
  * Analog headsets need i2c3 too, but the board DT never links the codec to
  * the USBSS block (no MBHC plug events), so headsets remain a separate step
  * (plan §5 S6).
