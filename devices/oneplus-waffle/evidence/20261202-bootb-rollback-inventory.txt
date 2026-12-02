@@ -1,0 +1,70 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+boot_b rollback inventory before the merged-main flash (2026-12-02)
+===================================================================
+
+Why this record exists
+----------------------
+HANDOFF.md's "Next steps, in order" item 0 says the *slim kernel rollback* is
+`install-waydroid-net/boot_b/fap-boot_b.img`, and the state table cites the
+installed `boot_b` as sha `d01416bd…` from the same path. That path does not
+exist on either build machine today, and two different shas are attributed to
+"the installed boot_b" in one file (`d01416bd…` at :678 and `7feeffad…` at
+:766). Before flashing anything, the rollback anchor has to be a file we can
+actually point at and verify, so every surviving `boot_b` image was inventoried
+and hashed on both machines.
+
+Method
+------
+`find ~/Develop/fap-build -name "*boot_b*" -type f -printf "%s %p\n"` plus
+`sha256sum` on the workstation (`alaxendol@localhost`, this repo) and on
+`atl-mini-vm` (`alaxendol.guest`, the aarch64 build host). Read-only; nothing
+was flashed, erased or written to a partition.
+
+Inventory (all 201 326 592 bytes = the fixed padded uniLoader boot image)
+------------------------------------------------------------------------
+Workstation:
+  f3e6118ff4e4e0d786e410fbf0974b12a2687a28019c035ba8aaec3653fc13fe  waffle/boot_b/fap-boot_b.img          (2026-11-23, slim S2a)
+  45721f16327a23f334fd502e614993609757829cafbab0462f950dad3f21aca9  waffle-full/boot_b/fap-boot_b.img     (2026-12-01, --full)
+  (waffle-full-s2b/ holds only ramboot/ here; the S2b vehicle lives on the mini)
+
+atl-mini-vm:
+  f3e6118ff4e4e0d786e410fbf0974b12a2687a28019c035ba8aaec3653fc13fe  waffle/boot_b/fap-boot_b.img
+  45721f16327a23f334fd502e614993609757829cafbab0462f950dad3f21aca9  waffle-full/boot_b/fap-boot_b.img
+  7795c8518d8e26cb3878a02172a3c1dd23a7e4f2a1bb68f2f6f296148b25d29b  waffle-full-s2b/boot_b/fap-boot_b.img (the S2b vehicle, per its own SHA256SUMS)
+
+Reference shas named in the docs, for contrast:
+  d01416bd…  claimed installed boot_b (HANDOFF :678, `install-waydroid-net/`)  - no such file anywhere
+  7feeffad…  claimed installed boot_b (HANDOFF :766, `--full` 17 min build)    - no such file anywhere
+  c30a7be6…  earlier `install-waydroid/`, f870e95f… earlier `install/`         - no such files anywhere
+  5bc8c79d858440c7a78241a1baa9736d9b841fbfbca9450d1e96f1825b615eaf
+             INSTALL.md :532, `~/Develop/OnePlus12/backup/partitions-20261120/boot_b.img`
+             (pristine LineageOS, part of the 144-image partition backup with its own SHA256SUMS)
+
+What this means
+---------------
+1. No surviving build output matches either claimed installed sha, so the
+   currently flashed `boot_b` is *not* recoverable from `~/Develop/fap-build`
+   byte-for-byte. The `install*` output directories predate the current build
+   script layout: `fap-waffle-build.sh images` writes `OUT/boot_b/` and `rm -rf`s
+   `/out/ramboot /out/parts /out/boot_b` (:571) on every run, so each rebuild
+   silently replaces the previous rollback image.
+2. The only independently pinned rollback anchor on disk is the pristine
+   stock image `5bc8c79d…` in the phone repo's `backup/partitions-20261120/`
+   (owner-read; agents never read `~/Develop/OnePlus12/`). Flashing it returns
+   `boot_b` to LineageOS, at the known cost that Lineage's userdata is already
+   gone (HANDOFF :678).
+3. HANDOFF :644 also names `~/Develop/OnePlus12/backup/boot_b-20261121-*`
+   (kernel #20-era images). That is the closest thing to a *previous Fedora*
+   rollback, and it is in the owner's directory, so its contents and hashes
+   need the owner's confirmation before anyone quotes them in a flash command.
+4. Action taken for this flash: the gated `waffle-full-main/` vehicle's
+   `boot_b/fap-boot_b.img` is copied to a dated, never-overwritten path before
+   flashing, and the stale `install-waydroid-net/` references in HANDOFF are
+   corrected to point at artifacts that exist.
+
+Not verified here
+-----------------
+Which of these images (if any) produced the running kernel #20 on the phone.
+That needs the installed `boot_b` read back from the device, which is the
+owner's partition access, not ours.

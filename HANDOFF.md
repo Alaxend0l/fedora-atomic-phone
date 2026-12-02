@@ -443,8 +443,13 @@ battery 100, 0 failed units). Record:
 
 Read-only `phone` ssh on installed `#20` + the phone's own 7.4-rc3 tree on
 `atl-mini-vm` (no build, no boot, nothing written). Result in one line: **the
-DT change neither causes nor fixes the UCSI failure, so installing `main` will
-not make `/sys/class/typec` appear.** Evidence:
+DT change is excluded as the mechanism behind the line — neither its cause nor
+its cure.** It does *not* follow that installing `main` leaves `/sys/class/typec`
+absent: the installed-vs-RAM difference also spans the kernel build, the
+initramfs and the cmdline (the install DT lacks
+`clk_ignore_unused pd_ignore_unused regulator_ignore_unused`,
+`dts/sm8650-oneplus-waffle-fap.dts:18` vs `-install.dts:30`), and those are not
+excluded here. Evidence:
 `evidence/20261202-s33-ppm-installed.txt`; analysis in the plan §4.2.
 
 - **Reproduces by build, not by chance:** 3/3 installed `#20` boots print
@@ -481,9 +486,34 @@ not make `/sys/class/typec` appear.** Evidence:
   `/sys/class/typec` (⇒ readiness race, replug is a workaround) or a second
   `stop trying` at a new time (⇒ localises the trigger). ssh rides that very
   gadget, so the link drops during the test by design.
+- **Untested candidate for the 219 s delay** (cheapest thing to change, and part
+  of why the install-vs-RAM delta is not fully controlled): the force-load list
+  `etc/modules-load.d/fap-waffle.conf` (`qrtr`, `qcom_pd_mapper`) exists only in
+  `netroot/` — the installed `installroot/` ships just `fap-modem.conf`. If the
+  PD mapper service comes up late because nothing asked for `qrtr` early, that
+  fits a `pd_running` gate firing minutes after ADSP. Not measured; the planned
+  diagnostics land this file plus `dyndbg` bootargs on the install side.
 - Dead end recorded so it is not retried: dating module loads from sysfs inode
   times fails (kernfs mtimes move with children; chrony steps the clock at
   5.6 s). Use `journalctl -b -o short-monotonic` only.
+
+### Rollback inventory (2026-12-02): the quoted `boot_b` shas name no surviving file
+
+Before flashing merged `main`, the rollback anchor was audited on both build
+machines (`evidence/20261202-bootb-rollback-inventory.txt`). Every surviving
+`boot_b` (all 201 326 592 B): `f3e6118f…` (`waffle/`, slim 2026-11-23),
+`45721f16…` (`waffle-full/`, 2026-12-01), `7795c851…` (`waffle-full-s2b/`, the
+S2b vehicle). **None matches `d01416bd…` (:678) or `7feeffad…` (:766)**, which
+also contradict each other, and the cited `fap-build/waffle/install-waydroid-net/boot_b/`
+path does not exist on either host. Cause: `fap-waffle-build.sh images` `rm -rf`s
+`OUT/{ramboot,parts,boot_b}` (`:571`), so each build replaces the last rollback
+image. The only independently pinned image on disk is the pristine stock
+`5bc8c79d…` in `~/Develop/OnePlus12/backup/partitions-20261120/` (INSTALL.md
+:532); the kernel #20-era `backup/boot_b-20261121-*` copies are in the owner's
+directory and their hashes are unconfirmed by us. Consequence, now evidence
+rule 6: **snapshot the gated `boot_b` to a dated path no build touches before
+any flash** — and the two stale path references in this file are marked as
+such above.
 
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
@@ -675,7 +705,7 @@ still on slot a, but its data was given up for Fedora (owner's choice):
 
 | What | Where |
 |---|---|
-| Fedora kernel (uniLoader boot image; **full Fedora config + power patches** since 2026-11-21, sha `dde4b84b…`, `install-full-power/`) | `boot_b` (sha256 `d01416bd…`, `fap-build/waffle/install-waydroid-net/boot_b/`; before: `c30a7be6…` `install-waydroid/`, `f870e95f…` `install/`; module backups in `/root/modules-*` on the phone) |
+| Fedora kernel (uniLoader boot image; **full Fedora config + power patches** since 2026-11-21, sha `dde4b84b…`, `install-full-power/`) | `boot_b` (sha256 `d01416bd…`, `fap-build/waffle/install-waydroid-net/boot_b/`; before: `c30a7be6…` `install-waydroid/`, `f870e95f…` `install/`; module backups in `/root/modules-*` on the phone). **2026-12-02: no file at those paths survives, and `d01416bd…` conflicts with `7feeffad…` below — see `evidence/20261202-bootb-rollback-inventory.txt`.** |
 | Fedora root (ext4, label `fap-root`, 8 GiB) | logical partition `fap_root` in `super` (raw sha256 `cd29c50f…`) |
 | Fedora `/home` + Waydroid images (`/home/.waydroid-images`) | ext4 `fap-home` on the former **userdata** (`/dev/sda14`, 447 GiB), fstab `nofail` |
 | LineageOS 23.2 (rooted: Magisk + KernelSU) | slot a system unchanged; **its userdata is gone** |
@@ -700,7 +730,14 @@ rewrite slot b. Re-enable: `adb shell pm enable org.lineageos.updater`.
   (verified twice). Flashing boot_b resets the flag until the next healthy boot.
 - Previous kernel: `fastboot flash boot_b ~/Develop/fap-build/waffle/install/boot_b/fap-boot_b.img`
   plus the old modules (`/root/modules-7.4.0-rc3-fap-waffle+.old-20261120` →
-  `/usr/lib/modules/7.4.0-rc3-fap-waffle+`; same release string).
+  `/usr/lib/modules/7.4.0-rc3-fap-waffle+`; same release string). **Stale
+  (2026-12-02): that path is gone** — `images` recreates `OUT/boot_b` on every
+  run, so no surviving build output matches the installed `boot_b`. The only
+   pinned image on disk is the stock `5bc8c79d…` (next bullet); the
+   kernel #20-era copies are `~/Develop/OnePlus12/backup/boot_b-20261121-*`
+   (owner's directory, hashes unconfirmed by us). See
+   `devices/oneplus-waffle/evidence/20261202-bootb-rollback-inventory.txt` and
+   evidence rule 6: snapshot the gated image to a dated path before flashing.
 - Undo the whole install: `fastboot --set-active=a`; `fastboot flash boot_b
   ~/Develop/OnePlus12/backup/partitions-20261120/boot_b.img` (sha `5bc8c79d…`);
   in fastbootd (`adb reboot fastboot`) `fastboot delete-logical-partition fap_root`.
@@ -768,7 +805,10 @@ EFS/IMEI copies and OEM firmware; never commit or upload):
    `fap-modules-guard` (early boot) swaps in the tree whose `.fap-kver` matches
    `uname -v`; `devices/oneplus-waffle/try-kernel.sh` RAM-tests a candidate
    with a 9-point feature check (oneplus12-dualboot e0d7956). Slim kernel
-   rollback: flash `install-waydroid-net/boot_b/fap-boot_b.img`.
+   rollback: flash `install-waydroid-net/boot_b/fap-boot_b.img` — **stale as of
+   2026-12-02**, that directory no longer exists (see the 2026-12-02 rollback
+   inventory evidence); the shas quoted above (`d01416bd…`, `7feeffad…`) name
+   no file we still hold.
 1. Done 2026-11-21: `oneplus12-power` merged into `oneplus12-dualboot` and installed;
    clock save/restore (`fap-clock`), modem at boot (from `oneplus12-tel`).
    Still to merge: `oneplus12-hw` (speakers/sensors/cameras) and the branches into main.

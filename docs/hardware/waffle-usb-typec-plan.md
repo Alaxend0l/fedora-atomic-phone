@@ -1137,6 +1137,17 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
    Turning it into a build step (`modules.builtin`/`.ko` list compared against
    the phone's own tree, refusing to emit an image whose FATAL count is
    non-zero) is a `build-env` change and still the owner's call.
+10. **The rollback anchor for the first `main` install does not exist yet.**
+    Audited 2026-12-02 (`evidence/20261202-bootb-rollback-inventory.txt`): the
+    `boot_b` images that survive in `~/Develop/fap-build` hash `f3e6118f…`
+    (slim), `45721f16…` (`--full`), `7795c851…` (S2b) — none is the `d01416bd…`
+    or `7feeffad…` quoted in HANDOFF, and the `install-waydroid-net/boot_b/`
+    path those notes cite is gone, because `images` recreates `OUT/boot_b` on
+    every run (`fap-waffle-build.sh:571`). So before *any* flash: copy the
+    gated `OUT/boot_b/fap-boot_b.img` to a dated path outside every build
+    output dir, and have the owner confirm the stock `5bc8c79d…` and the
+    `backup/boot_b-20261121-*` copies as the fallbacks. Evidence rule 6 in
+    `evidence/README.md` now encodes this.
 
 ## 9. Files touched by this work so far
 
