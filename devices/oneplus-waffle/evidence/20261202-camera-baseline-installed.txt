@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Camera baseline on the INSTALLED merged `main` (2026-12-02, kernel build #1,
+# `7.4.0-rc3-fap-waffle+ #1 SMP PREEMPT_DYNAMIC Wed Dec  2 13:01:40 UTC 2026`,
+# boot_id 932ed8a7-699f-4330-80be-8839057711d0). Read-only `phone` ssh; nothing
+# written to the phone, no module loaded or unloaded.
+#
+# Why now: the install DT has carried the stage-1 front-camera nodes since
+# `aa182d4` (`dts/sm8650-oneplus-waffle-fap-cameras.dtsi`, included by
+# `dts/sm8650-oneplus-waffle-fap-install.dts:20`), and that DT is for the first
+# time actually flashed (2026-12-02, `3e312b3c...`). So this is the first
+# measurement of the camera DT on storage rather than in a RAM boot.
+
+1. What the media subsystem registered
+--------------------------------------
+    v4l2-ctl --list-devices
+      Iris Decoder (platform:aa00000.video-codec:de):  /dev/video0
+      Iris Encoder (platform:aa00000.video-codec:en):  /dev/video1
+    /dev/media*: No such file or directory
+
+    lsmod: camcc_sm8650(0), videobuf2_v4l2(2), videobuf2_dma_contig(1),
+           videobuf2_common(5), videodev(3), mc(4) - used by qcom_iris and
+           v4l2_mem2mem
+    journalctl -b | grep -iE 'camss|imx615|csiphy|cci |eeprom':
+      only `at24 3-0054: 4096 byte 24c32 EEPROM, read-only`
+
+=> Both `/dev/video*` nodes belong to the Iris VPU (`qcom_iris`, the video
+   codec at `aa00000.video-codec`), not to the camera path. **CAMSS never
+   registered: there is no `/dev/media0`, and neither `qcom_camss` nor
+   `imx615` appears in `lsmod` or the journal.**
+
+2. The stage-1 DT pieces that ARE live
+--------------------------------------
+    i2c adapters, adapter number -> DT node (readlink of of_node; the number is
+    only a label, the DT node is the identity - evidence rule 3):
+      i2c-0  soc@0/geniqup@9c0000/i2c@99c000
+      i2c-1  soc@0/geniqup@ac0000/i2c@a8c000     (typec-mux@e, wcd939x-usbss)
+      i2c-2  soc@0/geniqup@ac0000/i2c@a98000     (typec-mux@1c, nb7vpq904m)
+      i2c-3  soc@0/geniqup@8c0000/i2c@884000     <-- the `i2c9` the cameras
+                                                     dtsi enables
+    i2c-3 child 3-0054 -> driver at24
+      `at24 3-0054: 4096 byte 24c32 EEPROM, read-only`
+
+=> `&i2c9 { status = "okay"; eeprom@54 { read-only; }; }` from
+   `sm8650-oneplus-waffle-fap-cameras.dtsi` is in effect on the installed
+   build: the sensor's calibration EEPROM probed on the right bus, read-only as
+   intended. The `csiphy0/1/2` and `cci0/1` disable lines are likewise in
+   effect (no CCI adapter appears at all).
+
+3. Why the sensor itself is missing - the module, not the DT
+-------------------------------------------------------------
+The gated clean-`main` build produces exactly one `.ko` the installed root does
+not have (`20261202-vehicle-ko-delta.txt`, `20261202-main-clean-rebuild-gate.txt`):
+
+    kernel/drivers/media/i2c/imx615.ko        (build: 5231 .ko)
+    installed root: 5230 .ko, no imx615.ko    (20261202-kernel21-installed-modules-ko.txt)
+
+`qcom-camss.ko` *is* on the root (`kernel/drivers/media/platform/qcom/camss/
+qcom-camss.ko`), but `imx615.ko` is not, because `fastboot flash boot_b` writes
+only the kernel image - the root's `/usr/lib/modules/<kver>` tree is still the
+2026-11-21 one (evidence rule 2, re-captured 2026-12-02). Nothing autoloads a
+sensor that is not installed, so the DT's IMX615 node has no driver to bind.
+
+4. Userspace and the flash LED
+------------------------------
+    /usr/bin/v4l2-ctl, /usr/bin/media-ctl: present
+    libcamera: not installed (features.yaml `camera-front` note)
+    camera-flash: **works** (`features.yaml`, evidence `588b800`) - flash LED /
+      torch on the installed boot, capped at 100 mA charge pump / 1 A LED
+
+Summary
+-------
+The camera *DT* work is now on storage and partially proven live (i2c9 up,
+24c32 EEPROM read-only, cci0/1 + csiphy0/1/2 off as designed, flash LED works).
+The camera *path* is not: no CAMSS media device, no sensor driver on the root.
+The shortest step that turns stage 1 into a bound sensor is the same flash the
+UCSI work already needs for `etc/modules-load.d/fap-waffle.conf`: an
+`installroot` build (`INSTALLROOT_SRC=<the gated netroot tarball>`) →
+`OUT/install-images/fap-root.img` → owner `fastboot flash fap_root` in
+fastbootd. That carries the gated build's 5231-module tree, including
+`imx615.ko`, and would let `qcom-camss` + `imx615` bind on the flashed DT.
