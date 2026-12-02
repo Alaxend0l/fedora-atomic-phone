@@ -613,8 +613,11 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    DT `0x1b1ebfc0` = 455,000,000 matches `link_freq[]` exactly,
    `imx615_power_on:1194` honors Sony `t4 ≥ 10 ms`, and the 3264x2448 mode
    row (HTS 3768/VTS 3098/`0x0303=0x04`) plus the 238 init regs are decoded.
-   Next: **C2 module-only A/B loop** (no flash) per
-   `docs/hardware/waffle-camera-plan.md` §5.
+   Next: **C2 run 3** (plan §5 item 3, lower mode row /
+   `link-frequencies`) — but the driver exposes a single 455 MHz row and no
+   public vendor file was found to mirror a lower value, so the value needs
+   a grounding decision (more vendor-path hunting vs datasheet); cold `-5`
+   (4.1) per-run testing needs an owner reboot.
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
