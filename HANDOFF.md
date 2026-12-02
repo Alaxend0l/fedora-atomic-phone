@@ -543,13 +543,25 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   *is* `kernel/drivers/media/i2c/imx615.ko` (5231 vs the root's 5230), absent
   because `flash boot_b` never writes `/usr/lib/modules`. `qcom-camss.ko` *is*
   on the root.
-- ⇒ **Stage 1 to a first frame needs both**: a `boot_b` carrying `9a468e80…`
-  (camss okay) **and** the module tree on the root (`installroot` →
-  `flash fap_root`, or a file-level copy of the one `.ko` with a backup).
-  The `installroot` route has a prerequisite chain the phone has not built
-  yet: `make-devroot.sh` produces the generic `netroot.tar.gz` that
-  `fap-waffle-build.sh installroot` needs as `INSTALLROOT_SRC`, and no such
-  tarball exists on `atl-mini-vm` today.
+- **Built and gated, awaiting the owner's flash (2026-12-02):** the
+  camss+dyndbg `boot_b` (`OUT=…/waffle-full-main-cam`,
+  `helpers kernel --full dtb initramfs images`) passed rules 1–2/4:
+  `modules.builtin` 539 `fd87ccfa…`, 5231 `.ko` with **0 installed missing** and
+  the single build-only `imx615.ko`, `kernel.config` `12ff8ef7…`, `plain`
+  `01273ab7…`/`netroot` `53648680…`/`lptest` `9605d449…` unchanged, install
+  DTB `9a468e80…`. Rule-6 snapshot on **both** hosts:
+  `~/Develop/fap-build/snapshots/20261202-cam/fap-boot_b.img` =
+  **`9642a60f0a76b02875f1005694bf08cafc1c78d6517ff41c5bc9c61800ddc0cf`**.
+- **Module delivery (owner-approved file-level copy, not `installroot`):** the
+  gated `imx615.ko` (`b3fe1e671a01111733b6d2c080acf05ab3b0f2ae1c32375741b0e8ecc1e5b4b4`,
+  32608 B) is on the phone at `/home/phone/imx615.ko` — the agent's only
+  storage write, into the unprivileged home. Root install needs the owner
+  (root ssh: `Permission denied`; `sudo: a password is required`):
+  `install -m 644 /home/phone/imx615.ko /usr/lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/i2c/imx615.ko`
+  + `depmod -a 7.4.0-rc3-fap-waffle+` (rollback: `rm` that file + `depmod`).
+  Then `fastboot flash boot_b` `9642a60f…` and re-run `camera-check.sh`.
+  The `installroot` route stays available later: it needs a generic
+  `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
   Timed out. Forcing sync_state()` at monotonic 42.47 s on this boot (re-check
   once camss is enabled); and the live DT already describes the three rear

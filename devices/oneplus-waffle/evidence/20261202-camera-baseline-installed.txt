@@ -135,3 +135,57 @@ probe for before/after this lands.
       `cci0/cci1`/`csiphy0/1/2` are off, which is what keeps the C-PHY
       question out of stage 1.
 
+7. The gated camss+dyndbg `boot_b` and the module handoff (pre-flash, 2026-12-02)
+---------------------------------------------------------------------------------
+Built on `atl-mini-vm` from merged `main` + the `&camss` fix:
+    env OUT=$HOME/Develop/fap-build/waffle-full-main-cam KERNEL_TREE=waffle \
+      devices/oneplus-waffle/build-env/fap-waffle-build.sh \
+      helpers kernel --full dtb initramfs images
+
+Rule 1 (no builtin drift), same as the clean-`main` gate:
+    modroot .../7.4.0-rc3-fap-waffle+/modules.builtin  539 lines
+        fd87ccfac3905ef721014c3c7b40c9bb791035ef1a963bc4b6cb56d7b78ece3d  == pinned
+    => FATAL (builtin on the phone, .ko in the build) = 0
+
+Rule 2 (no module lost), against the installed root's pinned list:
+    build: 5231 .ko; installed root: 5230
+    installed .ko missing from this build: 0
+    build-only .ko: kernel/drivers/media/i2c/imx615.ko   (the only delta)
+
+Rule 4 (DTB surface), all four DTBs vs the pinned clean-`main` values:
+    parts/sm8650-oneplus-waffle-fap.dtb          01273ab7fab5f8f9829431eebf83e01cff52afb28af8fecdec46600de727fe21  == pinned
+    parts/sm8650-oneplus-waffle-fap-netroot.dtb  536486806fb47b108532d32e40210dfd00eea0b1c93b33dac57523a849a0b729  == pinned
+    parts/sm8650-oneplus-waffle-fap-lptest.dtb   9605d44956e0d3b1f08966847c46b52edea242388e50c37555a5ffcd7a2ff641  == pinned
+    parts/kernel.config                          12ff8ef72a9f67f6613e07ba6ed2ad7d525d5802270031e016e58164ec73aa2e  == pinned
+    parts/sm8650-oneplus-waffle-fap-install.dtb  9a468e80a59c2b25222ab2a65b5b03e1fb8b2e84509eeb3b301584d35f94a18b  NEW
+      = the one-hunk `isp@acb6000 status = "okay"` (section 5) on the same
+      bootargs as the -dbg vehicle (`typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p
+      pmic_glink.dyndbg=+p`), so this one image carries both the camera fix and
+      the UCSI diagnostics.
+
+Rule 6 (dated snapshot before the flash), identical on both hosts
+(`~/Develop/fap-build/snapshots/20261202-cam/`, mini + workstation):
+    fap-boot_b.img                          9642a60f0a76b02875f1005694bf08cafc1c78d6517ff41c5bc9c61800ddc0cf
+    sm8650-oneplus-waffle-fap-install.dtb   9a468e80a59c2b25222ab2a65b5b03e1fb8b2e84509eeb3b301584d35f94a18b
+    SHA256SUMS                              (mini + workstation, same values)
+
+Module handoff, the owner-approved file-level copy (not `installroot`, because
+that needs a generic `make-devroot.sh` `netroot.tar.gz` the mini does not have,
+and an 8 GiB `fap_root` flash would replace home/Wi-Fi/`~/atl-root`):
+    imx615.ko  b3fe1e671a01111733b6d2c080acf05ab3b0f2ae1c32375741b0e8ecc1e5b4b4  32608 B
+      extracted from the gated clean-`main` tarball
+      `waffle-full-main/parts/modules-7.4.0-rc3-fap-waffle+.tar.gz`, member
+      `lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/i2c/imx615.ko`
+    staged: `~/Develop/fap-build/handoff/imx615.ko` (workstation)
+    on the phone: `/home/phone/imx615.ko` (same sha256, verified over ssh; the
+      only storage write the agent made, into the unprivileged user's home)
+
+Owner's root steps (root ssh is denied: `root@waffle.local: Permission denied
+(publickey,...)` and `sudo: a password is required`):
+    install -m 644 /home/phone/imx615.ko \
+      /usr/lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/i2c/imx615.ko
+    depmod -a 7.4.0-rc3-fap-waffle+
+    rollback: rm that file, then `depmod -a 7.4.0-rc3-fap-waffle+`
+Then `fastboot flash boot_b fap-boot_b.img` (9642a60f...) and re-run
+`camera-check.sh` (this file's section 5 is the "before").
+
