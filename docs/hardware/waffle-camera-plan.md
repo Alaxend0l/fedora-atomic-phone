@@ -216,6 +216,7 @@ Fossify-under-ATL is declared working.
 | `RubyLegend/opd2403-postmarketos` | OnePlus Pad 2, SM8650 | "🟥 Not Started — CamSS, requires libcamera" | same SoC family, nobody has a frame |
 | `XpowerYT/waffle-linux-lab` | **OnePlus 12 `waffle`** | Phase 16: first native boot not yet attempted (6.1.177 vendor build) | far behind; watch for boot-chain notes |
 | `OnePlus-12-Development/*` | OnePlus 12 downstream | vendor driver + `lyt808` ArcSoft blob list | C1 source; shows the closed tuning stack |
+| `aman-dobriyal/waffle-camera` (owner-shared 2026-12-02) | OnePlus 12 `waffle`, **Android** (crDroid 14+) | Phase 0 alpha: CameraX preview + JPEG + lens flip on the **Camera2 HAL**, no kernel/CAMSS code | Android-side only (HAL above the closed QC stack); its sensor table confirms front IMX615 32 MP — not our wall, but a cross-check of sensor identity |
 | `zakusworo/oneplus-fajita-postmarketos` | older OnePlus | libcamera detects, **no tuning file** | the far-end gap for C5 |
 
 Conclusion: no public OnePlus 12 (or SM8650-family) camera frame exists yet;
@@ -264,4 +265,21 @@ SoC, which is exactly why every negative result gets pinned.
   file stays **open** (probed paths 404), so `0x0303` lane semantics
   (value = lanes vs lanes−1) is a C2 variable, ranked with stream-on order
   and lower-rate rows in §5 C2.
+- **2026-12-02 C2 run 1** — `0x0303 = 0x04 → 0x03` (data lanes − 1): **negative**.
+  Patch `kernels/qcom-sm8650/patches/0020-media-imx615-0x0303-data-lanes-minus-one-A-B.patch`
+  added to `series` (rule-5 clean-tree flow: `apply_patches` does
+  `reset --hard` + `clean -fd` every run, so in-tree volume edits get
+  reverted — the A/B must live in `series`). Rebuild gated: `modules.builtin
+  fd87ccfa…`/539, 5231 `.ko`, only `imx615.ko` new (`d52549949837c510a1390b
+  4cff1d777af792024d546917607eb1dae0dc7631be`); installed on the root via the
+  approved file-level copy + `depmod`, warm re-bind identifies (`id 0x0615,
+  fab 0xb4`), links/formats set, `CSIPHY4 enabled: settle_cnt=30`, but
+  `CSID4 ISR rx=0x00000000 buf_done=0x00000000`, `status0 Ln0..3=0x0`,
+  0-byte `--stream-to` file (`evidence/probes/20261202-c2a1-0x0303-0x03-stream.out`).
+  `status1` after off read `Ln0=0x5 Ln1=0x0 Ln2=0x1 Ln3=0x5` — the *same* line
+  already varies across baseline attempts (`Ln0..3=5` at 16:27, all `0x0` at
+  16:28:08, `Ln0..2=5 Ln3=0` at 16:28:34, `20261202-imx615-bind-and-stream-
+  attempt.out:1135/:1486/:1837`), so it carries no signal. Lane-count
+  semantics ruled out for 4.2; next per §5 C2 item 2: longer post-reset/
+  stream-on delay.
 - (append next findings here, newest last, with `file:line` or journal quotes)

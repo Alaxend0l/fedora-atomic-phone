@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C2 run 1: 0x0303=0x03 (data lanes - 1) module-only A/B; identify ok, CSID4 rx=0, 0-byte frame
+== identify (re-bind) ==
+[ 3844.302108] imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+== media graph ==
+		<- "imx615 3-0010":0 [ENABLED,IMMUTABLE]
+	pad1: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+--
+- entity 500: imx615 3-0010 (1 pad, 1 link, 0 routes)
+              type V4L2 subdev subtype Sensor flags 0
+== links + formats ==
+== stream 3 frames ==
+-rw-r--r-- 1 phone phone 0 Dec  2 17:17 /home/phone/c2a1-frame.raw
+== dmesg stream window ==
+[ 3866.824365] qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+[ 3866.825108] qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+[ 3866.825228] qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+[ 3866.825844] qcom-camss acb6000.isp: validating link "msm_csid4":1 -> "msm_vfe0_rdi0":0
+[ 3866.825851] qcom-camss acb6000.isp: validating stream "msm_csid4":1:0 -> "msm_vfe0_rdi0":0:0
+[ 3866.825864] qcom-camss acb6000.isp: validating link "msm_csiphy4":1 -> "msm_csid4":0
+[ 3866.825870] qcom-camss acb6000.isp: validating stream "msm_csiphy4":1:0 -> "msm_csid4":0:0
+[ 3866.825880] qcom-camss acb6000.isp: validating link "imx615 3-0010":0 -> "msm_csiphy4":0
+[ 3866.825885] qcom-camss acb6000.isp: validating stream "imx615 3-0010":0:0 -> "msm_csiphy4":0:0
+[ 3866.830750] qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+[ 3881.813835] qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+[ 3881.813865] qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x0 Ln2=0x1 Ln3=0x5
+== formats ==
+ioctl: VIDIOC_ENUM_FMT
+	Type: Video Capture Multiplanar
+
+	[0]: 'UYVY' (UYVY 4:2:2)
+		Size: Continuous 1x1 - 8191x8191
+	[1]: 'VYUY' (VYUY 4:2:2)
+		Size: Continuous 1x1 - 8191x8191
+	[2]: 'YUYV' (YUYV 4:2:2)
+		Size: Continuous 1x1 - 8191x8191
+	[3]: 'YVYU' (YVYU 4:2:2)
+		Size: Continuous 1x1 - 8191x8191
+	[4]: 'BA81' (8-bit Bayer BGBG/GRGR)

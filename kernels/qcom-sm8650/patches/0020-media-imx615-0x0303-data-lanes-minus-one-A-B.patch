@@ -1,0 +1,37 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: program 0x0303 = data lanes - 1 (A/B 2026-12-02)
+
+Upstream-Status: Inappropriate [A/B experiment, not for submission]
+
+Sony IMX CSI-2 mode registers document 0x0303 as "number of data
+lanes - 1"; the community driver writes 0x04 for its 4-lane modes.
+With `data-lanes = <0 1 2 3>` in the waffle DT, STREAMON succeeds
+(26 ACKed writes, CSIPHY4 settle_cnt=30) but CSID4 ISR rx=0x00000000
+and CSIPHY4 status0 Ln0..3=0x0 (all Stop), while status1 after off shows
+ULPS on Ln0..2 only - consistent with the sensor programming a wrong
+lane count and never driving the lanes. Write 0x03 for both mode rows
+as the single-variable A/B against 0x04 (plan C2 run 1).
+---
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 15a183d79..8827827f9 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -432,7 +432,7 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ 	{ 0x034e, 0x09 },
+ 	{ 0x034f, 0x90 },
+ 	{ 0x0301, 0x05 },
+-	{ 0x0303, 0x04 },
++	{ 0x0303, 0x03 }, /* Sony map: data lanes - 1 (4 lanes); A/B 2026-12-02 vs 0x04 */
+ 	{ 0x0305, 0x04 },
+ 	{ 0x0306, 0x01 },
+ 	{ 0x0307, 0x24 },
+@@ -507,7 +507,7 @@ static const struct imx615_reg mode_3264x1856_regs[] = {
+ 	{ 0x034e, 0x07 },
+ 	{ 0x034f, 0x40 },
+ 	{ 0x0301, 0x05 },
+-	{ 0x0303, 0x04 },
++	{ 0x0303, 0x03 }, /* Sony map: data lanes - 1 (4 lanes); A/B 2026-12-02 vs 0x04 */
+ 	{ 0x0305, 0x04 },
+ 	{ 0x0306, 0x01 },
+ 	{ 0x0307, 0x24 },

@@ -599,9 +599,11 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
      `pgAA` is `-EPIPE` at `video_validate_stream`). With that, `STREAMON`
      succeeds and `CSIPHY4 enabled: settle_cnt=30 …` with 26 ACKed I2C writes,
      but `CSID4 ISR rx=0x00000000` / `CSIPHY4 status0 Ln0..3=0x0` (all Stop)
-     — the sensor ACKs the mode-set but does not drive the lanes — the driver's
-     stream-on register sequence vs the datasheet was the declared next step
-     (C1 below).
+     — the sensor ACKs the mode-set but does not drive the lanes (`status1`
+     after off varies across attempts: `Ln0..3=0x5`, all `0x0`, and
+     `Ln0..2=0x5 Ln3=0x0` in one log, so the ULPS lane bits carry no signal
+     — the driver's stream-on register sequence was the declared next step,
+     see C1/C2 below).
    **C1 done 2026-12-02** (read-only, no phone write): the planned
    `OnePlus-12-Development` vendor copy does not exist on `lineage-23.2`
    (API listing pinned at `evidence/probes/20261202-github-onedev-
