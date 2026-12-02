@@ -24,9 +24,19 @@
  * (no regressions without them); fw_devlink.sync_state=timeout with a 30 s
  * deferred-probe timeout forces sync_state on providers whose consumers
  * never bind (GPU GMU), so their boot-time votes drop and DDR can sleep.
+ *
+ * S3 item 3 diagnostic (2026-12-02, temporary): the `PPM init failed, stop
+ * trying` line on installed builds is measured to be -EAGAIN with a 1 s
+ * budget, but which of ucsi.c's two -EAGAIN producers it is, and why the
+ * pmic_glink `pd_running` client state opens ~219 s after `adsp is now up`,
+ * are both only answerable from a dev_dbg line (ucsi.c:2278) that names the
+ * errno. loglevel=4 does not hide dev_dbg from journald once
+ * CONFIG_DYNAMIC_DEBUG routes it through dyndbg; the same flags are used for
+ * RAM boots in boot/android-bootimg/make-ramboot.sh:36, :96. Drop these
+ * three flags once the errno is recorded.
  */
 / {
 	chosen {
-		bootargs = "console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30";
+		bootargs = "console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p";
 	};
 };
