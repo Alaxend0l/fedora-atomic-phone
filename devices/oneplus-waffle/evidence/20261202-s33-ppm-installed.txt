@@ -134,12 +134,30 @@ commands at that point, is not answerable from the installed boot's log: the
 per-attempt line is dev_dbg (ucsi.c:2278 `PPM init failed (%pe), retrying`),
 which would name the errno, and dyndbg needs root (or a bootargs change).
 
+One untested candidate for the ~225 s that costs nothing to check first: the
+PDR path needs `qcom_pd_mapper` + `pdr_interface`, and the list that documents
+why they must be force-loaded — `netroot/etc/modules-load.d/fap-waffle.conf`:
+"QRTR and the in-kernel PD mapper ... Nothing binds these from the DT, so udev
+won't load them" — exists **only in netroot**. `installroot/etc/modules-load.d/`
+carries just `fap-modem.conf`. Both modules *are* loaded on the installed boot
+(`qcom_common.pd-mapper.0..2`, `pdr_interface 24576 2 apr,pmic_glink`), but
+*when* is unmeasured, and a late arrival via another module's dependency chain
+would make `pdr_add_lookup()` register late and the first UP land late - which
+is the shape of what §A/§B shows. Test = put that one file in `installroot` and
+compare the timestamp, no new code.
+
 == F. Ruled out ==
 
 - **The DT (S2a/S2b) does not cause it and cannot fix it.** No role-switch
   property exists to defer on (C), and ucsi.c never touches muxes/switches (D).
-  Installing merged `main` will therefore NOT make the line go away; it only
-  adds the muxes and `dr_mode=otg`.
+  What this does NOT prove is that the next *install* leaves the line alone: the
+  installed-vs-RAM delta still contains the kernel build (#20 2026-11-21 vs
+  #1/#3 2026-12-01/02), the initramfs, and the **cmdline** — the install DT's
+  `chosen/bootargs` (`dts/sm8650-oneplus-waffle-fap-install.dts:30`) lacks
+  `clk_ignore_unused pd_ignore_unused regulator_ignore_unused`
+  (`dts/sm8650-oneplus-waffle-fap.dts:18` has them), which change what the core
+  switches off at `late_initcall`. So the DT is excluded as the mechanism, but
+  the install may still change the observed outcome for another reason.
 - **Not a cable/plug event**: ~226.7 s +-1 s on three independent boots, with
   the journal completely silent in that window; the charger baseline in
   20261202-s2a-before.txt shows the gadget configured the whole time.

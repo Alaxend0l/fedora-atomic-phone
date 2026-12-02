@@ -290,8 +290,12 @@ usb-role-switch` is **empty**, and the connector's other two graph edges resolve
 to `i2c@a98000/typec-mux@1c` and `i2c@a8c000/typec-mux@e` — the mux **nodes** do
 exist in the live tree (their adapters are `status="disabled"`, the children
 keep their phandles `0x170`/`0x171`), they simply carry no `usb-role-switch`, so
-the walk skips them. So the DT is neither the cause nor the cure, and installing
-`main` will not remove this line.
+the walk skips them. So the DT is neither the cause nor the cure **as a
+mechanism** — but the installed-vs-RAM delta still contains the kernel build
+(`#20` 2026-11-21 vs `#1`/`#3` 2026-12-01/02), the initramfs and the cmdline
+(the install DT has no `clk_ignore_unused pd_ignore_unused
+regulator_ignore_unused`; `dts/sm8650-oneplus-waffle-fap.dts:18` does), so a new
+install may still change what is observed, for a reason that is not the DT.
 
 Because the `-EAGAIN` budget is 1 s, a line at ~226.7 s means `ucsi_register()`
 itself ran at ~225.7 s: the gate in `ucsi_glink.c:357-371` (only registers when
@@ -863,9 +867,13 @@ rather than fixing a break:
    boots print it at ~226.7 s, 3/3 RAM boots never do; `-EPROBE_DEFER` is
    measured impossible on the installed DT, so it is `-EAGAIN` from the ADSP's
    PPM, and the 1 s budget says `ucsi_register()` only ran at ~225.7 s. **The DT
-   neither causes it nor cures it**, so this stays a UCSI-side task independent
-   of the merge. Next: the replug test (owner's hands, no flash) and one
-   `dyndbg` bootargs boot to name the errno.
+   neither causes it nor cures it** as a mechanism, so this stays a UCSI-side
+   task independent of the merge — though the install may still change the
+   outcome, since the RAM-vs-installed delta also covers the build, the
+   initramfs and the cmdline (see §4.2). Next, in cost order: put netroot's
+   `etc/modules-load.d/fap-waffle.conf` (`qrtr`, `qcom_pd_mapper`) into
+   `installroot` and re-measure the timestamp; the replug test (owner's hands,
+   no flash); then one `dyndbg` bootargs boot to name the errno.
 
 With the muxes enabled (`S2`) the altmode driver finally binds; it creates a
 DRM HPD bridge per connector (`pmic_glink_altmode.c:626-631
