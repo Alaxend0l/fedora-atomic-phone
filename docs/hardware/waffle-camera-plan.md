@@ -45,7 +45,8 @@ stay off (D3 layering; `dts/sm8650-oneplus-waffle-fap-cameras.dtsi`).
 | Pinctrl | `drivers/pinctrl/qcom/pinctrl-sm8650.c`: `[104] = PINGROUP(104, cam_aon_mclk4, …)` `:1579`, `[7] = PINGROUP(7, qup2_se1, …)` `:1482` | same volume |
 | Our DT | `devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap-cameras.dtsi` (`&camss okay`, `&i2c9`, `eeprom@54 read-only`), compiled into the install DTB `9a468e80…` | repo |
 | Decoded flashed DTB | `dtc -I dtb -O dts` of the snapshot install DTB | `/tmp/opencode/cam.dts` (regenerate from `~/Develop/fap-build/snapshots/20261202-cam/`) |
-| **Vendor downstream (new)** | `OnePlus-12-Development/android_kernel_oneplus_sm8650` (Sony's reference `imx615.c` with the full register table) and `android_device_oneplus_waffle` (`extract-files.py`: `com.qti.sensor.lyt808` + ArcSoft libs) | GitHub, read-only |
+| **Vendor downstream (corrected 2026-12-02)** | `OnePlus-12-Development/android_kernel_oneplus_sm8650@lineage-23.2` does **not** carry `drivers/media/i2c/imx615.c` (API listing, 163 entries, pinned at `evidence/probes/20261202-github-onedev-lineage232-i2c-listing.json`). The driver's own comment (`imx615.c:540-547`) cites the real reference: `OnePlusOSS/android_kernel_oneplus_mt6893@oneplus/MT6893_R_11.0` `imx615_mipi_raw/imx615mipiraw_Sensor.c: normal_video_setting` — not found at the probed QC/MTK paths (all 404, §7). `android_device_oneplus_waffle` (`extract-files.py`: `com.qti.sensor.lyt808` + ArcSoft libs) | GitHub, read-only |
+| Built source (pinned) | `drivers/media/i2c/imx615.c` @ `9359fc748`: 33,591 B, sha256 `bc950b1b89131534e0f379a461a966436ff595ce0afb79f40a9b1d8933320977` | `evidence/sources/imx615-DaDDevil-linux-waffle-9359fc748.c` |
 | Evidence | `evidence/20261202-camera-baseline-installed.txt` (§5 before, §7 gate/handoff, §8 after flash), `evidence/probes/20261202-camera-check-{before,kernel3}.out`, `20261202-typec-check-kernel3.out`, `20261202-imx615-bind-and-stream-attempt.out` | repo |
 
 ## 2. How the graph is wired (measured, entity numbers from `media-ctl -p`)
@@ -160,15 +161,16 @@ DT fix flashed, media0 live, cold `-5` vs warm identify split, full
 userspace recipe mapped. Evidence: §3 files. No change made; this stage's
 deliverable is the two narrowed blockers.
 
-### C1 — Vendor diff (read-only, no phone write) — **next**
+### C1 — Driver diff (read-only, no phone write) — **done 2026-12-02, premise corrected**
 
-Fetch `imx615.c` from `OnePlus-12-Development/android_kernel_oneplus_sm8650`
-(Sony reference) and diff against DaDDevil's `linux-waffle` copy:
-`imx615_power_on` delays (`t4`), `regulator_bulk` order, the mode table row
-selected for `link-frequencies = 454 Mbps`/MCLK 24 MHz, and the stream-on
-register list (`0x0100`, `0x0102/0x0103` mode_select, group hold, lane/rate
-PHY regs). Write the diff into this doc with `file:line` on both sides. This
-is the "read the app's source before its dex" rule applied to drivers.
+The planned "vendor copy in `OnePlus-12-Development`" does not exist (see §1).
+Instead the exact source of the installed `.ko` was pinned (`evidence/sources/`)
+and measured with `file:line` (§7 note): DT `link-frequencies 0x1b1ebfc0` =
+455,000,000 matches `link_freq[]` exactly, `t4 ≥ 10 ms` is honored in
+`imx615_power_on`, and the 3264x2448 mode row (HTS 3768 / VTS 3098 / RAW10 /
+`0x0303=0x04`) was decoded. The cross-check against the mt6893
+`normal_video_setting` file is **open** (probed paths 404) — C2 proceeds with
+the measured values and treats lane-count semantics as a variable.
 
 ### C2 — Module-only A/B loop (no flash)
 
@@ -233,4 +235,33 @@ SoC, which is exactly why every negative result gets pinned.
   (`pam_faillock` suspected; `faillock --user root --reset` would clear it);
   the temporary password authenticates `sudo` for `phone`, which is what made
   the module install and dyndbg possible.
+- **2026-12-02 C1** — Driver diff, premise corrected. `OnePlus-12-Development/
+  android_kernel_oneplus_sm8650@lineage-23.2` has **no** `drivers/media/i2c/
+  imx615.c` (GitHub contents API, 163 entries, pinned at `evidence/probes/
+  20261202-github-onedev-lineage232-i2c-listing.json`); probed
+  `vendor/media/immx/imx615/`, `OnePlusOSS/...sm8650` modules-repo and
+  `mt6893` MTK/QC layouts — all 404. The source that actually built the
+  installed `.ko` is now pinned: `evidence/sources/imx615-DaDDevil-linux-
+  waffle-9359fc748.c` (33,591 B, sha256 `bc950b1b…`, volume tree
+  `9359fc748`, git-clean for that path). Measured with `file:line`:
+  DT `link-frequencies 0x1b1ebfc0` = **455,000,000** == `IMX615_LINK_FREQ`
+  (`imx615.c:70`, `link_freq[] :129`, bus check `:1132`) — no DT↔driver rate
+  mismatch. `imx615_power_on :1165`: `regulator_bulk_enable` → reset assert
+  `:1179` → `clk_prepare_enable` → `usleep_range(2000,3000)` (t0≥0.5 µs,
+  `:1188`) → release `:1191` → `usleep_range(12000,15000)` (t4≥10 ms, `:1194`)
+  — the code honors Sony minima, so cold `-5` (§4.1) is not a short `t4` in
+  the driver. `start_streaming :908`: 238 "OnePlus 12 downstream" tuning regs
+  `imx615_init_regs :139` → fab2 extras `:381` (`0x574b=0x01 0x5765=0x33`,
+  taken because boot read `fab 0xb4` = `IMX615_FAB_ID_2 :45`) →
+  `mode_3264x2448_regs :398` → controls → `0x0100=01` → `usleep_range(10000,
+  12000) :950`; stop writes `0x0100=00 :955`. Mode row `:398-472`: HTS
+  `0x0342/43=0x0eb8` (3768), VTS `0x0340/41=0x0c1a` (3098), output
+  `0x040c/0d=0x0cc0` (3264) `0x040e/0f=0x0990` (2448), full-array crop
+  `0x0348-0x034b` (6559×4927, 2×2 binning `0x0900=0x01 0x0901=0x22`),
+  CSI-2 `0x0301=0x05 0x0303=0x04 0x0305=0x04`, pclk 350.4 MHz; the row
+  self-cites `mt6893 imx615mipiraw_Sensor.c normal_video_setting`
+  (`:540-547`, 24 MHz XCLK, 4 lanes, ~30 fps) — the cross-check against that
+  file stays **open** (probed paths 404), so `0x0303` lane semantics
+  (value = lanes vs lanes−1) is a C2 variable, ranked with stream-on order
+  and lower-rate rows in §5 C2.
 - (append next findings here, newest last, with `file:line` or journal quotes)

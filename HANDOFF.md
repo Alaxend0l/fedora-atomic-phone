@@ -599,8 +599,20 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
      `pgAA` is `-EPIPE` at `video_validate_stream`). With that, `STREAMON`
      succeeds and `CSIPHY4 enabled: settle_cnt=30 …` with 26 ACKed I2C writes,
      but `CSID4 ISR rx=0x00000000` / `CSIPHY4 status0 Ln0..3=0x0` (all Stop)
-     — the sensor ACKs the mode-set but does not drive the lanes. Next:
-     the driver's stream-on register sequence vs the datasheet.
+     — the sensor ACKs the mode-set but does not drive the lanes — the driver's
+     stream-on register sequence vs the datasheet was the declared next step
+     (C1 below).
+   **C1 done 2026-12-02** (read-only, no phone write): the planned
+   `OnePlus-12-Development` vendor copy does not exist on `lineage-23.2`
+   (API listing pinned at `evidence/probes/20261202-github-onedev-
+   lineage232-i2c-listing.json`; other probed paths 404). The exact source of
+   the installed `.ko` is now pinned at `evidence/sources/imx615-DaDDevil-
+   linux-waffle-9359fc748.c` (33,591 B, sha256 `bc950b1b…`) and measured:
+   DT `0x1b1ebfc0` = 455,000,000 matches `link_freq[]` exactly,
+   `imx615_power_on:1194` honors Sony `t4 ≥ 10 ms`, and the 3264x2448 mode
+   row (HTS 3768/VTS 3098/`0x0303=0x04`) plus the 238 init regs are decoded.
+   Next: **C2 module-only A/B loop** (no flash) per
+   `docs/hardware/waffle-camera-plan.md` §5.
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
