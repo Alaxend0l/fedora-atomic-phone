@@ -23,6 +23,9 @@ committed; they are identified by SHA256 and by their on-disk location.
 | `20261202-s2a-before.txt` | `typec-check.sh` output on the installed kernel, 2026-12-02 (pre-boot baseline). |
 | `20261202-s2a-after.txt` | `typec-check.sh` (DT-path version) output on the RAM-booted vehicle: S2a pass record. |
 | `20261202-s2a-negative-control.txt` | same script on installed `#20` after the rollback: reports MISSING everywhere + the deferral line back — proves the lookup never matches spuriously. |
+| `20261202-s2b-vehicle-SHA256SUMS.txt` | SHA256 of the S2b vehicle (`oneplus12-typec-s2b` @ `31a44f8`) built 2026-12-02; compare with the S2a vehicle's SHA256SUMS above. |
+| `20261202-s2b-dtb-diff.txt` | built install-DTB diff S2a vehicle → S2b vehicle: exactly the `dr_mode`/`usb-role-switch` hunk (and the near-miss record: the first build had lost S2a's bus enables). |
+| `20261202-s2b-ko-secsize-sweep.txt` | section-size sweep of both vehicles' module trees (5231 `.ko`): identical except `kheaders.ko`, which embeds a build-time tarball. Proves the vehicles' module code is identical despite byte-level rebuild timestamps. |
 | `20261202-s2a-ramboot-journal.txt` | `journalctl -b` excerpts from the RAM boot: both muxes bound, `geni_i2c a8c000.i2c`/`a98000.i2c` up, dependency cycles between `typec-mux@*` and `/pmic-glink/connector@0` resolved by the core. |
 | `probes/` | the read-only probe scripts used and their raw output (kept so the numbers above can be re-derived; `dmesg` is denied to the `phone` user — use `journalctl -b`). |
 
@@ -44,3 +47,9 @@ committed; they are identified by SHA256 and by their on-disk location.
    as `i2c-1`/`i2c-2` on 2026-12-02, while `i2c-3` was an unrelated bus). Use
    the `of_node` path under `/sys/firmware/devicetree/base`, as `typec-check.sh`
    now does.
+4. **Gate each stage against the *previous stage*, not only against the
+   installed build**: diff the built DTBs of adjacent stages (`dtc -O dts`)
+   and expect exactly the intended hunk. On 2026-12-02 this caught an S2b
+   build that had silently lost S2a (the dtsi was synced from the hygiene
+   branch, which forked before the S2a commit — sync DT changes from the
+   branch under test: `oneplus12-typec-s2b`, worktree `~/Develop/fap-s2b`).

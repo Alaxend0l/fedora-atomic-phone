@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Section-size sweep: S2a vehicle vs S2b vehicle module trees, all 5231 .ko
+# (readelf -S -W name+size per section, script kept on atl-mini-vm as
+# ~/Develop/sweeps/secsize-sweep.sh; generated 2026-12-02). 211 216 lines each,
+# 8 differ, all in kheaders.ko - the module that embeds a tarball of the kernel
+# build dir, whose size varies with build timestamps by construction. The other
+# 5230 .ko are section-size-identical between vehicles: the Image/.ko byte
+# deltas between the two vehicles are timestamps only, not struct changes
+# (this substitutes for the lost komod.py / 20261202-komod-sizes.txt method,
+# whose exact metric is not reproducible from the pinned table alone).
+#
+169438c169438
+< ./lib/modules/7.4.0-rc3-fap-waffle+/kernel/kernel/kheaders.ko 2] 4a3350
+---
+> ./lib/modules/7.4.0-rc3-fap-waffle+/kernel/kernel/kheaders.ko 2] 4a3290
+169443,169445c169443,169445
+< ./lib/modules/7.4.0-rc3-fap-waffle+/kernel/kernel/kheaders.ko 7] 4a2640
+< ./lib/modules/7.4.0-rc3-fap-waffle+/kernel/kernel/kheaders.ko 8] 4a2641
+< ./lib/modules/7.4.0-rc3-fap-waffle+/kernel/kernel/kheaders.ko 9] 4a2642
+---
+> ./lib/modules/7.4.0-rc3-fap-waffle+/kernel/kernel/kheaders.ko 7] 4a2580
+> ./lib/modules/7.4.0-rc3-fap-waffle+/kernel/kernel/kheaders.ko 8] 4a2581
+> ./lib/modules/7.4.0-rc3-fap-waffle+/kernel/kernel/kheaders.ko 9] 4a2582

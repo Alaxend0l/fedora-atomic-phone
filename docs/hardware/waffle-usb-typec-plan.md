@@ -680,6 +680,67 @@ cat /sys/class/power_supply/qcom-battmgr-bat/status  # still Charging on the wal
 Also test: plug in a wall charger, a PC (adb/gadget must still come up), and a
 USB stick (host role only if we deliberately ask for it — see §6).
 
+**S2b implementation record (2026-12-02).** Branch `oneplus12-typec-s2b`
+(commit `31a44f8`) on top of S2a's `461dd0b`; worktree
+`~/Develop/fap-s2b`. Implementation detail: we do **not** write
+`usb-role-switch;` back — we drop the `/delete-property/`, so the property
+comes from the board DT (the built-DTB diff below proves it is present).
+
+The mechanism was then verified end-to-end in the phone's own 7.4-rc3 tree
+(`waffle-build` volume, `linux-waffle`), which also changed the risk
+assessment: **S2b is fail-safe in the no-cable case.**
+- dwc3 registers its role switch only for `dr_mode=otg`
+  (`drivers/usb/dwc3/drd.c:552` → `dwc3_setup_role_switch`, :504-535), keyed
+  on *this node's* fwnode (one merged node `usb@a600000` on this board).
+- No `role-switch-default-mode` anywhere (we set none, the board DT sets
+  none): `dwc3_usb_role_switch_set()`'s `default:` case forces
+  `PRTCAP_DEVICE` (`drd.c:450-475`, `role_switch_default_mode` forced to
+  PERIPHERAL at :510-513). UCSI's unconnected path pushes `USB_ROLE_NONE`
+  (`drivers/usb/typec/ucsi/ucsi.c:1331` init, `:1376` push), which lands in
+  that `default:` → **gadget behaviour is unchanged when nothing is
+  plugged**. `ucsi_glink` (`drivers/usb/typec/ucsi/ucsi_glink.c`) forces
+  `set_vbus(false)` whenever `!connected`.
+- The role pusher is the **ucsi core**, not typec class:
+  `typec_set_data_role()` (`typec/class.c:2267`) only updates sysfs; the
+  push to dwc3 is `usb_role_switch_set_role()` from `ucsi.c:1376` (connector
+  change) and at port registration. `ucsi_register_port()` resolves
+  `con->usb_role_sw` from the connector fwnode (`ucsi.c:1849`) by the DT
+  graph walk; our graph is complete in the RAM-booted install.dts
+  (connector@0 port@0 → `usb@a600000/ports/port@0` [phandles 0xe4 ↔ 0x16f],
+  port@1 → `typec-mux@1c`, port@2 → `typec-mux@e`). PARTNER_TYPE_UFP →
+  `TYPEC_HOST`+`USB_ROLE_HOST`, DFP → device (`ucsi.c:1943-1947`).
+- **Hazard to probe after boot:** `ucsi.c:1849` resolves the switch once at
+  port registration. If dwc3's class device appears later, the result is
+  NULL (not `-EPROBE_DEFER`), and `usb_role_switch_set_role(NULL)` is a
+  silent no-op (`roles/class.c:75-83`, `IS_ERR_OR_NULL`) → roles never
+  pushed. Check `/sys/bus/platform/devices/usb_role_*` exists and
+  `journalctl -b` has no "con1: failed to get usb role switch".
+  What is *not* fail-safe: if UCSI is dead **and a cable is plugged**, dwc3
+  sits in the OTG default with no pusher; that is exactly what the boot
+  measures (ssh-over-gadget must survive — abort = power cycle, RAM boot).
+
+Gate of the built vehicle vs the S2a vehicle (rules in
+`devices/oneplus-waffle/evidence/README.md`; record:
+`evidence/20261202-s2b-*`): `parts/kernel.config` byte-identical,
+`modules.builtin` byte-identical (sha256 `fd87ccfa…`), `.ko` list identical
+(5231, phone-only 0, vehicle-only = `imx615` only, FATAL 0), BUILDINFO
+identical, and the install-DTB diff is **exactly one hunk**:
+`dr_mode "peripheral"→"otg"` + `usb-role-switch` present. `Image`/`.ko`
+bytes differ only by rebuild timestamps (§8 item 9), so the `.ko`
+section-size sweep (S2a tar vs S2b tar, all 5231) stands in for the
+lost `komod.py`.
+
+Near-miss worth recording: the **first** S2b build synced the dtsi from the
+hygiene branch (`s0-hygiene-20261201`, which forked *before* S2a) — the
+vehicle silently lost S2a. The stage-to-stage built-DTB diff caught it
+(two extra hunks: `i2c@a8c000`/`i2c@a98000` `okay→disabled`). Rule added:
+for every DT step, diff the **built DTBs of adjacent stages**, not just
+against the installed one, and sync from the branch under test.
+
+Vehicle: `~/Develop/fap-build/waffle-full-s2b/` (mini + workstation),
+`ramboot/waffle-uniloader-v4-install.img` 61 018 112 B,
+sha256 `6b0beb25…` — see `evidence/20261202-s2b-vehicle-SHA256SUMS.txt`.
+
 Rollback: restore the trim block above (one commit), rebuild the DTB, flash.
 Battery impact of S2: **none on the charge path** (the ADSP still owns
 charging), but it does give Linux the ability to switch power role / VBUS —

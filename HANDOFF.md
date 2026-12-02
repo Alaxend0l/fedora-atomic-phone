@@ -336,6 +336,41 @@ and `/sys/class/typec` empty — while the same script printed present+bound
 during the RAM boot. So the before/after delta is the DT+vehicle, not the
 script. Record: `devices/oneplus-waffle/evidence/20261202-s2a-negative-control.txt`.
 
+### S2b vehicle built and gated (2026-12-02): ready to boot, awaiting the owner
+
+S2b = `&usb_1`: `dr_mode = "otg"`, board `usb-role-switch` restored (our
+`/delete-property/` dropped); nothing else. Branch **`oneplus12-typec-s2b`**
+@ `31a44f8`, forked from S2a's `461dd0b`, worktree `~/Develop/fap-s2b`
+(the DT change must live on the s2a lineage — the *first* build synced the
+dtsi from `s0-hygiene-20261201`, which forked before S2a, and the vehicle
+silently lost the bus enables; the stage-to-stage built-DTB diff caught it,
+rule 4 in `evidence/README.md`).
+
+Mechanism verified in the phone's own 7.4-rc3 tree before building — the
+plan §5 "S2b implementation record" has the file:line chain and the
+fail-safe argument (no cable → `USB_ROLE_NONE` → dwc3 default case →
+`PRTCAP_DEVICE`, gadget unchanged). Key risk: UCSI dead **with a cable
+plugged** is exactly what the boot must measure (ssh-over-gadget is the
+abort criterion — a RAM boot rolls back by power cycle).
+
+Vehicle gate vs the S2a vehicle (`evidence/20261202-s2b-*`): `kernel.config`
+byte-identical, `modules.builtin` sha identical, `.ko` list identical
+(5231; 0 phone-only, only `imx615` vehicle-only, FATAL 0), install-DTB diff
+= exactly the one `dr_mode`/`usb-role-switch` hunk; `Image`/`.ko` bytes
+differ by rebuild timestamps only, cross-checked by a full section-size
+sweep of both vehicles' module tars. Artifacts:
+`~/Develop/fap-build/waffle-full-s2b/ramboot/waffle-uniloader-v4-install.img`
+(61 018 112 B, sha256 `6b0beb25…`, on workstation + mini).
+
+**Needs the owner**: ABL fastboot (button combo) + `fastboot boot
+~/Develop/fap-build/waffle-full-s2b/ramboot/waffle-uniloader-v4-install.img`
+(the session exception as for S2a). After boot: `typec-check.sh` must show
+the S2a state again **plus** `/sys/bus/platform/devices/usb_role_*`; journal
+must have no `failed to get usb role switch` (probe-order hazard, plan §5);
+then plug tests (wall charger: charging + battery telemetry unchanged;
+PC: gadget/ssh still comes up; USB stick: no host role unless deliberately
+asked). Runner used: `atl-mini-vm` (builds); no other agent worked there.
+
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
 The S2a branch tip is now `461dd0b` (the branch was rebased on `main`'s docs

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Built install-DTB diff, S2a vehicle -> S2b vehicle (dtc -I dtb -O dts -q of
+# parts/sm8650-oneplus-waffle-fap-install.dtb from both artifact dirs, 2026-12-02).
+# Exactly the intended change; nothing else. The first S2b build additionally showed
+# i2c@a8c000/i2c@a98000 status okay->disabled (wrong-branch dtsi synced: the hygiene
+# branch forked before S2a) - that is the near-miss this gate caught; rebuilt.
+#
+4142c4142,4143
+< 			dr_mode = "peripheral";
+---
+> 			dr_mode = "otg";
+> 			usb-role-switch;
