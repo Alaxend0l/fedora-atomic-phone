@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# S3 item 3: why `ucsi_glink ... PPM init failed, stop trying` appears on the
+# INSTALLED kernel #20 and on no RAM boot. Measured 2026-12-02 on the installed
+# build over the read-only `phone` ssh (unprivileged; `dmesg` denied, so every
+# kernel line below comes from `journalctl -b -o short-monotonic`), plus reads of
+# the phone's own 7.4-rc3 tree on atl-mini-vm
+# (~/.local/share/containers/storage/volumes/waffle-build/_data/linux-waffle).
+# Nothing was written to the phone; no reboot, no partition access.
+#
+# Result in one line: the DT is neither the cause nor the cure. The line is a
+# -EAGAIN from the ADSP's PPM, and it lands at a near-constant ~226 s after
+# boot - i.e. the PMIC GLINK client state that gates ucsi_register() only goes
+# UP ~3.6 min in, and the PPM still refuses commands at that moment.
+
+== A. It reproduces on every installed boot and on no RAM boot ==
+
+$ for b in 0 -1 -2 -3 -4 -5; do
+    v=$(journalctl -b $b | grep -m1 "Linux version" | sed -E 's/.*(#[0-9]+ SMP).*(UTC 2026).*/\1 \2/')
+    n=$(journalctl -b $b -o short-monotonic | grep "PPM init" | sed -E 's/^(\[[^]]*\]).*/\1/')
+    ...
+  done
+boot 0:  #20 SMP UTC 2026  count=1  [  226.710566]
+boot -1: #3  SMP UTC 2026  count=0
+boot -2: #20 SMP UTC 2026  count=1  [  226.558211]
+boot -3: #1  SMP UTC 2026  count=0
+boot -4: #20 SMP UTC 2026  count=1  [  228.458714]
+boot -5: #1  SMP UTC 2026  count=0
+
+#20 = the installed build (2026-11-21); #1/#3 = the RAM vehicles of 2026-12-02
+(S2a, S2b) that the phone booted from ABL. So 3/3 installed boots carry the
+line, 3/3 RAM boots do not, and the spread is 1.9 s - this is a deterministic
+property of the installed boot, not a fluke of one boot.
+Earlier records already showed the line on installed and its absence on RAM
+(20261202-s2a-before.txt, 20261202-s2b-journal.txt); the two "negative control"
+records do NOT contradict that: those captures ran on installed boots *before*
+the ~226 s mark, so the line had not been printed yet.
+
+== B. When, and what is around it ==
+
+$ journalctl -b -o short-monotonic | grep -E "remoteproc|glink|pmic_glink|ucsi|ppm"
+[    5.795940] remoteproc remoteproc1: adsp is available
+[    6.386208] remoteproc remoteproc1: remote processor adsp is now up
+[   10.897023] remoteproc remoteproc0: powering up modem
+[   12.575209] remoteproc remoteproc0: remote processor modem is now up
+[   44.002096] auxiliary pmic_glink.altmode.0: deferred probe pending:
+               pmic_glink_altmode: failed to acquire mode-switch for port: 0
+[  226.710566] ucsi_glink.pmic_glink_ucsi pmic_glink.ucsi.0: PPM init failed, stop trying
+
+$ journalctl -b -o short-monotonic | awk -F"[][]" '{t=$2+0} t>215 && t<235'
+[  226.710566] waffle kernel: ucsi_glink.pmic_glink_ucsi pmic_glink.ucsi.0: PPM init failed, stop trying
+
+# Nothing else at all, kernel or userspace, in a 20 s window around it, and no
+# suspend/resume or remoteproc restart anywhere in the boot. The ADSP came up at
+# 6.4 s, so the PPM had ~220 s to get ready before we talked to it.
+$ cat /proc/cmdline
+console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b
+fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic
+fw_devlink.sync_state=timeout deferred_probe_timeout=30
+
+== C. The live DT graph on #20, decoded (this is what S2a/S2b change) ==
+
+connector = /sys/firmware/devicetree/base/pmic-glink/connector@0
+  compatible = "usb-c-connector"                  (so roles/class.c's
+                                                   usb_role_switch_is_parent()
+                                                   does not apply at all)
+  ports/port@0/endpoint remote-endpoint = 0x0000016f
+      -> /soc@0/usb@a600000/ports/port@0/endpoint
+  ports/port@1/endpoint remote-endpoint = 0x00000170
+      -> /soc@0/geniqup@ac0000/i2c@a98000/typec-mux@1c/ports/port@0/endpoint
+  ports/port@2/endpoint remote-endpoint = 0x00000171
+      -> /soc@0/geniqup@ac0000/i2c@a8c000/typec-mux@e/ports/port@0/endpoint
+
+# Correction to the working hypothesis going in: the mux nodes are NOT absent
+# from the live tree. Their I2C adapters are disabled, and the child nodes are
+# still there with their phandles:
+$ for n in .../geniqup@ac0000/i2c@*; do <status>; done
+i2c@a80000..i2c@a9c000: all "disabled"
+$ ls .../i2c@a98000/typec-mux@1c          -> present, own status: none
+$ cat .../usb@a600000/dr_mode             -> peripheral
+$ find /sys/firmware/devicetree/base -name usb-role-switch
+(empty - no node in the whole live tree carries the property)
+
+== D. What the code can and cannot return here (phone's own tree) ==
+
+ucsi.c:2247-2290  the only place that prints "stop trying": reached after the
+                  retry budget of `-EPROBE_DEFER` or `-EAGAIN` is spent; every
+                  other errno goes to dev_err_probe and prints
+                  "PPM init failed (-E...)" instead.
+ucsi.h:491-494    interval HZ/10; -EPROBE_DEFER budget 100 (10 s),
+                  -EAGAIN budget 10 (1 s).
+ucsi.c:1849       con->usb_role_sw = fwnode_usb_role_switch_get(cap->fwnode) -
+                  the ONLY call in ucsi.c that can yield -EPROBE_DEFER (grep for
+                  "_get(/_of(" in ucsi.c returns nothing else; ucsi.c never
+                  acquires a mux/switch/retimer, and typec mux.c/retimer.c are
+                  not on this path).
+roles/class.c:126-140  usb_role_switch_match(): a graph remote parent without
+                       the `usb-role-switch` property is skipped (return NULL),
+                       it defers only if the property is there and the class
+                       device is not.
+base/property.c:1362-1390  the graph walk skips a remote whose node is not
+                       available (status="disabled") or does not resolve.
+ucsi.c:2109, 2184 the two -EAGAIN producers: PPM reports 0 connectors, or the
+                       PPM rejected a standard command (-EINVAL from
+                       ucsi_read_error, mapped to -EAGAIN on purpose).
+ucsi_glink.c:144,213  glink command waits are `wait_for_completion_timeout
+                       (..., 5*HZ)` -> -ETIMEDOUT, which would print a
+                       different line. So the glink transport did answer.
+
+=> -EPROBE_DEFER is impossible on #20 (measured: the property exists nowhere),
+   so the line is **-EAGAIN**: the ADSP's PPM answered UCSI_GET_CAPABILITY with
+   0 connectors, or rejected the command, for the whole ~1 s retry window.
+
+== E. The part that was not known, and now is: registration itself is late ==
+
+ucsi_glink.c:357-371  ucsi_register() is only called from register_work, and
+                      only when `pd_running` is true.
+ucsi_glink.c:395-404  `pd_running` is set from pmic_glink_client_register()'s
+                      notify callback (state == SERVREG_SERVICE_STATE_UP).
+soc/qcom/pmic_glink.c:215-235  a client is UP only when BOTH the glink endpoint
+                      is open AND `pdr_state` is UP; :322/:346 the PDR lookup
+                      uses the service named at :397 = "tms/servreg" (ADSP side).
+ucsi.c:2285-2289  after the -EAGAIN budget, "stop trying" and no further try,
+                      ever, until a PD DOWN/UP cycle re-registers.
+
+The -EAGAIN budget is 1 s, and the line prints at 226.56/226.71/228.46 s.
+So `ucsi_register()` ran at ~225.5-227.4 s on every installed boot. The
+interesting event is therefore not the PPM rejection at ~226 s but the client
+state going UP ~225 s after boot - 219 s after the ADSP came up, and 181 s
+after the pmic_glink altmode client had already been probed and deferred (that
+aux device exists by 44 s, and all pmic_glink aux devices are created together
+in one probe, soc/qcom/pmic_glink.c:151-200).
+Why "tms/servreg" reaches state UP only then, and why the PPM still rejects
+commands at that point, is not answerable from the installed boot's log: the
+per-attempt line is dev_dbg (ucsi.c:2278 `PPM init failed (%pe), retrying`),
+which would name the errno, and dyndbg needs root (or a bootargs change).
+
+== F. Ruled out ==
+
+- **The DT (S2a/S2b) does not cause it and cannot fix it.** No role-switch
+  property exists to defer on (C), and ucsi.c never touches muxes/switches (D).
+  Installing merged `main` will therefore NOT make the line go away; it only
+  adds the muxes and `dr_mode=otg`.
+- **Not a cable/plug event**: ~226.7 s +-1 s on three independent boots, with
+  the journal completely silent in that window; the charger baseline in
+  20261202-s2a-before.txt shows the gadget configured the whole time.
+- **Not the glink transport** (would print a different line with -ETIMEDOUT)
+  and **not `read_version()`** (a failure there returns before
+  ucsi_init_work is ever queued, so nothing would print at all).
+- A workqueue stall delaying the retries is possible in principle but there is
+  no `workqueue:`/hung-task evidence in the journal, and it would not explain
+  the ~constant offset across boots as well as a late client state does.
+
+== G. One measurement that does NOT work, recorded so it is not retried ==
+
+Trying to date module loads from sysfs inode times (`stat -c %y /sys/module/
+ucsi_glink ...`) is useless here: kernfs directory mtimes move when children
+appear/disappear (the driver-bind dir read as "now"), and the boot's clock is
+stepped by chronyd at 5.6 s (RTC epoch shows `2026-11-05T01:00:00` in the
+journal), so pre-step stamps cannot be mapped to monotonic at all. Use
+`journalctl -b -o short-monotonic` timestamps only.
+
+== H. What would settle the remaining question, in cost order ==
+
+1. No flash, owner's hands only: unplug the cable ~5 s and replug on installed
+   #20. A PD DOWN/UP cycle re-runs `ucsi_register()` (ucsi_glink.c:369-371), so
+   a fresh attempt either prints "PPM init succeeded after N attempts"
+   (dev_info, visible) and populates /sys/class/typec - proving the failure is
+   a readiness race and a replug is a workaround - or prints a second
+   "stop trying" at a new timestamp, which also localises the trigger. Read-only
+   ssh can read the result afterwards (the journal is persistent); note ssh runs
+   over this very gadget, so the link drops during the test by design.
+2. Instrumented boot, one flag, no code change: the retry line prints the errno.
+   RAM vehicles: `RAMBOOT_CMDLINE="typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p
+   pmic_glink.dyndbg=+p"` (boot/android-bootimg/make-ramboot.sh:36,96). For the
+   installed path the same flags belong in the install DT's chosen/bootargs
+   (devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap-install.dts:30) for one
+   diagnostic boot. `loglevel=4` on the console does not hide them: journald
+   reads the log buffer, not the console.
+3. Only if 1 and 2 say "the PPM never gets ready": take the ADSP-side service
+   question seriously (which service is "tms/servreg" on this firmware, and does
+   anything about our DT/command sequence make the ADSP refuse UCSI commands) -
+   that is a much bigger investigation and it would be the point to re-read §7.

@@ -280,6 +280,52 @@ Two more negative facts that survived re-checking:
 - `pmic_glink.ucsi.0` is not in `devices_deferred` (§3.1) — the client is bound,
   so the failure is post-registration inside `ucsi_init()`.
 
+**Measured on installed `#20` (2026-12-02), and it changes what S3 item 3
+asks.** `evidence/20261202-s33-ppm-installed.txt`. Three installed boots carry
+the line, at monotonic **226.56 / 226.71 / 228.46 s**; the three RAM boots of
+2026-12-02 carry none (the two "negative control" records agree — they were
+captured before the ~226 s mark). The first bullet above is now measured for the
+whole tree, not just `usb@a600000`: `find /sys/firmware/devicetree/base -name
+usb-role-switch` is **empty**, and the connector's other two graph edges resolve
+to `i2c@a98000/typec-mux@1c` and `i2c@a8c000/typec-mux@e` — the mux **nodes** do
+exist in the live tree (their adapters are `status="disabled"`, the children
+keep their phandles `0x170`/`0x171`), they simply carry no `usb-role-switch`, so
+the walk skips them. So the DT is neither the cause nor the cure, and installing
+`main` will not remove this line.
+
+Because the `-EAGAIN` budget is 1 s, a line at ~226.7 s means `ucsi_register()`
+itself ran at ~225.7 s: the gate in `ucsi_glink.c:357-371` (only registers when
+`pd_running`, set at `:402` from the client state, which
+`soc/qcom/pmic_glink.c:215-235` raises only when the glink endpoint **and** the
+PDR state for the service named at `:397` (`"tms/servreg"`) are both up) fired
+**219 s after** `remoteproc1: remote processor adsp is now up` (6.39 s) and
+181 s after the pmic_glink aux devices already existed (altmode deferral line at
+44.0 s; all three aux devices come from one probe, `pmic_glink.c:151-200`). The
+journal is completely empty for the 20 s around the failure, and there is no
+suspend or remoteproc restart in the boot. S3 item 3 is therefore two
+questions:
+
+- why does the PMIC GLINK client state only go UP ~225 s after boot on the
+  installed build, and
+- why does the PPM still answer `UCSI_GET_CAPABILITY` with 0 connectors, or
+  reject the command, at that moment?
+
+Both are answerable with the `dev_dbg` line that names the errno (`ucsi.c:2278`)
+and that needs **one bootargs flag, not new code**:
+`typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p` — via
+`RAMBOOT_CMDLINE` for a RAM vehicle (`boot/android-bootimg/make-ramboot.sh:96`),
+or in the install DT's `chosen/bootargs`
+(`devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap-install.dts:30`) for one
+instrumented installed boot. `loglevel=4` does not hide it from journald.
+Cheaper still, and it needs only the owner's hands on the cable: unplug ~5 s and
+replug on `#20`. A PD DOWN/UP cycle re-runs `ucsi_register()`
+(`ucsi_glink.c:369-371`), so a replug either ends with
+`PPM init succeeded after N attempts` and a live `/sys/class/typec` — which
+would make the whole thing a readiness race with a known workaround — or prints
+a second `stop trying` at a new timestamp, which localises the trigger either
+way. (`dmesg` stays denied; the journal is persistent, so read-only ssh can read
+the result after the link comes back.)
+
 ### 4.3 Two log lines that are normal here, and one that is ours
 
 ```
@@ -812,9 +858,14 @@ rather than fixing a break:
    the console (ssh runs over that gadget), so it needs a second path in or the
    owner at the cable.
 3. Why `ucsi_glink: PPM init failed, stop trying` appears on installed `#20`
-   but on **neither** RAM boot — S2a/S2b journals have no ucsi failure line at
-   all. Whatever makes it fail on the installed build is worth knowing before
-   anything depends on UCSI.
+   but on **neither** RAM boot — **diagnosed 2026-12-02, not fixed**
+   (§4.2 last block, `evidence/20261202-s33-ppm-installed.txt`): 3/3 installed
+   boots print it at ~226.7 s, 3/3 RAM boots never do; `-EPROBE_DEFER` is
+   measured impossible on the installed DT, so it is `-EAGAIN` from the ADSP's
+   PPM, and the 1 s budget says `ucsi_register()` only ran at ~225.7 s. **The DT
+   neither causes it nor cures it**, so this stays a UCSI-side task independent
+   of the merge. Next: the replug test (owner's hands, no flash) and one
+   `dyndbg` bootargs boot to name the errno.
 
 With the muxes enabled (`S2`) the altmode driver finally binds; it creates a
 DRM HPD bridge per connector (`pmic_glink_altmode.c:626-631
@@ -960,8 +1011,11 @@ aux devices for `qcom,pmic-glink`; the altmode driver is a separate .ko).
 ## 8. Open items (check before/at each step)
 
 1. ~~S0 measurements: actual live DT, module/device state.~~ **Done** (§3.1).
-   Still open: which of the two `-EAGAIN` producers it is (needs a dyndbg
-   bootargs boot, §5 S0-rem b).
+   Still open: which of the two `-EAGAIN` producers it is, and why the PMIC
+   GLINK client state only goes UP ~225 s into the installed boot (§4.2,
+   `evidence/20261202-s33-ppm-installed.txt`). Both need one `dyndbg` bootargs
+   boot (§5 S0-rem b), and the replug test may answer the practical half of it
+   without any rebuild.
 2. ~~Why `aux_bridge` defers.~~ **Answered** (§4.3): `phy-qcom-qmp-combo` is
    bound and registers a DRM aux bridge, which waits for the DisplayPort bridge
    that `&mdss_dp0 { status = "disabled"; }` removes. No power side effects.

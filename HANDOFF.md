@@ -439,6 +439,52 @@ unit is in its exact known-good baseline (i2c `0-0034 0-0035 i2c-0`,
 battery 100, 0 failed units). Record:
 `evidence/20261202-s2b-negative-control.txt`. **S2b is closed.**
 
+### S3 item 3 measured (2026-12-02): the `PPM init failed` line is not the DT's
+
+Read-only `phone` ssh on installed `#20` + the phone's own 7.4-rc3 tree on
+`atl-mini-vm` (no build, no boot, nothing written). Result in one line: **the
+DT change neither causes nor fixes the UCSI failure, so installing `main` will
+not make `/sys/class/typec` appear.** Evidence:
+`evidence/20261202-s33-ppm-installed.txt`; analysis in the plan §4.2.
+
+- **Reproduces by build, not by chance:** 3/3 installed `#20` boots print
+  `ucsi_glink.pmic_glink_ucsi pmic_glink.ucsi.0: PPM init failed, stop trying`
+  at monotonic **226.56 / 226.71 / 228.46 s**; 3/3 RAM boots of 2026-12-02 print
+  nothing. (The two negative-control records do not contradict this: they were
+  captured before the ~226 s mark.)
+- **`-EPROBE_DEFER` is measured impossible** on the installed DT: `find
+  /sys/firmware/devicetree/base -name usb-role-switch` is empty for the whole
+  tree, the connector is `usb-c-connector` (so `usb_role_switch_is_parent()`
+  does not apply), and its other two graph edges resolve to `typec-mux@1c` /
+  `typec-mux@e` — those nodes **do** exist (only their i2c adapters are
+  `status="disabled"`), they just carry no `usb-role-switch`, so
+  `base/property.c:1362-1390` + `roles/class.c:126-140` skip them. `ucsi.c` has
+  no mux/switch/retimer lookup at all in this version.
+- ⇒ the code path is **`-EAGAIN`** (PPM reported 0 connectors, or rejected the
+  command), budget 1 s (`ucsi.h:491-494`). A line at ~226.7 s therefore means
+  `ucsi_register()` ran at ~225.7 s: the `pd_running` gate
+  (`ucsi_glink.c:357-371`, `:402`; client UP = glink endpoint **and** PDR state
+  of `"tms/servreg"`, `soc/qcom/pmic_glink.c:215-235`, `:397`) fired **219 s
+  after** `adsp is now up` (6.39 s) and 181 s after the pmic_glink aux devices
+  already existed (altmode deferral at 44.0 s). The journal is empty for the 20 s
+  around it; no suspend, no remoteproc restart.
+- **Two questions left** (why the client state comes up that late, and why the
+  PPM still refuses commands then) and both need `ucsi.c:2278`'s `dev_dbg` line,
+  which names the errno: one flag, no code —
+  `RAMBOOT_CMDLINE="typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p"`
+  (`boot/android-bootimg/make-ramboot.sh:96`), or the same in the install DT's
+  `chosen/bootargs` (`dts/sm8650-oneplus-waffle-fap-install.dts:30`) for one
+  diagnostic installed boot. `loglevel=4` does not hide them from journald.
+- **Cheapest next test, owner's hands only:** unplug ~5 s + replug on `#20`. A PD
+  DOWN/UP cycle re-runs `ucsi_register()` (`ucsi_glink.c:369-371`); either the
+  next journal shows `PPM init succeeded after N attempts` with a live
+  `/sys/class/typec` (⇒ readiness race, replug is a workaround) or a second
+  `stop trying` at a new time (⇒ localises the trigger). ssh rides that very
+  gadget, so the link drops during the test by design.
+- Dead end recorded so it is not retried: dating module loads from sysfs inode
+  times fails (kernfs mtimes move with children; chrony steps the clock at
+  5.6 s). Use `journalctl -b -o short-monotonic` only.
+
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
 The S2a branch tip is now `461dd0b` (the branch was rebased on `main`'s docs
