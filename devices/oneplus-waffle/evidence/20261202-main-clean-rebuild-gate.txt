@@ -111,3 +111,21 @@ state: same four DTBs, same `.config`, same 539 built-ins, same 5231 `.ko`,
 0 installed `.ko` missing, 7/7 patches apply. The vehicle is flash-ready, but
 the flash itself stays the owner's hands (and the DTB sha match means the S2a
 +S2b DT result is what gets installed, exactly as RAM-measured).
+
+Follow-up in the same session: the two diagnostics (`490e056` installroot
+`fap-waffle.conf`, `491feed` install-DT `dyndbg` bootargs) were then built
+incrementally on top of this tree (`OUT=~/Develop/fap-build/waffle-full-main-dbg`,
+~3 min, log `build-full-main-dbg-20261202-0820.log`). Rule-4 check of the built
+install DTB (decoded with `dtc` **on the workstation** — `dtc` is absent on
+`atl-mini-vm`, where a silently failed `dtc` had produced two empty files and a
+false "no diff"):
+
+    -  ... deferred_probe_timeout=30
+    +  ... deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p
+
+one hunk only; `plain` `01273ab7…`, `netroot` `53648680…`, `lptest` `9605d449…`
+and `kernel.config` `12ff8ef7…` unchanged; install DTB now `0d524bf6…`;
+`modules.builtin` `fd87ccfa…` (539) and the 5231-`.ko` set identical to this
+build; 0 installed `.ko` missing. Note that the conf file reaches the phone
+only through the separate `installroot` command (`OUT/install-images/fap-root.img`,
+needs `INSTALLROOT_SRC`), not through `boot_b`.

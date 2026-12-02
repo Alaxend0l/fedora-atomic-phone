@@ -872,8 +872,13 @@ rather than fixing a break:
    outcome, since the RAM-vs-installed delta also covers the build, the
    initramfs and the cmdline (see §4.2). Next, in cost order: put netroot's
    `etc/modules-load.d/fap-waffle.conf` (`qrtr`, `qcom_pd_mapper`) into
-   `installroot` and re-measure the timestamp; the replug test (owner's hands,
-   no flash); then one `dyndbg` bootargs boot to name the errno.
+   `installroot` and re-measure the timestamp (**done as code 2026-12-02
+   `490e056`; it reaches the phone only via the separate `installroot`
+   command → `OUT/install-images/fap-root.img` → fastbootd `flash fap_root`,
+   not via `boot_b`**); the replug test (owner's hands, no flash); then one
+   `dyndbg` bootargs boot to name the errno (**in the install DTB as
+   `491feed`, i.e. inside `boot_b`** — see
+   `evidence/20261202-main-clean-rebuild-gate.txt` for the rule-4 hunk).
 
 With the muxes enabled (`S2`) the altmode driver finally binds; it creates a
 DRM HPD bridge per connector (`pmic_glink_altmode.c:626-631

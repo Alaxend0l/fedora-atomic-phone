@@ -551,6 +551,42 @@ with a second, incremental build so rule 4 can show each DTB hunk. Flash remains
 the owner's hands; after it, rule 2 says re-capture the installed `.ko`/
 `modules.builtin`/`.config` as `2026120x-kernel21-*`.
 
+### The two diagnostics built: which artifact each one lands in (2026-12-02)
+
+`490e056` (installroot `etc/modules-load.d/fap-waffle.conf`) and `491feed`
+(install-DT `dyndbg` bootargs) were rebuilt incrementally on top of the gated
+`6caebaf` tree — `out-waffle-full` kept, `OUT=~/Develop/fap-build/waffle-full-main-dbg`,
+~3 min, log `build-full-main-dbg-20261202-0820.log`.
+
+Rule 4 (diff the built DTBs of adjacent builds, decoded with `dtc` on the
+workstation — `dtc` is **not** installed on `atl-mini-vm`, and an empty output
+from a failed `dtc` once produced a false "no diff"):
+
+    chosen/bootargs:
+      -  ... deferred_probe_timeout=30
+      +  ... deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p
+
+    exactly one hunk; the other three DTBs are byte-identical to the gated build
+      plain    01273ab7fab5f8f9829431eebf83e01cff52afb28af8fecdec46600de727fe21  (unchanged)
+      netroot  536486806fb47b108532d32e40210dfd00eea0b1c93b33dac57523a849a0b729  (unchanged)
+      lptest   9605d44956e0d3b1f08966847c46b52edea242388e50c37555a5ffcd7a2ff641  (unchanged)
+      install  0d524bf6f39564b4279fd058c83e03ec4b793cc678c5263fc5b949c4b06d86c0  (new)
+    kernel.config 12ff8ef7... unchanged; modules.builtin 539 lines fd87ccfa... unchanged;
+    the vehicle's 5231 .ko paths equal the gated build's; 0 installed .ko missing.
+
+**Which partition carries which diagnostic** — easy to get wrong, so it is
+spelled out: the `dyndbg` flags live in the install DTB, i.e. in
+`ramboot/waffle-uniloader-v4-install.img` = `boot_b/fap-boot_b.img`
+(`fap-waffle-build.sh:556-560` pads it to `BOOT_B_SIZE`). The `qrtr`/
+`qcom_pd_mapper` force-load file lives in `installroot/`, which is applied by
+`cp -a "$DEV/installroot/." "$R/"` (`:633`) inside the **`installroot` command**
+only — it produces `OUT/install-images/fap-root.img` for fastbootd's
+`flash fap_root` and needs `INSTALLROOT_SRC=<netroot tarball>`. That command
+was **not** in this build line, so neither OUT has `install-images/`, and
+flashing `boot_b` alone will *not* put `fap-waffle.conf` on the installed root.
+Two separate flashes, two separate measurements: `boot_b` gives the errno,
+`fap_root` gives the timestamp.
+
 ## Update 2026-11-23 (later, same day): RAM-boot image built and checked; blocked on root on the phone
 
 The S2a branch tip is now `461dd0b` (the branch was rebased on `main`'s docs
