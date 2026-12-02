@@ -30,6 +30,7 @@ committed; they are identified by SHA256 and by their on-disk location.
 | `20261202-s2b-journal.txt` | journal excerpts of the same boot: new `usb@a600000 ↔ connector@0` cycle pair (graph edge live), zero ucsi/PPM failure lines, no deferred probes left. |
 | `20261202-s2b-charger-swap.txt` | owner's cable→wall-charger→cable test on the same boot: connector-change noise only, gadget recovered, `otg_vbus` regulator present but disabled throughout. |
 | `20261202-s2b-negative-control.txt` | same script on installed `#20` after the rollback: every S2b trait absent (incl. the blank role-switch line) — closes the S2b A/B. |
+| `20261202-merge-main-rebuild.txt` | merged `main` (`b47bf61`) rebuilt on `atl-mini-vm`: install-DTB sha256 **identical** to the booted S2b vehicle, same 5231 `.ko`, `modules.builtin` sha identical, and the SPDX-headered patches `0011`/`0012` apply. Says what it does not prove (the compile was incremental). |
 | `20261202-s2a-ramboot-journal.txt` | `journalctl -b` excerpts from the RAM boot: both muxes bound, `geni_i2c a8c000.i2c`/`a98000.i2c` up, dependency cycles between `typec-mux@*` and `/pmic-glink/connector@0` resolved by the core. |
 | `probes/` | the read-only probe scripts used and their raw output (kept so the numbers above can be re-derived; `dmesg` is denied to the `phone` user — use `journalctl -b`). |
 
@@ -57,3 +58,9 @@ committed; they are identified by SHA256 and by their on-disk location.
    build that had silently lost S2a (the dtsi was synced from the hygiene
    branch, which forked before the S2a commit — sync DT changes from the
    branch under test: `oneplus12-typec-s2b`, worktree `~/Develop/fap-s2b`).
+5. **After merging, rebuild from the merge and compare to the measured
+   artifacts.** A clean merge proves the *text* combined correctly, not that
+   the merged tree still builds what was booted — the merge can drop a file
+   another branch needed, or land a change nobody compiled. On 2026-12-02 the
+   merged `main` rebuilt to an install-DTB with the same sha256 as the vehicle
+   the phone RAM-booted (`20261202-merge-main-rebuild.txt`).

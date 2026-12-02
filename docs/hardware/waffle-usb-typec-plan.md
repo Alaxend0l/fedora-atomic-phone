@@ -785,7 +785,36 @@ Battery impact of S2: **none on the charge path** (the ADSP still owns
 charging), but it does give Linux the ability to switch power role / VBUS —
 §6 covers how we keep that inert.
 
+**S2 (S2a + S2b) merged into `main` on 2026-12-02**: `b47bf61`, from `761337f`
+(`oneplus12-typec-s2b`, the DT change) and `b47bf61` (`s0-hygiene-20261201`,
+docs/scripts/evidence). Nothing pushed. The merged tree was rebuilt and
+compared to the artifacts the phone actually ran, per rule 5 of
+`devices/oneplus-waffle/evidence/README.md`: `20261202-merge-main-rebuild.txt`.
+
 ### S3 — Altmode consistency: DP is still off, say so explicitly
+
+The "open item to verify before merging S2" asked below is **answered by the
+S2a/S2b RAM boots**: with the muxes enabled the altmode driver binds
+(`pmic_glink.altmode.0` bound to `pmic_glink_altmode`, and the predicted second
+`aux_bridge` instance appears) while `&mdss_dp0` stays disabled, with **0
+failed units and no deferred probes left** in either boot. So option (a) is the
+measured state, and S3 becomes "record it and close the three loose ends"
+rather than fixing a break:
+
+1. pmic-glink advertises `data_role=host [device]` / `power_role=source [sink]`
+   on the connector class with **no cable and `partner=no`** — wrong defaults
+   for a phone; find where they are set (`pmic_glink_altmode.c` / the glink
+   callback) and decide whether to fix them or leave them, without touching
+   VBUS.
+2. Whether a ucsi connector-change push actually reaches dwc3's
+   `role_switch` callback. Deferred deliberately: the direct test is writing
+   `host` to `/sys/class/usb_role/a600000.usb-role-switch/switch`, which drops
+   the console (ssh runs over that gadget), so it needs a second path in or the
+   owner at the cable.
+3. Why `ucsi_glink: PPM init failed, stop trying` appears on installed `#20`
+   but on **neither** RAM boot — S2a/S2b journals have no ucsi failure line at
+   all. Whatever makes it fail on the installed build is worth knowing before
+   anything depends on UCSI.
 
 With the muxes enabled (`S2`) the altmode driver finally binds; it creates a
 DRM HPD bridge per connector (`pmic_glink_altmode.c:626-631

@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Merge rebuild check: does `main` build what the phone actually ran? (2026-12-02)
+
+`main` after the two merges is `b47bf61` (`761337f` = `oneplus12-typec-s2b`,
+the DT change; `b47bf61` = `s0-hygiene-20261201`, docs/scripts/evidence).
+This record answers the question the gate rules in README.md raise: is the
+merged tree the same *build input* as the vehicle that was RAM-booted and
+measured (`evidence/20261202-s2b-vehicle-SHA256SUMS.txt`)?
+
+Runner: `atl-mini-vm`. Tree: rsync of merged `main` (no `.git`). OUT:
+`~/Develop/fap-build/waffle-full-s2b-check`. Log:
+`~/Develop/fap-build/logs/main-merge-retry.log`.
+
+    cd ~/Develop/fedora-atomic-phone && OUT=$HOME/Develop/fap-build/waffle-full-s2b-check \
+      FAP_OFFLINE=0 JOBS=8 KERNEL_TREE=waffle \
+      devices/oneplus-waffle/build-env/fap-waffle-build.sh kernel --full dtb
+
+1. Patches applied by the merged tree (stage `kernel`, then again in `dtb`).
+   `0011` and `0012` now carry an SPDX line that was not present in the tree
+   the S2b vehicle was built from, so this is what proves the header line is
+   harmless to `git apply`. `0099-DEBUG-remoteproc-stop-markers.patch` is not
+   in `series` and is never applied.
+
+    applied: 0001-power-sequencing-qcom-wcn-power-down-at-shutdown.patch
+    applied: 0002-ASoC-codecs-add-TFA9874-amplifier-driver.patch
+    applied: 0003-ASoC-qcom-sc8280xp-32-bit-SECONDARY_MI2S_RX-on-OnePlus-12.patch
+    applied: 0004-ASoC-qcom-q6apm-dai-accept-S32_LE-playback.patch
+    applied: 0010-drm-panel-boe-aa545-keep-backlight-writes-off-the-bus-while-off.patch
+    applied: 0011-rpmsg-glink-refuse-reopen-while-a-local-close-is-pending.patch
+    applied: 0012-PM-clock_ops-fail-pm_clk_resume-when-a-clock-cannot-be-enabled.patch
+
+    ==> Config (full): Fedora kernel-aarch64-fedora.config + kernels/qcom-sm8650/fap.config + waffle.config + build.config
+    fragment check: ok
+
+2. The build's own DT check, all four DTBs (this line is printed by
+   `fap-waffle-build.sh` for each DTB it produces):
+
+    sm8650-oneplus-waffle-fap.dtb:            memory: 52 cells; usb dr_mode otg
+    sm8650-oneplus-waffle-fap-netroot.dtb:    memory: 52 cells; usb dr_mode otg
+    sm8650-oneplus-waffle-fap-install.dtb:    memory: 52 cells; usb dr_mode otg
+    sm8650-oneplus-waffle-fap-lptest.dtb:     memory: 52 cells; usb dr_mode otg
+
+3. Module tree vs the gated S2b vehicle (rule 3 in README.md: compare real
+   build output, never a `.config` diff). Same set, zero delta:
+
+    .ko count: 5231            lists compared with cmp: identical (0 differing lines)
+    modules.builtin sha256: fd87ccfac3905ef721014c3c7b40c9bb791035ef1a963bc4b6cb56d7b78ece3d
+    (both equal to the S2b build's, and to evidence/20261202-s2b-ko-secsize-sweep.txt)
+
+4. The artifact that is actually handed to the bootloader, built from merged
+   `main`, is byte-identical to the one the phone RAM-booted (rule 1: compare
+   the built DTB, and rule 2: pin the SHA before syncing the runner). The
+   stage-dir DTB of this build vs the vehicle's pinned `parts/` entries:
+
+    stage/sm8650-oneplus-waffle-fap-install.dtb  151517 B  sha256 fcf86bd28fed17bfeaeadc34fe8b232e53814064ae87fb8e31aa7aba7ce4bb76
+      == parts/sm8650-oneplus-waffle-fap-install.dtb in 20261202-s2b-vehicle-SHA256SUMS.txt
+    stage/sm8650-oneplus-waffle-fap.dtb          149527 B  sha256 01273ab7fab5f8f9829431eebf83e01cff52afb28af8fecdec46600de727fe21
+      == parts/sm8650-oneplus-waffle-fap.dtb
+
+   And the vehicle on disk still verifies against its own manifest: `sha256sum
+   -c SHA256SUMS` in `~/Develop/fap-build/waffle-full-s2b` on the runner
+   reports 17 OK, 0 failed — so the reference is not a stale copy.
+
+   Decoded (`dtc -I dtb -O dts`, dtc 1.8.1 on the workstation), the dwc3 core
+   node carries exactly the S2b state that was measured on the phone:
+
+    dr_mode = "otg"        1 occurrence
+    usb-role-switch;       1 occurrence (dwc3 core node, with tx-fifo-resize/dma-coherent)
+
+Caveat, stated so nobody over-reads this: the kernel compile in this run was
+**incremental** — the build volume keeps the prepared source tree and its
+objects from the S2b build, and the merge adds no kernel source change (only a
+patch-file header line, which does not alter the applied hunks). So this run
+proves "merged `main` is the same build input, and produces the same
+artifacts", not a clean-room rebuild; the clean-room `--full` rebuild is what
+`evidence/20261202-s2b-vehicle-SHA256SUMS.txt` and the ko sweep already record.
+
+Conclusion: `main` at `b47bf61` builds the measured S2b state. No phone was
+touched for this check.

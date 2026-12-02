@@ -8,7 +8,8 @@ notebooks (not in git; contain unit data) are `~/Develop/OnePlus12/`
 
 ## Update 2026-12-01: hygiene pass on a branch; S2a RAM boot authorized (owner present)
 
-**Repo work, branch `s0-hygiene-20261201` (nothing merged, `main` still
+**Repo work, branch `s0-hygiene-20261201` (merged into `main` on 2026-12-02,
+see the merge note at the end of this update; at the time of writing `main` was
 `b57b5f7`):** five S0 commits — the three untagged kernel patches now carry an
 SPDX line so `tools/check-spdx.sh` is green again (`7efbcd5`);
 `fap-waffle-build.sh` labels its host bind mounts `:z`/`:ro,z` when
@@ -17,10 +18,12 @@ SPDX line so `tools/check-spdx.sh` is green again (`7efbcd5`);
 generated `docs/devices.md` refreshed from this file (21 works / 4 partial /
 8 broken / 12 untested / 1 n-a) and the stale README status rewritten
 (`1bf64ca`); the log rows for this pass (`05838b5`); `DEVICE_STATUS="usable"`
-per the owner's call (`f5c61d1`). **CI's lint job is still red**:
-`shellcheck -S warning` fails on two pre-existing scripts
-(`fap-waydroid-omx-fix:20` SC2010, `typec-check.sh:98` SC2046) — owner's call on
-a follow-up.
+per the owner's call (`f5c61d1`). **CI's lint job**: `shellcheck -S warning`
+had two findings; `typec-check.sh:98` (SC2046, unquoted `$(ls …)`) went away
+with this session's rewrite of that script, and one is left —
+`devices/oneplus-waffle/installroot/usr/libexec/fap-waydroid-omx-fix:20`
+(SC2010, `ls | grep`), pre-existing and outside this task, so the owner's call
+(one line: glob `/usr/lib64/gstreamer-1.0/*.so` instead).
 
 **Owner-granted exception for the S2a RAM boot (this session, owner at the
 keyboard), scoped:** an agent may run `fastboot devices` and
@@ -336,7 +339,57 @@ and `/sys/class/typec` empty — while the same script printed present+bound
 during the RAM boot. So the before/after delta is the DT+vehicle, not the
 script. Record: `devices/oneplus-waffle/evidence/20261202-s2a-negative-control.txt`.
 
-### S2b MEASURED (2026-12-02, owner present): pass; rollback is outstanding
+### S2b+S2a merged into `main` (2026-12-02, night): `main` is `b47bf61`
+
+Two `--no-ff` merges, repo style, each message saying what was run:
+**`761337f`** merges **`oneplus12-typec-s2b`** (the DT change — one file, the
+only functional delta) and **`b47bf61`** merges **`s0-hygiene-20261201`**
+(docs, `typec-check.sh`, `evidence/`, `features.yaml`, `device.env`, the
+SELinux `:z` build-env fix, SPDX headers on the 3 kernel patches).
+**No conflict, and no resolution was needed**: the hygiene branch forked from
+main *after* the S2a rollback, so it never touched `dts/` — the dtsi-conflict
+plan from the S2b session was moot. Verified instead by content: merged
+`sm8650-oneplus-waffle-fap.dtsi` md5 `18ae1a3e…`, byte-identical to
+`oneplus12-typec-s2b`'s, i.e. `main` now holds exactly the tree that produced
+the vehicle the phone RAM-booted. Post-merge validators green:
+`tools/check-spdx.sh`, `tools/check-device.sh devices/oneplus-waffle`,
+`bash tools/tests/run.sh` (28 tests), `bash -n` on the touched scripts.
+
+The build-env file rode in on the hygiene branch. Rule 6 makes build-env edits
+the owner's to review and apply, so I asked before landing it; the owner chose
+"merge it too — I'm applying it", and the merge message names the file and the
+reason (SELinux labels on the podman bind mounts; it changes no build input).
+
+**Reproduce-from-`main` build (done):** mini synced to merged `main`,
+`OUT=$HOME/Develop/fap-build/waffle-full-s2b-check FAP_OFFLINE=0 JOBS=8
+KERNEL_TREE=waffle devices/oneplus-waffle/build-env/fap-waffle-build.sh kernel
+--full dtb`, log `~/Develop/fap-build/logs/main-merge-retry.log`. Results:
+all 7 patches in `series` applied — including `0011`/`0012` with the new SPDX
+line, so the header change is safe for `git apply` (`0099-DEBUG` is not in
+`series` and is never applied); config fragment check ok; the module set is the
+same **5231 `.ko`** with a **0-line delta** and `modules.builtin` sha
+`fd87ccfa…`, identical to the gated S2b vehicle; and the install DTB built from
+`main` is **byte-identical** to the one the phone RAM-booted (`fcf86bd2…`,
+= `evidence/20261202-s2b-vehicle-SHA256SUMS.txt`), with one
+`dr_mode = "otg"` and `usb-role-switch` on the dwc3 core node. Honest caveat:
+the kernel compile was **incremental** (the tree reuses the prepared source and
+the object files from the S2b build, because the merge changes no kernel
+source), so this proves "same inputs, same artifacts" rather than a clean-room
+rebuild; the clean-room rebuild is what `evidence/20261202-s2b-*` already
+records. Runner `atl-mini-vm` is now on a **main** tree, not a branch tree.
+
+Nothing pushed — the owner has not asked for a push. `oneplus12-typec-s2b` and
+`s0-hygiene-20261201` stay as the record of how the merged content was built
+and gated; worktrees `~/Develop/fap-s2b` / `~/Develop/fap-s0-hygiene` kept
+until the owner says otherwise. Next port stage is **S3** (plan §6), open
+items: pmic-glink's `host`/`source` role defaults with `partner=no`, whether a
+ucsi connector-change push reaches dwc3 (the deliberate `host` write is
+deferred — it drops the console), and why `ucsi_glink: PPM init failed` shows
+on installed `#20` but never on a RAM boot. One loose end for the owner: CI's
+lint job still has `installroot/usr/libexec/fap-waydroid-omx-fix:20`
+(SC2010, pre-existing, outside this task).
+
+### S2b MEASURED (2026-12-02, owner present): pass; rollback done, negative control passed
 
 S2b = `&usb_1`: `dr_mode = "otg"`, board `usb-role-switch` restored (our
 `/delete-property/` dropped); nothing else. Branch **`oneplus12-typec-s2b`**
