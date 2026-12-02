@@ -1,0 +1,1839 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# imx615 cold-probe -5 vs warm re-bind, media graph, and the first streaming
+# attempt on installed build #3 (boot_id d7683ad2-..., 2026-12-02).
+# Unprivileged commands via ssh atl-oneplus12; sudo lines with the temporary
+# `phone` password (runtime sysfs/journal reads only, no storage writes).
+== media-ctl -p /dev/media0 (full graph, sensor bound) ==
+Media controller API version 7.4.0
+
+Media device information
+------------------------
+driver          qcom-camss
+model           Qualcomm Camera Subsystem
+serial          
+bus info        platform:acb6000.isp
+hw revision     0x0
+driver version  7.4.0
+
+Device topology
+- entity 1: msm_csiphy0 (2 pads, 5 links, 0 routes)
+            type V4L2 subdev subtype Unknown flags 0
+            device node name /dev/v4l-subdev0
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_csid0":0 []
+		-> "msm_csid1":0 []
+		-> "msm_csid2":0 []
+		-> "msm_csid3":0 []
+		-> "msm_csid4":0 []
+
+- entity 4: msm_csiphy1 (2 pads, 5 links, 0 routes)
+            type V4L2 subdev subtype Unknown flags 0
+            device node name /dev/v4l-subdev1
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_csid0":0 []
+		-> "msm_csid1":0 []
+		-> "msm_csid2":0 []
+		-> "msm_csid3":0 []
+		-> "msm_csid4":0 []
+
+- entity 7: msm_csiphy2 (2 pads, 5 links, 0 routes)
+            type V4L2 subdev subtype Unknown flags 0
+            device node name /dev/v4l-subdev2
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_csid0":0 []
+		-> "msm_csid1":0 []
+		-> "msm_csid2":0 []
+		-> "msm_csid3":0 []
+		-> "msm_csid4":0 []
+
+- entity 10: msm_csiphy3 (2 pads, 5 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev3
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_csid0":0 []
+		-> "msm_csid1":0 []
+		-> "msm_csid2":0 []
+		-> "msm_csid3":0 []
+		-> "msm_csid4":0 []
+
+- entity 13: msm_csiphy4 (2 pads, 6 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev4
+	pad0: SINK
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+		<- "imx615 3-0010":0 [ENABLED,IMMUTABLE]
+	pad1: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+		-> "msm_csid0":0 []
+		-> "msm_csid1":0 []
+		-> "msm_csid2":0 []
+		-> "msm_csid3":0 []
+		-> "msm_csid4":0 [ENABLED]
+
+- entity 16: msm_csiphy5 (2 pads, 5 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev5
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_csid0":0 []
+		-> "msm_csid1":0 []
+		-> "msm_csid2":0 []
+		-> "msm_csid3":0 []
+		-> "msm_csid4":0 []
+
+- entity 19: msm_csid0 (5 pads, 23 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev6
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csiphy0":1 []
+		<- "msm_csiphy1":1 []
+		<- "msm_csiphy2":1 []
+		<- "msm_csiphy3":1 []
+		<- "msm_csiphy4":1 []
+		<- "msm_csiphy5":1 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi0":0 []
+		-> "msm_vfe1_rdi0":0 []
+		-> "msm_vfe2_rdi0":0 []
+		-> "msm_vfe3_rdi0":0 []
+		-> "msm_vfe4_rdi0":0 []
+	pad2: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi1":0 []
+		-> "msm_vfe1_rdi1":0 []
+		-> "msm_vfe2_rdi1":0 []
+		-> "msm_vfe3_rdi1":0 []
+		-> "msm_vfe4_rdi1":0 []
+	pad3: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi2":0 []
+		-> "msm_vfe1_rdi2":0 []
+		-> "msm_vfe2_rdi2":0 []
+		-> "msm_vfe3_rdi2":0 []
+		-> "msm_vfe4_rdi2":0 []
+	pad4: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe3_rdi3":0 []
+		-> "msm_vfe4_rdi3":0 []
+
+- entity 25: msm_csid1 (5 pads, 23 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev7
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csiphy0":1 []
+		<- "msm_csiphy1":1 []
+		<- "msm_csiphy2":1 []
+		<- "msm_csiphy3":1 []
+		<- "msm_csiphy4":1 []
+		<- "msm_csiphy5":1 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi0":0 []
+		-> "msm_vfe1_rdi0":0 []
+		-> "msm_vfe2_rdi0":0 []
+		-> "msm_vfe3_rdi0":0 []
+		-> "msm_vfe4_rdi0":0 []
+	pad2: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi1":0 []
+		-> "msm_vfe1_rdi1":0 []
+		-> "msm_vfe2_rdi1":0 []
+		-> "msm_vfe3_rdi1":0 []
+		-> "msm_vfe4_rdi1":0 []
+	pad3: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi2":0 []
+		-> "msm_vfe1_rdi2":0 []
+		-> "msm_vfe2_rdi2":0 []
+		-> "msm_vfe3_rdi2":0 []
+		-> "msm_vfe4_rdi2":0 []
+	pad4: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe3_rdi3":0 []
+		-> "msm_vfe4_rdi3":0 []
+
+- entity 31: msm_csid2 (5 pads, 23 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev8
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csiphy0":1 []
+		<- "msm_csiphy1":1 []
+		<- "msm_csiphy2":1 []
+		<- "msm_csiphy3":1 []
+		<- "msm_csiphy4":1 []
+		<- "msm_csiphy5":1 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi0":0 []
+		-> "msm_vfe1_rdi0":0 []
+		-> "msm_vfe2_rdi0":0 []
+		-> "msm_vfe3_rdi0":0 []
+		-> "msm_vfe4_rdi0":0 []
+	pad2: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi1":0 []
+		-> "msm_vfe1_rdi1":0 []
+		-> "msm_vfe2_rdi1":0 []
+		-> "msm_vfe3_rdi1":0 []
+		-> "msm_vfe4_rdi1":0 []
+	pad3: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi2":0 []
+		-> "msm_vfe1_rdi2":0 []
+		-> "msm_vfe2_rdi2":0 []
+		-> "msm_vfe3_rdi2":0 []
+		-> "msm_vfe4_rdi2":0 []
+	pad4: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe3_rdi3":0 []
+		-> "msm_vfe4_rdi3":0 []
+
+- entity 37: msm_csid3 (5 pads, 23 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev9
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csiphy0":1 []
+		<- "msm_csiphy1":1 []
+		<- "msm_csiphy2":1 []
+		<- "msm_csiphy3":1 []
+		<- "msm_csiphy4":1 []
+		<- "msm_csiphy5":1 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi0":0 []
+		-> "msm_vfe1_rdi0":0 []
+		-> "msm_vfe2_rdi0":0 []
+		-> "msm_vfe3_rdi0":0 []
+		-> "msm_vfe4_rdi0":0 []
+	pad2: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi1":0 []
+		-> "msm_vfe1_rdi1":0 []
+		-> "msm_vfe2_rdi1":0 []
+		-> "msm_vfe3_rdi1":0 []
+		-> "msm_vfe4_rdi1":0 []
+	pad3: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi2":0 []
+		-> "msm_vfe1_rdi2":0 []
+		-> "msm_vfe2_rdi2":0 []
+		-> "msm_vfe3_rdi2":0 []
+		-> "msm_vfe4_rdi2":0 []
+	pad4: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe3_rdi3":0 []
+		-> "msm_vfe4_rdi3":0 []
+
+- entity 43: msm_csid4 (5 pads, 23 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev10
+	pad0: SINK
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+		<- "msm_csiphy0":1 []
+		<- "msm_csiphy1":1 []
+		<- "msm_csiphy2":1 []
+		<- "msm_csiphy3":1 []
+		<- "msm_csiphy4":1 [ENABLED]
+		<- "msm_csiphy5":1 []
+	pad1: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi0":0 [ENABLED]
+		-> "msm_vfe1_rdi0":0 []
+		-> "msm_vfe2_rdi0":0 []
+		-> "msm_vfe3_rdi0":0 []
+		-> "msm_vfe4_rdi0":0 []
+	pad2: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi1":0 []
+		-> "msm_vfe1_rdi1":0 []
+		-> "msm_vfe2_rdi1":0 []
+		-> "msm_vfe3_rdi1":0 []
+		-> "msm_vfe4_rdi1":0 []
+	pad3: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+		-> "msm_vfe0_rdi2":0 []
+		-> "msm_vfe1_rdi2":0 []
+		-> "msm_vfe2_rdi2":0 []
+		-> "msm_vfe3_rdi2":0 []
+		-> "msm_vfe4_rdi2":0 []
+	pad4: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+		-> "msm_vfe3_rdi3":0 []
+		-> "msm_vfe4_rdi3":0 []
+
+- entity 49: msm_vfe0_rdi0 (2 pads, 6 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev11
+	pad0: SINK
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+		<- "msm_csid0":1 []
+		<- "msm_csid1":1 []
+		<- "msm_csid2":1 []
+		<- "msm_csid3":1 []
+		<- "msm_csid4":1 [ENABLED]
+	pad1: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:srgb]
+		-> "msm_vfe0_video0":0 [ENABLED,IMMUTABLE]
+
+- entity 52: msm_vfe0_video0 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video0
+	pad0: SINK
+		<- "msm_vfe0_rdi0":1 [ENABLED,IMMUTABLE]
+
+- entity 58: msm_vfe0_rdi1 (2 pads, 6 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev12
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":2 []
+		<- "msm_csid1":2 []
+		<- "msm_csid2":2 []
+		<- "msm_csid3":2 []
+		<- "msm_csid4":2 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_video1":0 [ENABLED,IMMUTABLE]
+
+- entity 61: msm_vfe0_video1 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video2
+	pad0: SINK
+		<- "msm_vfe0_rdi1":1 [ENABLED,IMMUTABLE]
+
+- entity 67: msm_vfe0_rdi2 (2 pads, 6 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev13
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":3 []
+		<- "msm_csid1":3 []
+		<- "msm_csid2":3 []
+		<- "msm_csid3":3 []
+		<- "msm_csid4":3 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe0_video2":0 [ENABLED,IMMUTABLE]
+
+- entity 70: msm_vfe0_video2 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video3
+	pad0: SINK
+		<- "msm_vfe0_rdi2":1 [ENABLED,IMMUTABLE]
+
+- entity 76: msm_vfe1_rdi0 (2 pads, 6 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev14
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":1 []
+		<- "msm_csid1":1 []
+		<- "msm_csid2":1 []
+		<- "msm_csid3":1 []
+		<- "msm_csid4":1 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe1_video0":0 [ENABLED,IMMUTABLE]
+
+- entity 79: msm_vfe1_video0 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video5
+	pad0: SINK
+		<- "msm_vfe1_rdi0":1 [ENABLED,IMMUTABLE]
+
+- entity 85: msm_vfe1_rdi1 (2 pads, 6 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev15
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":2 []
+		<- "msm_csid1":2 []
+		<- "msm_csid2":2 []
+		<- "msm_csid3":2 []
+		<- "msm_csid4":2 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe1_video1":0 [ENABLED,IMMUTABLE]
+
+- entity 88: msm_vfe1_video1 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video6
+	pad0: SINK
+		<- "msm_vfe1_rdi1":1 [ENABLED,IMMUTABLE]
+
+- entity 94: msm_vfe1_rdi2 (2 pads, 6 links, 0 routes)
+             type V4L2 subdev subtype Unknown flags 0
+             device node name /dev/v4l-subdev16
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":3 []
+		<- "msm_csid1":3 []
+		<- "msm_csid2":3 []
+		<- "msm_csid3":3 []
+		<- "msm_csid4":3 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe1_video2":0 [ENABLED,IMMUTABLE]
+
+- entity 97: msm_vfe1_video2 (1 pad, 1 link)
+             type Node subtype V4L flags 0
+             device node name /dev/video7
+	pad0: SINK
+		<- "msm_vfe1_rdi2":1 [ENABLED,IMMUTABLE]
+
+- entity 103: msm_vfe2_rdi0 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev17
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":1 []
+		<- "msm_csid1":1 []
+		<- "msm_csid2":1 []
+		<- "msm_csid3":1 []
+		<- "msm_csid4":1 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe2_video0":0 [ENABLED,IMMUTABLE]
+
+- entity 106: msm_vfe2_video0 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video8
+	pad0: SINK
+		<- "msm_vfe2_rdi0":1 [ENABLED,IMMUTABLE]
+
+- entity 112: msm_vfe2_rdi1 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev18
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":2 []
+		<- "msm_csid1":2 []
+		<- "msm_csid2":2 []
+		<- "msm_csid3":2 []
+		<- "msm_csid4":2 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe2_video1":0 [ENABLED,IMMUTABLE]
+
+- entity 115: msm_vfe2_video1 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video9
+	pad0: SINK
+		<- "msm_vfe2_rdi1":1 [ENABLED,IMMUTABLE]
+
+- entity 121: msm_vfe2_rdi2 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev19
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":3 []
+		<- "msm_csid1":3 []
+		<- "msm_csid2":3 []
+		<- "msm_csid3":3 []
+		<- "msm_csid4":3 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe2_video2":0 [ENABLED,IMMUTABLE]
+
+- entity 124: msm_vfe2_video2 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video10
+	pad0: SINK
+		<- "msm_vfe2_rdi2":1 [ENABLED,IMMUTABLE]
+
+- entity 130: msm_vfe3_rdi0 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev20
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":1 []
+		<- "msm_csid1":1 []
+		<- "msm_csid2":1 []
+		<- "msm_csid3":1 []
+		<- "msm_csid4":1 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe3_video0":0 [ENABLED,IMMUTABLE]
+
+- entity 133: msm_vfe3_video0 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video11
+	pad0: SINK
+		<- "msm_vfe3_rdi0":1 [ENABLED,IMMUTABLE]
+
+- entity 139: msm_vfe3_rdi1 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev21
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":2 []
+		<- "msm_csid1":2 []
+		<- "msm_csid2":2 []
+		<- "msm_csid3":2 []
+		<- "msm_csid4":2 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe3_video1":0 [ENABLED,IMMUTABLE]
+
+- entity 142: msm_vfe3_video1 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video12
+	pad0: SINK
+		<- "msm_vfe3_rdi1":1 [ENABLED,IMMUTABLE]
+
+- entity 148: msm_vfe3_rdi2 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev22
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":3 []
+		<- "msm_csid1":3 []
+		<- "msm_csid2":3 []
+		<- "msm_csid3":3 []
+		<- "msm_csid4":3 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe3_video2":0 [ENABLED,IMMUTABLE]
+
+- entity 151: msm_vfe3_video2 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video13
+	pad0: SINK
+		<- "msm_vfe3_rdi2":1 [ENABLED,IMMUTABLE]
+
+- entity 157: msm_vfe3_rdi3 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev23
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb
+		 compose.bounds:(0,0)/1920x1080
+		 compose:(0,0)/1920x1080]
+		<- "msm_csid0":4 []
+		<- "msm_csid1":4 []
+		<- "msm_csid2":4 []
+		<- "msm_csid3":4 []
+		<- "msm_csid4":4 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb
+		 crop.bounds:(0,0)/1920x1080
+		 crop:(0,0)/1920x1080]
+		-> "msm_vfe3_video3":0 [ENABLED,IMMUTABLE]
+
+- entity 160: msm_vfe3_video3 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video14
+	pad0: SINK
+		<- "msm_vfe3_rdi3":1 [ENABLED,IMMUTABLE]
+
+- entity 166: msm_vfe4_rdi0 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev24
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":1 []
+		<- "msm_csid1":1 []
+		<- "msm_csid2":1 []
+		<- "msm_csid3":1 []
+		<- "msm_csid4":1 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe4_video0":0 [ENABLED,IMMUTABLE]
+
+- entity 169: msm_vfe4_video0 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video15
+	pad0: SINK
+		<- "msm_vfe4_rdi0":1 [ENABLED,IMMUTABLE]
+
+- entity 175: msm_vfe4_rdi1 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev25
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":2 []
+		<- "msm_csid1":2 []
+		<- "msm_csid2":2 []
+		<- "msm_csid3":2 []
+		<- "msm_csid4":2 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe4_video1":0 [ENABLED,IMMUTABLE]
+
+- entity 178: msm_vfe4_video1 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video16
+	pad0: SINK
+		<- "msm_vfe4_rdi1":1 [ENABLED,IMMUTABLE]
+
+- entity 184: msm_vfe4_rdi2 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev26
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		<- "msm_csid0":3 []
+		<- "msm_csid1":3 []
+		<- "msm_csid2":3 []
+		<- "msm_csid3":3 []
+		<- "msm_csid4":3 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb]
+		-> "msm_vfe4_video2":0 [ENABLED,IMMUTABLE]
+
+- entity 187: msm_vfe4_video2 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video17
+	pad0: SINK
+		<- "msm_vfe4_rdi2":1 [ENABLED,IMMUTABLE]
+
+- entity 193: msm_vfe4_rdi3 (2 pads, 6 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+              device node name /dev/v4l-subdev27
+	pad0: SINK
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb
+		 compose.bounds:(0,0)/1920x1080
+		 compose:(0,0)/1920x1080]
+		<- "msm_csid0":4 []
+		<- "msm_csid1":4 []
+		<- "msm_csid2":4 []
+		<- "msm_csid3":4 []
+		<- "msm_csid4":4 []
+	pad1: SOURCE
+		[stream:0 fmt:UYVY8_1X16/1920x1080 field:none colorspace:srgb
+		 crop.bounds:(0,0)/1920x1080
+		 crop:(0,0)/1920x1080]
+		-> "msm_vfe4_video3":0 [ENABLED,IMMUTABLE]
+
+- entity 196: msm_vfe4_video3 (1 pad, 1 link)
+              type Node subtype V4L flags 0
+              device node name /dev/video18
+	pad0: SINK
+		<- "msm_vfe4_rdi3":1 [ENABLED,IMMUTABLE]
+
+- entity 494: imx615 3-0010 (1 pad, 1 link, 0 routes)
+              type V4L2 subdev subtype Sensor flags 0
+              device node name /dev/v4l-subdev28
+	pad0: SOURCE
+		[stream:0 fmt:SRGGB10_1X10/3264x2448 field:none colorspace:raw xfer:none
+		 crop.bounds:(0,0)/6560x4928
+		 crop:(16,16)/6528x4896]
+		-> "msm_csiphy4":0 [ENABLED,IMMUTABLE]
+
+
+== v4l2-ctl --list-devices ==
+Iris Decoder (platform:aa00000.video-codec:de):
+	/dev/video1
+
+Iris Encoder (platform:aa00000.video-codec:en):
+	/dev/video4
+
+Qualcomm Camera Subsystem (platform:acb6000.isp):
+	/dev/video0
+	/dev/video2
+	/dev/video3
+	/dev/video5
+	/dev/video6
+	/dev/video7
+	/dev/video8
+	/dev/video9
+	/dev/video10
+	/dev/video11
+	/dev/video12
+	/dev/video13
+	/dev/video14
+	/dev/video15
+	/dev/video16
+	/dev/video17
+	/dev/video18
+	/dev/media0
+
+== lsmod ==
+imx615                 24576  1
+qcom_camss            700416  0
+videobuf2_dma_sg       20480  1 qcom_camss
+videobuf2_v4l2         40960  3 qcom_iris,qcom_camss,v4l2_mem2mem
+v4l2_fwnode            36864  2 qcom_camss,imx615
+videobuf2_common       94208  7 qcom_iris,qcom_camss,videobuf2_dma_contig,videobuf2_v4l2,videobuf2_dma_sg,v4l2_mem2mem,videobuf2_memops
+v4l2_async             32768  3 v4l2_fwnode,qcom_camss,imx615
+videodev              376832  7 qcom_iris,v4l2_async,v4l2_fwnode,qcom_camss,imx615,videobuf2_v4l2,v4l2_mem2mem
+camcc_sm8650           81920  63
+mc                     81920  7 v4l2_async,videodev,qcom_camss,imx615,videobuf2_v4l2,videobuf2_common,v4l2_mem2mem
+
+== kernel journal 16:21-16:29: re-bind, link validation, stream attempt ==
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[1].len:2
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -2
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:21:48 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:21:48 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+Dec 02 16:23:58 waffle kernel: qcom-camss acb6000.isp: Failed to start media pipeline: -32
+Dec 02 16:24:12 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 02 16:24:12 waffle kernel: qcom-camss acb6000.isp: VFE:4 HW Version = 2.3.0
+Dec 02 16:24:12 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 02 16:24:12 waffle kernel: qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+Dec 02 16:24:12 waffle kernel: qcom-camss acb6000.isp: VFE:0 HW Version = 3.2.0
+Dec 02 16:24:12 waffle kernel: qcom-camss acb6000.isp: Failed to start media pipeline: -32
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[1].len:2
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:25:13 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -2
+Dec 02 16:25:13 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+Dec 02 16:25:14 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 02 16:25:14 waffle kernel: qcom-camss acb6000.isp: VFE:4 HW Version = 2.3.0
+Dec 02 16:25:14 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 02 16:25:14 waffle kernel: qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+Dec 02 16:25:14 waffle kernel: qcom-camss acb6000.isp: VFE:0 HW Version = 3.2.0
+Dec 02 16:25:14 waffle kernel: qcom-camss acb6000.isp: Failed to start media pipeline: -32
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: VFE:4 HW Version = 2.3.0
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: VFE:0 HW Version = 3.2.0
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csid4":1 -> "msm_vfe0_rdi0":0
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csid4":1:0 -> "msm_vfe0_rdi0":0:0
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csiphy4":1 -> "msm_csid4":0
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csiphy4":1:0 -> "msm_csid4":0:0
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: validating link "imx615 3-0010":0 -> "msm_csiphy4":0
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: validating stream "imx615 3-0010":0:0 -> "msm_csiphy4":0:0
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: v4l2_subdev_link_validate_default: width does not match (source 3264, sink 1920)
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: v4l2_subdev_link_validate_default: height does not match (source 2448, sink 1080)
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: v4l2_subdev_link_validate_default: media bus code does not match (source 0x0000300f, sink 0x0000200f)
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: v4l2_subdev_link_validate_default: link was "imx615 3-0010":0 -> "msm_csiphy4":0
+Dec 02 16:26:05 waffle kernel: qcom-camss acb6000.isp: Failed to start media pipeline: -32
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: VFE:4 HW Version = 2.3.0
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: VFE:0 HW Version = 3.2.0
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csid4":1 -> "msm_vfe0_rdi0":0
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csid4":1:0 -> "msm_vfe0_rdi0":0:0
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csiphy4":1 -> "msm_csid4":0
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csiphy4":1:0 -> "msm_csid4":0:0
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: validating link "imx615 3-0010":0 -> "msm_csiphy4":0
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: validating stream "imx615 3-0010":0:0 -> "msm_csiphy4":0:0
+Dec 02 16:26:25 waffle kernel: qcom-camss acb6000.isp: msm_vfe0_video0: format is (3264x2448 pRAA little-endian (0x41415270)/1p field:1), trying (3264x2448 pgAA little-endian (0x41416770)/1p field:1)
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: VFE:4 HW Version = 2.3.0
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: VFE:0 HW Version = 3.2.0
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csid4":1 -> "msm_vfe0_rdi0":0
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csid4":1:0 -> "msm_vfe0_rdi0":0:0
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csiphy4":1 -> "msm_csid4":0
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csiphy4":1:0 -> "msm_csid4":0:0
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: validating link "imx615 3-0010":0 -> "msm_csiphy4":0
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: validating stream "imx615 3-0010":0:0 -> "msm_csiphy4":0:0
+Dec 02 16:26:55 waffle kernel: qcom-camss acb6000.isp: msm_vfe0_video0: format is (3264x2448 pRAA little-endian (0x41415270)/1p field:1), trying (3264x2448 pgAA little-endian (0x41416770)/1p field:1)
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: VFE:4 HW Version = 2.3.0
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: VFE:0 HW Version = 3.2.0
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csid4":1 -> "msm_vfe0_rdi0":0
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csid4":1:0 -> "msm_vfe0_rdi0":0:0
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csiphy4":1 -> "msm_csid4":0
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csiphy4":1:0 -> "msm_csid4":0:0
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: validating link "imx615 3-0010":0 -> "msm_csiphy4":0
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: validating stream "imx615 3-0010":0:0 -> "msm_csiphy4":0:0
+Dec 02 16:27:04 waffle kernel: qcom-camss acb6000.isp: msm_vfe0_video0: format is (3264x2448 pRAA little-endian (0x41415270)/1p field:1), trying (3264x2448 pgAA little-endian (0x41416770)/1p field:1)
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: VFE:4 HW Version = 2.3.0
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: VFE:0 HW Version = 3.2.0
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csid4":1 -> "msm_vfe0_rdi0":0
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csid4":1:0 -> "msm_vfe0_rdi0":0:0
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csiphy4":1 -> "msm_csid4":0
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csiphy4":1:0 -> "msm_csid4":0:0
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: validating link "imx615 3-0010":0 -> "msm_csiphy4":0
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: validating stream "imx615 3-0010":0:0 -> "msm_csiphy4":0:0
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: msm_vfe0_video0: format is (3264x2448 pRAA little-endian (0x41415270)/1p field:1), trying (3264x2448 pRAA little-endian (0x41415270)/1p field:1)
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: wm:23, image buf addr:0x00000000ff000000
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: wm:23, image buf addr:0x00000000fe000000
+Dec 02 16:27:18 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -2
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -2
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -2
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:18 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:48 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 02 16:27:48 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+Dec 02 16:27:48 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:48 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: VFE:4 HW Version = 2.3.0
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: VFE:0 HW Version = 3.2.0
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csid4":1 -> "msm_vfe0_rdi0":0
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csid4":1:0 -> "msm_vfe0_rdi0":0:0
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csiphy4":1 -> "msm_csid4":0
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csiphy4":1:0 -> "msm_csid4":0:0
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: validating link "imx615 3-0010":0 -> "msm_csiphy4":0
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: validating stream "imx615 3-0010":0:0 -> "msm_csiphy4":0:0
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: msm_vfe0_video0: format is (3264x2448 pRAA little-endian (0x41415270)/1p field:1), trying (3264x2448 pRAA little-endian (0x41415270)/1p field:1)
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: wm:23, image buf addr:0x00000000ff000000
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: wm:23, image buf addr:0x00000000fe000000
+Dec 02 16:27:58 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:27:58 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:08 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 02 16:28:08 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 02 16:28:08 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:08 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: VFE:4 HW Version = 2.3.0
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: CSID:4 HW Version = 3.0.4
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: VFE:0 HW Version = 3.2.0
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csid4":1 -> "msm_vfe0_rdi0":0
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csid4":1:0 -> "msm_vfe0_rdi0":0:0
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: validating link "msm_csiphy4":1 -> "msm_csid4":0
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: validating stream "msm_csiphy4":1:0 -> "msm_csid4":0:0
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: validating link "imx615 3-0010":0 -> "msm_csiphy4":0
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: validating stream "imx615 3-0010":0:0 -> "msm_csiphy4":0:0
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: msm_vfe0_video0: format is (3264x2448 pRAA little-endian (0x41415270)/1p field:1), trying (3264x2448 pRAA little-endian (0x41415270)/1p field:1)
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: wm:23, image buf addr:0x00000000ff000000
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: wm:23, image buf addr:0x00000000fe000000
+Dec 02 16:28:26 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:4
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:26 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:34 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 02 16:28:34 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x0
+Dec 02 16:28:34 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 02 16:28:34 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: 1

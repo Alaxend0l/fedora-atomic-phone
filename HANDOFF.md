@@ -571,10 +571,37 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   `mc`) already on the root, `modprobe --dry-run imx615` resolves — and
   `/dev/media0` is still absent pre-flash, as expected, because the flashed DTB
   still has `isp@acb6000 status = "disabled"`.
-- ⇒ **Only the flash is left** for stage 1: `fastboot flash boot_b` the
-  snapshotted `9642a60f…` (install DTB `9a468e80…` = camss okay, plus the
-  dyndbg bootargs), then re-run `camera-check.sh`.
-  The `installroot` route stays available later: it needs a generic
+- ⇒ **Flashed and measured (2026-12-02, evidence §8).** Build `#3`
+  (`9642a60f…`) is installed: **`/dev/media0` exists**, `qcom-camss` registers
+  `platform:acb6000.isp` with `/dev/video0,2,3,5..18` (Iris moved to
+  `video1`/`video4`), the `media-ctl` graph has `msm_csiphy0..4`/`msm_csid0/1`/
+  `msm_vfe0..4_rdi*`, and USB-C is unregressed (`port0` host/source, udc
+  `configured`, 0 failed units; `probes/20261202-camera-check-kernel3.out` +
+  `20261202-typec-check-kernel3.out`). Two new blockers, both measured in
+  `probes/20261202-imx615-bind-and-stream-attempt.out`:
+  1. **Cold-boot `imx615` probe `-5`** (`failed to read sensor ID from 0x0016`)
+     — not wiring: every phandle decodes (TLMM `gpio7` active-low reset,
+     `gpio104` `cam_aon_mclk4` confirmed against `pinctrl-sm8650.c`
+     `[104] = PINGROUP(104, cam_aon_mclk4, …)`, PM8010 `l2n/l3n/l4n` rails on
+     always-on `vreg_s6c_1p8`), and a **warm re-bind succeeds**:
+     `Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)`,
+     entity `imx615 3-0010` appears `-> msm_csiphy4 [ENABLED,IMMUTABLE]`.
+     Root cause of the cold timing failure still open; `camcc … Forcing
+     sync_state()` and the `vdd-csiphy35-* not found, using dummy regulator`
+     lines are the leads.
+  2. **No CSI-2 packets at stream-on** — the userspace recipe is now fully
+     mapped: enable the mutable links (`csiphy4:1→csid4:0`,
+     `csid4:1→vfe0_rdi0:0`), propagate pad formats
+     (`media-ctl --set-format '"msm_csiphy4":0 [SRGGB10_1X10/3264x2448 …]'`
+     etc. — the driver default `UYVY8_1X16/1920x1080` otherwise fails
+     `v4l2_subdev_link_validate_default` with `-EPIPE`), and use fourcc
+     **`pRAA`** (`SRGGB10_1X10` maps to `pRAA` in `camss-video.c`; asking
+     `pgAA` is `-EPIPE` at `video_validate_stream`). With that, `STREAMON`
+     succeeds and `CSIPHY4 enabled: settle_cnt=30 …` with 26 ACKed I2C writes,
+     but `CSID4 ISR rx=0x00000000` / `CSIPHY4 status0 Ln0..3=0x0` (all Stop)
+     — the sensor ACKs the mode-set but does not drive the lanes. Next:
+     the driver's stream-on register sequence vs the datasheet.
+- The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
   Timed out. Forcing sync_state()` at monotonic 42.47 s on this boot (re-check

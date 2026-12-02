@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Raw typec-check.sh output, SAME build #3 boot as
+# 20261202-camera-check-kernel3.out (boot_id d7683ad2-...): USB-C no-regression
+# check after the camera flash. port0 + port0-partner present, data_role=host,
+# power_role=source, udc a600000.usb configured, usb/online=1, 0 failed units;
+# bootargs carry typec_ucsi/ucsi_glink/pmic_glink dyndbg=+p; 'Registered UCSI
+# interface with version 1.1.0'; no 'stop trying' line (PPM attempt 0).
+== kernel ==
+uname -r                     7.4.0-rc3-fap-waffle+
+uname -v                     #3 SMP PREEMPT_DYNAMIC Wed Dec  2 14:43:03 UTC 2026
+
+== the two buses S2a enables (expect: enabled, one device each) ==
+i2c@a8c000 adapter           present (i2c-1)
+i2c@a98000 adapter           present (i2c-2)
+typec-mux@e (1-000e)         wcd939x-usbss
+typec-mux@1c (2-001c)        nb7vpq904m
+modules                      pmic_glink_altmode(0) typec_ucsi(1) nb7vpq904m(4) wcd939x_usbss(4) pmic_glink(3) 
+
+== altmode provider (the thing that defers today) ==
+devices_deferred             
+/sys/class/typec             port0 port0-partner 
+typec/port0                  data_role=host [device] power_role=source [sink] partner=no
+typec/port0-partner          data_role=- power_role=- partner=no
+altmode/ucsi log:
+  Kernel command line: console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p
+  /soc@0/phy@88e8000: Fixed dependency cycle(s) with /soc@0/geniqup@ac0000/i2c@a98000/typec-mux@1c
+  /soc@0/geniqup@ac0000/i2c@a98000/typec-mux@1c: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+  /soc@0/geniqup@ac0000/i2c@a8c000/typec-mux@e: Fixed dependency cycle(s) with /pmic-glink/connector@0
+  /soc@0/geniqup@ac0000/i2c@a98000/typec-mux@1c: Fixed dependency cycle(s) with /pmic-glink/connector@0
+  /pmic-glink/connector@0: Fixed dependency cycle(s) with /soc@0/geniqup@ac0000/i2c@a8c000/typec-mux@e
+  /pmic-glink/connector@0: Fixed dependency cycle(s) with /soc@0/geniqup@ac0000/i2c@a98000/typec-mux@1c
+  nb7vpq904m 2-001c: using inverted data lanes mapping
+  ucsi_glink.pmic_glink_ucsi pmic_glink.ucsi.0: Registered UCSI interface with version 1.1.0
+  wcd939x_codec audio-codec: bound sdw:2:0:0217:010e:00:4 (ops wcd_sdw_component_ops [snd_soc_wcd_common])
+  wcd939x_codec audio-codec: bound sdw:3:0:0217:010e:00:3 (ops wcd_sdw_component_ops [snd_soc_wcd_common])
+
+== battery: must match the unplugged/plugged baseline, not get worse ==
+bat/status                   Charging
+bat/capacity                 100
+bat/voltage_now              4472000
+bat/current_now              -21000
+bat/temp                     315
+bat/charge_counter           2525000
+bat/cycle_count              5
+usb/online                   1
+usb/type                     USB
+usb/voltage_now              5039000
+usb/current_now              466000
+usb/input_current_limit      1500000
+usb/current_max              1500000
+
+== charge-control surface: unchanged from the baseline, and untouched ==
+psy attrs with a write bit   qcom-battmgr-usb/current_now(-rw-r--r--) qcom-battmgr-usb/voltage_now(-rw-r--r--) 
+debugfs/pps                  -
+debugfs/charger              -
+debugfs/thermal              -
+debugfs/mos_state            -
+debugfs/direct_state         -
+
+== the port must still work as a peripheral gadget ==
+udc                          a600000.usb 
+udc state                    configured
+usb dr_mode                  otg
+role switch                  a600000.usb-role-switch=device 
+
+== health of the image as a whole ==
+failed units                 
+modem=running adsp=running cdsp=running 
+sound card                   2
+errors this boot             0
+
+Rollback: reboot normally. Nothing was written to any partition.

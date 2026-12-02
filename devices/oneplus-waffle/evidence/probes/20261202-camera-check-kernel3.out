@@ -1,0 +1,636 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Raw camera-check.sh output, INSTALLED camss+dyndbg boot_b (build #3
+# SMP PREEMPT_DYNAMIC Wed Dec 2 14:43:03 UTC 2026, snapshot 9642a60f...,
+# boot_id d7683ad2-a7cb-40b7-a88f-1bb68fe6873b, uptime 56 s), unprivileged
+# `phone`: ssh atl-oneplus12 'bash -s' < devices/oneplus-waffle/camera-check.sh
+# The stage-1 'after flash' record: /dev/media0 EXISTS - qcom-camss registered
+# (platform:acb6000.isp, /dev/video0,2,3,5..18 + media0; Iris moved to
+# video1/video4). But the cold-boot imx615 probe FAILS:
+#   imx615 3-0010: failed to read sensor ID from 0x0016: -5 (EIO)
+# so no imx615 entity is in the graph yet (see
+# 20261202-imx615-bind-and-stream-attempt.out for the warm re-bind).
+== kernel ==
+uname -r                       7.4.0-rc3-fap-waffle+
+uname -v                       #3 SMP PREEMPT_DYNAMIC Wed Dec  2 14:43:03 UTC 2026
+boot_id                        d7683ad2-a7cb-40b7-a88f-1bb68fe6873b
+uptime (s)                     56.58
+
+== the media devices the kernel registered ==
+video0                         crw-rw----+ root 81, 0 5
+video1                         crw-rw----+ root 81, 1 5
+video10                        crw-rw----+ root 81, 10 5
+video11                        crw-rw----+ root 81, 11 5
+video12                        crw-rw----+ root 81, 12 5
+video13                        crw-rw----+ root 81, 13 5
+video14                        crw-rw----+ root 81, 14 5
+video15                        crw-rw----+ root 81, 15 5
+video16                        crw-rw----+ root 81, 16 5
+video17                        crw-rw----+ root 81, 17 5
+video18                        crw-rw----+ root 81, 18 5
+video2                         crw-rw----+ root 81, 2 5
+video3                         crw-rw----+ root 81, 3 5
+video4                         crw-rw----+ root 81, 4 5
+video5                         crw-rw----+ root 81, 5 5
+video6                         crw-rw----+ root 81, 6 5
+video7                         crw-rw----+ root 81, 7 5
+video8                         crw-rw----+ root 81, 8 5
+video9                         crw-rw----+ root 81, 9 5
+media                          total    
+drwxr-xr-x root 60 Nov 01:00
+media0                         crw-rw----+ root 504, 0 5
+v4l2-ctl --list-devices:
+  Iris Decoder (platform:aa00000.video-codec:de):
+  	/dev/video1
+  
+  Iris Encoder (platform:aa00000.video-codec:en):
+  	/dev/video4
+  
+  Qualcomm Camera Subsystem (platform:acb6000.isp):
+  	/dev/video0
+  	/dev/video2
+  	/dev/video3
+  	/dev/video5
+  	/dev/video6
+  	/dev/video7
+  	/dev/video8
+  	/dev/video9
+  	/dev/video10
+  	/dev/video11
+  	/dev/video12
+  	/dev/video13
+  	/dev/video14
+  	/dev/video15
+  	/dev/video16
+  	/dev/video17
+  	/dev/video18
+  	/dev/media0
+
+== CAMSS media graph (/dev/media0) ==
+  Media controller API version 7.4.0
+  
+  Media device information
+  ------------------------
+  driver          qcom-camss
+  model           Qualcomm Camera Subsystem
+  serial          
+  bus info        platform:acb6000.isp
+  hw revision     0x0
+  driver version  7.4.0
+  
+  Device topology
+  - entity 1: msm_csiphy0 (2 pads, 5 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  	pad1: SOURCE
+  		-> "msm_csid0":0 []
+  		-> "msm_csid1":0 []
+  		-> "msm_csid2":0 []
+  		-> "msm_csid3":0 []
+  		-> "msm_csid4":0 []
+  
+  - entity 4: msm_csiphy1 (2 pads, 5 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  	pad1: SOURCE
+  		-> "msm_csid0":0 []
+  		-> "msm_csid1":0 []
+  		-> "msm_csid2":0 []
+  		-> "msm_csid3":0 []
+  		-> "msm_csid4":0 []
+  
+  - entity 7: msm_csiphy2 (2 pads, 5 links, 0 routes)
+              type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  	pad1: SOURCE
+  		-> "msm_csid0":0 []
+  		-> "msm_csid1":0 []
+  		-> "msm_csid2":0 []
+  		-> "msm_csid3":0 []
+  		-> "msm_csid4":0 []
+  
+  - entity 10: msm_csiphy3 (2 pads, 5 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  	pad1: SOURCE
+  		-> "msm_csid0":0 []
+  		-> "msm_csid1":0 []
+  		-> "msm_csid2":0 []
+  		-> "msm_csid3":0 []
+  		-> "msm_csid4":0 []
+  
+  - entity 13: msm_csiphy4 (2 pads, 5 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  	pad1: SOURCE
+  		-> "msm_csid0":0 []
+  		-> "msm_csid1":0 []
+  		-> "msm_csid2":0 []
+  		-> "msm_csid3":0 []
+  		-> "msm_csid4":0 []
+  
+  - entity 16: msm_csiphy5 (2 pads, 5 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  	pad1: SOURCE
+  		-> "msm_csid0":0 []
+  		-> "msm_csid1":0 []
+  		-> "msm_csid2":0 []
+  		-> "msm_csid3":0 []
+  		-> "msm_csid4":0 []
+  
+  - entity 19: msm_csid0 (5 pads, 23 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csiphy0":1 []
+  		<- "msm_csiphy1":1 []
+  		<- "msm_csiphy2":1 []
+  		<- "msm_csiphy3":1 []
+  		<- "msm_csiphy4":1 []
+  		<- "msm_csiphy5":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe0_rdi0":0 []
+  		-> "msm_vfe1_rdi0":0 []
+  		-> "msm_vfe2_rdi0":0 []
+  		-> "msm_vfe3_rdi0":0 []
+  		-> "msm_vfe4_rdi0":0 []
+  	pad2: SOURCE
+  		-> "msm_vfe0_rdi1":0 []
+  		-> "msm_vfe1_rdi1":0 []
+  		-> "msm_vfe2_rdi1":0 []
+  		-> "msm_vfe3_rdi1":0 []
+  		-> "msm_vfe4_rdi1":0 []
+  	pad3: SOURCE
+  		-> "msm_vfe0_rdi2":0 []
+  		-> "msm_vfe1_rdi2":0 []
+  		-> "msm_vfe2_rdi2":0 []
+  		-> "msm_vfe3_rdi2":0 []
+  		-> "msm_vfe4_rdi2":0 []
+  	pad4: SOURCE
+  		-> "msm_vfe3_rdi3":0 []
+  		-> "msm_vfe4_rdi3":0 []
+  
+  - entity 25: msm_csid1 (5 pads, 23 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csiphy0":1 []
+  		<- "msm_csiphy1":1 []
+  		<- "msm_csiphy2":1 []
+  		<- "msm_csiphy3":1 []
+  		<- "msm_csiphy4":1 []
+  		<- "msm_csiphy5":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe0_rdi0":0 []
+  		-> "msm_vfe1_rdi0":0 []
+  		-> "msm_vfe2_rdi0":0 []
+  		-> "msm_vfe3_rdi0":0 []
+  		-> "msm_vfe4_rdi0":0 []
+  	pad2: SOURCE
+  		-> "msm_vfe0_rdi1":0 []
+  		-> "msm_vfe1_rdi1":0 []
+  		-> "msm_vfe2_rdi1":0 []
+  		-> "msm_vfe3_rdi1":0 []
+  		-> "msm_vfe4_rdi1":0 []
+  	pad3: SOURCE
+  		-> "msm_vfe0_rdi2":0 []
+  		-> "msm_vfe1_rdi2":0 []
+  		-> "msm_vfe2_rdi2":0 []
+  		-> "msm_vfe3_rdi2":0 []
+  		-> "msm_vfe4_rdi2":0 []
+  	pad4: SOURCE
+  		-> "msm_vfe3_rdi3":0 []
+  		-> "msm_vfe4_rdi3":0 []
+  
+  - entity 31: msm_csid2 (5 pads, 23 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csiphy0":1 []
+  		<- "msm_csiphy1":1 []
+  		<- "msm_csiphy2":1 []
+  		<- "msm_csiphy3":1 []
+  		<- "msm_csiphy4":1 []
+  		<- "msm_csiphy5":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe0_rdi0":0 []
+  		-> "msm_vfe1_rdi0":0 []
+  		-> "msm_vfe2_rdi0":0 []
+  		-> "msm_vfe3_rdi0":0 []
+  		-> "msm_vfe4_rdi0":0 []
+  	pad2: SOURCE
+  		-> "msm_vfe0_rdi1":0 []
+  		-> "msm_vfe1_rdi1":0 []
+  		-> "msm_vfe2_rdi1":0 []
+  		-> "msm_vfe3_rdi1":0 []
+  		-> "msm_vfe4_rdi1":0 []
+  	pad3: SOURCE
+  		-> "msm_vfe0_rdi2":0 []
+  		-> "msm_vfe1_rdi2":0 []
+  		-> "msm_vfe2_rdi2":0 []
+  		-> "msm_vfe3_rdi2":0 []
+  		-> "msm_vfe4_rdi2":0 []
+  	pad4: SOURCE
+  		-> "msm_vfe3_rdi3":0 []
+  		-> "msm_vfe4_rdi3":0 []
+  
+  - entity 37: msm_csid3 (5 pads, 23 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csiphy0":1 []
+  		<- "msm_csiphy1":1 []
+  		<- "msm_csiphy2":1 []
+  		<- "msm_csiphy3":1 []
+  		<- "msm_csiphy4":1 []
+  		<- "msm_csiphy5":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe0_rdi0":0 []
+  		-> "msm_vfe1_rdi0":0 []
+  		-> "msm_vfe2_rdi0":0 []
+  		-> "msm_vfe3_rdi0":0 []
+  		-> "msm_vfe4_rdi0":0 []
+  	pad2: SOURCE
+  		-> "msm_vfe0_rdi1":0 []
+  		-> "msm_vfe1_rdi1":0 []
+  		-> "msm_vfe2_rdi1":0 []
+  		-> "msm_vfe3_rdi1":0 []
+  		-> "msm_vfe4_rdi1":0 []
+  	pad3: SOURCE
+  		-> "msm_vfe0_rdi2":0 []
+  		-> "msm_vfe1_rdi2":0 []
+  		-> "msm_vfe2_rdi2":0 []
+  		-> "msm_vfe3_rdi2":0 []
+  		-> "msm_vfe4_rdi2":0 []
+  	pad4: SOURCE
+  		-> "msm_vfe3_rdi3":0 []
+  		-> "msm_vfe4_rdi3":0 []
+  
+  - entity 43: msm_csid4 (5 pads, 23 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csiphy0":1 []
+  		<- "msm_csiphy1":1 []
+  		<- "msm_csiphy2":1 []
+  		<- "msm_csiphy3":1 []
+  		<- "msm_csiphy4":1 []
+  		<- "msm_csiphy5":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe0_rdi0":0 []
+  		-> "msm_vfe1_rdi0":0 []
+  		-> "msm_vfe2_rdi0":0 []
+  		-> "msm_vfe3_rdi0":0 []
+  		-> "msm_vfe4_rdi0":0 []
+  	pad2: SOURCE
+  		-> "msm_vfe0_rdi1":0 []
+  		-> "msm_vfe1_rdi1":0 []
+  		-> "msm_vfe2_rdi1":0 []
+  		-> "msm_vfe3_rdi1":0 []
+  		-> "msm_vfe4_rdi1":0 []
+  	pad3: SOURCE
+  		-> "msm_vfe0_rdi2":0 []
+  		-> "msm_vfe1_rdi2":0 []
+  		-> "msm_vfe2_rdi2":0 []
+  		-> "msm_vfe3_rdi2":0 []
+  		-> "msm_vfe4_rdi2":0 []
+  	pad4: SOURCE
+  		-> "msm_vfe3_rdi3":0 []
+  		-> "msm_vfe4_rdi3":0 []
+  
+  - entity 49: msm_vfe0_rdi0 (2 pads, 6 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":1 []
+  		<- "msm_csid1":1 []
+  		<- "msm_csid2":1 []
+  		<- "msm_csid3":1 []
+  		<- "msm_csid4":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe0_video0":0 [ENABLED,IMMUTABLE]
+  
+  - entity 52: msm_vfe0_video0 (1 pad, 1 link)
+               type Node subtype V4L flags 0
+               device node name /dev/video0
+  	pad0: SINK
+  		<- "msm_vfe0_rdi0":1 [ENABLED,IMMUTABLE]
+  
+  - entity 58: msm_vfe0_rdi1 (2 pads, 6 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":2 []
+  		<- "msm_csid1":2 []
+  		<- "msm_csid2":2 []
+  		<- "msm_csid3":2 []
+  		<- "msm_csid4":2 []
+  	pad1: SOURCE
+  		-> "msm_vfe0_video1":0 [ENABLED,IMMUTABLE]
+  
+  - entity 61: msm_vfe0_video1 (1 pad, 1 link)
+               type Node subtype V4L flags 0
+               device node name /dev/video2
+  	pad0: SINK
+  		<- "msm_vfe0_rdi1":1 [ENABLED,IMMUTABLE]
+  
+  - entity 67: msm_vfe0_rdi2 (2 pads, 6 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":3 []
+  		<- "msm_csid1":3 []
+  		<- "msm_csid2":3 []
+  		<- "msm_csid3":3 []
+  		<- "msm_csid4":3 []
+  	pad1: SOURCE
+  		-> "msm_vfe0_video2":0 [ENABLED,IMMUTABLE]
+  
+  - entity 70: msm_vfe0_video2 (1 pad, 1 link)
+               type Node subtype V4L flags 0
+               device node name /dev/video3
+  	pad0: SINK
+  		<- "msm_vfe0_rdi2":1 [ENABLED,IMMUTABLE]
+  
+  - entity 76: msm_vfe1_rdi0 (2 pads, 6 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":1 []
+  		<- "msm_csid1":1 []
+  		<- "msm_csid2":1 []
+  		<- "msm_csid3":1 []
+  		<- "msm_csid4":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe1_video0":0 [ENABLED,IMMUTABLE]
+  
+  - entity 79: msm_vfe1_video0 (1 pad, 1 link)
+               type Node subtype V4L flags 0
+               device node name /dev/video5
+  	pad0: SINK
+  		<- "msm_vfe1_rdi0":1 [ENABLED,IMMUTABLE]
+  
+  - entity 85: msm_vfe1_rdi1 (2 pads, 6 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":2 []
+  		<- "msm_csid1":2 []
+  		<- "msm_csid2":2 []
+  		<- "msm_csid3":2 []
+  		<- "msm_csid4":2 []
+  	pad1: SOURCE
+  		-> "msm_vfe1_video1":0 [ENABLED,IMMUTABLE]
+  
+  - entity 88: msm_vfe1_video1 (1 pad, 1 link)
+               type Node subtype V4L flags 0
+               device node name /dev/video6
+  	pad0: SINK
+  		<- "msm_vfe1_rdi1":1 [ENABLED,IMMUTABLE]
+  
+  - entity 94: msm_vfe1_rdi2 (2 pads, 6 links, 0 routes)
+               type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":3 []
+  		<- "msm_csid1":3 []
+  		<- "msm_csid2":3 []
+  		<- "msm_csid3":3 []
+  		<- "msm_csid4":3 []
+  	pad1: SOURCE
+  		-> "msm_vfe1_video2":0 [ENABLED,IMMUTABLE]
+  
+  - entity 97: msm_vfe1_video2 (1 pad, 1 link)
+               type Node subtype V4L flags 0
+               device node name /dev/video7
+  	pad0: SINK
+  		<- "msm_vfe1_rdi2":1 [ENABLED,IMMUTABLE]
+  
+  - entity 103: msm_vfe2_rdi0 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":1 []
+  		<- "msm_csid1":1 []
+  		<- "msm_csid2":1 []
+  		<- "msm_csid3":1 []
+  		<- "msm_csid4":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe2_video0":0 [ENABLED,IMMUTABLE]
+  
+  - entity 106: msm_vfe2_video0 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video8
+  	pad0: SINK
+  		<- "msm_vfe2_rdi0":1 [ENABLED,IMMUTABLE]
+  
+  - entity 112: msm_vfe2_rdi1 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":2 []
+  		<- "msm_csid1":2 []
+  		<- "msm_csid2":2 []
+  		<- "msm_csid3":2 []
+  		<- "msm_csid4":2 []
+  	pad1: SOURCE
+  		-> "msm_vfe2_video1":0 [ENABLED,IMMUTABLE]
+  
+  - entity 115: msm_vfe2_video1 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video9
+  	pad0: SINK
+  		<- "msm_vfe2_rdi1":1 [ENABLED,IMMUTABLE]
+  
+  - entity 121: msm_vfe2_rdi2 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":3 []
+  		<- "msm_csid1":3 []
+  		<- "msm_csid2":3 []
+  		<- "msm_csid3":3 []
+  		<- "msm_csid4":3 []
+  	pad1: SOURCE
+  		-> "msm_vfe2_video2":0 [ENABLED,IMMUTABLE]
+  
+  - entity 124: msm_vfe2_video2 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video10
+  	pad0: SINK
+  		<- "msm_vfe2_rdi2":1 [ENABLED,IMMUTABLE]
+  
+  - entity 130: msm_vfe3_rdi0 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":1 []
+  		<- "msm_csid1":1 []
+  		<- "msm_csid2":1 []
+  		<- "msm_csid3":1 []
+  		<- "msm_csid4":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe3_video0":0 [ENABLED,IMMUTABLE]
+  
+  - entity 133: msm_vfe3_video0 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video11
+  	pad0: SINK
+  		<- "msm_vfe3_rdi0":1 [ENABLED,IMMUTABLE]
+  
+  - entity 139: msm_vfe3_rdi1 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":2 []
+  		<- "msm_csid1":2 []
+  		<- "msm_csid2":2 []
+  		<- "msm_csid3":2 []
+  		<- "msm_csid4":2 []
+  	pad1: SOURCE
+  		-> "msm_vfe3_video1":0 [ENABLED,IMMUTABLE]
+  
+  - entity 142: msm_vfe3_video1 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video12
+  	pad0: SINK
+  		<- "msm_vfe3_rdi1":1 [ENABLED,IMMUTABLE]
+  
+  - entity 148: msm_vfe3_rdi2 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":3 []
+  		<- "msm_csid1":3 []
+  		<- "msm_csid2":3 []
+  		<- "msm_csid3":3 []
+  		<- "msm_csid4":3 []
+  	pad1: SOURCE
+  		-> "msm_vfe3_video2":0 [ENABLED,IMMUTABLE]
+  
+  - entity 151: msm_vfe3_video2 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video13
+  	pad0: SINK
+  		<- "msm_vfe3_rdi2":1 [ENABLED,IMMUTABLE]
+  
+  - entity 157: msm_vfe3_rdi3 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":4 []
+  		<- "msm_csid1":4 []
+  		<- "msm_csid2":4 []
+  		<- "msm_csid3":4 []
+  		<- "msm_csid4":4 []
+  	pad1: SOURCE
+  		-> "msm_vfe3_video3":0 [ENABLED,IMMUTABLE]
+  
+  - entity 160: msm_vfe3_video3 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video14
+  	pad0: SINK
+  		<- "msm_vfe3_rdi3":1 [ENABLED,IMMUTABLE]
+  
+  - entity 166: msm_vfe4_rdi0 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":1 []
+  		<- "msm_csid1":1 []
+  		<- "msm_csid2":1 []
+  		<- "msm_csid3":1 []
+  		<- "msm_csid4":1 []
+  	pad1: SOURCE
+  		-> "msm_vfe4_video0":0 [ENABLED,IMMUTABLE]
+  
+  - entity 169: msm_vfe4_video0 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video15
+  	pad0: SINK
+  		<- "msm_vfe4_rdi0":1 [ENABLED,IMMUTABLE]
+  
+  - entity 175: msm_vfe4_rdi1 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":2 []
+  		<- "msm_csid1":2 []
+  		<- "msm_csid2":2 []
+  		<- "msm_csid3":2 []
+  		<- "msm_csid4":2 []
+  	pad1: SOURCE
+  		-> "msm_vfe4_video1":0 [ENABLED,IMMUTABLE]
+  
+  - entity 178: msm_vfe4_video1 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video16
+  	pad0: SINK
+  		<- "msm_vfe4_rdi1":1 [ENABLED,IMMUTABLE]
+  
+  - entity 184: msm_vfe4_rdi2 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":3 []
+  		<- "msm_csid1":3 []
+  		<- "msm_csid2":3 []
+  		<- "msm_csid3":3 []
+  		<- "msm_csid4":3 []
+  	pad1: SOURCE
+  		-> "msm_vfe4_video2":0 [ENABLED,IMMUTABLE]
+  
+  - entity 187: msm_vfe4_video2 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video17
+  	pad0: SINK
+  		<- "msm_vfe4_rdi2":1 [ENABLED,IMMUTABLE]
+  
+  - entity 193: msm_vfe4_rdi3 (2 pads, 6 links, 0 routes)
+                type V4L2 subdev subtype Unknown flags 0
+  	pad0: SINK
+  		<- "msm_csid0":4 []
+  		<- "msm_csid1":4 []
+  		<- "msm_csid2":4 []
+  		<- "msm_csid3":4 []
+  		<- "msm_csid4":4 []
+  	pad1: SOURCE
+  		-> "msm_vfe4_video3":0 [ENABLED,IMMUTABLE]
+  
+  - entity 196: msm_vfe4_video3 (1 pad, 1 link)
+                type Node subtype V4L flags 0
+                device node name /dev/video18
+  	pad0: SINK
+  		<- "msm_vfe4_rdi3":1 [ENABLED,IMMUTABLE]
+  
+
+== camera modules: loaded? ==
+lsmod qcom_camss               0
+lsmod imx615                   0
+lsmod camcc_sm8650             62
+lsmod i2c_qcom_cci             not loaded
+lsmod videobuf2_dma_contig     1
+lsmod at24                     0
+lsmod mc                       7
+lsmod videodev                 7
+
+== the DT the kernel is actually running (identity = the DT node, not an i2c number) ==
+  soc@0/cci@ac15000                            compat=qcom,sm8650-cci qcom,msm8996-cci         status=disabled
+  soc@0/cci@ac16000                            compat=qcom,sm8650-cci qcom,msm8996-cci         status=disabled
+  soc@0/cci@ac17000                            compat=qcom,sm8650-cci qcom,msm8996-cci         status=disabled
+  soc@0/isp@acb6000                            compat=qcom,sm8650-camss                        status=okay
+  reserved-memory/camera@9b300000                                  compat=-                        status=(no status -> okay)
+  soc@0/cci@ac15000/i2c-bus@0/camera@1a                            compat=sony,imx581              status=(no status -> okay)
+  soc@0/cci@ac15000/i2c-bus@1/camera@1a                            compat=sony,lyt808              status=(no status -> okay)
+  soc@0/cci@ac16000/i2c-bus@0/camera@10                            compat=ovti,ov64b               status=(no status -> okay)
+  soc@0/geniqup@8c0000/i2c@884000/camera@10                        compat=sony,imx615              status=(no status -> okay)
+  soc@0/geniqup@8c0000/i2c@884000/eeprom@54                        compat=atmel,24c32              status=(no status -> okay)
+i2c9 alias ->                  aliases/i2c9
+  child soc@0/geniqup@8c0000/i2c@884000/camera@10                  compat=sony,imx615 
+  child soc@0/geniqup@8c0000/i2c@884000/eeprom@54                  compat=atmel,24c32 
+
+== i2c adapters: number -> DT node (never key a device on the number) ==
+i2c-0                          soc@0/geniqup@9c0000/i2c@99c000
+i2c-1                          soc@0/geniqup@ac0000/i2c@a8c000
+i2c-2                          soc@0/geniqup@ac0000/i2c@a98000
+i2c-3                          soc@0/geniqup@8c0000/i2c@884000
+eeprom 3-0054                  at24
+
+== kernel log: camera subsystem (monotonic) ==
+  [    5.906019] waffle kernel: qcom-camss acb6000.isp: supply vdd-csiphy35-0p9 not found, using dummy regulator
+  [    5.906184] waffle kernel: qcom-camss acb6000.isp: supply vdd-csiphy35-1p2 not found, using dummy regulator
+  [    5.906271] waffle kernel: qcom-camss acb6000.isp: supply vdd-csiphy35-0p9 not found, using dummy regulator
+  [    5.908345] waffle kernel: qcom-camss acb6000.isp: supply vdd-csiphy35-1p2 not found, using dummy regulator
+  [    6.213017] waffle kernel: at24 3-0054: 4096 byte 24c32 EEPROM, read-only
+  [    6.239573] waffle kernel: imx615 3-0010: failed to read sensor ID from 0x0016: -5
+  [    6.239724] waffle kernel: imx615 3-0010: failed to find sensor: -5
+  [    6.243943] waffle kernel: imx615 3-0010: probe with driver imx615 failed with error -5
+  [   43.491816] waffle kernel: camcc-sm8650 ade0000.clock-controller: Timed out. Forcing sync_state()
+
+== no regression: battery / USB / units ==
+bat/status                     Charging
+bat/capacity                   100
+bat/voltage_now                4472000
+usb/online                     1
+usb/voltage_now                5033000
+usb/current_max                1500000
+failed units                   0
