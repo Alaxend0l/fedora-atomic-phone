@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C2 run 3: patch 0022 vendor capture_setting clock row, link_freq 334150000.
+# NEGATIVE: settle_cnt=31 proves the new rate reached CSIPHY, but 0-byte
+# capture and NO CSID4 ISR line at all in the window (run 1 had top=0x1).
+# Process finding (validates this run, invalidates 1-2 as code A/B):
+# unbind/bind alone re-probes the OLD in-memory module (lsmod refcount 1);
+# the new .ko only loads via unbind -> rmmod -> modprobe.
+# Also: /dev/video0 regressed to Iris (video2..18 = camss on this boot);
+# pRAA 'invalid' at video0, valid at video2. Target by device name, not index.
+# Build #3 identity: modules.builtin 539/fd87ccfa... unchanged, 5231 .ko,
+# only imx615.ko changed -> d80957fe467f58852940147e22be89b8668f7595b8790e780e655bf1d1523ed9 (32608 B),
+# vermagic 7.4.0-rc3-fap-waffle+, installed 13:37 + depmod.
+== identify (module reload: unbind -> rmmod -> modprobe) ==
+Dec 11 13:43:27 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+== media graph (entity ids) ==
+- entity 13: msm_csiphy4 (2 pads, 6 links, 0 routes)
+             device node name /dev/v4l-subdev4
+- entity 43: msm_csid4 (5 pads, 23 links, 0 routes)
+             device node name /dev/v4l-subdev10
+- entity 49: msm_vfe0_rdi0 (2 pads, 6 links, 0 routes)
+             device node name /dev/v4l-subdev11
+- entity 500: imx615 3-0010 (1 pad, 1 link, 0 routes)
+              device node name /dev/v4l-subdev28
+v4l2-ctl --list-devices (same boot):
+Iris Decoder (platform:aa00000.video-codec:de): /dev/video0
+Iris Encoder (platform:aa00000.video-codec:en): /dev/video1
+Qualcomm Camera Subsystem (platform:acb6000.isp): /dev/video2 .. /dev/video18, /dev/media0
+(contrast 2026-12-02 §3: camss held video0 then - ordering shifted after the
+cold -5 probe; always resolve the node by device name)
+== imx615 subdev controls (new module, THE variable) ==
+                 link_frequency 0x009f0901 (intmenu): min=0 max=0 default=0 value=0 (334150000 0x13eab970) flags=read-only, has-min-max
+                     pixel_rate 0x009f0902 (int64)  : min=350400000 max=350400000 step=1 default=350400000 value=350400000 flags=read-only, has-min-max
+(pixel_rate metadata unchanged by 0022; link_freq is what CSIPHY reads)
+== links + formats (plan sec. 3 recipe) ==
+media-ctl -l '"msm_csiphy4":1->"msm_csid4":0[1]'        -> link1-ok
+media-ctl -l '"msm_csid4":1->"msm_vfe0_rdi0":0[1]'      -> link2-ok
+media-ctl --set-format csiphy4:0 / csid4:0 / csid4:1 / vfe0_rdi0:0 [SRGGB10_1X10/3264x2448 field:none] -> fmt1..4-ok
+== stream 3 frames (timeout 20 guard) ==
+timeout 20 v4l2-ctl -d /dev/video2 --set-fmt-video=width=3264,height=2448,pixelformat=pRAA --stream-mmap --stream-count=3 --stream-to=/home/phone/c2a3-frame.raw
+v4l2-exit=124 (timeout: no buffer delivered)
+-rw-r--r-- 1 phone phone 0 Dec 11 13:44 /home/phone/c2a3-frame.raw
+== journal stream window (13:43:50..13:44:30) ==
+Dec 11 13:44:08 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=31 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 11 13:44:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 11 13:44:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+settle_cnt=31 = (85000 + 6*ui)/2500 - 6 with ui = 1e12/334150000/2 = 1496 ps
+- confirms CSIPHY consumed the new link_freq (run 1 printed 30 at 455 MHz).
+CSID4 ISR: NO line in the window at all (run 1/2 printed top=0x00000001
+rx=0x00000000 buf_done=0x00000000 during STREAMON) - with the 334.15 MHz
+row the CSID interrupt never fired, an even quieter negative.
+== verdict ==
+Lower-rate vendor capture_setting row (0x0306=00 0x0307=F1 0x030D=0D
+0x030E=02, link_freq 334150000) does NOT produce CSI-2 packets:
+NEGATIVE. Rate-matching at 455 MHz was not the 4.2 cause (at least not
+in the lower direction). Next per plan: 2-lane preview_setting row +
+data-lanes=<1 2> endpoint (needs the C3 flash gate for the DT half),
+or the QRD-aligned DT diff. Runs 1/2 kernel-code variables (0x0303,
+delay) were never in memory on the old re-bind path and stay OPEN as
+code tests once re-run with rmmod/modprobe.

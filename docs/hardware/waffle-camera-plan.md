@@ -179,8 +179,13 @@ ruled out and the remaining C2 lever is the lower-rate row (item 3).
 
 ### C2 — Module-only A/B loop (no flash)
 
-Rebuild → handoff copy → `sudo install` + `depmod` → `unbind`/`bind` →
-`media-ctl` setup (§3) → stream. One variable per A/B, both sides on the same
+Rebuild → handoff copy → `sudo install` + `depmod` → `unbind` → `rmmod` →
+`modprobe` (**2026-12-11 correction: `unbind`/`bind` alone re-probes the OLD
+in-memory module — `lsmod` refcount 1 blocks `rmmod` until unbound, so the new
+`.ko` on disk never reaches memory; runs 1-2 kernel-code variables were tested
+against the stale module**) → `media-ctl` setup (§3, on the *camss* `videoN`
+resolved by device name — this boot had `video0` = Iris, camss at `video2`) →
+stream. One variable per A/B, both sides on the same
 boot, every result pinned (negatives too), mirroring the USB-C matrix:
 
 1. corrected stream-on register sequence from the C1 diff (blocker 4.2);
@@ -366,4 +371,39 @@ diff our DT against (endpoint lane positions, link-frequency value).
   No Tavily credits used. Next: C2 run 3 = `capture_setting` clock row
   as patch `0022` (+ recomputed `link_freq[]`; DTB `link-frequencies`
   change needs the C3 flash gate).
+- **2026-12-11 C2 run 3 — vendor `capture_setting` row at 334.15 MHz: NEGATIVE,
+  and runs 1-2 redefined as stale-module tests.** Build: mini's Lima VM had
+  been recreated (fresh disk, new host key, Ubuntu 24.04 not Fedora) —
+  re-bootstrapped (`apt install podman`, repo rsync, image build, SRPM +
+  waffle tree fetch), `kernel --full` gate clean: `modules.builtin`
+  `fd87ccfa…`/539, 5231 `.ko` path set **identical** to the installed root,
+  only `imx615.ko` changed → `d80957fe467f58852940147e22be89b8668f7595b8790e780e655bf1d1523ed9`
+  (32,608 B); installed 13:37 + `depmod` (owner password from
+  `~/.config/opencode/secrets/phone-pass.env`).
+  **Process finding (invalidates runs 1-2 as code A/B):** the documented
+  `unbind`/`bind` loop re-probes the **old in-memory module** — the module
+  stays loaded after the boot-time `-5` probe (`lsmod` `imx615 … 1`),
+  `rmmod` fails "in use" until unbound, and only `unbind → rmmod → modprobe`
+  loads the new `.ko`. Run 3 is therefore the first genuine module-level
+  A/B; run 1's `0x0303=0x03` and run 2's `+30 ms` were executed by the
+  *unpatched* in-memory driver (their re-bind/media-ctl observations stand,
+  the code variables stay OPEN).
+  Run 3 (`probes/20261211-c2a3-capture-setting-stream.out`): reloaded module
+  identifies 13:43:27; subdev control confirms the variable reached userspace
+  — `link_frequency … value=0 (334150000 0x13eab970)` (was 455000000);
+  §3 recipe on `/dev/video2` (this boot `video0` = **Iris**, camss =
+  `video2..18` — resolve by `v4l2-ctl --list-devices`, not index; the 2026-12-02
+  `video0` mapping did not survive the cold `-5` ordering); STREAMON at
+  13:44:08 with **`settle_cnt=31`** — exactly the mainline math at
+  334.15 MHz (`ui=1e12/334150000/2=1496 ps`, `(85000+6·1496)/2500−6=31`)
+  where run 1 printed 30 at 455 MHz, so CSIPHY demonstrably consumed the
+  new rate — yet `timeout 20 v4l2-ctl --stream-count=3` exited 124 with a
+  0-byte file and the journal window shows **no `CSID4 ISR` line at all**
+  (runs 1-2 at least printed `top=0x1 rx=0`): an even quieter negative.
+  `CSIPHY4 status0 Ln0..3=0x0` during, `status1` all `0x5` after.
+  **Lower link rate ruled out as the 4.2 fix direction** (at least downward).
+  Next: re-run `0021`-style delay and any future driver variable through the
+  corrected `unbind→rmmod→modprobe` loop; then the 2-lane
+  `preview_setting` + `data-lanes=<1 2>` probe (needs the C3 flash gate for
+  the DT half) and the SM8650-QRD `Tested-by` DT alignment.
 - (append next findings here, newest last, with `file:line` or journal quotes)

@@ -627,6 +627,21 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    the DT `link-frequencies` cell then needs the C3 flash gate), and
    `0x0303` is confirmed as exact lane count (`0x02`/`0x04` in vendor
    rows, never `lanes−1` — run 1's premise closed, plan §7 2026-12-11).
+   **C2 run 3 ran 2026-12-11: NEGATIVE** (`probes/20261211-c2a3-capture-
+   setting-stream.out`): gated build (`fd87ccfa…`/539, 5231 `.ko` identical,
+   `imx615.ko` → `d80957fe…`) installed + reloaded, control shows
+   `link_frequency (334150000 0x13eab970)`, `CSIPHY4 enabled:
+   settle_cnt=31` (the 334.15 MHz math), yet 0-byte capture and **no
+   `CSID4 ISR` line at all** — lower rate is not the 4.2 fix.
+   **Process correction (key):** `unbind`/`bind` re-probes the OLD
+   in-memory module — the A/B loop must be `unbind → rmmod → modprobe`;
+   runs 1-2's code variables (`0x0303`, delay) never reached memory and
+   stay OPEN. Also this boot: `video0` = Iris, camss = `video2..18` —
+   resolve the node by `v4l2-ctl --list-devices`, not by index.
+   Next: re-test driver variables (e.g. the `0021` delay) through the
+   corrected reload loop, then the 2-lane `preview_setting` +
+   `data-lanes=<1 2>` probe (DT half needs the C3 flash gate) and the
+   SM8650-QRD DT alignment; cold `-5` (4.1) still needs an owner reboot.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
