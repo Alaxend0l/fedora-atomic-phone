@@ -763,4 +763,31 @@ diff our DT against (endpoint lane positions, link-frequency value).
   the phone rootfs (`install -m 644` + `depmod`, modprobe OK,
   `v4l2_cci` pulled) so the flash needs no post-update `.ko`
   slip this time.
+- **2026-12-11 — stage 2a flash NEGATIVE for the graph: missing
+  `sem1217s` lens driver blocks camss `complete`
+  (`probes/20261211-s2a1-rear-bind-no-links.out`, fix `6827cec`).**
+  Kernel `#7`: all four sensors identify on the cold boot and 4.1
+  signatures stay absent, but every sensor entity shows `0 link`
+  and there are no `/dev/v4l-subdev*` nodes (stage 1 showed
+  `1 pad, 1 link`): `camss_subdev_notifier_complete` never ran.
+  Live trace (dyndbg on `v4l2-async.c` + module rebinds, no
+  re-flash): the debug line is `need <candidate sd>, trying <asd
+  fwnode>` (`v4l2-async.c:101`), and ov64b's own notifier retries
+  its asd `/soc@0/cci@ac16000/i2c-bus@0/lens@61`
+  (`onsemi,sem1217s`, base DT `lens-focus` phandle) against every
+  subdev forever - `CONFIG_VIDEO_SEM1217S` was unset so the
+  subdev never exists. camss is the v4l2-async *root* notifier
+  (has `v4l2_dev`), and `v4l2_async_nf_can_complete`
+  (`v4l2-async.c:257`) refuses while any bound child (ov64b) has
+  a non-empty `waiting_list` - so the link-creating
+  `complete` (`media_create_pad_link`, `camss.c:5242`) is
+  blocked. Two rebind orderings (camss-first 17:25,
+  sensors-last 17:31) bind all 4 cameras (`ret 0`) with no
+  complete; a live configfs overlay to disable `lens@61` failed
+  (`Operation not permitted` - no `CONFIG_OF_OVERLAY`). Fix =
+  one config line: `CONFIG_VIDEO_SEM1217S=m` (driver already in
+  the pinned tree, `sem1217s.c`, Kconfig `:1004`; ak7375 covers
+  the ak7377/ak7316 lenses). Build `~/fap-st2b-build.log`;
+  expected gate: `.ko` 5234->5235 (+sem1217s only), install DTB
+  `8f6cbbd0...` unchanged, new snapshot + owner flash.
 - (append next findings here, newest last, with `file:line` or journal quotes)

@@ -895,6 +895,17 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    ~/Develop/fap-build/snapshots/20261211-stage2-rear-enable/fap-boot_b.img`
    -> `fastboot set_active b` -> reboot; then stream A/B ->
    `probes/20261211-s2a1-*.out`.
+   **Stage 2a result (`6827cec`, NEGATIVE for the graph):** kernel
+   `#7` identifies all four sensors, but camss `complete` never
+   runs (0 links, no /dev/v4l-subdev* nodes) because ov64b's
+   `lens-focus = <&lens@61>` (`onsemi,sem1217s`) has no built
+   driver: its unbound asd keeps the child notifier's
+   waiting_list non-empty, and `v4l2_async_nf_can_complete`
+   (`v4l2-async.c:257`) blocks the camss root (`probes/
+   20261211-s2a1-rear-bind-no-links.out`). Fix = one config line
+   `CONFIG_VIDEO_SEM1217S=m` (same tree); build
+   `~/fap-st2b-build.log` -> gate (`.ko` +1 only, DTB `8f6cbbd0`
+   unchanged) -> new snapshot -> owner flash.
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is
    Open Camera (`net.sourceforge.opencamera`, GPLv3, F-Droid) — runs
