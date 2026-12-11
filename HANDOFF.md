@@ -972,16 +972,22 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    (`fap-boot_b.img cf62ecde...`, `SHA256SUMS -c` both hosts).
    Module-only delta => **no flash**: the new `.ko` was installed
    on the rootfs (`sudo install` + `depmod`, approved pattern)
-   and activated by a plain owner reboot. **A/B POSITIVE
-   (`probes/20261211-s2d-ov64b-hold-ab.out`):** the sweep that
-   changed nothing pre-patch (means 15.98-16.20) now separates -
-   e16-g256 70.63, e16-g4095 152.60, e3760-g256 152.65,
-   e3760-g4095 99.91, saturated 0.012-2.35%; default-controls
-   frame mean 74 (was ~16), decode clean. `0x3208` fix
-   confirmed by behavior. Gotcha learned: `/dev/videoN` numbers
-   shift per boot (this boot `video2`=`vfe0_rdi2`, rdi0 was
-   `video0` - two EPIPE attempts before resolving via
-   `/sys/class/video4linux/videoN/name`). Notes pinned:
+   and activated by a plain owner reboot. **2d A/B `POSITIVE` is
+   VOID (`probes/20261211-s2e-ov64b-ab-corrected.out`)** - the
+   70.6/152.6 "separation" came from a stride-ignoring decoder
+   (correct decode `reshape(H,5792)[:, :5780]`; the ~16 pre-patch
+   "floor" was also artifact - true level ~64 = optical black)
+   AND from `sleep 1.5` landing after the 4-buffer (~0.9 s)
+   capture ended. Timing-valid re-run (20 buffers, set at 3 s,
+   `-C` readback OK): controls accepted, min/max spread reacts
+   mid-stream, but mean stays ~64 (exposure 16->3760: +0.06%;
+   gain x16 doesn't scale black). Post-patch default frame does
+   show real spread (74.00, min 0/max 255) vs pre-patch flat
+   (64.18, 61-76) - probe-time writes latch now. **A/B verdict:
+   inconclusive; next = exposure ladder at fixed gain + per-mode
+   VTS/unit check.** Gotcha learned: `/dev/videoN` numbers shift
+   per boot (this boot `video2`=`vfe0_rdi2`, rdi0 was `video0` -
+   resolve via `/sys/class/video4linux/videoN/name`). Notes pinned:
    `ov64b_start_streaming`
    rewrites `ov64b_init_regs` per power cycle (controls revert
    at STREAMON; set them mid-stream), and one CCI `queue 0

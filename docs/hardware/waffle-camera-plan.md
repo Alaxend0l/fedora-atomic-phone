@@ -968,9 +968,9 @@ diff our DT against (endpoint lane positions, link-frequency value).
   the installed root copy (13,896 B, `e06c6589...`) — the root
   copy came from an `INSTALL_MOD_STRIP=1 modules_install` pass;
   not a code delta.
-- **2026-12-11 — stage 2d A/B POSITIVE: 0027 fixes the control
-  latching (`probes/20261211-s2d-ov64b-hold-ab.out`).** Same
-  flashed kernel `#8` + rootfs `ov64b.ko ec5b799b...` (plain
+- **2026-12-11 — stage 2d A/B POSITIVE (`probes/20261211-s2d-ov64b-hold-ab.out`)
+  — VOIDED same day by stage 2e (see next entry).**
+  Same flashed kernel `#8` + rootfs `ov64b.ko ec5b799b...` (plain
   owner reboot, no flash). The identical sweep that moved nothing
   pre-patch (means 15.98-16.20, max 17-25) now separates:
   `e16-g256` 70.63 / `e16-g4095` 152.60 / `e3760-g256` 152.65 /
@@ -989,4 +989,31 @@ diff our DT against (endpoint lane positions, link-frequency value).
   resolve via `cat /sys/class/video4linux/videoN/name`
   (`msm_vfe0_videoN` == `vfe0_rdiN`) - the 2c2 recipe's
   `/dev/video2` is not stable across boots.
+- **2026-12-11 — stage 2e: 2d A/B VOID, two analysis bugs found
+  (`probes/20261211-s2e-ov64b-ab-corrected.out`).** Owner challenged
+  "the raw file is corrupt" - the .raw dumps are intact (exact
+  4x20,109,824 sizes), but two PARSER/TIMING bugs invalidated the
+  2d numbers: (1) the on-phone stats loop `range(0,len(buf),5)`
+  ignored the 5792-byte CAMSS row stride (5780 data + 12 pad),
+  shifting 5-byte groups by 2.4 px per row - the 70.6/152.6/99.9
+  "separation" and the pre-patch "~16 floor" were both
+  padding-mixing artifacts (true pre-patch level: ~64 =
+  OmniVision 10-bit optical black; correct decode
+  `reshape(H,5792)[:, :5780]`, n must be 4624*3472=16,088,768 not
+  16,087,856); (2) `--stream-count=4` (~0.9 s at 4.6 fps) finished
+  BEFORE the `sleep 1.5` control set landed - the pre-patch "0%
+  response" and the 2d sweep were both timing-void.
+  Re-run (`s2d-sweep2.sh`: 20 buffers, set at 3 s, `-C` readback
+  rc=0 mid-stream): controls ARE accepted (readback shows
+  16/3760/256/4095) and min/max spread visibly reacts at the set
+  point (e16-g4095 buf0 60-68 -> buf10+ 27-115), but the MEAN
+  stays ~64 regardless: exposure 16->3760 moves it 0.06%, gain
+  x16 does not scale black (64*16 would saturate to 1023 - it
+  doesn't). Post-patch default frame does show real spread
+  (74.00 mean, min 0 max 255) vs pre-patch flat (64.18, 61-76) -
+  probe-time defaults now latch. Net: 0027 effect on probe-time
+  writes visible; mid-stream photometric response still
+  non-monotonic/unexplained. Next A/B: exposure ladder
+  16/128/512/1608/3760 at fixed gain with per-buffer time series,
+  and per-mode VTS/exposure-unit check.
 - (append next findings here, newest last, with `file:line` or journal quotes)

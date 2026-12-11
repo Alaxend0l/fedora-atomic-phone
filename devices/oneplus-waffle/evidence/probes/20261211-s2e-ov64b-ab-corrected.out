@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 2e: VOID of 20261211-s2d-ov64b-hold-ab.out + corrected A/B.
+# Two analysis bugs found after the 2d commit (owner challenged "the
+# raw file is corrupt"):
+# (1) PARSER: the on-phone mean/max loop iterated `range(0,len(buf),5)`
+#   over the WHOLE buffer, ignoring the 5792-byte CAMSS row stride
+#   (4624px*10b = 5780 data + 12 pad). Every row boundary shifted the
+#   5-byte groups by 12 bytes (2.4 px) -> "means" 70.6/152.6/99.9 were
+#   padding-mixing artifacts, and n=16,087,856 came from
+#   floor(20109824/5)*4, not H*W=16,088,768. Correct decode:
+#   reshape(H,5792)[:, :5780]. The .raw files themselves are intact
+#   (4x20,109,824 = 80,439,296 exact, per-buffer geometry checks out);
+#   "corrupt" symptoms came from viewers lacking headerless-raw import
+#   (Gwenview: "Loading meta information failed" - expected, no
+#   width/height/bit-depth metadata exists in the file).
+# (2) TIMING: --stream-count=4 at ~4.6 fps = ~0.9 s capture, but the
+#   background control set fired at sleep 1.5 -> the set landed AFTER
+#   STREAMOFF; no buffer ever contained the new settings. Pre-patch
+#   "0% response" conclusion is likewise timing-void.
+== corrected stride-aware re-decode of EXISTING 2d sweep files ==
+e16-g256     buf3 mean=64.18 max=69  min=61  sat=0%
+e16-g4095    buf3 mean=64.34 max=113 min=25  sat=0%
+e3760-g256   buf3 mean=64.32 max=115 min=19  sat=0%
+e3760-g4095  buf3 mean=64.76 max=98  min=61  sat=0%
+(pre-patch s2c2-ov64b-frame*.raw re-decoded stride-aware too:
+ buf mean 64.18-65.42, min 60-62, max 75-103 - i.e. pre/post "16 vs
+ 74" separation was ALSO partly parser artifact: true pre-patch
+ level is ~64 = OmniVision 10-bit optical black.)
+== post-patch default-controls frame (s2d-ov64b-frame.raw, stride-aware) ==
+buf0 mean=73.94 buf1 74.00 buf2 74.00  min=0 max=255  (real spread)
+== new run s2d-sweep2.sh: stream-count=20 (~4.3 s), set at 3 s, verify -C
+# readback mid-stream (all rc=0: exposure 16/3760, analogue_gain 256/4095) ==
+sweep2b-e16-g256   buf0  72.56 max=130 min=20 | buf19 64.18 max=69  min=62
+sweep2b-e16-g4095  buf0  64.18 max=68  min=60 | buf19 64.34 max=110 min=27
+  per-buf: 0:64.18/68/60  10:64.33/115/24  14:64.34/115/17  15:64.34/113/21
+  19:64.34/110/27 -> after set: spread widens (min 60->27, max 68->110)
+  but mean stays 64.3 (NO x16 black-level scaling: 64*16 would saturate)
+sweep2b-e3760-g256 buf0  64.33 max=113 min=12 | buf19 64.37 max=112 min=17
+  per-buf: 0:64.33  10:64.37  14:64.37  15:64.37  19:64.37 -> flat across
+  the 3 s set point: exposure 16->3760 changed mean by 0.06%
+sweep2b-e3760-g4095 buf0 68.08 max=99 min=63 | buf19 68.34 max=106 min=63
+VERDICT: 2d A/B VOID (parser artifact). Corrected position: controls are
+ACCEPTED mid-stream (readback OK) and the value distribution visibly
+responds (min/max spread changes at the set point), but the MEAN stays
+~64 (optical black) regardless of exposure 16 vs 3760 and gain 1x vs 16x
+- photometrically non-monotonic, exposure shows no effect at all.
+Open questions for the next A/B: exposure units vs per-mode VTS (3760
+may exceed the line budget and clamp), whether gain applies pre- or
+post-black-level, and why the no-set default frame reads 74/0/255 while
+every set-combination sits at 64. Next test: monotonic exposure ladder
+16/128/512/1608/3760 at fixed gain, per-buffer time series.

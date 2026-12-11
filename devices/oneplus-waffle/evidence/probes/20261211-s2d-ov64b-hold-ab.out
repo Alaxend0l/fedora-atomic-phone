@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# stage 2d A/B: patch 0027 (0x3208 group-hold values) - POSITIVE
+# stage 2d A/B: patch 0027 (0x3208 group-hold values) - **VOID, see
+# 20261211-s2e-ov64b-ab-corrected.out**: the 70.6/152.6/99.9 means came
+# from a stride-ignoring decoder and the 4-buffer capture ended before
+# the 1.5 s control set landed. Numbers kept below as recorded.
 # kernel #8 7.4.0-rc3-fap-waffle+ (flashed stage2b Image, unchanged),
 # rootfs ov64b.ko ec5b799b8b93858ec544affbe9e16a8da68411057ae339a8c4d57096aac9a24a
 # (92,056 B, snapshots/20261211-stage2d-ov64b-hold build, sudo install + depmod,
