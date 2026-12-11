@@ -869,8 +869,21 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    and sysfs unbind/bind (identify OK on 0026, 16:57:21) — no
    re-flash. Secrets note: the phone sudo key in
    `~/.config/opencode/secrets/phone-pass.env` is `PHONE_SUDO_PASS`.
-   Next free lever: grep `DMA txn failed` on a future failing cold
-   boot (4.1); stage 2 stays a DT-enable question.
+   **4.1 cold sample 6 2026-12-11 (owner power-cycle, no flash):
+   clean** (`probes/20261211-41-cold-sample6.out`) - identify OK a
+   sixth consecutive boot, `DMA txn failed` count 0; the `-5`
+   branch is still unobserved and the lever stays free.
+   **Stage 2 batch staged (commit `464eb4d`): rear IMX581/LYT808/
+   OV64B enable.** Base DTS `sm8650-oneplus-waffle.dts:1540-1700`
+   declares the rear endpoints `bus-type = <1>` (D-PHY, 3 lanes,
+   csiphy2/1/0 via cci0/cci1) - the earlier "rear C-PHY"
+   assumption is corrected; the tree's C-PHY tables are not
+   needed. One DT+config variable: cci0/cci1 + csiphy0/1/2_ep
+   okay, `CONFIG_VIDEO_IMX581/LYT808/OV64B=m` (drivers in the
+   pinned tree, lens phandles ignored). Build `~/fap-st2-build.log`
+   (`helpers kernel --full dtb initramfs images`); expected gate:
+   `.ko` +3, `modules.builtin`/539 unchanged, `imx615.ko
+   38262208…` unchanged; snapshot + owner flash to follow.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is

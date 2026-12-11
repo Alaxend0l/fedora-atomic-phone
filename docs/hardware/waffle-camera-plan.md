@@ -714,4 +714,33 @@ diff our DT against (endpoint lane positions, link-frequency value).
   in the diff. Remaining levers: capture a boot that actually shows
   the 4.1 `-5` under the `geni_i2c` trace (free), or stage 2 (rear
   C-PHY DT enable).
+- **2026-12-11 — 4.1 cold-boot sample 6 (owner power-cycle, current
+  0026 build, no flash): clean; `probes/20261211-41-cold-sample6.out`.**
+  Identify OK a sixth consecutive boot (17:03:46, kernel `#6`);
+  `failed to read sensor ID` count 0 and the predicted
+  `DMA txn failed` dev_err (`i2c-qcom-geni.c:615-617`) count 0 under
+  the `i2c_qcom_geni.dyndbg=+p` trace (4 benign `DMA xfer has
+  pending` retries on the successful path, matching run 4's
+  picture). The `-5` branch remains unobserved; the lever stays
+  free.
+- **2026-12-11 — stage 2 batch staged (commit `464eb4d`, build
+  `~/fap-st2-build.log`): rear IMX581/LYT808/OV64B enabled -
+  grounded correction of the "rear C-PHY" assumption.** Reading the
+  pinned base DTS (`sm8650-oneplus-waffle.dts:1540-1700` via the
+  build container) shows every rear endpoint declares
+  `bus-type = <1>` (MIPI_BUS_TYPE_CSI2_DPHY) with `data-lanes
+  <0 1 2>` and `link-frequencies` 1422400000 (imx581 ->
+  `csiphy2_ep`), 2412800000 (lyt808 -> `csiphy1_ep`), 1050000000
+  (ov64b -> `csiphy0_ep`) - plain D-PHY 3-lane, so the tree's
+  C-PHY tables are *not* needed for the enable. Batch = one
+  variable: `&cci0/&cci1` + `&csiphy0/1/2_ep` flip `disabled ->
+  okay` in `fap-cameras.dtsi`, plus `CONFIG_VIDEO_IMX581/LYT808/
+  OV64B=m` (drivers already present in the pinned tree:
+  `drivers/media/i2c/imx581.c`, `lyt808.c`, `ov64b.c`; they ignore
+  `lens-focus` - `grep lens` zero hits - so the ak7316/sem1217s
+  lens nodes need no modules). Front IMX615 path untouched.
+  Expected gate delta: `.ko` set +3 lines (imx581/lyt808/ov64b),
+  `modules.builtin fd87ccfa…`/539 unchanged, `imx615.ko
+  38262208…` unchanged, install DTB changed (5 status hunks);
+  rule-6 snapshot + owner flash follows.
 - (append next findings here, newest last, with `file:line` or journal quotes)
