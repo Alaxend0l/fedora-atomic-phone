@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Stage 2c1 rear stream probe, lyt808 (kernel #8, same flashed
+# build as 2b1 - no new flash): NEGATIVE for a rear first frame.
+# Setup lesson pinned by the failed attempts: (try1) enabling
+# csid1:1 -> vfe0_rdi0:0 gave EBUSY because vfe0_rdi0 still held
+# the enabled csid4 link from the s2b1 front probe - rdi sink
+# pads accept one enabled link at a time; (try2) csid1:1 ->
+# vfe0_rdi1:0 gave EINVAL because csid output pads are indexed
+# by rdi number (media-ctl -p entity 58: vfe0_rdi1:0 <-
+# msm_csid*:2) - the front path used csid4:1 -> rdi0:0, so
+# rdiN needs csidN:(N+1); (try3) correct chain link1-ok +
+# link2-ok + set-format x4 at SRGGB10_1X10/4096x3072: CSIPHY1
+# enabled settle_cnt=34 ctrl0=0xe ctrl5=0x2a ctrl7=0x7a, but
+# status0 CLK=0x0 Ln0..3=0x0 AND status1 CLK=0x0 Ln0..3=0x0 -
+# no clock-lane activity at all, the sensor never starts
+# streaming; --stream-count=3 timed out rc=124 at 0 bytes.
+# Same wall as the closed front C2/C3/C4 axes, now measured on
+# the rear (lyt808 5-001a, DT link-frequency for its endpoint).
+# Video-node mapping re-confirmed live: video2/3/4 =
+# vfe0_video0/1/2 (rdi0/1/2), video0/1 = iris.
+== boot identity ==
+7.4.0-rc3-fap-waffle+
+#8 SMP PREEMPT_DYNAMIC Fri Dec 11 16:37:14 UTC 2026
+== sensor -> csiphy ENABLED link targets ==
+- entity 432: imx615 3-0010 (1 pad, 1 link, 0 routes)
+- entity 434: lyt808 5-001a (1 pad, 1 link, 0 routes)
+- entity 438: ov64b 6-0010 (1 pad, 1 link, 0 routes)
+- entity 442: imx581 4-001a (1 pad, 1 link, 0 routes)
+== link1 csiphy1 -> csid1 ==
+link1-ok
+== link2 csid1 -> vfe0_rdi0 ==
+Unable to parse link: Device or resource busy (16)
+== set-format chain SRGGB10_1X10/4096x3072 ==
+csiphy1-fmt-done
+csid1-in-fmt-done
+csid1-out-fmt-done
+vfe-fmt-done
+== stream 3 buffers on /dev/video2 ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+stream-rc=0
+-rw-r--r-- 1 phone phone 0 Dec 11 17:50 /home/phone/s2c1-lyt808-frame.raw
+== journal during stream ==
+Dec 11 17:50:47 waffle kernel: qcom-camss acb6000.isp: Failed to start media pipeline: -32
+
+======== try2 ========
+== sensor -> csiphy ENABLED link targets (wide context) ==
+- entity 432: imx615 3-0010 (1 pad, 1 link, 0 routes)
+- entity 434: lyt808 5-001a (1 pad, 1 link, 0 routes)
+- entity 436: ak7375 5-000c (0 pad, 0 link, 0 routes)
+- entity 438: ov64b 6-0010 (1 pad, 1 link, 0 routes)
+- entity 440: sem1217s 6-0061 (0 pad, 0 link, 0 routes)
+- entity 442: imx581 4-001a (1 pad, 1 link, 0 routes)
+- entity 444: ak7375 4-0074 (0 pad, 0 link, 0 routes)
+== link1 csiphy1 -> csid1 ==
+link1-ok
+== link2 csid1 -> vfe0_rdi1 (rdi0 still held by csid4 from s2b1) ==
+Unable to parse link: Invalid argument (22)
+== set-format chain SRGGB10_1X10/4096x3072 ==
+csiphy1-fmt-done
+csid1-in-fmt-done
+csid1-out-fmt-done
+vfe-fmt-done
+== stream 3 buffers on /dev/video3 ==
+stream-rc=124
+-rw-r--r-- 1 phone phone 0 Dec 11 17:51 /home/phone/s2c1-lyt808-frame.raw
+== journal during stream ==
+
+======== try3 (correct pads) ========
+== link1 csiphy1 -> csid1:0 ==
+link1-ok
+== link2 csid1:2 -> vfe0_rdi1:0 (csid pad N feeds rdiN) ==
+link2-ok
+== set-format chain SRGGB10_1X10/4096x3072 ==
+csiphy1-fmt-done
+csid1-in-fmt-done
+csid1-out-fmt-done
+vfe-fmt-done
+== stream 3 buffers on /dev/video3 ==
+stream-rc=124
+-rw-r--r-- 1 phone phone 0 Dec 11 17:52 /home/phone/s2c1-lyt808-frame.raw
+== journal during stream ==
+Dec 11 17:52:41 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enabled: settle_cnt=34 ctrl0=0xe ctrl5=0x2a ctrl7=0x7a
+Dec 11 17:53:06 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 11 17:53:06 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 status1: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0

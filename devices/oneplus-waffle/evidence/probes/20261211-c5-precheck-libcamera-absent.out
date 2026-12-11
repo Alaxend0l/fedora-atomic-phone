@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C5 pre-check (owner-reported symptoms, verified read-only on
+# kernel #8): Kamoso crashes on open and Qrca says "no devices
+# found" - EXPECTED at this point, and the rootfs is missing the
+# whole libcamera stack: rpm -qa | grep -i camera -> only
+# "qrca-26.08.3-1.fc45" (name has no 'camera' substring for the
+# library), ldconfig -p | grep libcamera -> empty, no
+# module-libcamera.so under /usr/lib*/pipewire-0.3, rpm -qR
+# kamoso | grep camera -> empty (Kamoso 26.08.3 is installed on
+# the root but pulls no libcamera). C5's plan definition (sec.
+# 5) gates Kamoso AFTER C4 first frame, which is still NEGATIVE
+# (front s2b1 rc=124; rear s2c1 status0 all-zero). No C5 work
+# started; this file pins the preconditions to fix when C5 comes
+# up: install libcamera + libcamera-tools (owner, rootfs change)
+# and re-diagnose the Kamoso crash on camss video nodes
+# (video2/3/4 = capture, video0/1 = iris).
+== libcamera version ==
+package libcamera is not installed
+package libcamera-tools is not installed
+== qcam --list (read-only enumeration) ==
+timeout: failed to run command ‘qcam’: No such file or directory
+rc=0
+== kamoso presence ==
+kamoso-26.08.3-1.fc45.aarch64
+== media0 entity count (camss present) ==
+52
