@@ -485,4 +485,25 @@ diff our DT against (endpoint lane positions, link-frequency value).
   Remaining grounded unknowns: lane *positions* (`<0 1>` vs `<1 2>`)
   and SM8650-QRD-style DT alignment; blocker 4.1 also needs more
   cold-boot samples (this one identified OK).
+- **2026-12-11 — C3 run 2: DT-only lane positions `<0 1>` — NEGATIVE,
+  lane axis fully exhausted; 4.1 clean a second time.** Owner flashed
+  `snapshots/20261211-c3-2lane-01/fap-boot_b.img` `80a3f674…` (install
+  DTB `1af962b9…`); single variable vs run 1 was the same endpoint's
+  positions `data-lanes = <0 1>` (commit `a25d067`) — kernel `#5`
+  (14:18), patch `0025` and rootfs `imx615.ko 820cc756…` unchanged
+  (gate: `modules.builtin fd87ccfa…`/539, 5231 `.ko` set diff-identical
+  with `LC_ALL=C sort`). Live DTB cells confirm: `data-lanes 00000000
+  00000001`, `link-frequencies 0000000016432860`, `remote-endpoint
+  0000005e`; subdev `link_frequency (373500000 0x16432860)`. Result
+  (`probes/20261211-c3a2-01lane-preview-stream.out`): §3 recipe green,
+  `timeout 25 --stream-count=3` exit 124 with a 0-byte file, `CSIPHY4
+  enabled: settle_cnt=31` (rate math unchanged — `settle_cnt` depends
+  only on `link_frequency`, which stayed 373500000) and **no `CSID4
+  ISR` line** — same quiet negative as runs 1/3-5. With run 1's
+  `<1 2>`, both halves of the lane axis (count and positions) are now
+  measured at 2 lanes: neither helps. Blocker 4.1: cold-boot identify
+  OK again at 15:44:08 with no rebind — second consecutive clean
+  post-flash sample, `-5` still un-reproduced (keep collecting).
+  Grounded DT-side unknown left: SM8650-QRD-style alignment (supply
+  ramps, clock parents, interface flags).
 - (append next findings here, newest last, with `file:line` or journal quotes)

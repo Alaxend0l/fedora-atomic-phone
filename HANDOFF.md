@@ -740,13 +740,26 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    both hosts**: `~/Develop/fap-build/snapshots/20261211-c3-2lane-01/`
    = `fap-boot_b.img` `80a3f6743a0c390de37dce149bb93e06963d5264d7393dd234c5844bb92ad8a7`
    (61,038,592 B), install DTB `1af962b9104f6525551c5b39fe1450cab81a5a80064520f9e079084bcacc7bb7`,
-   `SHA256SUMS -c` clean each end. **Owner flash sequence**: power+
-   vol-down into ABL fastboot, `fastboot flash boot_b
+   `SHA256SUMS -c` clean each end. **Owner flash sequence**: power+vol-down
+   into ABL fastboot, `fastboot flash boot_b
    ~/Develop/fap-build/snapshots/20261211-c3-2lane-01/fap-boot_b.img`,
    `fastboot set_active b`, reboot; rollback stays
    `snapshots/20261202-main/fap-boot_b.img` (`3e312b3c…`). Post-flash:
    §3 recipe → evidence `probes/20261211-c3a2-*-stream.out`; the cold
    reboot also adds a second 4.1 `-5` sample.
+   **C3 run 2 ran 2026-12-11 (post-flash): NEGATIVE — lane axis fully
+   exhausted; 4.1 clean a second time**
+   (`probes/20261211-c3a2-01lane-preview-stream.out`): owner flashed
+   `80a3f674…`; only variable vs run 1 was `data-lanes = <0 1>` (same
+   kernel `#5`, `0025`, `imx615.ko 820cc756…`). Live DTB `00000000
+   00000001` + `0x16432860`, subdev `link_frequency (373500000
+   0x16432860)`, §3 recipe green, `settle_cnt=31` (rate math depends
+   only on `link_frequency`, unchanged), 0-byte / exit 124, **no
+   `CSID4 ISR` line** — same quiet negative as runs 1/3-5. With run
+   1's `<1 2>`, lane *count* and *positions* are both measured at 2
+   lanes: neither helps. Grounded DT unknown left: SM8650-QRD-style
+   alignment. 4.1: cold-boot identify OK again (15:44:08, no rebind) —
+   second consecutive clean sample, `-5` still un-reproduced.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has

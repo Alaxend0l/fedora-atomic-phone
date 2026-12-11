@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C3 run 2 (second flash-gate A/B, owner approved): DT-only lane
+# POSITIONS flip of the same &imx615_ep to data-lanes=<0 1>; patch
+# 0025 (2-lane preview_setting, link 373500000), kernel #5 and
+# imx615.ko unchanged from run 1.
+# NEGATIVE: same quiet signature as runs 1/3-5 (no CSID4 ISR line).
+# Milestone: blocker 4.1 cold-boot identify OK again (15:44:08, no
+# rebind) - second consecutive clean sample, -5 did not reproduce.
+# Build identity: mini dtb+images on the same out-waffle-full tree as
+# run 1 ('applied: 0025'); gate: modules.builtin 539 lines /
+# sha256 fd87ccfac3905ef721014c3c7b40c9bb791035ef1a963bc4b6cb56d7b78ece3d,
+# 5231 .ko path set diff-identical to the installed root (LC_ALL=C
+# sort), imx615.ko still
+# 820cc756606ee929e36124e69779cf22dcd404b6d52a9fbb1a2ec98c7adc95d1.
+# Flashed boot_b: snapshots/20261211-c3-2lane-01/fap-boot_b.img
+# 80a3f6743a0c390de37dce149bb93e06963d5264d7393dd234c5844bb92ad8a7
+# (install DTB 1af962b9104f6525551c5b39fe1450cab81a5a80064520f9e079084bcacc7bb7).
+== cold boot identity (no rebind) ==
+7.4.0-rc3-fap-waffle+
+#5 SMP PREEMPT_DYNAMIC Fri Dec 11 14:18:17 UTC 2026
+Dec 11 15:44:08 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+(second cold-boot identify OK; the 4.1 '-5' probe failure did not
+reproduce in either post-flash boot - still not proof it is fixed,
+more repeats wanted)
+== live DTB cells (/sys/firmware/devicetree/base/.../camera@10/port/endpoint) ==
+data-lanes: 00000000 00000001      -> <0 1>
+link-frequencies: 0000000016432860 -> 373500000
+remote-endpoint: 0000005e
+== subdev controls (sensor-side variable reached the kernel) ==
+link_frequency 0x009f0901 (intmenu): min=0 max=0 default=0 value=0 (373500000 0x16432860) flags=read-only, has-min-max
+== media graph (nodes resolved by name) ==
+- entity 13: msm_csiphy4 / entity 43: msm_csid4 / entity 49: msm_vfe0_rdi0
+- entity 432: imx615 3-0010 -> /dev/v4l-subdev28; camss = /dev/video2
+(v4l2-ctl --list-devices: 'Qualcomm Camera Subsystem (platform:acb6000.isp)')
+== links + formats (plan sec. 3 recipe, exact single-arg syntax) ==
+media-ctl -l '"msm_csiphy4":1->"msm_csid4":0[1]'        -> link1-ok
+media-ctl -l '"msm_csid4":1->"msm_vfe0_rdi0":0[1]'      -> link2-ok
+media-ctl --set-format csiphy4:0 / csid4:0 / csid4:1 / vfe0_rdi0:0
+  [SRGGB10_1X10/3264x2448 field:none]                   -> fmt1..4-ok
+(-f deprecation warnings only, -V equivalent)
+== stream 3 frames (timeout 25 guard, 15:46:16-15:46:41) ==
+timeout 25 v4l2-ctl -d /dev/video2 --set-fmt-video=width=3264,height=2448,pixelformat=pRAA --stream-mmap --stream-count=3 --stream-to=/home/phone/c3a2-frame.raw
+v4l2-exit=124 (timeout: no buffer delivered)
+-rw-r--r-- 1 phone phone 0 Dec 11 15:46 /home/phone/c3a2-frame.raw
+== journal stream window (15:46:00+) ==
+Dec 11 15:46:16 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=31 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 11 15:46:41 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 11 15:46:41 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+settle_cnt=31 unchanged (rate math depends only on link_frequency,
+which stayed 373500000; DTB cell 0x16432860 + imx615.ko 820cc756
+pin the rate as in run 1).
+== ISR signature ==
+NO CSID4 ISR line at all - same quiet negative as runs 1/3-5.
+== verdict ==
+Lane POSITIONS <0 1> (PHY lanes 0,1, matching the base DT's
+<0 1 2 3> wiring order) with the same 2-lane count and 373.5 MHz:
+NEGATIVE, no CSID interrupt. Both halves of the lane axis - count
+(run 1) and positions (this run) - are now exhausted at 2 lanes.
+Grounded DT-side unknown left: SM8650-QRD-style alignment (supplies,
+clock parents, interface flags); 4.1 needs further cold-boot repeats
+(two clean samples so far).
