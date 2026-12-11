@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C4 run 1 (owner flashed snapshots/20261211-c4-full-preview-row):
+# patch 0026 = full vendor preview_setting row - the last 8 untested
+# addrs (EXPOSURE 0x0202/0x0203, frame length 0x0340/0x0341,
+# X/Y_OUT_SIZE 0x034d/0x034f, DIG_CROP offsets 0x0409/0x040b) on top
+# of 0025's 2-lane/373.5 MHz row, one module-level variable:
+# NEGATIVE - and the C2 "vendor mode row" axis is now CLOSED with
+# zero untested addrs (all 17 diff addrs A/B-ed, probes/
+# 20261211-research-mode-row-diff.out).
+# kernel #6 (15:44), install DTB a22b90fd..., endpoint <0 1> +
+# 0x16432860, imx615.ko 38262208... (rootfs pre-updated AFTER the
+# flash via the approved sudo install+depmod route - the cold-boot
+# probe at 16:53 bound the stale #5 module 820cc756; rebind at
+# 16:57 loaded 0026, no re-flash needed).
+# Flashed boot_b: snapshots/20261211-c4-full-preview-row/fap-boot_b.img
+# 86c6dc78c12fe2a506be29250d94499aefd3e2741658099efc57bb2483aa682f
+# (install DTB a22b90fdffbb1d9c94a62d4d2c8be9f567c9f24e644a6b0239be999408cf0e6a).
+== cold boot identity ==
+7.4.0-rc3-fap-waffle+
+#6 SMP PREEMPT_DYNAMIC Fri Dec 11 15:44:24 UTC 2026
+imx615.dyndbg=+p i2c_qcom_geni.dyndbg=+p
+== 4.1 cold-boot identify sample ==
+Dec 11 16:53:15 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+== rootfs imx615.ko (pre-updated post-flash) ==
+382622082aef16a51a70b54c1149daab844524cd66cb6d800256c9e41bbb662e  /usr/lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/i2c/imx615.ko
+== live DTB endpoint cells ==
+ 00 00 00 00 00 00 00 01
+ 00 00 00 00 16 43 28 60
+== rebind to load 0026 module ==
+Dec 11 16:57:21 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+== media nodes by name ==
+Qualcomm Camera Subsystem (platform:acb6000.isp):
+	/dev/video2
+== links (sec. 3 recipe) ==
+== formats ==
+Warning: the -f option is deprecated and has been replaced by -V.
+Warning: the -f option is deprecated and has been replaced by -V.
+Warning: the -f option is deprecated and has been replaced by -V.
+Warning: the -f option is deprecated and has been replaced by -V.
+== stream 3 frames ==
+16:57:21
+v4l2-exit=124
+16:57:47
+-rw-r--r-- 1 phone phone 0 Dec 11 16:57 /home/phone/c4a1-frame.raw
+== journal stream window ==
+Dec 11 16:57:21 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+Dec 11 16:57:22 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=31 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 11 16:57:46 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 11 16:57:46 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+== subdev controls (module macros reached the kernel) ==
+/dev/v4l-subdev (imx615 entity 494 this boot):
+link_frequency value=0 (373500000 0x16432860) read-only
+pixel_rate 350400000 read-only (0025 clock rows unchanged by 0026,
+as designed: 0026 touched only exposure/frame-length/out-size/crop)
+== ISR signature ==
+NO CSID4 ISR line at all - same quiet negative as runs C2a3-a5 and
+C3a1-a4. CSIPHY4 status0 Ln0..3=0x0 / status1 Ln=0x5 (no HS data).
+== verdict ==
+Full vendor preview_setting row (2 lanes, 373.5 MHz, all 17 vendor-
+diff addrs applied): NEGATIVE, no CSI-2 packets. The C2 mode-row
+axis is exhausted: 7 clock addrs (0022/0025) + remaining 8 (0026)
+= 17/17 tested, HTS/VTS and mode_select untouched as in the
+vendor table. 4.1 cold-boot identify OK a FIFTH consecutive boot
+(16:53:15) - the -5 has not reproduced since the C3 dyndbg boots.
+settle_cnt=31 unchanged (math depends only on link_frequency).
+Next axes per plan: mode_select/mode row *ordering* is exhausted;
+remaining unknowns are sensor-init sequencing (4.1 capture on a
+failing boot, free) or stage 2 (rear C-PHY DT enable).

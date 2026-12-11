@@ -689,4 +689,29 @@ diff our DT against (endpoint lane positions, link-frequency value).
   `fap-boot_b.img 86c6dc78c12fe2a506be29250d94499aefd3e2741658099efc57bb2483aa682f`
   + install DTB `a22b90fd...`, `SHA256SUMS -c` clean on mini and
   workstation. Rollback unchanged (`20261202-main`, `3e312b3c...`).
+- **2026-12-11 — C4 run 1 ran (owner flashed `20261211-c4-full-preview-row`,
+  `fap-boot_b.img 86c6dc78…`): full vendor `preview_setting` row =
+  NEGATIVE, and the C2 vendor-mode-row axis is CLOSED at 17/17 addrs**
+  (`probes/20261211-c4a1-full-preview-row-stream.out`). Kernel `#6`
+  (15:44) cold boot: bootargs landed, live DTB endpoint `<0 1>` +
+  `0x16432860`, 4.1 identify OK a **fifth consecutive boot**
+  (`imx615 3-0010: Sony IMX615 sensor identified successfully (id
+  0x0615, fab 0xb4)` 16:53:15). Process slip logged honestly: the
+  rootfs `imx615.ko` was *not* pre-updated before the flash, so the
+  cold probe bound the stale `#5` module (`820cc756…`); corrected via
+  the approved module-iteration route (scp -> `sudo install -m 644` +
+  `sudo depmod`, rootfs now `38262208…`) and a sysfs `unbind`/`bind`
+  at 16:57:21 (identify OK on the 0026 module) - no re-flash needed.
+  §3 recipe on `/dev/video2`: links + formats fine (deprecation
+  warnings benign), `timeout 25 v4l2-ctl --stream-mmap
+  --stream-count=3` -> exit 124, 0-byte file; journal shows
+  `CSIPHY4 enabled: settle_cnt=31 ctrl0=0x2` and **no CSID4 ISR
+  line** (status0 Ln0..3=0x0, status1 Ln=0x5), subdev controls
+  confirm 373500000/350400000 (0026 touched no clock rows by
+  design). Reading: all 17 addrs of the mechanical vendor diff
+  (7 clock via 0022/0025 + 8 via 0026) are now A/B-ed negative as
+  one mode-row axis; HTS/VTS and `mode_select` ordering were never
+  in the diff. Remaining levers: capture a boot that actually shows
+  the 4.1 `-5` under the `geni_i2c` trace (free), or stage 2 (rear
+  C-PHY DT enable).
 - (append next findings here, newest last, with `file:line` or journal quotes)

@@ -857,6 +857,20 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    `fastboot set_active b`, reboot; rollback unchanged
    (`20261202-main`, `3e312b3c…`). Post-flash: re-run the sec. 3
    recipe -> `probes/20261211-c4a1-*-stream.out`.
+   **C4 run 1 ran 2026-12-11: full vendor `preview_setting` row
+   (patch 0026, last 8 untested addrs on top of 0025): NEGATIVE —
+   the C2 vendor-mode-row axis is now CLOSED at 17/17 addrs**
+   (`probes/20261211-c4a1-full-preview-row-stream.out`): kernel `#6`
+   cold boot, 4.1 identify OK a fifth consecutive boot (16:53:15),
+   §3 stream exit 124/0-byte, `settle_cnt=31 ctrl0=0x2`, no CSID4
+   ISR. Slip logged: rootfs `imx615.ko` was not pre-updated before
+   the flash (cold probe bound stale `820cc756…`); fixed via the
+   approved `sudo install`+`depmod` route (rootfs now `38262208…`)
+   and sysfs unbind/bind (identify OK on 0026, 16:57:21) — no
+   re-flash. Secrets note: the phone sudo key in
+   `~/.config/opencode/secrets/phone-pass.env` is `PHONE_SUDO_PASS`.
+   Next free lever: grep `DMA txn failed` on a future failing cold
+   boot (4.1); stage 2 stays a DT-enable question.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is
