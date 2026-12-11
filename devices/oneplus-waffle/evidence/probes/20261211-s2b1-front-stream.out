@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Stage 2b front stream A/B after graph recovery (kernel #8):
+# NEGATIVE for the first frame, consistent with the closed
+# C2/C3/C4 axes - full setup chain ok (link1-ok, link2-ok,
+# set-format x4), CSIPHY4 enabled settle_cnt=31 ctrl0=0x2
+# (D-PHY), stream timeout rc=124 with 0 bytes. NEW side
+# observation: CSIPHY4 status1 data lanes read Ln0..3=0x5
+# (stage 1 c2a5 line 44 showed Ln=0x0, CLK=0x1 in both).
+# Causation not established (stage-2 CCI/camss power sharing
+# vs boot-timing): recorded, not concluded.
+== graph after complete: sensor links ==
+- entity 13: msm_csiphy4 (2 pads, 6 links, 0 routes)
+- entity 43: msm_csid4 (5 pads, 23 links, 0 routes)
+- entity 49: msm_vfe0_rdi0 (2 pads, 6 links, 0 routes)
+- entity 432: imx615 3-0010 (1 pad, 1 link, 0 routes)
+- entity 434: lyt808 5-001a (1 pad, 1 link, 0 routes)
+- entity 436: ak7375 5-000c (0 pad, 0 link, 0 routes)
+- entity 438: ov64b 6-0010 (1 pad, 1 link, 0 routes)
+- entity 440: sem1217s 6-0061 (0 pad, 0 link, 0 routes)
+- entity 442: imx581 4-001a (1 pad, 1 link, 0 routes)
+- entity 444: ak7375 4-0074 (0 pad, 0 link, 0 routes)
+== link1 ==
+link1-ok
+== link2 ==
+link2-ok
+== set-format chain ==
+csiphy4-fmt-done
+csid4-in-fmt-done
+csid4-out-fmt-done
+vfe-fmt-done
+== stream 3 buffers ==
+stream-rc=124
+-rw-r--r-- 1 phone phone 0 Dec 11 17:41 /home/phone/s2b1-frame.raw
+== journal during stream ==
+Dec 11 17:41:48 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=31 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 11 17:42:13 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 11 17:42:13 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5

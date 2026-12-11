@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Stage 2b flash (20261211-stage2b-sem1217s, kernel #8 16:37):
+# POSITIVE - the 2a graph regression is fixed on the cold boot.
+# All four sensors identify (imx615/lyt808/ov64b 17:40:11,
+# imx581 17:40:12), sem1217s 6-0061 + ak7375 x2 bind,
+# camss_subdev_notifier_complete ran (35 /dev/v4l-subdev* nodes,
+# every sensor entity shows "1 pad, 1 link" - stage 2a showed
+# 0 links). 4.1 signatures: eighth consecutive clean cold boot
+# (DMA txn failed 0, failed to read sensor ID 0).
+== boot identity ==
+7.4.0-rc3-fap-waffle+
+#8 SMP PREEMPT_DYNAMIC Fri Dec 11 16:37:14 UTC 2026
+imx615.dyndbg=+p i2c_qcom_geni.dyndbg=+p
+== cold-boot identify: 4 sensors + 3 lenses ==
+Dec 11 17:40:11 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+Dec 11 17:40:11 waffle kernel: lyt808 5-001a: Sony LYT808 identified (id 0x9186)
+Dec 11 17:40:11 waffle kernel: ov64b 6-0010: OmniVision OV64B identified (id 0x6442)
+Dec 11 17:40:12 waffle kernel: imx581 4-001a: Sony IMX581 identified (id 0x0581)
+== 4.1 signatures (8th cold boot) ==
+0
+0
+== async complete on cold boot ==
+== v4l-subdev node count ==
+35
