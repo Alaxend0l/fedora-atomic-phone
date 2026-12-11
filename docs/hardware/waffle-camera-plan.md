@@ -62,7 +62,12 @@ imx615 3-0010 (entity 432, /dev/v4l-subdev28)
 ```
 
 - The csiphy→csid→vfe_rdi crossbar is a **full matrix** and every such link
-  starts **disabled**; userspace must enable the chosen path.
+  starts **disabled**; userspace must enable the chosen path. Two measured
+  rules (`probes/20261211-s2c1-rear-lyt808-stream.out`, try1/try2): each
+  `vfeN_rdiM` sink pad holds **one enabled link at a time** (second attempt
+  → `EBUSY`), and csid output pads are **indexed by rdi number** –
+  `csidN:(M+1) -> vfeN_rdiM:0` (`csid1:1->rdi1` → `EINVAL`; front path is
+  `csid4:1->rdi0`).
 - Video-node mapping (`/sys/class/video4linux/videoN/name`): `video0..3` =
   `vfe0_rdi0..2`+…, `video5..7` = `vfe1`, `video8..10` = `vfe2`,
   `video11..14` = `vfe3`, `video15..18` = `vfe4`; Iris VPU is
@@ -819,4 +824,23 @@ diff our DT against (endpoint lane positions, link-frequency value).
   showed `Ln=0x0` (`CLK=0x1` in both); causation (stage-2 CCI
   power sharing vs boot timing) not established. Next: rear
   stream probes (`s2c*`) - the point of stage 2.
+- **2026-12-11 — stage 2c1 rear stream NEGATIVE + C5 pre-check
+  (`probes/20261211-s2c1-rear-lyt808-stream.out`,
+  `probes/20261211-c5-precheck-libcamera-absent.out`, `73d26b5`).**
+  lyt808 on the recovered graph (same build, no new flash):
+  correct chain (`csiphy1:1->csid1:0`, `csid1:2->vfe0_rdi1:0`,
+  set-format x4 `SRGGB10_1X10/4096x3072`) reaches `CSIPHY1
+  enabled settle_cnt=34 ctrl0=0xe` but `status0 CLK=0x0 Ln*=0x0`
+  and `status1` all 0x0 - no clock-lane activity, `rc=124` 0
+  bytes: the C2/C3/C4 wall measured from the rear too. Setup
+  rules pinned by failed attempts (also in sec. 2): one enabled
+  link per rdi sink pad (`EBUSY` reusing rdi0), csid pad index
+  = rdi number (`EINVAL`). C5 pre-check (owner-reported):
+  Kamoso 26.08.3 crashes on open and Qrca 26.08.3 says "no
+  devices found" - expected pre-C4, and the root carries **no
+  libcamera libraries** (`ldconfig -p | grep libcamera` empty,
+  no pipewire `module-libcamera.so`, `rpm -qR kamoso` has no
+  libcamera requires). C5 preconditions for later: libcamera +
+  libcamera-tools install (owner rootfs change) and the Kamoso
+  crash diagnosis on camss video nodes.
 - (append next findings here, newest last, with `file:line` or journal quotes)

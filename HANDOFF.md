@@ -926,6 +926,16 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    read `0x5` vs `0x0` in c2a5 - recorded, not concluded). Next:
    rear stream probes `probes/20261211-s2c*-*.out` on the same
    flashed build (no new flash needed).
+   **Stage 2c1 (`73d26b5`, NEGATIVE):** lyt808 rear stream on the
+   recovered graph: `CSIPHY1 enabled settle_cnt=34` but
+   `status0`/`status1` all 0x0 (no clock-lane activity), `rc=124`
+   0 bytes - same wall as front C2/C3/C4. Rules: one enabled
+   link per rdi sink (EBUSY), `csidN:(M+1)->vfeN_rdiM` (EINVAL
+   otherwise). C5 pre-check: Kamoso crash + Qrca "no devices"
+   are expected pre-C4; the root has **no libcamera stack**
+   (`probes/20261211-c5-precheck-libcamera-absent.out`) - C5
+   needs an owner `rpm-ostree install libcamera libcamera-tools`
+   + reboot when its turn comes.
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is
    Open Camera (`net.sourceforge.opencamera`, GPLv3, F-Droid) — runs
