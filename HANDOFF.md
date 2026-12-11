@@ -916,6 +916,16 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    -> `fastboot set_active b` -> reboot; then re-check the graph
    (expect `1 link` per sensor + /dev/v4l-subdev* nodes) ->
    `probes/20261211-s2b1-*.out`.
+   **Stage 2b result (`a05bc4c`, POSITIVE for the graph):** kernel
+   `#8` cold boot identifies all four sensors, `sem1217s 6-0061`
+   binds, camss `complete` ran - 35 `/dev/v4l-subdev*` nodes and
+   `1 link` per sensor entity (2a regression fixed); 4.1
+   signatures absent (8th clean boot). Front first frame still
+   NEGATIVE (`rc=124`, 0 bytes, `CSIPHY4 enabled settle_cnt=31`,
+   consistent with closed C2/C3/C4; side note: `status1` lanes
+   read `0x5` vs `0x0` in c2a5 - recorded, not concluded). Next:
+   rear stream probes `probes/20261211-s2c*-*.out` on the same
+   flashed build (no new flash needed).
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is
    Open Camera (`net.sourceforge.opencamera`, GPLv3, F-Droid) — runs

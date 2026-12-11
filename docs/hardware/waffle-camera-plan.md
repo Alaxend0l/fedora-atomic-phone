@@ -801,4 +801,22 @@ diff our DT against (endpoint lane positions, link-frequency value).
   workstation + mini). `sem1217s.ko` pre-installed on the phone
   rootfs (depmod + modprobe OK) so no post-flash `.ko` slip is
   needed.
+- **2026-12-11 — stage 2b flash POSITIVE for the graph, front
+  frame still NEGATIVE (`probes/20261211-s2b1-graph-recovered.out`,
+  `probes/20261211-s2b1-front-stream.out`, `a05bc4c`).**
+  Kernel `#8` (16:37) cold boot: all four sensors identify
+  (imx615/lyt808/ov64b 17:40:11, imx581 17:40:12), `sem1217s
+  6-0061` + `ak7375` x2 bind, `camss_subdev_notifier_complete`
+  ran - 35 `/dev/v4l-subdev*` nodes and `1 pad, 1 link` on every
+  sensor entity (2a showed 0 links): the 2a regression is
+  fixed. 4.1 signatures absent for an eighth consecutive cold
+  boot. Front stream A/B after graph recovery: setup chain all
+  ok (`link1-ok`, `link2-ok`, set-format x4), `CSIPHY4 enabled
+  settle_cnt=31 ctrl0=0x2` (D-PHY), `--stream-count=3` timeout
+  `rc=124` with 0 bytes - unchanged from the closed C2/C3/C4
+  axes. Side observation, recorded not concluded: `CSIPHY4
+  status1` data lanes now read `Ln0..3=0x5` where c2a5 line 44
+  showed `Ln=0x0` (`CLK=0x1` in both); causation (stage-2 CCI
+  power sharing vs boot timing) not established. Next: rear
+  stream probes (`s2c*`) - the point of stage 2.
 - (append next findings here, newest last, with `file:line` or journal quotes)
