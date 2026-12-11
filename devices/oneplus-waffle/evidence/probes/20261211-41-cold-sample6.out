@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 4.1 cold-boot sample 6 (owner power-cycled the CURRENT 0026 build,
+# no flash): identify OK again, and the predicted dev_err signature
+# "DMA txn failed" (i2c-qcom-geni.c:615-617) count is ZERO - the
+# -5 branch has still not been observed under the i2c_qcom_geni
+# trace. Sixth consecutive clean cold boot.
+# kernel #6 (15:44), bootargs imx615.dyndbg=+p i2c_qcom_geni.dyndbg=+p.
+== boot identity ==
+7.4.0-rc3-fap-waffle+
+#6 SMP PREEMPT_DYNAMIC Fri Dec 11 15:44:24 UTC 2026
+imx615.dyndbg=+p i2c_qcom_geni.dyndbg=+p
+== imx615 probe outcome (cold, first attempt) ==
+Dec 11 17:03:46 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+== 4.1 predicted dev_err signature ==
+0
+== failed to read sensor ID ==
+== geni_i2c first-attempt window on camera bus ==
+Nov 05 01:00:00 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Nov 05 01:00:00 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Nov 05 01:00:00 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Nov 05 01:00:00 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Nov 05 01:00:00 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Nov 05 01:00:00 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Nov 05 01:00:00 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Nov 05 01:00:00 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Nov 05 01:00:00 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: I2C clk selected: freq: 400000 Hz, clk_idx: 0
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: Grabbed GPI dma channels
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: Using GPI DMA mode for I2C
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: Geni-I2C adaptor successfully added
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[1].len:2
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -2
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[0].len:2
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: DMA xfer has pending: -1
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[1].len:1
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+Dec 11 17:03:46 waffle kernel: geni_i2c 884000.i2c: msg[0].len:3
+== count of pending retries this boot ==
+4
