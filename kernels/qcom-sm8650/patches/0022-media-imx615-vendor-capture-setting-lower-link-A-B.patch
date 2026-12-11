@@ -40,37 +40,43 @@ preview_setting row + data-lanes=<1 2> (C3 flash gate) is next.
 diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
 --- a/drivers/media/i2c/imx615.c
 +++ b/drivers/media/i2c/imx615.c
-@@ -129,7 +129,7 @@ struct imx615 {
+@@ -127,7 +127,7 @@
+ };
+ 
  static const s64 link_freq[] = {
- 	IMX615_LINK_FREQ,
+-	IMX615_LINK_FREQ,
++	334150000LL, /* A/B 2026-12-11: vendor custom5 mipi_pixel_rate 267320000 * 10/8 */
  };
  
  static const char * const imx615_test_pattern_menu[] = {
- 	"Disabled",
- 	"Color Bars",
-@@ -436,9 +436,9 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+@@ -435,11 +435,11 @@
+ 	{ 0x0303, 0x04 },
  	{ 0x0305, 0x04 },
  	{ 0x0306, 0x01 },
  	{ 0x0307, 0x24 },
  	{ 0x030b, 0x02 },
 -	{ 0x030d, 0x06 },
--	{ 0x030e, 0x01 },
 +	{ 0x030d, 0x0d },
+-	{ 0x030e, 0x01 },
 +	{ 0x030e, 0x02 },
  	{ 0x030f, 0xc7 },
  	{ 0x0310, 0x01 },
  	{ 0x3620, 0x00 },
-@@ -511,9 +511,9 @@ static const struct imx615_reg mode_3264x1856_regs[] = {
+ 	{ 0x3621, 0x00 },
+@@ -510,11 +510,11 @@
+ 	{ 0x0303, 0x04 },
  	{ 0x0305, 0x04 },
  	{ 0x0306, 0x01 },
  	{ 0x0307, 0x24 },
  	{ 0x030b, 0x02 },
 -	{ 0x030d, 0x06 },
--	{ 0x030e, 0x01 },
 +	{ 0x030d, 0x0d },
+-	{ 0x030e, 0x01 },
 +	{ 0x030e, 0x02 },
  	{ 0x030f, 0xc7 },
  	{ 0x0310, 0x01 },
  	{ 0x3620, 0x00 },
+ 	{ 0x3621, 0x00 },
+
 -- 
 2.45.0
