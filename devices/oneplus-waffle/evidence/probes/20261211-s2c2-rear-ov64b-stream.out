@@ -188,3 +188,19 @@ Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled l
 == frame file head (non-zero pixels) ==
  10 10 10 10 04 10 10 10 10 41 10 10 10 10 00 10
  10 10 10 14 10 10 10 10 02 10 10 10 10 04 0f 10
+
+======== addendum: reproduction (18:17, same boot) ========
+# Re-capture (s2c2-ov64b-frame2.raw, 60,329,472 bytes, sha256
+# daf54b09...) reproduced the first frame exactly in size and
+# buffer count (<<< rc=0). It initially EPIPE'd again with
+# "width does not match (source 4000, sink 4624) ... link was
+# msm_csid2:1 -> msm_vfe0_rdi0:0" - the s2c3 imx581 chain was
+# still enabled on rdi0 (the s2c3 preamble had released
+# csid0's, not csid2's, link); releasing csid2:1->rdi0:0
+# restored the ov64b chain. Decoded (10-bit packed
+# unpack, stride 5792): R/G/B planes all min 15 max 18-19,
+# mean ~16/1023, 0.000% stuck-at-0 or stuck-at-1023, zero
+# dead rows/columns in both buffers - data integrity clean;
+# content uniformly dark because raw RDI capture runs with the
+# driver's default exposure and no AE (lit-scene check and
+# Kamoso preview remain C5-side follow-ups).
