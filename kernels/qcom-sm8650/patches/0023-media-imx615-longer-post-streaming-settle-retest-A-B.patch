@@ -1,0 +1,36 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: longer post-streaming settle, re-test on the corrected reload loop (A/B 2026-12-11 run 4)
+
+Upstream-Status: Inappropriate [A/B experiment, not for submission]
+
+C2 run 4, single variable vs the installed baseline: raise the
+post-0x0100 stabilization usleep_range(10000, 12000) to (30000, 35000) -
+the exact 0021 hunk, re-tested because run 2's verdict is VOID as a code
+A/B (plan sec. 7 2026-12-11: unbind/bind re-probed the OLD in-memory
+module; the new .ko never reached memory). 0022's lower-rate row is out
+of the series (run 3 negative), so the baseline 455 MHz mode rows apply.
+
+Same grounding as run 2: the sensor ACKs the mode-set and 0x0100 write
+over I2C but CSID4 shows rx=0 (run 1/3 windows) and CSIPHY4 status0
+Ln0..3=0x0 during capture; if the D-PHY start needs longer than 12 ms
+to leave Stop, an in-kernel 30-35 ms settle makes it visible without
+userspace timing games.
+
+Verification loop (corrected): rebuild -> install -> unbind -> rmmod ->
+modprobe -> media-ctl recipe -> stream. If rx>0/buf_done>0, 4.2 is a
+post-MODE_SELECT settle window; if negative again, the delay variable
+closes as a true negative and the 2-lane/DT directions take over.
+---
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -947,7 +947,7 @@ static int imx615_start_streaming(struct imx615 *imx615)
+ 	}
+ 
+ 	/* Sensor stabilization delay */
+-	usleep_range(10000, 12000);
++	usleep_range(30000, 35000); /* A/B 2026-12-11: run 2 re-test via rmmod/modprobe */
+ 
+ 	return 0;
+ }
