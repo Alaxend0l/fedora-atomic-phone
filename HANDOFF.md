@@ -785,6 +785,28 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    (`20261202-main`, `3e312b3c…`). Post-flash: cold journal shows the
    first-attempt `imx615`/`i2c_qcom` dev_dbg sequence for 4.1 (third
    cold `-5` sample free); stream A/B stays on the run-2 state.
+   **C3 run 3 ran 2026-12-11 (post-flash): VOID as a trace
+   measurement — wrong module token; 4.1 clean a third time; stream
+   unregressed** (`probes/20261211-c3a3-cold-dyndbg.out`): bootargs
+   landed (`Kernel command line:` echo) and the §3 re-run matched
+   run 2 exactly (`settle_cnt=31`, no `CSID4 ISR`, 0-byte/exit 124),
+   but `i2c_qcom.dyndbg=+p` names no built module — the bus driver is
+   `drivers/i2c/busses/i2c-qcom-geni.c` → `i2c_qcom_geni.ko`
+   (`ls /sys/module/`), and `imx615.ko` has zero `dev_dbg` sites
+   (pinned source grep empty), so its flag is inert. Third
+   consecutive cold-boot identify OK (`Nov 05 01:00:01` pre-NTP).
+   **Corrected batch staged (`00664ce`): `i2c_qcom_geni.dyndbg=+p`**
+   — one-token DT-only change, same kernel `#5`/`0025`/
+   `imx615.ko 820cc756…`, gate clean (`modules.builtin fd87ccfa…`/539,
+   5231 `.ko` diff-identical). Rule-6 snapshot
+   `~/Develop/fap-build/snapshots/20261211-c3-dyndbg2/` =
+   `fap-boot_b.img` `c456084e7c78e38e5bcb985848df0acf374d79095d6ebff6c4a5ad27cc6ed46b`,
+   install DTB `a22b90fdffbb1d9c94a62d4d2c8be9f567c9f24e644a6b0239be999408cf0e6a`,
+   `SHA256SUMS -c` clean both hosts. **Owner flash**: power+vol-down,
+   `fastboot flash boot_b ~/Develop/fap-build/snapshots/20261211-c3-dyndbg2/fap-boot_b.img`,
+   `fastboot set_active b`, reboot; rollback unchanged. Post-flash:
+   the cold first-probe `i2c_qcom_geni` dev_dbg sequence (4.1) →
+   evidence `probes/20261211-c3a4-*-cold-trace.out`.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has

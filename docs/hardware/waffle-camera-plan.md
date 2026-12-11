@@ -538,4 +538,23 @@ diff our DT against (endpoint lane positions, link-frequency value).
   `imx615.dyndbg=+p i2c_qcom.dyndbg=+p` bootargs to capture the
   *cold* first-probe I2C sequence for 4.1 (commit `aa5c291`,
   DT-only, module identities unchanged).
+- **2026-12-11 — C3 run 3: cold-probe dyndbg bootargs — measurement
+  VOID (wrong module token); 4.1 clean a third time; stream
+  unregressed.** Owner flashed `snapshots/20261211-c3-dynbg/
+  fap-boot_b.img` `d6478fbe…` (install DTB `5f89e1a8…`); `/proc/cmdline`
+  and the `Kernel command line:` journal echo confirm both flags
+  landed, and the §3 re-run reproduced the run-2 state exactly
+  (`settle_cnt=31`, no `CSID4 ISR`, 0-byte/exit 124, endpoint `<0 1>` +
+  `0x16432860`) — no regression from the bootargs change. But the
+  trace itself captured nothing: `MODULE.dyndbg=+p` keys on the built
+  module name, and the GENI bus driver is
+  `drivers/i2c/busses/i2c-qcom-geni.c` → **`i2c_qcom_geni.ko`**
+  (`ls /sys/module/`), so `i2c_qcom.dyndbg=+p` matched no module
+  (`journalctl -b | grep -c i2c_qcom` = 1: the cmdline echo), while
+  `imx615.ko` has zero `dev_dbg` sites (pinned source grep: empty) and
+  its flag is inert. Fix in `00664ce`: one-token bootargs correction to
+  `i2c_qcom_geni.dyndbg=+p`. 4.1: third consecutive cold-boot identify
+  OK (`Nov 05 01:00:01`, pre-NTP RTC, no rebind) — `-5` still
+  un-reproduced across three post-flash cold boots.
+  (`probes/20261211-c3a3-cold-dyndbg.out`)
 - (append next findings here, newest last, with `file:line` or journal quotes)
