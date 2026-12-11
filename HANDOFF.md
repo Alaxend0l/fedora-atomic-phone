@@ -833,6 +833,30 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    X/Y_OUT_SIZE, DIG_CROP offsets — names from upstream
    imx258/imx319) gate no packets, so patch `0026` applying them as
    one module variable would close the vendor-row axis completely.
+   **C4 run 1 built 2026-12-11, gate green, snapshot staged — owner
+   flash pending.** Two VOID invocations logged: `dtb && images`
+   without `kernel` (stage kept stale `#5` modules) and `kernel`
+   without `--full` -> default slim defconfig (modroot 1210 `.ko`,
+   `Image` 33 MiB; `$KO=/work/out-$KERNEL_TREE-$CONFIG_MODE`, so an
+   `out-waffle-full/modules.builtin` check reads the stale full-mode
+   dir). Corrected pinned chain `helpers kernel --full dtb
+   initramfs images` (`~/fap-c4r1c-build.log`): `applied: 0026`,
+   `Config (full)`, `Image file 55 MiB/image_size 65 MiB`,
+   `stage/kernel-config-mode-waffle` = `full`. Gate: install DTB
+   unchanged `a22b90fd…` (bootargs `imx615.dyndbg=+p
+   i2c_qcom_geni.dyndbg=+p`, endpoint `<0 1>` + `0 16432860`),
+   `modules.builtin fd87ccfa…`/539, 5231 `.ko` name set
+   **diff-identical** to the installed root (strip the `kernel/`
+   prefix from `find %P` before `LC_ALL=C sort`), new `imx615.ko
+   382622082aef…`. Rule-6 snapshot `snapshots/
+   20261211-c4-full-preview-row/` = `fap-boot_b.img
+   86c6dc78c12fe2a506be29250d94499aefd3e2741658099efc57bb2483aa682f`
+   + DTB `a22b90fd…`, `SHA256SUMS -c` clean both hosts. **Owner
+   flash**: power+vol-down, `fastboot flash boot_b ~/Develop/
+   fap-build/snapshots/20261211-c4-full-preview-row/fap-boot_b.img`,
+   `fastboot set_active b`, reboot; rollback unchanged
+   (`20261202-main`, `3e312b3c…`). Post-flash: re-run the sec. 3
+   recipe -> `probes/20261211-c4a1-*-stream.out`.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is

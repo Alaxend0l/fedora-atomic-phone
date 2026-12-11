@@ -665,4 +665,28 @@ diff our DT against (endpoint lane positions, link-frequency value).
   the Fossify *suite* (Messages/Music/Gallery) is unchanged in the
   atl-harness corpus. Sec. 5 C5 text and `features.yaml` updated
   accordingly.
+- **2026-12-11 — C4 run 1 built, gate green, snapshot staged (owner
+  flash pending).** Two VOID build invocations logged first: `c4r1`
+  (`dtb && images` with no `kernel` step — stage kept the stale `#5`
+  modules at 14:18) and `c4r1b` (`kernel` without `--full` -> the
+  script's default `CONFIG_MODE=slim` arm64 defconfig: modroot 1210
+  `.ko`, `Image` 33 MiB; note `$KO=/work/out-$KERNEL_TREE-$CONFIG_MODE`,
+  so a check of `/work/out-waffle-full/modules.builtin` silently read
+  the *stale* full-mode out dir - mode-dependent paths matter). The
+  corrected HANDOFF-pinned chain `KERNEL_TREE=waffle
+  fap-waffle-build.sh helpers kernel --full dtb initramfs images`
+  (`~/fap-c4r1c-build.log`): `applied: 0026`, `Config (full)` (Fedora
+  base config), `Image file 55 MiB, image_size 65 MiB`,
+  `stage/kernel-config-mode-waffle` = `full`. Gate: install DTB
+  unchanged `a22b90fd...` (bootargs `imx615.dyndbg=+p
+  i2c_qcom_geni.dyndbg=+p`, endpoint `<0 1>` + `0 16432860`),
+  `modules.builtin fd87ccfa...`/539, 5231 `.ko` name set
+  **diff-identical** to the installed root (gotcha: `find .../kernel
+  -name "*.ko" -printf %P` yields `kernel/...`-prefixed rows for
+  in-tree `kernel/*.ko` - `sed 's|^kernel/||'` before `LC_ALL=C
+  sort`), new `imx615.ko 382622082aef...`. Rule-6 snapshot
+  `~/Develop/fap-build/snapshots/20261211-c4-full-preview-row/` =
+  `fap-boot_b.img 86c6dc78c12fe2a506be29250d94499aefd3e2741658099efc57bb2483aa682f`
+  + install DTB `a22b90fd...`, `SHA256SUMS -c` clean on mini and
+  workstation. Rollback unchanged (`20261202-main`, `3e312b3c...`).
 - (append next findings here, newest last, with `file:line` or journal quotes)
