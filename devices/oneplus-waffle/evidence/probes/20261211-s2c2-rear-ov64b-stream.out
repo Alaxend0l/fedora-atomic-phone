@@ -230,3 +230,31 @@ Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled l
 # 34-38 vs 21-25 in the init-reset buffer (lit-0), mean 17.2 vs
 # 16.0 - light response confirmed at the raw level; absolute
 # level stays ~16 because the physical scene is dark (no AE).
+
+======== addendum: control-commit bug (lit-room darkness root cause) ========
+# User report: room is LIT, yet every buffer sits at mean ~16/1023
+# (~1.6%) with near-zero spatial structure - capture-system
+# fault, not scene physics. Sweep (18:29-18:30, 4 buffers per
+# run, control set 1.5s after STREAMON, buf3 analyzed):
+#   e16-g256   buf3 mean 15.98 max 17
+#   e16-g4095  buf3 mean 15.98 max 17   (gain x16: no change)
+#   e3760-g256 buf3 mean 16.20 max 24   (exposure x235: no change)
+#   e3760-g4095 buf3 mean 16.20 max 25  (both: no change)
+# ~200x combined exposure*gain range -> 0% optical response:
+# the sensor never latches exposure/gain control writes.
+# Suspected mechanism (pinned ov64b.c): group-hold protocol
+# mismatch. mode_4624x3472_regs and mode_9248x6944_regs wrap
+# their writes {0x3208=0x01 hold, ..., 0x3208=0x11, 0x3208=0xa1}
+# (ov64b.c:2943/3136/3137), but ov64b_set_ctrl opens the
+# exposure/gain cluster with 0x3208=0 (ov64b.c:3442) then
+# commits 0x10/0xa0 (ov64b.c:3465/3467). On OmniVision CCI
+# sensors writing 0 to the group-hold register typically
+# COMMITS instead of starting a hold, so the cluster never
+# latches; registers stay at the datasheet power-on default
+# (shortest exposure, gain 1x) - matching mean 16/1023 and
+# the ~1ms effective exposure. Static init_regs/mode_regs
+# values (4076/3564 lines) also never yield expected
+# brightness, consistent with the same hold protocol being
+# wrong for this part. Fix candidate (one patch, A/B with a
+# flash): ov64b_set_ctrl: 0x3208=0 -> 0x01 (hold), 0x10 ->
+# 0x11 (commit), 0xa0 -> 0xa1, mirroring the mode lists.
