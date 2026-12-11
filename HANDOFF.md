@@ -904,8 +904,18 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    (`v4l2-async.c:257`) blocks the camss root (`probes/
    20261211-s2a1-rear-bind-no-links.out`). Fix = one config line
    `CONFIG_VIDEO_SEM1217S=m` (same tree); build
-   `~/fap-st2b-build.log` -> gate (`.ko` +1 only, DTB `8f6cbbd0`
-   unchanged) -> new snapshot -> owner flash.
+   `~/fap-st2b-build.log` -> gate done: `.ko` 5234->5235
+   (+sem1217s.ko e06c6589... only), install DTB byte-identical
+   `8f6cbbd0...`, `modules.builtin fd87ccfa...`/539, `imx615.ko
+   38262208...` unchanged. Snapshot
+   `fap-build/snapshots/20261211-stage2b-sem1217s/`
+   (`fap-boot_b.img 4a53f013...`, `SHA256SUMS -c` both hosts);
+   `sem1217s.ko` pre-installed on the phone rootfs. **Owner
+   flash pending**: power+vol-down -> `fastboot flash boot_b
+   ~/Develop/fap-build/snapshots/20261211-stage2b-sem1217s/fap-boot_b.img`
+   -> `fastboot set_active b` -> reboot; then re-check the graph
+   (expect `1 link` per sensor + /dev/v4l-subdev* nodes) ->
+   `probes/20261211-s2b1-*.out`.
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is
    Open Camera (`net.sourceforge.opencamera`, GPLv3, F-Droid) — runs

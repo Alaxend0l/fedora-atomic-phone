@@ -790,4 +790,15 @@ diff our DT against (endpoint lane positions, link-frequency value).
   the ak7377/ak7316 lenses). Build `~/fap-st2b-build.log`;
   expected gate: `.ko` 5234->5235 (+sem1217s only), install DTB
   `8f6cbbd0...` unchanged, new snapshot + owner flash.
+- **2026-12-11 — stage 2b fix built + gated + snapshotted; owner
+  flash pending (`fap-st2b-build.log`, snapshot
+  `fap-build/snapshots/20261211-stage2b-sem1217s/`).**
+  Gate as predicted: `.ko` 5234->5235 = only `+sem1217s.ko
+  e06c6589...`, install DTB byte-identical `8f6cbbd0...` (cci0/1
+  okay, front `<0 1>`/`0x16432860`), `modules.builtin
+  fd87ccfa...`/539 and `imx615.ko 38262208...` unchanged, mode
+  marker `full`, image `4a53f013...` (`SHA256SUMS -c` clean on
+  workstation + mini). `sem1217s.ko` pre-installed on the phone
+  rootfs (depmod + modprobe OK) so no post-flash `.ko` slip is
+  needed.
 - (append next findings here, newest last, with `file:line` or journal quotes)
