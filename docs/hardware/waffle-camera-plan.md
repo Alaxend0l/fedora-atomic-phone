@@ -579,4 +579,56 @@ diff our DT against (endpoint lane positions, link-frequency value).
   actually shows `-5` is captured under this trace. §3 stream re-run:
   `settle_cnt=31`, no `CSID4 ISR`, 0-byte/exit 124 — identical quiet
   negative, no bootargs regression.
+- **2026-12-11 — Targeted research pass on the run 1-4 facts (no
+  flash; three questions answered from source).**
+  (1) *CSIPHY4 D-PHY vs C-PHY*: the pinned `camss-csiphy-3ph-1-0.c`
+  gen2 `lanes_enable` (:1385-1460) writes `ctrl0 = is_cphy ? 0x0e :
+  0x02` (:1424-1426) — our observed `ctrl0=0x2` proves the PHY is in
+  **D-PHY signaling mode** despite the shared 3ph ops file (mainline
+  HEAD identical, and mainline `camss-csiphy.c` uses `cfg.csi2`
+  unconditionally at :148/:271/:274/:300/:329, i.e. every SM8650 PHY
+  is programmed through the 3ph IP in D-PHY or C-PHY mode per
+  endpoint `bus-type`; the binding yaml :152-155 documents both).
+  `settle_cnt` comes from `csiphy_settle_cnt_calc` (:1003-1022,
+  `t_hs_prepare_max/timer_period - 6`, C-PHY overrides only if
+  `is_cphy`) — depends solely on `link_frequency`, which explains
+  runs 1-4's constant `settle_cnt=31`. `status0/status1` are raw
+  per-lane register reads 0x0ec0/0x00c0/0x04c0/0x08c0/0x0cc0 and
+  +4 (:1477-1490): all-`0x0` during stream = every lane in Stop, the
+  sensor never drives LP→HS; `0x5` after disable = ULPS-entry IRQ
+  bits. So the camss side is verifiably in the right mode - 4.2's
+  remaining unknown stays sensor-side.
+  (2) *4.1 mechanism grounded in the bus driver*: the observed
+  `DMA xfer has pending: N` lines are `dev_dbg(result->residue)` in
+  `i2c_gpi_cb_result()` (`i2c-qcom-geni.c:610-619`) — the **benign**
+  branch (completion with residue, `DMA_TRANS_NOERROR`). The cold
+  `-5` (EIO) producer is the *adjacent* branch at :615-617:
+  `result->result != DMA_TRANS_NOERROR` → `dev_err "DMA txn
+  failed:%d"` + `gi2c->err = -EIO`. Crucially that `dev_err` is
+  unconditional (no dyndbg needed): **predicted 4.1 signature** = a
+  `geni_i2c 884000.i2c: DMA txn failed:%d` line between the last
+  `msg[0].len` and `failed to read sensor ID from 0x0016: -5` on a
+  failing cold boot. Next -5 boot settles it from existing tracing.
+  (3) *Complete vendor-vs-community mode-row diff* (grounding C2's
+  "mode row" axis; vendor `imx615_preview_setting` imx615-mtk.c:1085
+  vs community `mode_3264x2448_regs`
+  evidence/sources/imx615-DaDDevil-linux-waffle-9359fc748.c:398,
+  both 72 rows, names from upstream `imx258.c`/`imx319.c` defines):
+  17 differing addrs — tested by 0022/0025: 0x0303 (lane count),
+  0x0306/0x0307 (OPF), 0x030b/0x030d/0x030e/0x030f (PPR/OPF hi);
+  **untested 8**: 0x0202/0x0203 EXPOSURE 0x0bea vs 0x0a22,
+  0x0340/0x0341 frame-length 0x0c1a vs 0x0a52, 0x034c/0x034d
+  X_OUT_SIZE 3264 vs 3280, 0x034e/0x034f Y_OUT_SIZE 2448 vs 2464,
+  0x0408/0x0409 + 0x040a/0x040b DIG_CROP_X/Y_OFFSET 8 vs 0. None are
+  MIPI-packet gating regs (no 0x0100/0x3620/PHY timing), so this is
+  *coverage* of the vendor-row axis, not a new top candidate — but a
+  patch 0026 applying the remaining 8 rows as one module-level
+  variable would close the "vendor preview_setting row" question
+  with zero untested addrs. Also verified the stream-on paths match:
+  community `imx615_start_streaming` (:907-951: init regs -> mode
+  regs -> ctrl handler -> 0x0100=0x01 -> 10 ms) vs vendor
+  `streaming_control` (imx615-mtk.c:663-670: 0x0100=0x01), and the
+  vendor declares D-PHY (`mipi_data_lp2hs_settle_dc = 85` ns at
+  :67/:80/:107) — the sensor *is* a D-PHY device, consistent with
+  (1)'s `ctrl0=0x2`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

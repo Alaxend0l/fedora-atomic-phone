@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 2026-12-11 research (no flash): complete row-by-row diff of the
+# community 3264x2448 mode table vs the vendor preview_setting block.
+# Inputs (both parsed mechanically, 72 rows each):
+#   community: evidence/sources/imx615-DaDDevil-linux-waffle-9359fc748.c:398
+#              mode_3264x2448_regs ({0xADDR, 0xVAL} braces)
+#   vendor:    /tmp/opencode/imx615-mtk.c:1085 imx615_preview_setting
+#              (bare 0xADDR,0xVAL, pairs - parser handles both forms)
+# Register names from upstream drivers/media/i2c/imx258.c and
+# imx319.c defines (standard Sony IMX map).
+# Coverage of patch 0022 (capture_setting clocks) and 0025
+# (preview clocks): 0x0303/0x0306/0x0307/0x030b/0x030d/0x030e/0x030f
+# = TESTED (negative). The 8 remaining addrs below are UNTESTED.
+addr      comm    vendor  name (upstream imx258/imx319)
+0x0202    0x0b    0x0a    EXPOSURE hi      (0x0bea=3050 vs 0x0a22=2594 lines)
+0x0203    0xea    0x22    EXPOSURE lo
+0x0340    0x0c    0x0a    frame length hi  (0x0c1a=3098 vs 0x0a52=2642)
+0x0341    0x1a    0x52    frame length lo
+0x034d    0xc0    0xd0    X_OUT_SIZE lo    (3264 vs 3280)
+0x034f    0x90    0xa0    Y_OUT_SIZE lo    (2448 vs 2464)
+0x0409    0x08    0x00    DIG_CROP_X_OFFSET lo (8 vs 0)
+0x040b    0x08    0x00    DIG_CROP_Y_OFFSET lo (8 vs 0)
+== addresses identical on both sides (selected) ==
+0x0301=0x05 0x0305=0x04 0x0310=0x01 (clock pre/mult, link freq idx)
+0x0348=0x19 0x0349=0x9f 0x034a=0x13 0x034b=0x3f (X/Y_ADD_END)
+0x034c=0x0c 0x034e=0x09 (X/Y_OUT_SIZE hi)
+0x040c..0x040f = 0x0cc0/0x0990 (DIG_CROP width 3264 / height 2448)
+0x0112-0x0114, 0x020e-0x0215, 0x0900-0x0902, 0x3620/0x3621,
+0x3c12-0x3c14, 0x3f0c-0x3fff tuning block all identical
+== stream-on path comparison (same run) ==
+community imx615_start_streaming (:907-951): init_regs (238 rows)
+  -> fab2 init -> mode regs -> __v4l2_ctrl_handler_setup ->
+  0x0100=0x01 -> usleep_range(10000,12000)
+vendor streaming_control (imx615-mtk.c:663-670): 0x0100=0x01 /
+  0x0100=0x00 only; table writes via imx615_table_write_cmos_sensor
+  burst; D-PHY confirmed: mipi_data_lp2hs_settle_dc=85 ns
+  (imx615-mtk.c:67/:80/:107)
+== reading ==
+All 17 differing addresses are exposure/frame-length/output-size/
+crop or clock registers; none gate CSI-2 packet emission (no
+0x0100/0x3620/PHY-timing rows differ). 0025 tested the 7 clock
+addrs; a patch 0026 applying these 8 remaining rows as one
+module-level variable would close the "vendor preview_setting row"
+axis with zero untested addrs.
