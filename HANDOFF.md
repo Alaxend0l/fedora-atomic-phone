@@ -795,18 +795,27 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    (`ls /sys/module/`), and `imx615.ko` has zero `dev_dbg` sites
    (pinned source grep empty), so its flag is inert. Third
    consecutive cold-boot identify OK (`Nov 05 01:00:01` pre-NTP).
-   **Corrected batch staged (`00664ce`): `i2c_qcom_geni.dyndbg=+p`**
-   — one-token DT-only change, same kernel `#5`/`0025`/
-   `imx615.ko 820cc756…`, gate clean (`modules.builtin fd87ccfa…`/539,
-   5231 `.ko` diff-identical). Rule-6 snapshot
-   `~/Develop/fap-build/snapshots/20261211-c3-dyndbg2/` =
-   `fap-boot_b.img` `c456084e7c78e38e5bcb985848df0acf374d79095d6ebff6c4a5ad27cc6ed46b`,
-   install DTB `a22b90fdffbb1d9c94a62d4d2c8be9f567c9f24e644a6b0239be999408cf0e6a`,
-   `SHA256SUMS -c` clean both hosts. **Owner flash**: power+vol-down,
-   `fastboot flash boot_b ~/Develop/fap-build/snapshots/20261211-c3-dyndbg2/fap-boot_b.img`,
-   `fastboot set_active b`, reboot; rollback unchanged. Post-flash:
-   the cold first-probe `i2c_qcom_geni` dev_dbg sequence (4.1) →
-   evidence `probes/20261211-c3a4-*-cold-trace.out`.
+   **Corrected batch `00664ce` flashed and C3 run 4 ran 2026-12-11:
+   `i2c_qcom_geni.dyndbg=+p` — cold first-probe I2C trace CAPTURED
+   (C3 item 1 closed); 4.1 clean a fourth time; stream unregressed**
+   (`probes/20261211-c3a4-cold-trace.out`, flashed `snapshots/
+   20261211-c3-dyndbg2/fap-boot_b.img` `c456084e…`, install DTB
+   `a22b90fd…`). Naming caveat: dev_dbg lines carry the *driver* name
+   prefix `geni_i2c`, not the module name `i2c_qcom_geni`, so journal
+   text search must use `geni_i2c` (the bootargs token itself is
+   correct). Monotonic trace: camera bus `884000.i2c` settles late
+   (~12 deferred `I2C clk selected` re-probes 4.94-5.62, adapter add
+   6.065350) and the *successful* first imx615 attempt (6.241838 →
+   identify 6.244129) rides 6 `DMA xfer has pending: -2/-1/1`
+   GPI-DMA returns inside 2.3 ms — strongest 4.1 mechanism evidence
+   yet, though the `-5` branch itself is still unobserved under the
+   trace. Fourth consecutive cold-boot identify OK; §3 stream re-run
+   identical quiet negative (`settle_cnt=31`, no `CSID4 ISR`,
+   0-byte/exit 124). No new batch is staged: C3's three DT variables
+   (data-lanes runs 1-2, supplies by inspection, cold trace run 4)
+   are all executed; next levers are sensor-side (mode row/mode_select
+   A/B in imx615.ko, module-only) or capturing a boot that actually
+   shows the 4.1 `-5` under this trace.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
