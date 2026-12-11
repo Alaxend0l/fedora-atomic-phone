@@ -816,6 +816,23 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    are all executed; next levers are sensor-side (mode row/mode_select
    A/B in imx615.ko, module-only) or capturing a boot that actually
    shows the 4.1 `-5` under this trace.
+   **Research pass 2026-12-11 (no flash, plan sec. 7 + `probes/
+   20261211-research-mode-row-diff.out`):** the pinned 3ph driver
+   writes `ctrl0 = is_cphy ? 0x0e : 0x02` (`:1424-1426`) — observed
+   `ctrl0=0x2` confirms CSIPHY4 is in D-PHY mode through the shared
+   3ph IP, and `settle_cnt` math (`:1003-1022`) depends only on
+   `link_frequency` (explains runs 1-4's constant 31). 4.1's `-5`
+   producer is pinned: `i2c_gpi_cb_result` (`i2c-qcom-geni.c:615-617`)
+   sets `gi2c->err = -EIO` next to an **unconditional** dev_err
+   `DMA txn failed:%d` — the predicted line to grep on the next
+   failing cold boot (the `DMA xfer has pending` dev_dbg we see is
+   the benign residue branch `:619`). Full mechanical diff of the
+   community 3264x2448 mode table vs the vendor `preview_setting`
+   (72 rows each): 17 differing addrs, 7 clock rows already A/B-ed
+   negative via 0022/0025; the untested 8 (EXPOSURE, frame length,
+   X/Y_OUT_SIZE, DIG_CROP offsets — names from upstream
+   imx258/imx319) gate no packets, so patch `0026` applying them as
+   one module variable would close the vendor-row axis completely.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
