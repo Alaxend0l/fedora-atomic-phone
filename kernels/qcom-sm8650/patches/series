@@ -7,4 +7,4 @@
 0010-drm-panel-boe-aa545-keep-backlight-writes-off-the-bus-while-off.patch
 0011-rpmsg-glink-refuse-reopen-while-a-local-close-is-pending.patch
 0012-PM-clock_ops-fail-pm_clk_resume-when-a-clock-cannot-be-enabled.patch
-0023-media-imx615-longer-post-streaming-settle-retest-A-B.patch
+0022-media-imx615-vendor-capture-setting-lower-link-A-B.patch

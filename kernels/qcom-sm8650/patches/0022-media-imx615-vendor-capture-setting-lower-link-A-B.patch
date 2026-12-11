@@ -4,71 +4,54 @@ Subject: [PATCH] media: imx615: vendor capture_setting clock row, link 334.15 MH
 
 Upstream-Status: Inappropriate [A/B experiment, not for submission]
 
-C2 run 3, single variable vs the installed baseline: replace the PLL /
-lane-rate block of both mode rows with the vendor's own lower-rate row,
-and report the matching D-PHY bit rate through link_freq[].
-
-Grounding (plan §7 2026-12-11 note): the found MTK reference
-`mt6893-development/android_kernel_oplus_mt6893@lineage-23.2`
-`common/v1_1/imx615_mipi_raw/imx615mipiraw_Sensor.c` uses the identical
-clock block in both `capture_setting` (:1043-1050) and `custom5_setting`
-(:1790-1797): `0x0301=05 0x0303=04 0x0305=04 0x0306=00 0x0307=F1
-0x030B=02 0x030D=0D 0x030E=02` (4 lanes, OPF 241 vs the current
+C2 run 3, plan sec. 5 item 3 (lower-OPF `capture_setting` row), grounded
+in the vendor reference found 2026-12-11 (plan sec. 7):
+mt6893-development/android_kernel_oplus_mt6893@lineage-23.2
+drivers/misc/mediatek/imgsensor/src/common/v1_1/imx615_mipi_raw/imx615mipiraw_Sensor.c
+`imx615_capture_setting` (:1043-1050) and `imx615_custom5_setting`
+(:1790-1797) both use the clock block
+`0x0301=05 0x0303=04 0x0305=04 0x0306=00 0x0307=F1 0x030B=02
+0x030D=0D 0x030E=02` (4 lanes, OPF 241 vs the current
 normal_video `0x0306=01 0x0307=24` OPF 292).
 
-Link-frequency derivation, anchored on the same file's imgsensor_info:
- * pclk = 24 MHz * 0x0307(241) / (0x0301(5) * 0x0305(4)) = 289.2 MHz
-   (== imgsensor_info.custom5.pclk :289200000, and the driver's own
-   pclk formula from the mode-row comment);
- * vendor mipi_pixel_rate = 267320000 (custom5, :186 region);
- * D-PHY bit rate = 267320000 * 10 / 8 = 334150000 — the same x10/8
-   mapping that reproduces the current mode exactly:
-   normal_video mipi_pixel_rate 364000000 * 10 / 8 = 455000000 =
-   IMX615_LINK_FREQ (`imx615.c:70`).
+Rate math cross-checked against the vendor's own metadata: pclk =
+24 MHz * 0x0307(241) / (0x0301(5) * 0x0305(4)) = 289.2 MHz, and MTK's
+`custom5 .mipi_pixel_rate = 267320000` maps to link = 267320000 * 10/8
+= 334150000 (the same 10/8 mapping reproduces the current
+`normal_video .mipi_pixel_rate 364000000 -> 455000000` in use), so
+`link_freq[]` becomes 334150000. HTS/VTS stay 3768/3098 (:1040-1041
+0x040C/0x040D = 0x0C/0xD0, 0x040E/0x040F = 0x09/0xA0) => ~24.8 fps,
+fine for a 3-buffer probe.
 
-The IMX615_LINK_FREQ macro stays 455000000 so the DT endpoint check
-(`imx615.c:1132`) still binds the installed DTB (`link-frequencies
-0x1b1ebfc0`) without a flash; CSIPHY4 settle and CSID timing follow the
-link_freq[] control value (`camss_get_link_freq`). Aligning the DTB
-cell to 334150000 is a C3 follow-up once the A/B verdict is in.
+Single code variable: mode rows + link_freq[]. The DTB endpoint
+`link-frequencies` cell (installed = 0x1b1ebfc0 = 455000000) is left
+untouched ON PURPOSE: the probe-time check `imx615.c:1132` compares the
+DT cell against the unchanged `IMX615_LINK_FREQ` macro, so the existing
+boot A DTB keeps binding (no C3 flash needed for this A/B). The DTB
+cell -> 0x13eab970 alignment is a run-4/C3 follow-up.
 
-HTS 0x0eb8 (3768) and VTS 0x0c1a (3098) are kept so the driver's
-imx615_mode .hts/.vts metadata and exposure controls stay valid;
-expected framerate drops to ~289.2e6 / (3768 * 3098) ~= 24.8 fps.
-0x030f/0x0310 (0xc7/0x01) already match the vendor row.
-
-Runs on the module-only loop (rebuild -> install -> unbind/bind ->
-media-ctl recipe): if CSID4 ISR shows rx>0 / buf_done>0 at the lower
-rate, 4.2 is a rate/timing-matching issue at 455 MHz, not a stream-on
-sequence bug.
+Verification loop (corrected 2026-12-11): rebuild -> install ->
+unbind -> rmmod -> modprobe -> media-ctl recipe -> stream. Expect
+CSIPHY settle_cnt 30 -> 31 as proof the new rate reached CSIPHY.
+If rx>0/buf_done>0, 4.2 is a link-rate/timing issue at 455 MHz;
+if negative, the lower-rate direction closes and the 2-lane
+preview_setting row + data-lanes=<1 2> (C3 flash gate) is next.
 ---
 diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
 --- a/drivers/media/i2c/imx615.c
 +++ b/drivers/media/i2c/imx615.c
-@@ -126,8 +126,14 @@ struct imx615 {
- 	u8 fab_id;
- };
- 
+@@ -129,7 +129,7 @@ struct imx615 {
  static const s64 link_freq[] = {
--	IMX615_LINK_FREQ,
-+	/*
-+	 * A/B 2026-12-11 run 3: vendor capture_setting/custom5 row below
-+	 * (24 MHz * 0xF1 / (5 * 4) = 289.2 MHz pclk; MTK mipi_pixel_rate
-+	 * 267320000 * 10 / 8 = 334150000 bit/s/lane, same x10/8 mapping
-+	 * that yields 455000000 for the normal_video row).
-+	 */
-+	334150000,
+ 	IMX615_LINK_FREQ,
  };
  
  static const char * const imx615_test_pattern_menu[] = {
-@@ -434,11 +440,11 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
- 	{ 0x0301, 0x05 },
- 	{ 0x0303, 0x04 },
+ 	"Disabled",
+ 	"Color Bars",
+@@ -436,9 +436,9 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
  	{ 0x0305, 0x04 },
--	{ 0x0306, 0x01 },
--	{ 0x0307, 0x24 },
-+	{ 0x0306, 0x00 },
-+	{ 0x0307, 0xf1 },
+ 	{ 0x0306, 0x01 },
+ 	{ 0x0307, 0x24 },
  	{ 0x030b, 0x02 },
 -	{ 0x030d, 0x06 },
 -	{ 0x030e, 0x01 },
@@ -77,14 +60,10 @@ diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
  	{ 0x030f, 0xc7 },
  	{ 0x0310, 0x01 },
  	{ 0x3620, 0x00 },
-@@ -509,11 +515,11 @@ static const struct imx615_reg mode_3264x1856_regs[] = {
- 	{ 0x0301, 0x05 },
- 	{ 0x0303, 0x04 },
+@@ -511,9 +511,9 @@ static const struct imx615_reg mode_3264x1856_regs[] = {
  	{ 0x0305, 0x04 },
--	{ 0x0306, 0x01 },
--	{ 0x0307, 0x24 },
-+	{ 0x0306, 0x00 },
-+	{ 0x0307, 0xf1 },
+ 	{ 0x0306, 0x01 },
+ 	{ 0x0307, 0x24 },
  	{ 0x030b, 0x02 },
 -	{ 0x030d, 0x06 },
 -	{ 0x030e, 0x01 },
@@ -93,3 +72,5 @@ diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
  	{ 0x030f, 0xc7 },
  	{ 0x0310, 0x01 },
  	{ 0x3620, 0x00 },
+-- 
+2.45.0
