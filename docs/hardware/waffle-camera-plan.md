@@ -948,4 +948,24 @@ diff our DT against (endpoint lane positions, link-frequency value).
   baseline, but the behavioral gaps (Sony stream-on rows,
   waffle sensor tables) are NOT in the Android sources - they
   live in binary HAL configs.
+- **2026-12-11 — stage 2d built + installed, no flash needed
+  (`snapshots/20261211-stage2d-ov64b-hold/`).** Build
+  `logs/build-st2d-0027.log` (`10 patches`, `applied: 0027-...`
+  confirmed): gate clean — `modules.builtin fd87ccfa...`/539 and
+  `.ko` name set (5235, normalized `kernel/` prefix) identical to
+  the installed root, install DTB byte-identical `8f6cbbd0...`,
+  `imx615.ko 38262208...` unchanged, only `ov64b.ko` changed
+  `1c6759f7...` -> `ec5b799b8b93...` (92,056 B). Snapshot
+  `fap-boot_b.img cf62ecde...` + DTB, `SHA256SUMS -c` on both
+  hosts. Because the change is a **module-only** delta (initramfs
+  carries only `gpio_keys/pm8941-pwrkey/rtc-pm8xxx` `.ko`, kernel
+  vermagic and deps unchanged), the A/B needs **no fastboot
+  flash**: the gated `ov64b.ko` was installed on the mutable
+  rootfs (owner-approved file-level `sudo install` + `depmod`,
+  same pattern as the 2026-12-02/2026-12-11 imx615/sem1217s
+  pre-installs) and activates on the next **plain reboot**. Note:
+  build-tree `sem1217s.ko` (14,488 B, `e36fc118...`) differs from
+  the installed root copy (13,896 B, `e06c6589...`) — the root
+  copy came from an `INSTALL_MOD_STRIP=1 modules_install` pass;
+  not a code delta.
 - (append next findings here, newest last, with `file:line` or journal quotes)

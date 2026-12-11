@@ -964,8 +964,17 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    (commit per OmniVision convention) instead of `0x01`, so
    exposure/gain never latch. Fix candidate = kernel patch
    **0027** (`be83364`, `0->0x01, 0x10->0x11, 0xa0->0xa1`);
-   build/snapshot **pending** - then owner flash + re-run the
-   sweep as the A/B. Notes pinned: `ov64b_start_streaming`
+   **built + gated + installed (stage 2d)** - `ov64b.ko`
+   `1c6759f7...` -> `ec5b799b...` is the only changed module
+   (`modules.builtin fd87ccfa...`, install DTB `8f6cbbd0...`,
+   `imx615.ko 38262208...` all unchanged); snapshot
+   `fap-build/snapshots/20261211-stage2d-ov64b-hold/`
+   (`fap-boot_b.img cf62ecde...`, `SHA256SUMS -c` both hosts).
+   Module-only delta => **no flash**: the new `.ko` is installed
+   on the rootfs (`sudo install` + `depmod`, approved pattern);
+   **owner reboot pending** (plain reboot, no fastboot), then
+   re-run the exposure/gain sweep as the A/B (expect buf3 means
+   to separate). Notes pinned: `ov64b_start_streaming`
    rewrites `ov64b_init_regs` per power cycle (controls revert
    at STREAMON; set them mid-stream), and one CCI `queue 0
    timeout` on reg 0x0103 cleared on retry.
