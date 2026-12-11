@@ -10,3 +10,4 @@
 0025-media-imx615-vendor-2-lane-preview-setting-C3-A-B.patch
 0026-media-imx615-vendor-preview-setting-full-row-C4-A-B.patch
 0027-media-ov64b-group-hold-values-in-ov64b_set_ctrl-A-B.patch
+0028-media-camss-ENUM_FMT-defaults-to-the-active-sensor-b.patch

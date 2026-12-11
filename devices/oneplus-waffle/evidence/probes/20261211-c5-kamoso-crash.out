@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 3 (C5): Kamoso crash root cause + fix, and the v4l2src format
+# mismatch blocking live view. No flash: userspace + module-only deltas.
+== crash 1: Kamoso SIGSEGV at startup (cores 1767/1878/2553/4644) ==
+coredumpctl info 4644 (debuginfo-install kamoso libcamera):
+  SEGV_MAPERR, Stack trace of thread 4644:
+  #0 QMetaObject::cast (kamoso + 0x18a30) -> addr2line -f -C:
+     WebcamControl::WebcamControl() /usr/include/qt6/QtCore/qobjectdefs.h:242
+  #1 main (kamoso + 0xd7c0) -> src/main.cpp:46 "WebcamControl webcamControl;"
+journal (sudo journalctl _COMM=kamoso):
+  QQmlApplicationEngine failed to load component
+  qrc:/qml/Main.qml:14:1: module "org.freedesktop.gstreamer.Qt6GLVideoItem"
+  is not installed
+Kamoso 26.08.3 webcamcontrol.cpp ctor (upstream KDE/kamoso v26.08.3):
+  engine->load(qrc:/qml/Main.qml);
+  qobject_cast<QQuickWindow*>(engine->rootObjects().constFirst());
+  load() fails -> rootObjects() empty -> constFirst() on empty QList is
+  UB -> qobject_cast dereferences garbage -> SIGSEGV (no null check).
+== why the module was missing ==
+Fedora gstreamer1-plugins-good-qt6-1.28.9 ships ONLY the GStreamer
+element /usr/lib64/gstreamer-1.0/libgstqml6.so (qml6glsink); upstream
+1.28.9 ext/qt6/meson.build has no QML-module target (single library()
+at :237, no qmldir/plugin), and no Fedora package provides
+*/qml/org/freedesktop/gstreamer/Qt6GLVideoItem/qmldir (dnf provides:
+No matches found).
+Fix (phone, dnf on mutable Container-Image rootfs, no reboot):
+  dnf install gstreamer1-devel gstreamer1-plugins-base-devel
+              qt6-qtdeclarative-devel qt6-qtbase-devel
+              qt6-qtbase-private-devel meson ninja-build gcc-c++
+  dnf download --source gstreamer1-plugins-good (1.28.9), unpack,
+  -Dqt6=enabled -Dqt5=disabled -Dnls=disabled -Ddoc=disabled
+  -Dqt-method=qmake (pkg-config method mis-detects include dirs:
+  "fatal error: QtGui/private/qrhi_p.h" needs qt6-qtbase-private-devel).
+  Added ext/qt6/qmlplugin.{h,cc} (QQmlExtensionPlugin subclass,
+  qmlRegisterType<Qt6GLVideoItem>) + meson target
+  library('Qt6GLVideoItemplugin', qt6_sources, moc_files, qresources,
+  qml_plugin_moc, ...) - 1.28.9 has no such target.
+  Gotchas: meson strings need single quotes; moc cannot parse the
+  symbolic QQmlExtensionInterface_iid -> use the literal IID string;
+  qmldir "content <uri> 1.0" rejected ("invalid version ... expected
+  <major>.<minor>") -> minimal "module/plugin/classname" qmldir.
+  Installed /usr/lib64/qt6/qml/org/freedesktop/gstreamer/
+  Qt6GLVideoItem/{libQt6GLVideoItemplugin.so,qmldir}.
+Result: kamoso opens (timeout 15 kamoso -> rc=124, no crash);
+fuser /dev/video0 -> 10225 holds the node; kernel media walk resolves
+ov64b 6-0010:0 -> msm_csiphy0:0 -> msm_csid0 -> msm_vfe0_rdi0 ->
+msm_vfe0_video0 and validates every link.
+== crash 2: v4l2src buffer pool failure (format mismatch) ==
+GST_DEBUG=2 kamoso:
+  v4l2src gstv4l2src.c:957:gst_v4l2src_decide_allocation:<Qualcomm
+  Camera Subsystem> error: Failed to allocate required memory.
+  error: Buffer pool activation failed
+kernel camss-video.c:222 video_check_format trace (dyndbg re-armed):
+  msm_vfe0_video0: format is (4624x3472 pGAA/1p field:1), trying
+  (3840x2160 YUYV/1p field:1) -> -EPIPE
+CAMSS (V4L2_CAP_IO_MC) enumerates every VFE fourcc (UYVY/VYUY/YUYV
+first) but S_FMT/STREAMON must match the linked sensor's ACTIVE bus
+code (SGBRG10 -> pGAA); GStreamer never sets ENUM_FMT mbus_code,
+picks YUYV 4K, and REQBUFS on the mismatched active_fmt fails.
+Fix: kernel patch 0028 (kernels/qcom-sm8650/patches/) - video_enum_fmt
+defaults the mbus_code filter to the linked pipeline's ACTIVE code
+(same video_remote_subdev+get_fmt lookup video_check_format uses);
+unlinked nodes keep enumerating all formats. qcom-camss is a module
+(/lib/modules/.../qcom-camss.ko, lsmod refcount 0) -> rebuild +
+sudo install + depmod + plain reboot, no flash.

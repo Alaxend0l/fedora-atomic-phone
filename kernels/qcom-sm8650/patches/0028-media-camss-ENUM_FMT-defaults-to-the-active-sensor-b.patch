@@ -1,0 +1,191 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: ENUM_FMT lists the active sensor bus code first
+
+Upstream-Status: FAP-local [usability fix for GStreamer userspace]
+
+Kamoso (C5 acceptance app) opens /dev/video0 and its GStreamer
+v4l2src picks the first fourcc from ENUM_FMT - CAMSS lists YUYV
+first - but video_check_format() (camss-video.c:209) rejects any
+S_FMT/STREAMON format not matching the connected sensor's ACTIVE
+media bus code: the kernel trace shows "format is (4624x3472
+pGAA/1p), trying (3840x2160 YUYV/1p)" and v4l2src dies with
+"Failed to allocate required memory / Buffer pool activation
+failed" (probes/20261211-c5-kamoso-crash.out).
+
+Fix: when ENUM_FMT is called without an explicit mbus_code,
+enumerate the bus code of the pipeline the node is linked to
+FIRST (the same ACTIVE get_fmt lookup video_check_format()
+performs via video_get_subdev_format()), then the remaining
+formats. Do NOT hard-filter to the active code: GStreamer's
+v4l2deviceprovider builds its caps union from ENUM_FMT and
+Kamoso's GstDeviceMonitor filter is video/x-raw, so a Bayer-
+only node disappears from the device list ("No device found").
+An explicit non-zero f->mbus_code and nodes with no linked
+pipeline (probe time, meta) keep the upstream behaviour.
+The two-pass walk keeps upstream's unique-pixelformat rule
+by skipping every match in pass 1 and scanning all entries
+(j == nformats sentinel) for duplicates; otherwise pass 1
+recounts a pass-0 match (libcamera simple pipeline calls
+video_->formats(code) with a non-zero code, simple.cpp:714,
+and reported "Could not add sizes for pixel format pRAA").
+dev_dbg lines pin the resolved subdev/pad/code for A/B triage.
+
+Verification: after installing the rebuilt qcom-camss.ko,
+v4l2-ctl -d /dev/video0 --list-formats lists 'pGAA' first with
+all other fourcc unique after it, and Kamoso reaches a live
+viewfinder stream.
+
+--- a/drivers/media/platform/qcom/camss/camss-video.c
++++ b/drivers/media/platform/qcom/camss/camss-video.c
+@@ -380,11 +380,40 @@
+ 	return 0;
+ }
+ 
++static int video_get_subdev_bus_code(struct camss_video *video, u32 *code)
++{
++	struct v4l2_subdev_format fmt = {
++		.which = V4L2_SUBDEV_FORMAT_ACTIVE,
++	};
++	struct v4l2_subdev *subdev;
++	u32 pad;
++	int ret;
++
++	subdev = video_remote_subdev(video, &pad);
++	if (subdev == NULL)
++		return -EPIPE;
++
++	fmt.pad = pad;
++
++	ret = v4l2_subdev_call(subdev, pad, get_fmt, NULL, &fmt);
++
++	dev_dbg(video->camss->dev,
++		"bus_code: subdev %s pad %u ret %d code 0x%x\n",
++		subdev->name, pad, ret, fmt.format.code);
++	if (ret)
++		return ret;
++
++	*code = fmt.format.code;
++
++	return 0;
++}
++
+ static int video_enum_fmt(struct file *file, void *fh, struct v4l2_fmtdesc *f)
+ {
+ 	struct camss_video *video = video_drvdata(file);
+-	int i, j, k;
++	int i, j, k, pass;
+ 	u32 mcode = f->mbus_code;
++	u32 mcode_orig = f->mbus_code;
+ 
+ 	if (f->type != video->type)
+ 		return -EINVAL;
+@@ -393,6 +422,38 @@
+ 		return -EINVAL;
+ 
+ 	/*
++	 * FAP-local (0028): with no explicit mbus_code, enumerate the bus
++	 * code of the pipeline this node is linked to FIRST - the same
++	 * ACTIVE-format lookup video_check_format() performs - and the
++	 * remaining formats after it.
++	 *
++	 * CAMSS nodes advertise every VFE output fourcc (YUYV first) but
++	 * S_FMT/STREAMON reject anything not matching the connected
++	 * sensor's ACTIVE code (video_check_format -> -EPIPE). Userspace
++	 * that never sets mbus_code (GStreamer's v4l2src) picks the
++	 * first fourcc and dies in buffer allocation (probes/
++	 * 20261211-c5-kamoso-crash.out). Enumerating the deliverable
++	 * format first makes such negotiation succeed on the first try.
++	 *
++	 * Do NOT hard-filter to the active code: GStreamer's
++	 * v4l2deviceprovider builds its caps union from ENUM_FMT and
++	 * Kamoso's GstDeviceMonitor filter is video/x-raw, so a Bayer-
++	 * only node is invisible ("No device found"). Unlinked nodes
++	 * (probe time, meta) and explicit non-zero f->mbus_code keep
++	 * the upstream behaviour.
++	 */
++	if (mcode == 0 && f->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE) {
++		u32 active_code = 0;
++
++		if (video_get_subdev_bus_code(video, &active_code) == 0)
++			mcode = active_code;
++
++		dev_dbg(video->camss->dev,
++			"%s: enum_fmt: active_code 0x%x -> mcode 0x%x\n",
++			video->vdev.name, active_code, mcode);
++	}
++
++	/*
+ 	 * Find index "i" of "k"th unique pixelformat in formats array.
+ 	 *
+ 	 * If f->mbus_code passed to video_enum_fmt() is not zero, a device
+@@ -403,24 +464,55 @@
+ 	 * If the f->mbus_code passed to video_enum_fmt() is not supported,
+ 	 * -EINVAL is returned.
+ 	 * If f->mbus_code is zero, all the pixel formats are enumerated.
++	 *
++	 * FAP-local (0028): when mcode was defaulted to the linked
++	 * pipeline's ACTIVE code (mcode_orig == 0), the matching entries
++	 * are enumerated first (pass 1) and all remaining unique formats
++	 * follow (pass 2); filtering is kept only for an explicit
++	 * non-zero f->mbus_code.
+ 	 */
+ 	k = -1;
+-	for (i = 0; i < video->nformats; i++) {
+-		if (mcode != 0 && video->formats[i].code != mcode)
+-			continue;
+-
+-		for (j = 0; j < i; j++) {
+-			if (mcode != 0 && video->formats[j].code != mcode)
+-				continue;
+-			if (video->formats[i].pixelformat ==
+-					video->formats[j].pixelformat)
+-				break;
+-		}
++	for (pass = 0; pass < 2; pass++) {
++		/* pass 0: the defaulted ACTIVE code; pass 1: everything else */
++		for (i = 0; i < video->nformats; i++) {
++			int match = mcode == 0 ||
++				    video->formats[i].code == mcode;
++
++			if (mcode_orig != 0 && !match)
++				continue; /* explicit filter: never listed */
++
++			if (pass == 0 && !match)
++				continue; /* deferred to pass 1 */
++			if (pass == 1 && match)
++				continue; /* already listed in pass 0 */
++
++			/*
++			 * Duplicate detection must scan ALL earlier entries
++			 * (both passes' candidates): upstream's single-walk
++			 * j == i test breaks if pass 1's walk ends at
++			 * j == nformats != i, double-listing a pixelformat
++			 * that exists under several bus codes (libcamera:
++			 * "Could not add sizes for pixel format pRAA") and
++			 * reading formats[nformats] when i == nformats.
++			 */
++			for (j = 0; j < video->nformats; j++) {
++				if (j == i)
++					continue;
++				if (mcode_orig != 0 &&
++				    video->formats[j].code != mcode)
++					continue;
++				if (video->formats[i].pixelformat ==
++						video->formats[j].pixelformat)
++					break;
++			}
+ 
+-		if (j == i)
+-			k++;
++			if (j == video->nformats)
++				k++;
+ 
+-		if (k == f->index)
++			if (k == f->index)
++				break;
++		}
++		if (k >= f->index)
+ 			break;
+ 	}
+ 

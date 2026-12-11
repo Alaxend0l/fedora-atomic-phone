@@ -1021,6 +1021,33 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
    no unmerged-code dependency.
+   **C5 progress (patch 0028, `2b6924d2…` ko hot-swapped, no flash):**
+   Kamoso startup crash root cause = missing
+   `org.freedesktop.gstreamer.Qt6GLVideoItem` QML module (SIGSEGV:
+   `rootObjects().constFirst()` on empty list, `probes/20261211-c5-kamoso-crash.out`);
+   built the module on the phone from the `gst-plugins-good-1.28.9` SRPM
+   (`ext/qt6/qmlplugin.{h,cc}` + meson `library('Qt6GLVideoItemplugin')`,
+   literal `Q_PLUGIN_METADATA` IID, `qt6-qtbase-private-devel`) ->
+   `/usr/lib64/qt6/qml/org/freedesktop/gstreamer/Qt6GLVideoItem/`, Kamoso opens.
+   Format-mismatch fix = patch 0028: `video_enum_fmt` lists the linked
+   pipeline's ACTIVE bus code FIRST when called without an explicit
+   `mbus_code` (`v4l2-ctl -d /dev/video0 --list-formats` -> `pGAA` at `[0]`),
+   keeping the full fourcc union so GStreamer's `v4l2deviceprovider` still
+   advertises `video/x-raw` (a hard-filter v1 hid the node: "No device
+   found"). Two-pass dedup bug found via libcamera (`simple.cpp:714` calls
+   `video_->formats(code)` with non-zero code -> "Could not add sizes for
+   pixel format pRAA", `v4l2_videodevice.cpp:1137` = duplicate fourcc in
+   ENUM_FMT, not a framesize failure): pass 1 re-counted a pass-0 match
+   when the skip was gated on `mcode_orig == 0`. Remaining C5 blocker =
+   **CMA budget, not a driver bug** (`probes/20261211-c5-kamoso-black-cma.out`):
+   Kamoso's default 3200x2400 viewfinder -> SoftwareIsp `ABGR8888`
+   30.7 MB/buffer x >=3 buffers vs `CmaTotal 65536 kB` ->
+   `dma-heap allocation failure for frame-2` -> black screen; the same
+   stack streams `1280x720-ABGR` at 30.06 fps via `cam`. Next: owner
+   picks `1600x1200`/`1280x720` in Kamoso's resolution dropdown (not
+   persisted in `kamosurc`; `qcam` un-packaged, Cheese cannot debayer
+   Bayer), then verify VFE `/proc/interrupts` delta. The 2f in-session
+   control limitation remains an AE risk for the live view.
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

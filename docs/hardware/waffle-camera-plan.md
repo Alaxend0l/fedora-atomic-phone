@@ -1037,4 +1037,37 @@ diff our DT against (endpoint lane positions, link-frequency value).
   open limitation: in-session dynamic updates do not apply, which
   matters for libcamera/Kamoso AE at C5.** Decoded brightest
   corner: `/tmp/opencode/s2f-g4095-preview.jpg`.
+- **2026-12-11 — C5 (Kamoso live view, no flash): crash fixed,
+  negotiation fixed by patch 0028, black screen = CMA budget.**
+  (a) Crash root cause: `qrc:/qml/Main.qml:14:1: module
+  "org.freedesktop.gstreamer.Qt6GLVideoItem" is not installed` ->
+  `engine->load()` fails -> `rootObjects().constFirst()` on an empty
+  QList -> SIGSEGV in `WebcamControl` ctor (`probes/20261211-c5-kamoso-crash.out`).
+  Fix: built the QML module on the phone from the `gst-plugins-good-1.28.9`
+  SRPM (`-Dqt6=enabled -Dqt-method=qmake`, new `ext/qt6/qmlplugin.{h,cc}`
+  with literal `Q_PLUGIN_METADATA` IID + meson
+  `library('Qt6GLVideoItemplugin',...)`, `qt6-qtbase-private-devel`) ->
+  `/usr/lib64/qt6/qml/org/freedesktop/gstreamer/Qt6GLVideoItem/`.
+  (b) `v4l2src` format mismatch (`format is (4624x3472 pGAA/1p),
+  trying (3840x2160 YUYV/1p)` -> `Buffer pool activation failed`):
+  patch 0028 makes `video_enum_fmt` list the linked pipeline's ACTIVE
+  bus code FIRST with no explicit `mbus_code`, keeping every fourcc
+  unique and the `video/x-raw` union (hard-filter v1 -> "No device
+  found"). Lesson: libcamera `v4l2_videodevice.cpp:1137` "Could not
+  add sizes for pixel format X" means a **duplicate fourcc in
+  ENUM_FMT**, not a framesize failure — the two-pass walk must skip
+  every pass-0 match in pass 1 (`simple.cpp:714` passes non-zero
+  `code`). Verified via C probe: `0x300e -> [0] pGAA [1] ERR 22`.
+  (c) Black viewfinder (`probes/20261211-c5-kamoso-black-cma.out`):
+  `configuring streams: (0) 3200x2400-ABGR8888` -> `dma-heap
+  allocation failure for frame-2` — Kamoso's default 3200x2400 ABGR
+  = 30.7 MB/buffer x >=3 vs `CmaTotal 65536 kB` (raising CMA = boot
+  cmdline = owner flash). Not a driver bug: same stack streams
+  `1280x720-ABGR` at 30.06 fps via `cam`. C5 path: owner selects a
+  smaller size in Kamoso's resolution dropdown (no `kamosurc` key
+  exists); `qcam` is not packaged (only `/usr/src/debug/.../qcam`).
+  Delivery stayed flash-free: `rmmod qcom_camss` + `sudo install` +
+  `depmod` + `modprobe` (`qcom-camss.ko 2b6924d2…`); `pgrep -f
+  fap-waffle-build` **self-matches** the remote `bash -c` line ->
+  use `[f]ap-waffle-build` bracket escaping for build verdicts.
 - (append next findings here, newest last, with `file:line` or journal quotes)

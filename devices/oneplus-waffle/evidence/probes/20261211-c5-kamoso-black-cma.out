@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 3 (C5): after the 0028 ENUM_FMT fix, Kamoso reaches stream
+# configuration but the viewfinder is BLACK: libcamera's default
+# 3200x2400-ABGR stream exhausts the 64 MB CMA pool. No flash:
+# module hot-swap + userspace only.
+== build/delivery (incremental, mini-vm only) ==
+fap-waffle-build.sh kernel --full, log /tmp/build-st3-0028i.log:
+  ==> Build Image + modules (waffle, -j8)   # only camss-video.o rebuilt
+  ==> Modules install (7.4.0-rc3-fap-waffle+)
+qcom-camss.ko sha256 2b6924d2f6318808b246a52f928ac88488bf7ac426421c91d477941c58a55a8f,
+hot-swapped on the phone (rmmod qcom_camss; sudo install; depmod; modprobe;
+kernel 7.4.0-rc3-fap-waffle+ unchanged, no flash):
+  2b6924d2... /lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/platform/qcom/camss/qcom-camss.ko
+== 0028 final behavior (C probe /home/phone/enum.c, /dev/video0) ==
+no explicit mbus_code (GStreamer v4l2src path):
+  [0] pGAA  [1] UYVY ... [11] pRAA ... [23] Y10  [24] ERR 22  # active code first, every fourcc unique
+explicit mbus_code (libcamera simple pipeline, simple.cpp tryPipeline
+calls video_->formats(code) with non-zero code):
+  0x300e (SGBRG10): [0] pGAA [1] ERR 22
+  0x3010 (SGRGBG10): [0] pGCC [1] ERR 22
+  0x200f (UYVY):    [0] UYVY [1] ERR 22
+(An earlier 0028 revision double-listed pRAA under an explicit code -
+"Could not add sizes for pixel format pRAA", v4l2_videodevice.cpp:1137
+means a duplicate fourcc in ENUM_FMT, not a framesize failure. Root
+cause: pass-1 re-counted a pass-0 match because the skip was gated on
+mcode_orig == 0; fixed by skipping every pass-0 match in pass 1.)
+== Kamoso run (pid 17639, /tmp/k.log) ==
+libcamera v0.7.2 enumerates all four sensors; ov64b probe errors are
+known-benign on this path:
+  ERROR V4L2 'sem1217s 6-0061': Failed to open /dev/v4l-subdev31: Connection timed out  # lens, "lens disabled"
+No "No device found": 0028 keeps the video/x-raw caps union advertised
+while listing pGAA first.
+  [2:53:46.272] INFO Camera camera.cpp:1216 configuring streams: (0) 3200x2400-ABGR8888/sRGB
+  [2:53:46.299] ERROR DmaBufAllocator dma_buf_allocator.cpp:173 'dma-heap allocation failure for frame-2'
+  [2:53:46.299] ERROR DmaBufAllocator dma_buf_allocator.cpp:231 'Unable to create buffer'
+  [2:53:46.300] ERROR Allocator framebuffer_allocator.cpp:97 'Stream is not part of /base/soc@0/geniqup@8c0000/i2c@884000/camera@10 active configuration'
+== diagnosis: CMA budget, not a driver bug ==
+cat /proc/meminfo: CmaTotal: 65536 kB (raising CMA edits the boot cmdline
+-> boot image -> owner flash, so keep streams small).
+Kamoso 26.08.3 requests its default viewfinder resolution 3200x2400
+(7.7 MP); libcamera SoftwareIsp outputs ABGR8888 = 3200*2400*4 =
+30.7 MB/buffer and the simple pipeline queues >=3 buffers: frame-0 and
+frame-1 succeed, frame-2 fails the dma-heap (CMA) allocation -> stream
+never starts -> black viewfinder, UI alive, no "No device found".
+Cross-check: the SAME kernel + sensor + libcamera streams live at
+1280x720-ABGR (3.7 MB/buffer) at 30.06 fps via "cam --stream
+role=viewfinder,width=1280,height=720" (probes/20261211-c3a2).
+== C5 resolution: lower Kamoso's resolution in the GUI ==
+Kamoso offers a resolution dropdown in its main UI and does NOT
+persist it in kamosurc (strings /usr/bin/kamoso shows no
+photoResolution/videoResolution keys; only [General] deviceObjectId).
+Owner action (C5 is the owner-hands visual gate): pick 1600x1200
+(7.7 MB/buffer) or 1280x720 (3.7 MB/buffer) -> fits CMA -> live
+ov64b preview. Alternatives rejected: qcam (most flexible libcamera
+GUI) is not packaged on Fedora (dnf provides */qcam -> only
+/usr/src/debug sources); Cheese/Guvcview use v4l2src without
+debayer and cannot display Bayer.
