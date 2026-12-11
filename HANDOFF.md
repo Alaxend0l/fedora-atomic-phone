@@ -652,6 +652,21 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    delay. Remaining directions (2-lane `preview_setting` with the DT half,
    SM8650-QRD DT alignment) need the C3 flash gate — next is a flash-gate
    request to the owner.
+   **C2 run 5 ran 2026-12-11: NEGATIVE with the loudest signal yet**
+   (`probes/20261211-c2a5-vendor-normal-setting-stream.out`): `0024` =
+   MTK `imx615_normal_setting` verbatim (902-reg init block, `0x0136=0x1A`
+   OTP load + 92-row `0x0e../0x0f..` PHY dump) + 455 MHz; gated build
+   (`imx615.ko` → `454f8010…` 34,416 B), installed 14:30, corrected
+   reload (identifies 14:30:30, control `455000000` + `settle_cnt=30`).
+   Still 0-byte capture / exit 124, but `CSID4 ISR top=0x1
+   rx=0x00000001 buf_done=0x0 status2=0x0` fires twice — the first run
+   where CSID's RX edge interrupt fires at all, with no CSID error bits:
+   the sensor emits and CSID sees clean edges, yet no buffer completes.
+   Closed for 4.2: lane semantics, 334.15 MHz, 30 ms delay, full vendor
+   init. The `rx=1` + `buf_done=0` signature sharpens the case that the
+   remaining fixes are DT-side (2-lane `preview_setting` +
+   `data-lanes=<1 2>`, QRD-style alignment) — **requesting the C3 flash
+   gate from the owner**.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
