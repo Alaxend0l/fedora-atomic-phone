@@ -1,0 +1,190 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Stage 2c2 rear stream, ov64b (kernel #8, no new flash):
+# POSITIVE - FIRST FRAME on this platform. 3 buffers at
+# SGBRG10_1X10/4624x3472 (pGAA) = 60,329,472 bytes
+# (3 x 5792 x 3472, 10-bit packed) at /home/phone/
+# s2c2-ov64b-frame.raw; od shows real 10-bit pixel data, not
+# zeros. The path here is the researched fix for the EPIPE
+# (-32 "Broken pipe") on pipeline_start: media core
+# __media_pipeline_start (mc-entity.c:776) calls each entity's
+# link_validate = v4l2_subdev_link_validate (v4l2-subdev.c),
+# whose default comparator (v4l2-subdev.c:1377, "width does not
+# match (source 9248, sink 4624)") returns -EPIPE when the
+# SENSOR pad's ACTIVE format differs from the csiphy pad's -
+# the ov64b pad reported its full-resolution mode 0
+# (9248x6944) while csiphy0:0 was set to 4624x3472. Fix =
+# media-ctl --set-format on the sensor pad FIRST (it selected
+# mode 1 binning 4624x3472; note rc=1 quirk: media-ctl exits
+# non-zero yet the ACTIVE format applied - re-read with
+# --get-format to confirm). Attempt history: try1 EBUSY on
+# csiphy0->csid0 (csid0:0 already held an enabled csiphy2
+# link - release first), try2 disable attempt EBUSY + EPIPE
+# at STREAMON, try3 correct links + formats but sensor pad
+# still mode 0 -> EPIPE, dyndbg on v4l2-subdev.c pinpointed
+# the width/height mismatch line, try4 sensor set-format then
+# STREAMON -> <<< (3 buffers) rc=0. CSIPHY0 "3PH HW Version
+# 0x0" enabled in the walk window. Contrast pinned by
+# 20261211-s2c3-rear-imx581-stream.out: Sony imx581 (and
+# lyt808/imx615) reach CSIPHYn enabled with status0/1 all
+# 0x0 - OmniVision streams while all three Sony sensors never
+# drive the lanes.
+== sensor -> csiphy ENABLED link targets (A20) ==
+- entity 432: imx615 3-0010 (1 pad, 1 link, 0 routes)
+- entity 434: lyt808 5-001a (1 pad, 1 link, 0 routes)
+- entity 436: ak7375 5-000c (0 pad, 0 link, 0 routes)
+- entity 438: ov64b 6-0010 (1 pad, 1 link, 0 routes)
+- entity 440: sem1217s 6-0061 (0 pad, 0 link, 0 routes)
+- entity 442: imx581 4-001a (1 pad, 1 link, 0 routes)
+- entity 444: ak7375 4-0074 (0 pad, 0 link, 0 routes)
+== release prior links (rdi0 held by csid4 from s2b1, rdi1 by csid1 from s2c1) ==
+link-rdi0-disabled
+link-rdi1-disabled
+Unable to parse link: Device or resource busy (16)
+link2-ok
+== set-format chain SGBRG10_1X10/4624x3472 ==
+csiphy0-fmt-done
+csid0-in-fmt-done
+csid0-out-fmt-done
+vfe-fmt-done
+== stream 3 buffers on /dev/video2 ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+stream-rc=0
+-rw-r--r-- 1 phone phone 0 Dec 11 18:03 /home/phone/s2c2-ov64b-frame.raw
+== journal during stream ==
+Dec 11 18:03:31 waffle kernel: qcom-camss acb6000.isp: Failed to start media pipeline: -32
+
+======== try2 ========
+== release csiphy1 and csiphy0 stale source links ==
+csiphy1-released
+Unable to parse link: Device or resource busy (16)
+link2-ok
+== set-format chain SGBRG10_1X10/4624x3472 ==
+csiphy0-fmt-done
+csid0-in-fmt-done
+csid0-out-fmt-done
+vfe-fmt-done
+== stream 3 buffers on /dev/video2 ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+stream-rc=0
+-rw-r--r-- 1 phone phone 0 Dec 11 18:03 /home/phone/s2c2-ov64b-frame.raw
+== journal during stream ==
+Dec 11 18:03:31 waffle kernel: qcom-camss acb6000.isp: Failed to start media pipeline: -32
+Dec 11 18:03:45 waffle kernel: qcom-camss acb6000.isp: Failed to start media pipeline: -32
+
+======== try3 ========
+== release wrong csiphy2->csid0, enable csiphy0->csid0 ==
+csiphy2-released
+link1-ok
+link2-ok
+== set-format chain SGBRG10_1X10/4624x3472 ==
+csiphy0-fmt-done
+csid0-in-fmt-done
+csid0-out-fmt-done
+vfe-fmt-done
+== stream 3 buffers on /dev/video2 ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+stream-rc=0
+-rw-r--r-- 1 phone phone 0 Dec 11 18:07 /home/phone/s2c2-ov64b-frame.raw
+== journal during stream ==
+Dec 11 18:07:27 waffle kernel: qcom-camss acb6000.isp: Failed to start media pipeline: -32
+
+======== dyndbg: validate trace ========
+dyndbg-set
+l1-rc=1
+l2-rc=1
+== video2 current fmt ==
+Format Video Capture Multiplanar:
+	Width/Height      : 4624/3472
+	Pixel Format      : 'pGAA' (10-bit Bayer GBGB/RGRG Packed)
+	Field             : None
+	Number of planes  : 1
+	Flags             : 
+	Colorspace        : sRGB
+	Transfer Function : sRGB
+== single buffer attempt ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+rc=0
+== dyndbg trace ==
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':3 -> 'msm_vfe2_rdi2':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':1 -> 'msm_vfe3_rdi0':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':2 -> 'msm_vfe3_rdi1':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':3 -> 'msm_vfe3_rdi2':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':4 -> 'msm_vfe3_rdi3':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':1 -> 'msm_vfe4_rdi0':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':2 -> 'msm_vfe4_rdi1':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':3 -> 'msm_vfe4_rdi2':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':4 -> 'msm_vfe4_rdi3':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid1':1 -> 'msm_vfe0_rdi0':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid2':1 -> 'msm_vfe0_rdi0':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid3':1 -> 'msm_vfe0_rdi0':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid4':1 -> 'msm_vfe0_rdi0':0
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'msm_vfe0_rdi0'
+Dec 11 18:09:33 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'msm_vfe0_video0'
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: v4l2_subdev_link_validate_default: width does not match (source 9248, sink 4624)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: v4l2_subdev_link_validate_default: height does not match (source 6944, sink 3472)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: v4l2_subdev_link_validate_default: link was "ov64b 6-0010":0 -> "msm_csiphy0":0
+
+======== try4 (FIRST FRAME) ========
+== set sensor pad ACTIVE fmt (was crop.bounds 9248x6944) ==
+sensor-fmt-rc=1
+		[stream:0 fmt:SGBRG10_1X10/4624x3472 field:none colorspace:raw xfer:none
+		 crop.bounds:(0,0)/9248x6944
+		 crop:(0,0)/9248x6944]
+== stream 3 buffers on /dev/video2 ==
+<<<
+stream-rc=0
+-rw-r--r-- 1 phone phone 60329472 Dec 11 18:11 /home/phone/s2c2-ov64b-frame.raw
+== journal during stream ==
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: begin graph walk at 'msm_vfe0_video0'
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'msm_vfe0_rdi0' on stack
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping entity 'msm_vfe0_video0' (already seen)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'msm_csid0' on stack
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'msm_csiphy0' on stack
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping entity 'msm_csid0' (already seen)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy0':1 -> 'msm_csid1':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy0':1 -> 'msm_csid2':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy0':1 -> 'msm_csid3':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy0':1 -> 'msm_csid4':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'ov64b 6-0010' on stack
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping entity 'msm_csiphy0' (already seen)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'ov64b 6-0010'
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'msm_csiphy0'
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: pm_clk_resume()
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY 3PH HW Version = 0x00000000
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy1':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy2':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy3':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy4':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy5':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping entity 'msm_vfe0_rdi0' (already seen)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':2 -> 'msm_vfe0_rdi1':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':3 -> 'msm_vfe0_rdi2':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':1 -> 'msm_vfe1_rdi0':0
+
+======== verify ========
+== csid0 buf_done / vfe irq during the 18:11 stream ==
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: begin graph walk at 'msm_vfe0_video0'
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'msm_vfe0_rdi0' on stack
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping entity 'msm_vfe0_video0' (already seen)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'msm_csid0' on stack
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping entity 'msm_csid0' (already seen)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy1':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy2':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy3':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy4':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csiphy5':1 -> 'msm_csid0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping entity 'msm_vfe0_rdi0' (already seen)
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':2 -> 'msm_vfe0_rdi1':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':3 -> 'msm_vfe0_rdi2':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':1 -> 'msm_vfe1_rdi0':0
+Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid0':2 -> 'msm_vfe1_rdi1':0
+== video2 sizeimage ==
+	Width/Height      : 4624/3472
+== ov64b pad format now ==
+		[stream:0 fmt:SGBRG10_1X10/4624x3472 field:none colorspace:raw xfer:none
+		 crop.bounds:(0,0)/9248x6944
+		 crop:(0,0)/9248x6944]
+== frame file head (non-zero pixels) ==
+ 10 10 10 10 04 10 10 10 10 41 10 10 10 10 00 10
+ 10 10 10 14 10 10 10 10 02 10 10 10 10 04 0f 10

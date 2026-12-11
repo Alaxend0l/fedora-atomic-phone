@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Stage 2c3 rear stream, imx581 (kernel #8, no new flash):
+# NEGATIVE - same Sony wall as imx615/lyt808. With the s2c2
+# lesson applied (sensor pad set-format before linking; mode
+# 4000x3000, crop.bounds 8000x6000), the graph walk completes
+# (begin/pushing/returning 'imx581 4-001a'), link1/link2-ok,
+# set-format x4, CSIPHY2 enabled settle_cnt=46 ctrl0=0xe
+# ctrl5=0x2a ctrl7=0x7a - but status0 CLK=0x0 Ln*=0x0 AND
+# status1 all 0x0: the sensor never drives clock or data
+# lanes, --stream-count=3 rc=124, 0 bytes. Combined with
+# s2b1 (imx615), s2c1 (lyt808) and s2c2 (ov64b POSITIVE),
+# the signature splits by vendor: all three Sony sensors
+# (imx615/lyt808/imx581) go silent post-stream-on on their
+# CSIPHYs while OmniVision streams end-to-end. Next research
+# axis: Sony stream-on register sequence vs other ports'
+# mainline Sony camss usage (pmOS sm8250 imx577 prior art).
+== release ov64b chain ==
+rdi0-released
+== imx581 chain: sensor pad fmt first (lesson from s2c2) ==
+sensor-fmt-rc=1
+		[stream:0 fmt:SRGGB10_1X10/4000x3000 field:none colorspace:raw xfer:none
+		 crop.bounds:(0,0)/8000x6000
+		 crop:(0,0)/8000x6000]
+link1-ok
+link2-ok
+csiphy2-fmt-done
+csid2-in-fmt-done
+csid2-out-fmt-done
+vfe-fmt-done
+== stream 3 buffers on /dev/video2 ==
+stream-rc=124
+-rw-r--r-- 1 root root 0 Dec 11 18:13 /home/phone/s2c3-imx581-frame.raw
+== journal ==
+Dec 11 18:13:14 waffle kernel: qcom-camss acb6000.isp: begin graph walk at 'msm_csid0'
+Dec 11 18:13:14 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'msm_csiphy0' on stack
+Dec 11 18:13:14 waffle kernel: qcom-camss acb6000.isp: begin graph walk at 'msm_csiphy2'
+Dec 11 18:13:14 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'imx581 4-001a' on stack
+Dec 11 18:13:14 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'imx581 4-001a'
+Dec 11 18:13:14 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'msm_csiphy2'
+Dec 11 18:13:14 waffle kernel: qcom-camss acb6000.isp: begin graph walk at 'msm_csid2'
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'msm_csid2'
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: begin graph walk at 'msm_csiphy2'
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'msm_csid2' on stack
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'msm_csid2'
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'imx581 4-001a' on stack
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'imx581 4-001a'
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'msm_csiphy2'
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: begin graph walk at 'msm_csid2'
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'msm_csiphy2' on stack
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: pushing 'imx581 4-001a' on stack
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'imx581 4-001a'
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'msm_csiphy2'
+Dec 11 18:13:15 waffle kernel: qcom-camss acb6000.isp: walk: returning entity 'msm_csid2'
