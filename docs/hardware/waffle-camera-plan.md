@@ -406,4 +406,22 @@ diff our DT against (endpoint lane positions, link-frequency value).
   corrected `unbind→rmmod→modprobe` loop; then the 2-lane
   `preview_setting` + `data-lanes=<1 2>` probe (needs the C3 flash gate for
   the DT half) and the SM8650-QRD `Tested-by` DT alignment.
+- **2026-12-11 C2 run 4 — `0023` delay re-test on the corrected loop: TRUE
+  NEGATIVE.** Same gated build path as run 3 (mini, `waffle-voice` `9359fc748` +
+  7 baseline + `0023`, `0022` out of `series`): `modules.builtin` `fd87ccfa…`/539,
+  5231 `.ko` set diff-identical, only `imx615.ko` →
+  `e3d3087c1815fede256f6bc8dca5411d2e39347868c604ff6c8edf3023733f59`; installed
+  13:59 + `depmod`, then the corrected `unbind → rmmod → modprobe` (identifies
+  13:59:12). Variable check: control shows baseline `link_frequency (455000000
+  0x1b1ebfc0)` (run 3's 334150000 gone → the new module is in memory) and
+  STREAMON prints `settle_cnt=30` (the 455 MHz math) — so only the `0023` hunk
+  (`usleep_range(30000,35000)` after `0x0100`, exactly the MTK
+  `imx615_cmd_control` value) is live. Result: `timeout 25 --stream-count=3`
+  exit 124, 0-byte file, no `CSID4 ISR` line at all (`probes/20261211-c2a4-
+  delay-retest-stream.out`). Run 2's void verdict now closes as a **true
+  negative**. Variables closed for 4.2: lane semantics (C1, source), lower
+  334.15 MHz rate (run 3), longer post-`MODE_SELECT` delay (run 4). Remaining
+  module-only ideas are thin; the 2-lane `preview_setting` + `data-lanes=<1 2>`
+  probe (DT half = C3 flash gate) and the SM8650-QRD `Tested-by` DT alignment
+  are the next steps, both pointing at the flash gate.
 - (append next findings here, newest last, with `file:line` or journal quotes)

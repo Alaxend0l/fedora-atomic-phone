@@ -642,6 +642,16 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    corrected reload loop, then the 2-lane `preview_setting` +
    `data-lanes=<1 2>` probe (DT half needs the C3 flash gate) and the
    SM8650-QRD DT alignment; cold `-5` (4.1) still needs an owner reboot.
+   **C2 run 4 ran 2026-12-11: TRUE NEGATIVE** (`probes/20261211-c2a4-
+   delay-retest-stream.out`): `0023` (the exact `0021` hunk, vendor-anchored
+   `usleep_range(30000,35000)`) built + installed (`e3d3087c…`), reloaded via
+   the corrected `unbind → rmmod → modprobe`, controls show baseline
+   `455000000` + `settle_cnt=30` (only the delay hunk live) — 0-byte capture,
+   no `CSID4 ISR` line. Run 2's void verdict closes as a real negative.
+   Closed for 4.2: lane semantics, lower 334.15 MHz rate, longer settle
+   delay. Remaining directions (2-lane `preview_setting` with the DT half,
+   SM8650-QRD DT alignment) need the C3 flash gate — next is a flash-gate
+   request to the owner.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has

@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C2 run 4: patch 0023 - run 2's +30 ms post-0x0100 delay re-tested through the
+# CORRECTED reload loop (unbind -> rmmod -> modprobe). NEGATIVE (true negative now).
+# Build identity: mini (re-bootstrapped Lima VM), waffle-voice 9359fc748 + 7 baseline
+# patches + 0023 (0022 out of series). Gate: modules.builtin 539 lines /
+# sha256 fd87ccfac3905ef721014c3c7b40c9bb791035ef1a963bc4b6cb56d7b78ece3d (unchanged),
+# 5231 .ko path set diff-identical to the installed root; only imx615.ko changed ->
+# e3d3087c1815fede256f6bc8dca5411d2e39347868c604ff6c8edf3023733f59 (32608 B),
+# vermagic 7.4.0-rc3-fap-waffle+. Installed 13:59 via approved file-level
+# sudo install + depmod (owner password from ~/.config/opencode/secrets/, never stored here).
+== identify (corrected reload: unbind -> rmmod -> modprobe) ==
+Dec 11 13:59:12 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+== subdev controls (variable check: baseline mode rows) ==
+                 link_frequency 0x009f0901 (intmenu): min=0 max=0 default=0 value=0 (455000000 0x1b1ebfc0) flags=read-only, has-min-max
+                     pixel_rate 0x009f0902 (int64)  : min=350400000 max=350400000 step=1 default=350400000 value=350400000 flags=read-only, has-min-max
+(455000000 = run 3's 334150000 gone: the NEW module from disk is in memory;
+settle_cnt below confirms CSIPHY at the baseline rate)
+== media graph (node names, resolve by device - not index) ==
+msm_csiphy4 /dev/v4l-subdev4, msm_csid4 /dev/v4l-subdev10,
+msm_vfe0_rdi0 /dev/v4l-subdev11, imx615 3-0010 /dev/v4l-subdev28;
+camss = /dev/video2..18 (video0 = Iris this boot, as in run 3)
+== links + formats (plan sec. 3 recipe) ==
+media-ctl -l '"msm_csiphy4":1->"msm_csid4":0[1]'        -> link1-ok
+media-ctl -l '"msm_csid4":1->"msm_vfe0_rdi0":0[1]'      -> link2-ok
+media-ctl --set-format csiphy4:0 / csid4:0 / csid4:1 / vfe0_rdi0:0
+  [SRGGB10_1X10/3264x2448 field:none]                   -> fmt1..4-ok
+== stream 3 frames (timeout 25 guard) ==
+timeout 25 v4l2-ctl -d /dev/video2 --set-fmt-video=width=3264,height=2448,pixelformat=pRAA --stream-mmap --stream-count=3 --stream-to=/home/phone/c2a4-frame.raw
+v4l2-exit=124 (timeout: no buffer delivered)
+-rw-r--r-- 1 phone phone 0 Dec 11 13:59 /home/phone/c2a4-frame.raw
+== journal stream window (13:59:00+) ==
+Dec 11 13:59:29 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 11 13:59:54 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 11 13:59:54 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x0 Ln2=0x5 Ln3=0x5
+settle_cnt=30 = baseline 455 MHz math ((85000+6*1098)/2500-6=30) - the unpatched
+rate, proving the 455 MHz mode rows + only the delay hunk are live.
+CSID4 ISR: no line at all in the window (same silence as run 3; run 1's
+top=0x1 predates the corrected loop and is not comparable).
+Note: status1 Ln1=0x0 (was 0x5 in runs 1-3) - single-lane jitter in the
+after-stream stop-state readout, no CSID data either way.
+== verdict ==
++30 ms post-0x0100 in-kernel settle (0023, vendor-grounded usleep_range
+(30000,35000)) does NOT produce CSI-2 packets on the corrected reload
+loop: TRUE NEGATIVE - run 2's void verdict closes as a real negative.
+Variables ruled out for 4.2 so far: lane-count semantics (C1, source),
+lower link rate 334.15 MHz (run 3), longer post-MODE_SELECT delay (run 4).
+Next per plan sec. 5: 2-lane preview_setting row + data-lanes=<1 2>
+endpoint (DT half needs the C3 flash gate/owner), SM8650-QRD Tested-by
+DT alignment diff, then flash-gate batch. Cold-boot -5 (4.1) still
+needs an owner reboot for per-run testing.
