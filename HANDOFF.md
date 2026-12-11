@@ -617,7 +617,20 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    `link-frequencies`) — but the driver exposes a single 455 MHz row and no
    public vendor file was found to mirror a lower value, so the value needs
    a grounding decision (more vendor-path hunting vs datasheet); cold `-5`
-   (4.1) per-run testing needs an owner reboot.
+   (4.1) per-run testing needs an owner reboot. **Update 2026-12-11:**
+   the vendor reference was **found** — `mt6893-development/
+   android_kernel_oplus_mt6893@lineage-23.2`
+   `drivers/misc/mediatek/imgsensor/src/common/v1_1/imx615_mipi_raw/
+   imx615mipiraw_Sensor.c`; its 4-lane `capture_setting` row
+   (`0x0306=0x00 0x0307=0xF1 0x030D=0x0D 0x030E=0x02`) is the grounded
+   lower-OPF candidate for patch `0022` (with `link_freq[]` recomputed;
+   the DT `link-frequencies` cell then needs the C3 flash gate), and
+   `0x0303` is confirmed as exact lane count (`0x02`/`0x04` in vendor
+   rows, never `lanes−1` — run 1's premise closed, plan §7 2026-12-11).
+   **Kamoso is installed on the root (owner)** — C5's GUI acceptance
+   step before ATL. The pinned tree also already carries the C-PHY
+   SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
+   no unmerged-code dependency.
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
@@ -625,7 +638,10 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   once camss is enabled); and the live DT already describes the three rear
   sensors under the disabled CCI buses (`sony,imx581`, `sony,lyt808`,
   `ovti,ov64b`) plus `reserved-memory/camera@9b300000` — the C-PHY question
-  stays out of stage 1 while `cci0/cci1` remain off.
+  stays out of stage 1 while `cci0/cci1` remain off (D3 layering), but
+  note (2026-12-11): the pinned tree already carries the C-PHY endpoint
+  parsing (`camss.c:4703-4717`) and `lane_regs_sm8650_cphy` tables, so
+  stage 2 is a DT-enable question, not an upstream-code dependency.
 - Build note (reproducible, not a rule): `atl-mini-vm:~/Develop/fedora-atomic-phone`
   is a **plain copy, not a git checkout**, so a workstation edit only reaches
   the build after `scp`ing the file; `cmd_dtb` writes `stage/<name>.dtb` in the

@@ -45,7 +45,7 @@ stay off (D3 layering; `dts/sm8650-oneplus-waffle-fap-cameras.dtsi`).
 | Pinctrl | `drivers/pinctrl/qcom/pinctrl-sm8650.c`: `[104] = PINGROUP(104, cam_aon_mclk4, …)` `:1579`, `[7] = PINGROUP(7, qup2_se1, …)` `:1482` | same volume |
 | Our DT | `devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap-cameras.dtsi` (`&camss okay`, `&i2c9`, `eeprom@54 read-only`), compiled into the install DTB `9a468e80…` | repo |
 | Decoded flashed DTB | `dtc -I dtb -O dts` of the snapshot install DTB | `/tmp/opencode/cam.dts` (regenerate from `~/Develop/fap-build/snapshots/20261202-cam/`) |
-| **Vendor downstream (corrected 2026-12-02)** | `OnePlus-12-Development/android_kernel_oneplus_sm8650@lineage-23.2` does **not** carry `drivers/media/i2c/imx615.c` (API listing, 163 entries, pinned at `evidence/probes/20261202-github-onedev-lineage232-i2c-listing.json`). The driver's own comment (`imx615.c:540-547`) cites the real reference: `OnePlusOSS/android_kernel_oneplus_mt6893@oneplus/MT6893_R_11.0` `imx615_mipi_raw/imx615mipiraw_Sensor.c: normal_video_setting` — not found at the probed QC/MTK paths (all 404, §7). `android_device_oneplus_waffle` (`extract-files.py`: `com.qti.sensor.lyt808` + ArcSoft libs) | GitHub, read-only |
+| **Vendor downstream (corrected 2026-12-02; reference found 2026-12-11)** | `OnePlus-12-Development/android_kernel_oneplus_sm8650@lineage-23.2` does **not** carry `drivers/media/i2c/imx615.c` (API listing, 163 entries, pinned at `evidence/probes/20261202-github-onedev-lineage232-i2c-listing.json`). The driver's own comment (`imx615.c:540-547`) cites the real reference: `imx615_mipi_raw/imx615mipiraw_Sensor.c: normal_video_setting` — **found** at `mt6893-development/android_kernel_oplus_mt6893@lineage-23.2` `drivers/misc/mediatek/imgsensor/src/common/v1_1/imx615_mipi_raw/imx615mipiraw_Sensor.c` (3415 lines, Nord 2 community tree; the `OnePlusOSS@oneplus/MT6893_R_11.0` path itself still 404s, §7). `android_device_oneplus_waffle` (`extract-files.py`: `com.qti.sensor.lyt808` + ArcSoft libs) | GitHub, read-only; local copy `/tmp/opencode/imx615-mtk.c` (2026-12-11) |
 | Built source (pinned) | `drivers/media/i2c/imx615.c` @ `9359fc748`: 33,591 B, sha256 `bc950b1b89131534e0f379a461a966436ff595ce0afb79f40a9b1d8933320977` | `evidence/sources/imx615-DaDDevil-linux-waffle-9359fc748.c` |
 | Evidence | `evidence/20261202-camera-baseline-installed.txt` (§5 before, §7 gate/handoff, §8 after flash), `evidence/probes/20261202-camera-check-{before,kernel3}.out`, `20261202-typec-check-kernel3.out`, `20261202-imx615-bind-and-stream-attempt.out` | repo |
 
@@ -169,8 +169,13 @@ and measured with `file:line` (§7 note): DT `link-frequencies 0x1b1ebfc0` =
 455,000,000 matches `link_freq[]` exactly, `t4 ≥ 10 ms` is honored in
 `imx615_power_on`, and the 3264x2448 mode row (HTS 3768 / VTS 3098 / RAW10 /
 `0x0303=0x04`) was decoded. The cross-check against the mt6893
-`normal_video_setting` file is **open** (probed paths 404) — C2 proceeds with
-the measured values and treats lane-count semantics as a variable.
+`normal_video_setting` file is **closed 2026-12-11** (file found, §1/§7):
+the DaDDevil row's CSI-2 block is byte-identical to the vendor
+`normal_video_setting` (`0x0301=0x05 0x0303=0x04 0x0305=0x04
+0x0306=0x01 0x0307=0x24 0x030B=0x02 0x030D=0x06 0x030E=0x01`), and
+`0x0303` = exact active lane count (vendor rows use `0x02` or `0x04`,
+never `lanes−1`) — C2 run 1's negative is explained; lane semantics are
+ruled out and the remaining C2 lever is the lower-rate row (item 3).
 
 ### C2 — Module-only A/B loop (no flash)
 
@@ -181,8 +186,18 @@ boot, every result pinned (negatives too), mirroring the USB-C matrix:
 1. corrected stream-on register sequence from the C1 diff (blocker 4.2);
 2. longer post-reset delay / datasheet `t4` (blocker 4.1, cold boot needs an
    owner reboot to test each variant);
-3. mode row / lower `link-frequencies`;
-4. 3-lane `data-lanes` variant if the vendor DT says so.
+3. mode row / lower `link-frequencies` — **concrete candidate pinned
+   2026-12-11**: the vendor's own 4-lane `capture_setting` row
+   (`0x0306=0x00 0x0307=0xF1 0x030B=0x02 0x030D=0x0D 0x030E=0x02`, frame
+   length `0x0340/41=0x09FE`) vs the current `normal_video_setting` row
+   (`0x0306=0x01 0x0307=0x24` = OPF 292, link 455 MHz). A slower OPF
+   changes the real CSI-2 rate, so the patch must also recompute
+   `link_freq[]` (`imx615.c:129`) *and* the DT `link-frequencies` cell
+   (`0x1b1ebfc0`) together — CSIPHY settle and CSID timing derive from it.
+   Alternative lowest-rate probe: the 2-lane `preview_setting` row
+   (`0x0303=0x02 0x0307=0xF9`) with a `data-lanes = <1 2>` endpoint;
+4. 3-lane `data-lanes` variant if the vendor DT says so (note: vendor rows
+   only ever use 2 or 4 — see C1 close).
 
 Gate each rebuilt tree with rule 2 (`modules.builtin fd87ccfa…` 539, 0-delta
 vs the installed root, only `imx615.ko` differing in the handoff).
@@ -191,7 +206,9 @@ vs the installed root, only `imx615.ko` differing in the handoff).
 
 Only if C1/C2 point at the DT: bootargs `imx615.dyndbg=+p i2c_qcom.dyndbg=+p`
 to trace the **cold** first probe (the geni traces so far are warm-only),
-`data-lanes` correction, or `vdd-csiphy35-*` supplies on the camss node.
+`data-lanes` correction, or the CSIPHY4 supply pair `vdd-csiphy24-0p9` /
+`vdd-csiphy24-1p2` on the camss node (per `camss.c:3390-3395` in the pinned
+tree; `35` is the CSIPHY3/5 pair).
 Same one-hunk-diff gate as the `&camss` fix.
 
 ### C4 — First frame declared
@@ -200,19 +217,29 @@ Criteria, in order: `CSID4 ISR buf_done>0`; `--stream-to` file non-zero bytes
 at `3264x2448 pRAA`; `--stream-count=3` with 3 distinct buffers;
 `v4l2-ctl --list-formats-ext` recorded. Then stage 2 begins.
 
-### C5 — libcamera and tuning
+### C5 — libcamera, Kamoso and tuning
 
-Install `libcamera`/`qcam` on the root (storage write → `installroot` or
-approved file copy). Known prior art: even on old OnePlus devices libcamera
+**Kamoso is installed on the root (owner, 2026-12-11)** — it is the first GUI
+acceptance step after C4: Kamoso opening a live IMX615 preview proves the
+full libcamera → `v4l2-ctl`-equivalent pipeline (sensor → CSIPHY4 → CSID4 →
+VFE RDI → `/dev/video0` → libcamera IPA → Wayland) without any ATL code in
+the loop. ATL/Fossify Camera integration is deferred until Kamoso shows a
+frame. `qcam` remains the low-level libcamera probe if Kamoso fails where
+`v4l2-ctl` succeeds. Known prior art: even on old OnePlus devices libcamera
 detects sensors but lacks **calibrated tuning files**
-(`docs/hardware/n100-cameras.md`, fajita port) — budget for that gap before
-Fossify-under-ATL is declared working.
+(`docs/hardware/n100-cameras.md`, fajita port) — an untuned sensor still
+streams (default/software IPA), but expect uncorrected exposure/white-balance
+until a tuning file exists; budget for that gap before Fossify-under-ATL is
+declared working.
 
-## 6. How other projects stand (external prior art, searched 2026-12-02)
+## 6. How other projects stand (external prior art, searched 2026-12-02, updated 2026-12-11)
 
 | Project | Device/SoC | Camera state | Relevance |
 |---|---|---|---|
+| **mainline `qcom,sm8650-camss`** | SM8650 (QRD EVB) | **merged for 6.19** (`[GIT PULL for v6.19] media updates` adds `qcom,sm8650-camss.yaml`; released 2026-02-08) — Zapolskiy v3, 4/4 Reviewed-by, Tested-by Neil Armstrong with an SM5JN1 sensor; RDI-only | the only externally validated SM8650 streaming config; our pinned tree predates/parallels it and matches its CSIPHY supply naming |
 | postmarketOS wiki **OnePlus 15** (`oneplus-infiniti`, SM8850) | 8 Elite | "probes successfully through Qualcomm CAMSS, **but image streaming is not working**" | **identical blocker to §4.2 on a newer chip** — nobody has published the fix |
+| **mainline SM8150 CAMSS series** (`[PATCH 0/8]`, 2026-11, patchew `20261109-sm8150-camera-v1`) | SM8150 (LG G8x) | in review; documents "with `camnoc_axi` at its 19.2 MHz boot rate the VFE gets a start of frame and one reg update but never a buffer done" | same *symptom family* as our `CSID rx=0`/no `buf_done`; the **clock-rate cause does not apply to us** — the pinned `csid_res_sm8650`/`vfe_res_sm8650` already set `csid=400 MHz`, `camnoc_axi=300–400 MHz`, `vfe=466–785 MHz` (`camss.c:3426-3640`) and vote `icc` (`:3642-3653`) |
+| **mainline C-PHY series** (`20260617-qcom-cphy-v9`) | Gen2 CSIPHY (SDM845…) | v9 in review upstream, **but the pinned waffle tree already carries the equivalent**: `camss.c:4703-4717` parses `V4L2_MBUS_CSI2_CPHY` (special-cased for `CAMSS_8650`, 3 trios) and `camss-csiphy-3ph-1-0.c` has `lane_regs_sm8650_cphy` + 1200/1500/2500 Mb/s tables (`settle 0x35/0x2e/0x22`) | the stage-2 rear-camera C-PHY dependency is **already satisfied in our kernel** — only DT enablement (D3) is missing |
 | `RubyLegend/opd2403-postmarketos` | OnePlus Pad 2, SM8650 | "🟥 Not Started — CamSS, requires libcamera" | same SoC family, nobody has a frame |
 | `XpowerYT/waffle-linux-lab` | **OnePlus 12 `waffle`** | Phase 16: first native boot not yet attempted (6.1.177 vendor build) | far behind; watch for boot-chain notes |
 | `OnePlus-12-Development/*` | OnePlus 12 downstream | vendor driver + `lyt808` ArcSoft blob list | C1 source; shows the closed tuning stack |
@@ -221,7 +248,9 @@ Fossify-under-ATL is declared working.
 
 Conclusion: no public OnePlus 12 (or SM8650-family) camera frame exists yet;
 our §3 recipe and §4 split are likely the first written-down map on this
-SoC, which is exactly why every negative result gets pinned.
+SoC, which is exactly why every negative result gets pinned. The mainline
+6.19 QRD `Tested-by` remains the closest known-good SM8650 config to
+diff our DT against (endpoint lane positions, link-frequency value).
 
 ## 7. Notes log (dated; append anything important along the way)
 
@@ -292,4 +321,49 @@ SoC, which is exactly why every negative result gets pinned.
   `Ln0=0x0 Ln1..3=0x5`, 0-byte `--stream-to` file (`evidence/probes/
   20261202-c2a2-delay-stream.out`). Timing is not the 4.2 lever either.
   Next: §5 C2 item 3 — lower mode row / `link-frequencies`.
+- **2026-12-11 — external research sweep + Kamoso installed (no phone writes).**
+  Sources: pinned tree `9359fc748` re-read via GitHub raw (`camss.c`,
+  `camss-csiphy.c`, `camss-csiphy-3ph-1-0.c`; local copies
+  `/tmp/opencode/dad-*.c`), MTK Nord 2 community kernel
+  `mt6893-development/android_kernel_oplus_mt6893@lineage-23.2`
+  `drivers/misc/mediatek/imgsensor/src/common/v1_1/imx615_mipi_raw/
+  imx615mipiraw_Sensor.c` (local `/tmp/opencode/imx615-mtk.c`), mainline
+  `lkml.indiana.edu/2512.0/00273.html` (`[GIT PULL for v6.19]` — SM8650
+  CAMSS **merged**), patchew `20261109-sm8150-camera-v1` (SM8150, Nov
+  2026), `kernelthread.org/t/20260617-qcom-cphy-v9-…` (C-PHY v9). Findings:
+  (a) **C1 cross-check closed** — `imx615.c:434-441` (`mode_3264x2448_regs`)
+  matches vendor `normal_video_setting` (`imx615mipiraw_Sensor.c:1207-1215`)
+  byte-for-byte on the CSI-2 block (`0x0301=05 0303=04 0305=04 0306=01
+  0307=24 030B=02 030D=06 030E=01`); vendor rows use `0x0303=0x02` or
+  `0x04` (exact lane count, `:1130`/`:1208`) — never `lanes−1`, so C2 run 1
+  (`0x0303=0x03`) was testing a hypothesis the vendor tables disprove.
+  (b) **C2 item 3 candidate pinned**: vendor 4-lane `capture_setting`
+  (`:1043-1050`: `0x0306=00 0x0307=F1 0x030D=0D 0x030E=02`, VTS
+  `0x0340/41=0x09FE`) — lower OPF (241 vs 292) at 4 lanes; needs
+  `link_freq[]` + DT `link-frequencies` recomputed together. The vendor
+  rows also set `0x030F=0xC7 0x0310=0x01`, absent from our row — include
+  in the patch diff. (c) **The fork already carries the C-PHY series**:
+  `camss.c:4703-4717` parses `V4L2_MBUS_CSI2_CPHY` (special-cased for
+  `CAMSS_8650`, requires 3 trios), `camss-csiphy-3ph-1-0.c:1087`
+  `lane_regs_sm8650_cphy` + `:1160/:1199/:1238` 1200/1500/2500 Mb/s rate
+  tables + `:1394-1402` fixed settle `0x35/0x2e/0x22`, `:1434` writes
+  `ctrl0=0x0e` (C-PHY) vs `0x02` (D-PHY), and `camss-csiphy.c:290-293`
+  gates C-PHY `link_freq` to `1.0–1.5 GHz` or `1.8–2.5 GHz`. Stage 2's
+  "unmerged C-PHY" dependency is satisfied in-tree; only the DT endpoint
+  (D3) is missing. (d) **SM8150 "19.2 MHz camnoc" signature ruled out for
+  us**: `camss.c:3426-3640` already sets `csid=400 MHz`,
+  `camnoc_axi/cpas_fast_ahb=300–400 MHz`, `vfe0..2=466/594/675/785 MHz`,
+  `vfe_lite=400/480 MHz`, with `icc_res_sm8650` votes `ahb`+`hf_mnoc`
+  (`:3642-3653`) — the clock-underclock cause of the SM8150
+  "start-of-frame but never buffer-done" bug does not apply to §4.2.
+  (e) **`settle_cnt=30` is mainline math, not a fork deviation**:
+  `camss-csiphy-3ph-1-0.c:994-1023` `ui=1e12/455e6/2=1098 ps`,
+  `t_hs_prepare_max=85000+6·ui=91588 ps`, `91588/2500−6=30` (400 MHz
+  timer); the `0x19` at `0x0e08` in `lane_regs_sm8650` (`:713`) is a
+  placeholder overwritten via `CSIPHY_SETTLE_CNT_LOWER_BYTE`. No A/B
+  needed. (f) **Kamoso installed on the root (owner)** — C5's GUI
+  acceptance before ATL; libcamera is therefore already present.
+  No Tavily credits used. Next: C2 run 3 = `capture_setting` clock row
+  as patch `0022` (+ recomputed `link_freq[]`; DTB `link-frequencies`
+  change needs the C3 flash gate).
 - (append next findings here, newest last, with `file:line` or journal quotes)
