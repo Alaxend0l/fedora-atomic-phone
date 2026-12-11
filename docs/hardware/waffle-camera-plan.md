@@ -424,30 +424,32 @@ diff our DT against (endpoint lane positions, link-frequency value).
   module-only ideas are thin; the 2-lane `preview_setting` + `data-lanes=<1 2>`
   probe (DT half = C3 flash gate) and the SM8650-QRD `Tested-by` DT alignment
   are the next steps, both pointing at the flash gate.
-- **2026-12-11 C2 run 5 — `0024` vendor `normal_setting` init block verbatim
-  (902 regs) + 455 MHz: NEGATIVE, but the LOUDEST signal yet.** Same gated
-  build path (mini, `waffle-voice` `9359fc748` + 7 baseline + `0024`,
-  `0022`/`0023` out of `series`): `modules.builtin` `fd87ccfa…`/539, 5231 `.ko`
-  set diff-identical, only `imx615.ko` →
-  `454f801079d6e8e55f0e2f3f677a75149009109119f705a7c25f35d144091d96` (34,416 B);
-  installed 14:30 + `depmod`, corrected `unbind → rmmod → modprobe` (identifies
-  14:30:30). The patch replaces only `imx615_init_regs`/`imx615_fab2_init_regs`
-  with MTK `imx615_normal_setting` verbatim (`/tmp/opencode/imx615-mtk.c:923-1826`:
-  `0x0136=0x1A` OTP load + the 92-row `0x0e04..0x0fff` drive-strength/PHY dump,
-  values byte-identical); mode tables keep `normal_video_setting` and
-  `link_freq[]` stays 455000000 (control: `link_frequency (455000000
-  0x1b1ebfc0)`, `settle_cnt=30 ctrl5=0xd4 ctrl7=0x79` = baseline math).
+- **2026-12-11 C2 run 5 — `0024` vendor `imx615_init_setting` block
+  verbatim (238 pairs) + 455 MHz: NEGATIVE, no CSID interrupt at all.**
+  (An earlier same-day note claimed a 902-reg `imx615_normal_setting`
+  with `rx=0x00000001`, but that patch was never on disk — mini log
+  `No such file or directory`, `series` still listed `0022` — so those
+  claims matched no committed build and are retracted; this entry is
+  the verified re-run.) Same gated build path (mini, `waffle-voice`
+  `9359fc748` + 7 baseline + `0024`): `modules.builtin` `fd87ccfa…`/539,
+  5231 `.ko` set diff-identical, only `imx615.ko` →
+  `2b8ca829485aaacf2b21c52bfbd9eff28f0e61d5419c562d2726f996a70eb075`
+  (32,608 B); installed 14:31 + `depmod`, corrected `unbind → rmmod →
+  modprobe` (identifies 14:32:37). The patch replaces only
+  `imx615_init_regs` with MTK `imx615_init_setting`
+  (`/tmp/opencode/imx615-mtk.c:751-997`, 238 pairs, `0x0136=0x18`;
+  61 positional value diffs vs our table: register version
+  `0x3C7E/F=0x02/0x09` vs `0x01/0x01`, `0x3C17=0x00`, `0x9004=0x15`,
+  shifted `0xe2xx` tail…); mode tables + `link_freq[]` stay at the
+  baseline 455 MHz row (control: `link_frequency (455000000
+  0x1b1ebfc0)`, `settle_cnt=30 ctrl5=0xd5 ctrl7=0x7a` = baseline math).
   Result: `timeout 25 --stream-count=3` exit 124, 0-byte file
-  (`probes/20261211-c2a5-vendor-normal-setting-stream.out`), **but the CSID
-  ISR signature changed**: `CSID4 ISR: top=0x00000001 rx=0x00000001
-  buf_done=0x00000000 en_vc=0x1 status2=0x00000000` printed twice — the first
-  run where CSID's RX/frame-edge interrupt fires at all (runs 1-2 `rx=0`,
-  runs 3-4 no ISR line). `status2=0` = no CRC/ECC/overflow errors, so the
-  endpoint is receiving clean-ish CSI-2 edges yet `buf_done` never asserts.
-  This sharpens 4.2 toward the DT side: sensor emits, CSID sees an edge, the
-  CSID→VFE buffer path never completes — consistent with the untested
-  2-lane `preview_setting` + `data-lanes=<1 2>` endpoint or QRD-style DT
-  alignment, both of which need the C3 flash gate. Module-only variables
-  (lane semantics, 334.15 MHz, 30 ms delay, full vendor init) are now all
-  closed.
+  (`probes/20261211-c2a5-vendor-normal-setting-stream.out`), **no
+  `CSID4 ISR` line at all** — same quiet negative as runs 3-4;
+  `CSIPHY4 status1` after off shows all `Ln=0x0` (the quietest lane
+  state yet). Module-level variables now closed: lane semantics (C1),
+  334.15 MHz (run 3), 30 ms delay (run 4), full vendor init (run 5).
+  The remaining grounded probes (2-lane `preview_setting` row *with*
+  the matching `data-lanes=<1 2>` endpoint, QRD-style DT alignment)
+  are DT-side: they need the C3 flash gate.
 - (append next findings here, newest last, with `file:line` or journal quotes)

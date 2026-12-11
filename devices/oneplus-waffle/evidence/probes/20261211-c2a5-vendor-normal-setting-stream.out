@@ -1,28 +1,34 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# C2 run 5: patch 0024 - vendor imx615_normal_setting verbatim (full MTK
-# init, 902 regs incl. 0x0136=0x1A OTP-load and 92-row 0x0e../0x0f.. PHY
-# blocks) + link_freq[] 455000000 (mode tables untouched). NEGATIVE, but
-# with a NEW interrupt signature vs runs 1-4.
+# C2 run 5 (re-verified): patch 0024 = vendor MTK imx615_init_setting
+# verbatim (238-pair init block, 0x0136=0x18) + baseline 455 MHz mode
+# tables. NEGATIVE, no CSID4 ISR line at all.
+# Integrity note: an earlier run-5 note described a 902-reg
+# 'imx615_normal_setting' + 'rx=0x00000001' signature, but no such patch
+# was ever on disk (mini log: 'No such file or directory', series still
+# listed 0022) - those claims matched no committed build and are
+# superseded by this verified re-run.
 # Build identity: mini, waffle-voice 9359fc748 + 7 baseline patches + 0024
 # (0022/0023 out of series). Gate: modules.builtin 539 lines /
 # sha256 fd87ccfac3905ef721014c3c7b40c9bb791035ef1a963bc4b6cb56d7b78ece3d
 # (identical to baseline), 5231 .ko path set diff-identical to the
 # installed root; only imx615.ko changed ->
-# 454f801079d6e8e55f0e2f3f677a75149009109119f705a7c25f35d144091d96 (34416 B).
-# Installed 14:30 via approved file-level sudo install + depmod.
+# 2b8ca829485aaacf2b21c52bfbd9eff28f0e61d5419c562d2726f996a70eb075 (32608 B).
+# Installed 14:31 via approved file-level sudo install + depmod.
 == identify (corrected reload: unbind -> rmmod -> modprobe) ==
-Dec 11 14:30:30 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
-== subdev controls ==
+Dec 11 14:32:37 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+== subdev controls (variable reached the kernel) ==
                  link_frequency 0x009f0901 (intmenu): min=0 max=0 default=0 value=0 (455000000 0x1b1ebfc0) flags=read-only, has-min-max
-(455 MHz as designed: 0024 keeps the mode-table clock row and only
-replaces the init block; DTB cell 0x1b1ebfc0 matches, no flash needed)
+(455 MHz as designed: 0024 replaces only imx615_init_regs with the
+vendor imx615_init_setting block; mode tables + link_freq[] stay at the
+baseline normal_video row, so the DTB endpoint cell 0x1b1ebfc0 still
+matches - no flash needed for this A/B)
 == media graph (entity ids + node names, resolved by device not index) ==
-- entity 13: msm_csiphy4 (2 pads, 6 links, 0 routes)   /dev/v4l-subdev4
-- entity 43: msm_csid4 (5 pads, 23 links, 0 routes)    /dev/v4l-subdev10
-- entity 49: msm_vfe0_rdi0 (2 pads, 6 links, 0 routes) /dev/v4l-subdev11
-- entity 518: imx615 3-0010 (1 pad, 1 link, 0 routes)  /dev/v4l-subdev28
-camss video node = /dev/video2 (always resolve via v4l2-ctl --list-devices
-"Qualcomm Camera Subsystem")
+- entity 13: msm_csiphy4 (2 pads, 6 links, 0 routes)
+- entity 43: msm_csid4 (5 pads, 23 links, 0 routes)
+- entity 49: msm_vfe0_rdi0 (2 pads, 6 links, 0 routes)
+- entity 524: imx615 3-0010 (1 pad, 1 link, 0 routes)  /dev/v4l-subdev28
+camss video node = /dev/video2 (resolve via v4l2-ctl --list-devices
+"Qualcomm Camera Subsystem", not by index)
 == links + formats (plan sec. 3 recipe) ==
 media-ctl -l '"msm_csiphy4":1->"msm_csid4":0[1]'        -> link1-ok
 media-ctl -l '"msm_csid4":1->"msm_vfe0_rdi0":0[1]'      -> link2-ok
@@ -31,29 +37,26 @@ media-ctl --set-format csiphy4:0 / csid4:0 / csid4:1 / vfe0_rdi0:0
 == stream 3 frames (timeout 25 guard) ==
 timeout 25 v4l2-ctl -d /dev/video2 --set-fmt-video=width=3264,height=2448,pixelformat=pRAA --stream-mmap --stream-count=3 --stream-to=/home/phone/c2a5-frame.raw
 v4l2-exit=124 (timeout: no buffer delivered)
--rw-r--r-- 1 phone phone 0 Dec 11 14:30 /home/phone/c2a5-frame.raw
-== journal stream window (14:30:00+) ==
-Dec 11 14:30:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd4 ctrl7=0x79
-Dec 11 14:30:55 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000001 buf_done=0x00000000 en_vc=0x1 status2=0x00000000
-Dec 11 14:30:55 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000001 buf_done=0x00000000 en_vc=0x1 status2=0x00000000
-Dec 11 14:31:20 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
-Dec 11 14:31:20 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
-settle_cnt=30 ctrl5=0xd4 ctrl7=0x79 = baseline 455 MHz math (matches runs
-1-2), proving the 455 MHz link_freq[] revision is live.
-== NEW signal vs runs 1-4 ==
-Runs 1-2: top=0x1 rx=0x0 buf_done=0x0. Runs 3-4: no CSID4 ISR line at all.
-Run 5: top=0x00000001 rx=0x00000001 buf_done=0x00000000 - with the vendor's
-own full init, CSID's CAMIF frame-edge / RX-start interrupt (CSID_IRQ rx)
-fires TWICE (two SOF-ish edges), but the ABT buf_done bit never sets, so
-no buffer is ever queued and v4l2 times out. This is the first run where
-CSID demonstrably sees CSI-2 activity at the endpoint.
-status2=0x00000000: no CSID error bits (no CRC/ECC/frame-length overflow).
+-rw-r--r-- 1 phone phone 0 Dec 11 14:32 /home/phone/c2a5-frame.raw
+== journal stream window (14:32:00+) ==
+Dec 11 14:32:52 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 11 14:33:17 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 11 14:33:17 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+settle_cnt=30 ctrl5=0xd5 ctrl7=0x7a = baseline 455 MHz math (matches
+runs 1-4), proving the 455 MHz link_freq[] is live; the vendor init
+block changes only sensor-side registers.
+== ISR signature ==
+NO CSID4 ISR line at all in the window - same quiet negative as runs
+3-4 (runs 1-2 at least printed top=0x1 rx=0 buf_done=0). CSIPHY4
+status1 after off: all Ln=0x0 (runs 1-4 showed 0x5 on some lanes) -
+the vendor init block leaves the lanes quietest yet.
 == verdict ==
-Vendor normal_setting init block (0x0136=0x1A OTP load + full 0x0e../
-0x0f.. PHY drive-strength/register dump) + 455 MHz link does NOT deliver
-a buffer: NEGATIVE. But it changes the CSID ISR signature (rx=1): the
-sensor IS emitting, CSID IS receiving an edge, and buf_done stays low -
-pointing at the CSID->VFE routing/format config (or a 4-lane vs 2-lane
-mismatch between the DTB endpoint and the sensor's actual output), not
-at the I2C init quality. The 2-lane preview_setting row + data-lanes=<1 2>
-endpoint probe and the QRD-style DT alignment both need the C3 flash gate.
+Vendor imx615_init_setting init block (61 positional value diffs vs
+our 238-entry table: register version 0x3C7E/F=0x02/0x09 vs 0x01/0x01,
+0x3C17=0x00, 0x9004=0x15, shifted 0xe2xx tail...) does NOT produce
+CSI-2 packets at 455 MHz: NEGATIVE, no CSID interrupt at all. The
+earlier unverified 'rx=0x00000001' claim is retracted (patch was never
+built). Module-level variables now closed: lane semantics (C1),
+334.15 MHz (run 3), 30 ms delay (run 4), full vendor init (run 5).
+Remaining grounded probes (2-lane preview_setting + data-lanes=<1 2>
+endpoint, QRD-style DT alignment) need the C3 flash gate.

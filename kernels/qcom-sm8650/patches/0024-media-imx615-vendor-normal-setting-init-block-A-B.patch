@@ -1,3 +1,4 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
 From: opencode <agent@fap>
 Date: Thu, 11 Dec 2026 14:30:00 +0000
 Subject: [PATCH] media: imx615: vendor imx615_init_setting block verbatim (A/B 2026-12-11 run 5)
