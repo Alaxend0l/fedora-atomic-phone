@@ -557,4 +557,26 @@ diff our DT against (endpoint lane positions, link-frequency value).
   OK (`Nov 05 01:00:01`, pre-NTP RTC, no rebind) — `-5` still
   un-reproduced across three post-flash cold boots.
   (`probes/20261211-c3a3-cold-dyndbg.out`)
+- **2026-12-11 — C3 run 4: corrected `i2c_qcom_geni.dyndbg=+p` —
+  cold first-probe I2C trace CAPTURED (C3 item 1 closed); 4.1 clean a
+  fourth time; stream unregressed.** Owner flashed
+  `snapshots/20261211-c3-dyndbg2/fap-boot_b.img` `c456084e…` (install
+  DTB `a22b90fd…`). Naming caveat pinned first: dev_dbg lines carry
+  the *driver* name prefix `geni_i2c`, not the module file name
+  `i2c_qcom_geni`, so the journal text search must use `geni_i2c`
+  (`grep -c i2c_qcom_geni` = 1 is only the cmdline echo) even though
+  the bootargs token itself is correct. Monotonic trace
+  (`probes/20261211-c3a4-cold-trace.out`): the camera bus
+  (`884000.i2c` = i2c9) settles late — 12 deferred `I2C clk selected`
+  re-probes 4.94-5.62, `Grabbed GPI dma channels` 6.0623, `Geni-I2C
+  adaptor successfully added` 6.065350 — and the *successful* first
+  imx615 attempt (6.241838 → identify 6.244129, `id 0x0615,
+  fab 0xb4`) rides 6 `DMA xfer has pending: -2/-1/1` GPI-DMA returns
+  inside 2.3 ms; the at24 transfer at 6.276 needs one retry too.
+  Strongest 4.1 mechanism evidence yet (the cold `-5` at ~6.23 on
+  earlier boots plausibly ends this same pending-churn window when a
+  retry budget exhausts to EIO) — still unproven until a boot that
+  actually shows `-5` is captured under this trace. §3 stream re-run:
+  `settle_cnt=31`, no `CSID4 ISR`, 0-byte/exit 124 — identical quiet
+  negative, no bootargs regression.
 - (append next findings here, newest last, with `file:line` or journal quotes)
