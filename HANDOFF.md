@@ -932,10 +932,15 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    0 bytes - same wall as front C2/C3/C4. Rules: one enabled
    link per rdi sink (EBUSY), `csidN:(M+1)->vfeN_rdiM` (EINVAL
    otherwise). C5 pre-check: Kamoso crash + Qrca "no devices"
-   are expected pre-C4; the root has **no libcamera stack**
-   (`probes/20261211-c5-precheck-libcamera-absent.out`) - C5
-   needs an owner `rpm-ostree install libcamera libcamera-tools`
-   + reboot when its turn comes.
+   are expected pre-C4; the root initially had **no libcamera
+   stack** (`probes/20261211-c5-precheck-libcamera-absent.out`).
+   **Update (`a106539`):** owner installed `libcamera` +
+   `libcamera-tools` via **dnf5** (mutable root, no rpm-ostree
+   access - no reboot/deployment involved); `cam --list` now
+   finds all 4 cameras (`simple` handler, uncalibrated.yaml
+   fallback = the tuning gap). Remaining C5 defects for its
+   turn: `qrca --list` core dump + Kamoso crash. C4 first
+   frame still the gate.
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is
    Open Camera (`net.sourceforge.opencamera`, GPLv3, F-Droid) — runs

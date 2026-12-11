@@ -240,8 +240,9 @@ the Camera2 API far more deeply (manual exposure/sensor, zoom, multiple
 camera selection, video) and needs no fork — it runs under ATL unmodified,
 which is exactly what the harness is for; it also becomes a rich future
 corpus target. The rest of the Fossify suite (Messages/Music/Gallery) stays
-in the atl-harness corpus untouched. `qcam` remains the low-level libcamera
-probe if Kamoso fails where `v4l2-ctl` succeeds. Known prior art: even on
+in the atl-harness corpus untouched. `cam` (from `libcamera-tools`; 0.7.2 ships
+no `qcam` - superseded upstream by Qrca) remains the low-level
+libcamera probe if Kamoso fails where `v4l2-ctl` succeeds. Known prior art: even on
 old OnePlus devices libcamera detects sensors but lacks **calibrated tuning
 files** (`docs/hardware/n100-cameras.md`, fajita port) — an untuned sensor
 still streams (default/software IPA), but expect uncorrected exposure/white-
@@ -843,4 +844,20 @@ diff our DT against (endpoint lane positions, link-frequency value).
   libcamera requires). C5 preconditions for later: libcamera +
   libcamera-tools install (owner rootfs change) and the Kamoso
   crash diagnosis on camss video nodes.
+- **2026-12-11 — C5 pre-check 2: libcamera installed, enumeration
+  POSITIVE (`probes/20261211-c5-precheck2-libcamera-installed.out`,
+  `a106539`).** Owner installed `libcamera-0.7.2-6.fc45` +
+  `libcamera-tools` with **dnf5** - the FAP root is a plain
+  mutable rootfs (`/usr/bin/dnf` -> `dnf5`, no rpm-ostree
+  access; corrects precheck1's assumption). `cam --list` rc=0
+  enumerates all four cameras via the `simple` pipeline handler
+  (`/base/soc@0/geniqup@8c0000/i2c@884000/camera@10` + 3 rear),
+  each with `uncalibrated.yaml` IPA fallback (no
+  `imx615.yaml`/`lyt808.yaml`/`ov64b.yaml`/`imx581.yaml` - the
+  sec. 6 tuning gap made concrete) and `IPASoft: Failed to
+  create camera sensor helper` warnings. `qrca --list` core-
+  dumped despite working enumeration - isolated Qrca GUI bug;
+  Kamoso crash still open. 0.7.2 ships no `qcam` (sec. 5
+  corrected: the probe is `/usr/bin/cam`). C4 first frame
+  remains the gate ahead of C5.
 - (append next findings here, newest last, with `file:line` or journal quotes)
