@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 2d A/B: patch 0027 (0x3208 group-hold values) - POSITIVE
+# kernel #8 7.4.0-rc3-fap-waffle+ (flashed stage2b Image, unchanged),
+# rootfs ov64b.ko ec5b799b8b93858ec544affbe9e16a8da68411057ae339a8c4d57096aac9a24a
+# (92,056 B, snapshots/20261211-stage2d-ov64b-hold build, sudo install + depmod,
+# owner plain reboot - no fastboot flash).
+# Boot node map (media-ctl -p + /sys/class/video4linux/*/name):
+#   ov64b 6-0010=/dev/v4l-subdev31, msm_csiphy0=v4l-subdev0, msm_csid0=v4l-subdev6,
+#   msm_vfe0_rdi0 -> /dev/video0 (msm_vfe0_video0). GOTCHA: /dev/video2 was
+#   msm_vfe0_video2 (rdi2) THIS boot - the 2c2 boot's video2 was rdi0;
+#   numbers shift per boot, ALWAYS resolve via /sys/class/video4linux/videoN/name
+#   (`cat name` = msm_vfe0_videoN == vfe0_rdiN). First attempts EPIPE'd
+#   (journal: 'begin graph walk at msm_vfe0_video2', rdi2 upstream links all
+#   'skipping link (disabled)' -> pipeline had no sensor) until the node
+#   was resolved to video0.
+# Sequence (s2d-sweep.sh): sensor pad set-format FIRST (SGBRG10_1X10/4624x3472,
+# --get-format confirms ACTIVE stream:0), links csiphy0:1->csid0:0[1],
+# csid0:1->vfe0_rdi0:0[1], set-format csiphy0:1/csid0:0/csid0:1/vfe0_rdi0:0,
+# then per combo: background (sleep 1.5; v4l2-ctl -d /dev/v4l-subdev31
+# -c exposure=E -c analogue_gain=G) + timeout 25 v4l2-ctl -d /dev/video0
+# --stream-count=4 --stream-to=/home/phone/sweep2d-eE-gG.raw
+== sweep results (buf3 = 3rd buffer, 10-bit unpacked, n=16,087,856 px) ==
+e16-g256     mean=70.63  max=1020  saturated(>900)=0.0121%  dark(<20)=11.0126%
+e16-g4095    mean=152.60 max=1023  saturated(>900)=2.3416%  dark(<20)=0.4272%
+e3760-g256   mean=152.65 max=1023  saturated(>900)=2.3494%  dark(<20)=0.4235%
+e3760-g4095  mean=99.91  max=1021  saturated(>900)=0.5661%  dark(<20)=3.8153%
+== pre-patch baseline (20261211-s2c2 addenda): means 15.98-16.20, max 17-25,
+# 0% change across ~38,000x combined exposure x gain ==
+VERDICT: POSITIVE - controls now latch mid-stream: means separate from
+16 (baseline) to 70.6..152.7 with saturated fraction 0.012%..2.35%.
+Observations (recorded, not concluded): e3760-g256 ~= e16-g4095 (exposure
+3760 likely exceeds the frame's max line count -> effective cap), and
+e3760-g4095 (99.9) < e16-g4095 (152.6) - non-monotonic at the extreme
+corner; sensor-internal clamping suspected, follow-up only.
+== single default-controls frame (s2d-frame.sh, /home/phone/s2d-ov64b-frame.raw
+# 60,329,472 B, sha256 acf390135eb2b6eaa5e2d3a7f7af1f3779b78ef9831ca45af4e8cee0a9113b6e,
+# decoded buf2 -> /tmp/opencode/s2d-ov64b-frame2.png on workstation) ==
+buf2 mean=74.00 max=255  G=76.26 B=70.08 R=73.49  stuck>1000=0.0000% stuck<5=0.0102%
+# (default exposure=1608/gain=256 now produces mean ~74 vs the pre-patch
+# ~16 floor: init_regs exposure/gain latching too.)

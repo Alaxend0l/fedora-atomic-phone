@@ -968,4 +968,25 @@ diff our DT against (endpoint lane positions, link-frequency value).
   the installed root copy (13,896 B, `e06c6589...`) — the root
   copy came from an `INSTALL_MOD_STRIP=1 modules_install` pass;
   not a code delta.
+- **2026-12-11 — stage 2d A/B POSITIVE: 0027 fixes the control
+  latching (`probes/20261211-s2d-ov64b-hold-ab.out`).** Same
+  flashed kernel `#8` + rootfs `ov64b.ko ec5b799b...` (plain
+  owner reboot, no flash). The identical sweep that moved nothing
+  pre-patch (means 15.98-16.20, max 17-25) now separates:
+  `e16-g256` 70.63 / `e16-g4095` 152.60 / `e3760-g256` 152.65 /
+  `e3760-g4095` 99.91, saturated(>900) 0.012%..2.35%, dark
+  11.0%..0.42%. Default-controls frame mean 74 (vs the old ~16
+  floor), decode clean (stuck >1000: 0%). The `0x3208`
+  inference (`0->0x01`, `0x10->0x11`, `0xa0->0xa1`) is
+  confirmed by behavior. Observations: `e3760` ~= `e16` at
+  gain 256 (exposure likely capped by the frame line budget)
+  and `e3760-g4095` < `e16-g4095` (non-monotonic extreme
+  corner, sensor-internal clamping suspected - follow-up only).
+  **Node-map gotcha cost two EPIPE attempts:** this boot
+  `/dev/video2` = `msm_vfe0_video2` (rdi2), while 2c2's boot had
+  rdi0 at video2; the validate trace showed the walk starting at
+  `msm_vfe0_video2` with all upstream links disabled. Always
+  resolve via `cat /sys/class/video4linux/videoN/name`
+  (`msm_vfe0_videoN` == `vfe0_rdiN`) - the 2c2 recipe's
+  `/dev/video2` is not stable across boots.
 - (append next findings here, newest last, with `file:line` or journal quotes)

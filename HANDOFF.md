@@ -970,11 +970,19 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    `imx615.ko 38262208...` all unchanged); snapshot
    `fap-build/snapshots/20261211-stage2d-ov64b-hold/`
    (`fap-boot_b.img cf62ecde...`, `SHA256SUMS -c` both hosts).
-   Module-only delta => **no flash**: the new `.ko` is installed
-   on the rootfs (`sudo install` + `depmod`, approved pattern);
-   **owner reboot pending** (plain reboot, no fastboot), then
-   re-run the exposure/gain sweep as the A/B (expect buf3 means
-   to separate). Notes pinned: `ov64b_start_streaming`
+   Module-only delta => **no flash**: the new `.ko` was installed
+   on the rootfs (`sudo install` + `depmod`, approved pattern)
+   and activated by a plain owner reboot. **A/B POSITIVE
+   (`probes/20261211-s2d-ov64b-hold-ab.out`):** the sweep that
+   changed nothing pre-patch (means 15.98-16.20) now separates -
+   e16-g256 70.63, e16-g4095 152.60, e3760-g256 152.65,
+   e3760-g4095 99.91, saturated 0.012-2.35%; default-controls
+   frame mean 74 (was ~16), decode clean. `0x3208` fix
+   confirmed by behavior. Gotcha learned: `/dev/videoN` numbers
+   shift per boot (this boot `video2`=`vfe0_rdi2`, rdi0 was
+   `video0` - two EPIPE attempts before resolving via
+   `/sys/class/video4linux/videoN/name`). Notes pinned:
+   `ov64b_start_streaming`
    rewrites `ov64b_init_regs` per power cycle (controls revert
    at STREAMON; set them mid-stream), and one CCI `queue 0
    timeout` on reg 0x0103 cleared on retry.
