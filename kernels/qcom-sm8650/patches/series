@@ -8,3 +8,4 @@
 0011-rpmsg-glink-refuse-reopen-while-a-local-close-is-pending.patch
 0012-PM-clock_ops-fail-pm_clk_resume-when-a-clock-cannot-be-enabled.patch
 0025-media-imx615-vendor-2-lane-preview-setting-C3-A-B.patch
+0026-media-imx615-vendor-preview-setting-full-row-C4-A-B.patch

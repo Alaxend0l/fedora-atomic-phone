@@ -1,0 +1,74 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: full vendor preview_setting row - remaining 8 regs (C4 A/B)
+
+Upstream-Status: Inappropriate [A/B experiment, not for submission]
+
+C4 run 1, closing the last untested addrs of the C2 "vendor mode
+row" axis (probes/20261211-research-mode-row-diff.out: mechanical
+72-row diff of mode_3264x2448_regs vs MTK imx615_preview_setting,
+imx615-mtk.c:1085, found exactly 17 differing addrs; 0022/0025
+tested the 7 clock addrs - 0x0303/0x0306/0x0307/0x030b/0x030d/
+0x030e/0x030f - negative). This applies the remaining 8 on top of
+0025's 2-lane/373.5 MHz row, named per upstream imx258.c/imx319.c
+defines: EXPOSURE 0x0202/0x0203 0x0bea->0x0a22, frame length
+0x0340/0x0341 0x0c1a->0x0a52, X_OUT_SIZE 0x034d 3264->3280,
+Y_OUT_SIZE 0x034f 2448->2464, DIG_CROP_X/Y_OFFSET 0x0409/0x040b
+8->0. Register names from the standard Sony map; none gate CSI-2
+packets, so this is coverage of the vendor-row axis, not a new
+top suspect. Only mode_3264x2448_regs changes (the 3264x1856
+capture axis stays on 0025's row; vendor capture_setting was
+0022's tested axis). Same macros/DT contract as 0025: 2 lanes,
+link-frequencies <373500000>, probe-time checks at imx615.c
+num_data_lanes/link_frequencies untouched.
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index e706c9d..e3e3da8 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -401,8 +401,8 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ 	{ 0x0114, 0x03 },
+ 	{ 0x0342, 0x0e },
+ 	{ 0x0343, 0xb8 },
+-	{ 0x0340, 0x0c },
+-	{ 0x0341, 0x1a },
++	{ 0x0340, 0x0a },
++	{ 0x0341, 0x52 },
+ 	{ 0x0344, 0x00 },
+ 	{ 0x0345, 0x00 },
+ 	{ 0x0346, 0x00 },
+@@ -420,17 +420,17 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ 	{ 0x0404, 0x00 },
+ 	{ 0x0405, 0x10 },
+ 	{ 0x0408, 0x00 },
+-	{ 0x0409, 0x08 },
++	{ 0x0409, 0x00 },
+ 	{ 0x040a, 0x00 },
+-	{ 0x040b, 0x08 },
++	{ 0x040b, 0x00 },
+ 	{ 0x040c, 0x0c },
+ 	{ 0x040d, 0xc0 },
+ 	{ 0x040e, 0x09 },
+ 	{ 0x040f, 0x90 },
+ 	{ 0x034c, 0x0c },
+-	{ 0x034d, 0xc0 },
++	{ 0x034d, 0xd0 },
+ 	{ 0x034e, 0x09 },
+-	{ 0x034f, 0x90 },
++	{ 0x034f, 0xa0 },
+ 	{ 0x0301, 0x05 },
+ 	{ 0x0303, 0x04 },
+ 	{ 0x0303, 0x02 },
+@@ -458,8 +458,8 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ 	{ 0x3ffd, 0x1e },
+ 	{ 0x3ffe, 0x00 },
+ 	{ 0x3fff, 0xdc },
+-	{ 0x0202, 0x0b },
+-	{ 0x0203, 0xea },
++	{ 0x0202, 0x0a },
++	{ 0x0203, 0x22 },
+ 	{ 0x0204, 0x00 },
+ 	{ 0x0205, 0x70 },
+ 	{ 0x020e, 0x01 },
+-- 
+2.45.0
