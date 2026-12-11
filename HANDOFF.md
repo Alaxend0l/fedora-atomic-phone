@@ -834,7 +834,14 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    imx258/imx319) gate no packets, so patch `0026` applying them as
    one module variable would close the vendor-row axis completely.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
-   step before ATL. The pinned tree also already carries the C-PHY
+   step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
+   is cut from the camera loop; the ATL target app after Kamoso is
+   Open Camera (`net.sourceforge.opencamera`, GPLv3, F-Droid) — runs
+   under ATL unmodified, no fork; its Camera2 depth (manual
+   sensor/zoom/multi-camera/video) is a stricter acceptance gate and
+   a rich future atl-harness corpus target. The Fossify suite
+   (Messages/Music/Gallery) is unchanged.** The pinned tree also
+   already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
    no unmerged-code dependency.
 - The `installroot` route stays available later: it needs a generic

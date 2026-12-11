@@ -164,7 +164,7 @@ features:
       evidence: devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap-cameras.dtsi
     camera-front:
       status: untested
-      notes: "stage 1 groundwork only: IMX615 on csiphy4/i2c9 in the install DT, not built, not tested, libcamera not installed; this is what blocks Fossify Camera under ATL"
+      notes: "stage 1 groundwork only: IMX615 on csiphy4/i2c9 in the install DT, not built, not tested, libcamera not installed; this is what blocks Open Camera under ATL"
       evidence: aa182d4
     camera-flash:
       status: works
