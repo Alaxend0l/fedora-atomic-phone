@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 2f: ov64b exposure/gain ladder - resolves the 0027 A/B.
+# Mode timing (v4l2-ctl -d /dev/v4l-subdev31 --list-ctrls):
+#   pixel_rate 921600000, HTS=4624+3440=8064, VTS=3472+336=3808
+#   -> ~30.06 fps (33.3 ms/frame; exposure unit = 1 line = 32.3 us;
+#   max exposure 3760 < VTS -> NO line-budget clamp).
+# This corrects the earlier fps estimate: 20-buffer captures run only
+# 0.66 s, so sleep 1.5 AND sleep 3 both landed AFTER STREAMOFF - the
+# sweep2b "post-set" buffers were all pre-set (explains 2e's flat
+# buf10-19 series). s2f-ladder.sh: 30 buffers (~1.0 s), set at
+# sleep 0.4 (~buf12), -C readback rc=0 confirmed mid-stream.
+== exposure ladder, analogue_gain fixed 256 (stride-aware means) ==
+cmd e=16    buf5=64.19 (max 69  min 62)  buf25=64.19 (max 70  min 61)
+cmd e=128   buf5=64.26 (max 67  min 61)  buf25=64.25 (max 70  min 60)
+cmd e=512   buf5=64.49 (max 70  min 61)  buf25=64.49 (max 69  min 62)
+cmd e=1608  buf5=65.13 (max 82  min 62)  buf25=65.14 (max 82  min 62)
+cmd e=3760  buf5=66.40 (max 109 min 62)  buf25=66.41 (max 112 min 62)
+== gain ladder, exposure fixed 1608 ==
+cmd g=256   buf5=65.13 (max 80  min 62)  buf25=65.14 (max 86  min 61)
+cmd g=512   buf5=66.12 (max 104 min 60)  buf25=66.12 (max 104 min 60)
+cmd g=1024  buf5=67.98 (max 116 min 53)  buf25=67.98 (max 126 min 54)
+cmd g=2048  buf5=71.86 (max 113 min 32)  buf25=71.85 (max 112 min 43)
+cmd g=4095  buf5=78.85 (max 138 min 32)  buf25=78.95 (max 143 min 19)
+== findings ==
+1. MID-STREAM in-session effect = ZERO: buf5 vs buf25 identical in
+   all 10 runs (delta <= 0.1, below noise) despite readback-confirmed
+   sets at ~0.4 s. Control writes do NOT alter the CURRENT stream.
+2. CROSS-SESSION effect = MONOTONIC: across files the final level
+   tracks the commanded value - e 16->3760: 64.19->66.40;
+   g 256->4095: 65.13->78.85. 0027's 0x3208 hold values make the
+   register commits stick and apply at the next streaming session.
+3. Photometry is consistent with a VERY DARK scene at 10-bit optical
+   black 64: signal ~0.01 LSB at g256 (e3760 adds only +2.2), and
+   g4095 = 64 + ~15 ~ 64 + 16x the g256 delta (~1) - linear gain
+   scaling within noise. The "lit room" delivers almost no flux at
+   these settings; a genuinely bright target (lamp/sky) is needed
+   for visual acceptance.
+4. Carry-over pattern buf5-of-run-N vs set-of-run-N-1 is NOT
+   consistently equal (e-run buf5s differ; g-run buf5s drift upward)
+   - start_streaming init_regs rewrite vs register persistence not
+   fully modeled; open note, not blocking.
+== verdict ==
+Patch 0027 A/B: POSITIVE for register commit + cross-session
+latching (the original lit-room-dark bug: exposure/gain now have a
+real, monotonic effect). Remaining limitation: dynamic control
+updates do not take effect WITHIN a streaming session (sensor or
+driver applies at next STREAMON) - libcamera/Kamoso impact to be
+checked at C5 (AE loops need in-session updates).
+Decoded brightest corner: buf25 of s2f-g4095 extracted
+(dd skip=25 count=1) -> /tmp/opencode/s2f-g4095-b25.raw ->
+s2f-g4095-preview.jpg (black 64 lifted, 2.5x stretch).

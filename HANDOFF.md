@@ -983,9 +983,19 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    mid-stream, but mean stays ~64 (exposure 16->3760: +0.06%;
    gain x16 doesn't scale black). Post-patch default frame does
    show real spread (74.00, min 0/max 255) vs pre-patch flat
-   (64.18, 61-76) - probe-time writes latch now. **A/B verdict:
-   inconclusive; next = exposure ladder at fixed gain + per-mode
-   VTS/unit check.** Gotcha learned: `/dev/videoN` numbers shift
+   (64.18, 61-76) - probe-time writes latch now. **A/B verdict
+   resolved by stage 2f (`probes/20261211-s2f-ov64b-ladder.out`,
+   POSITIVE for cross-session):** mode timing `pixel_rate
+   921600000`/HTS 8064/VTS 3808 = 30.06 fps (explains why
+   `sleep 1.5`/`sleep 3` sets always missed the 0.66 s capture);
+   ladder e=16..3760 -> 64.19..66.40, g=256..4095 -> 65.13..78.85
+   monotonic **across sessions**, zero change **within** one
+   (buf5==buf25, all 10 runs). Photometry = very dark scene at
+   optical black 64 (g4095 delta ~16x g256 delta, linear) - the
+   "lit room" is effectively dark, bright target needed for
+   visual acceptance. **Open limitation: in-session control
+   updates don't apply - matters for Kamoso/libcamera AE at C5.**
+   Gotcha learned: `/dev/videoN` numbers shift
    per boot (this boot `video2`=`vfe0_rdi2`, rdi0 was `video0` -
    resolve via `/sys/class/video4linux/videoN/name`). Notes pinned:
    `ov64b_start_streaming`

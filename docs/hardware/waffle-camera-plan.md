@@ -1016,4 +1016,25 @@ diff our DT against (endpoint lane positions, link-frequency value).
   non-monotonic/unexplained. Next A/B: exposure ladder
   16/128/512/1608/3760 at fixed gain with per-buffer time series,
   and per-mode VTS/exposure-unit check.
+- **2026-12-11 — stage 2f: ladder resolves the A/B — 0027
+  POSITIVE (cross-session), in-session limitation pinned
+  (`probes/20261211-s2f-ov64b-ladder.out`).** Mode timing from
+  `--list-ctrls`: `pixel_rate 921600000`, HTS 8064, VTS 3808 ->
+  **30.06 fps** (exposure unit = 1 line = 32.3 us; max 3760 < VTS,
+  so no clamp) - which also explains why `sleep 1.5` AND `sleep 3`
+  both landed after a 20-buffer (0.66 s) capture. New ladder
+  (`s2f-ladder.sh`, 30 buffers, set at `sleep 0.4`, `-C` readback
+  OK): exposure e=16..3760 at g=256 -> final means 64.19/64.26/
+  64.49/65.13/66.40; gain g=256..4095 at e=1608 -> 65.13/66.12/
+  67.98/71.86/78.85: **monotonic across sessions**, **zero change
+  within a session** (buf5 == buf25 in all 10 runs). Photometry
+  fits a very dark scene at 10-bit optical black 64 (signal ~0.01
+  LSB at g256; g4095 delta ~16x the g256 delta - linear within
+  noise): the "lit room" is effectively dark at these settings; a
+  bright target is needed for visual acceptance. **Verdict: 0027
+  fixes the register commit (the lit-room-dark bug) - controls
+  now latch and act monotonically at the next streaming session;
+  open limitation: in-session dynamic updates do not apply, which
+  matters for libcamera/Kamoso AE at C5.** Decoded brightest
+  corner: `/tmp/opencode/s2f-g4095-preview.jpg`.
 - (append next findings here, newest last, with `file:line` or journal quotes)
