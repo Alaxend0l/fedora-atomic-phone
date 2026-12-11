@@ -204,3 +204,29 @@ Dec 11 18:11:30 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled l
 # content uniformly dark because raw RDI capture runs with the
 # driver's default exposure and no AE (lit-scene check and
 # Kamoso preview remain C5-side follow-ups).
+
+======== addendum: control persistence + transient CCI timeout ========
+# (18:21) Setting exposure=3760 via v4l2-ctl on the sensor subdev
+# succeeded, but the next standalone STREAMON failed with a NEW
+# error: CCI 'i2c-qcom-cci ac16000.cci: master 0 queue 0 timeout'
+# -> 'ov64b 6-0010: Error writing reg 0x0103: -110' (software
+# reset) -> 'failed to set init registers: -110' -> v4l2-ctl
+# 'VIDIOC_STREAMON returned -1 (Connection timed out)', 0 bytes.
+# A straight retry of the same sequence succeeded (frame4,
+# 60,329,472 bytes, sha256 34e06346...) - treat the CCI queue
+# timeout as transient, retry before investigating.
+# (18:23) Why frames stay dark even after -c exposure: the
+# pinned driver's ov64b_start_streaming (ov64b.c:3625, "Restore
+# the sensor tuning after each power cycle") rewrites
+# ov64b_init_regs on every STREAMON, and controls written from
+# a separate v4l2-ctl invocation do not survive the sensor's
+# runtime-suspend/resume between invocations (journal shows the
+# full regulator down/up sequence). Settings therefore revert to
+# defaults (exposure 1608, gain 256) at each stream start -
+# manual exposure/gain must be applied DURING an open stream.
+# Demonstrated: v4l2-ctl --stream-count=1 in background,
+# -c exposure=3760 -c analogue_gain=1024 mid-stream, next
+# buffer (s2c2-ov64b-lit-1.raw) shows the response: R/G/B max
+# 34-38 vs 21-25 in the init-reset buffer (lit-0), mean 17.2 vs
+# 16.0 - light response confirmed at the raw level; absolute
+# level stays ~16 because the physical scene is dark (no AE).
