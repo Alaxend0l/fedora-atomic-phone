@@ -880,11 +880,21 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    assumption is corrected; the tree's C-PHY tables are not
    needed. One DT+config variable: cci0/cci1 + csiphy0/1/2_ep
    okay, `CONFIG_VIDEO_IMX581/LYT808/OV64B=m` (drivers in the
-   pinned tree, lens phandles ignored). Build `~/fap-st2-build.log`
-   (`helpers kernel --full dtb initramfs images`); expected gate:
-   `.ko` +3, `modules.builtin`/539 unchanged, `imx615.ko
-   38262208…` unchanged; snapshot + owner flash to follow.
-   **Kamoso is installed on the root (owner)** — C5's GUI acceptance
+   pinned tree, lens phandles ignored).
+   Build `~/fap-st2-build.log`
+   (`helpers kernel --full dtb initramfs images`) done: gate as
+   predicted - `.ko` 5231->5234 (+imx581/lyt808/ov64b only),
+   `modules.builtin fd87ccfa...`/539 and `imx615.ko 38262208...`
+   unchanged, install DTB `8f6cbbd0...` with cci0/cci1 okay and
+   front endpoint unchanged (`<0 1>` `0x16432860`). Snapshot
+   `fap-build/snapshots/20261211-stage2-rear-enable/`
+   `fap-boot_b.img 09dbab93...`, `SHA256SUMS -c` both hosts;
+   the three rear `.ko` are already installed on the phone
+   rootfs (depmod + modprobe OK). **Owner flash pending**:
+   power+vol-down -> `fastboot flash boot_b
+   ~/Develop/fap-build/snapshots/20261211-stage2-rear-enable/fap-boot_b.img`
+   -> `fastboot set_active b` -> reboot; then stream A/B ->
+   `probes/20261211-s2a1-*.out`.
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is
    Open Camera (`net.sourceforge.opencamera`, GPLv3, F-Droid) — runs

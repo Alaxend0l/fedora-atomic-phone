@@ -743,4 +743,24 @@ diff our DT against (endpoint lane positions, link-frequency value).
   `modules.builtin fd87ccfa…`/539 unchanged, `imx615.ko
   38262208…` unchanged, install DTB changed (5 status hunks);
   rule-6 snapshot + owner flash follows.
+- **2026-12-11 — stage 2 built + gated + snapshotted; owner flash
+  pending (build `fap-st2-build.log`, snapshot
+  `fap-build/snapshots/20261211-stage2-rear-enable/`).**
+  `helpers kernel --full dtb initramfs images`: `applied: 0026`,
+  `Config (full)`, mode marker `full`, Image 55 MiB/65 MiB.
+  Gate as predicted: `.ko` name set 5231 -> 5234 = exactly
+  `+imx581.ko +lyt808.ko +ov64b.ko` (diff otherwise empty;
+  two false-negative slips pinned on the way: parentheses inside
+  the inner `podman ... bash -c` aborted the gate script (empty
+  list), and `[a-z...]`/`|` grep classes dropped uppercase names
+  (`xt_AUDIT`, `ste10Xp`) and matched `sha256sum` lines).
+  `modules.builtin fd87ccfa...`/539 and `imx615.ko 38262208...`
+  unchanged; install DTB `8f6cbbd0...` (was `a22b90fd...`) with
+  `cci@ac15000/cci@ac16000 status = okay` (fdtget) and the front
+  endpoint byte-identical (`<0 1>`, `0x16432860`). Snapshot
+  `fap-boot_b.img 09dbab93...` `SHA256SUMS -c` clean on
+  workstation + mini; the three rear `.ko` were pre-installed on
+  the phone rootfs (`install -m 644` + `depmod`, modprobe OK,
+  `v4l2_cci` pulled) so the flash needs no post-update `.ko`
+  slip this time.
 - (append next findings here, newest last, with `file:line` or journal quotes)
