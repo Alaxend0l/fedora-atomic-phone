@@ -34,9 +34,16 @@
  * CONFIG_DYNAMIC_DEBUG routes it through dyndbg; the same flags are used for
  * RAM boots in boot/android-bootimg/make-ramboot.sh:36, :96. Drop these
  * three flags once the errno is recorded.
+ *
+ * Camera C3 item (plan sec. 5, 2026-12-11): `imx615.dyndbg=+p
+ * i2c_qcom.dyndbg=+p` trace the *cold* first probe - the geni-i2c and
+ * sensor dev_dbg lines seen so far (plan sec. 4.2) are warm-rebind-only,
+ * and blocker 4.1's cold `-5` needs the first-attempt I2C sequence
+ * (reset timing vs bus readiness) on the record. Same dyndbg-via-
+ * bootargs mechanism as the S3 flags above; drop when 4.1 is explained.
  */
 / {
 	chosen {
-		bootargs = "console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p";
+		bootargs = "console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p imx615.dyndbg=+p i2c_qcom.dyndbg=+p";
 	};
 };
