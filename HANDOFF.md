@@ -730,6 +730,23 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    *count* is exhausted; grounded unknowns left: lane *positions*
    (`<0 1>` vs `<1 2>`) and QRD-style DT alignment — next flash batch
    if the owner approves.
+   **C3 run 2 batch staged 2026-12-11 (owner approved `<0 1>`):**
+   DT-only single-variable flip of the same endpoint to
+   `data-lanes = <0 1>` (commit `a25d067`); series, kernel `#5` and
+   `imx615.ko 820cc756…` unchanged. Gate clean: `modules.builtin`
+   `fd87ccfa…`/539, 5231 `.ko` set diff-identical (LC_ALL=C sort),
+   DTB cells `data-lanes 0 1` + `link-frequencies 0 16432860`,
+   `remote-endpoint 0x5e`, `isp@acb6000 okay`. **Rule-6 snapshot on
+   both hosts**: `~/Develop/fap-build/snapshots/20261211-c3-2lane-01/`
+   = `fap-boot_b.img` `80a3f6743a0c390de37dce149bb93e06963d5264d7393dd234c5844bb92ad8a7`
+   (61,038,592 B), install DTB `1af962b9104f6525551c5b39fe1450cab81a5a80064520f9e079084bcacc7bb7`,
+   `SHA256SUMS -c` clean each end. **Owner flash sequence**: power+
+   vol-down into ABL fastboot, `fastboot flash boot_b
+   ~/Develop/fap-build/snapshots/20261211-c3-2lane-01/fap-boot_b.img`,
+   `fastboot set_active b`, reboot; rollback stays
+   `snapshots/20261202-main/fap-boot_b.img` (`3e312b3c…`). Post-flash:
+   §3 recipe → evidence `probes/20261211-c3a2-*-stream.out`; the cold
+   reboot also adds a second 4.1 `-5` sample.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
