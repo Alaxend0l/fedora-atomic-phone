@@ -36,14 +36,19 @@
  * three flags once the errno is recorded.
  *
  * Camera C3 item (plan sec. 5, 2026-12-11): `imx615.dyndbg=+p
- * i2c_qcom.dyndbg=+p` trace the *cold* first probe - the geni-i2c and
- * sensor dev_dbg lines seen so far (plan sec. 4.2) are warm-rebind-only,
- * and blocker 4.1's cold `-5` needs the first-attempt I2C sequence
- * (reset timing vs bus readiness) on the record. Same dyndbg-via-
- * bootargs mechanism as the S3 flags above; drop when 4.1 is explained.
+ * i2c_qcom_geni.dyndbg=+p` trace the *cold* first probe - the geni-i2c
+ * writes seen in plan sec. 4.2 are warm-rebind-only, and blocker 4.1's
+ * cold `-5` needs the first-attempt I2C sequence (reset timing vs bus
+ * readiness) on the record. Run 3 (probes/20261211-c3a3-cold-dyndbg.out)
+ * was VOID: the token `i2c_qcom` names no built module - the bus driver
+ * is drivers/i2c/busses/i2c-qcom-geni.c -> i2c_qcom_geni.ko
+ * (/sys/module/i2c_qcom_geni); imx615.ko stays, its flag is inert
+ * (zero dev_dbg sites in the pinned source) but harmless. Same
+ * dyndbg-via-bootargs mechanism as the S3 flags above; drop when 4.1
+ * is explained.
  */
 / {
 	chosen {
-		bootargs = "console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p imx615.dyndbg=+p i2c_qcom.dyndbg=+p";
+		bootargs = "console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p imx615.dyndbg=+p i2c_qcom_geni.dyndbg=+p";
 	};
 };

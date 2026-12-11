@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C3 run 3 (owner flashed snapshots/20261211-c3-dynbg): DT-only
+# bootargs batch adding imx615.dyndbg=+p i2c_qcom.dyndbg=+p to trace
+# the COLD first probe (plan sec. 5 C3 item 1). Same 0025 kernel #5
+# (14:18), endpoint <0 1> + 373500000, imx615.ko 820cc756...
+# Verdict: VOID as a trace measurement - `i2c_qcom` is not the built
+# module's name (lsmod//sys/module: `i2c_qcom_geni`), and the imx615
+# driver contains zero dev_dbg call sites (grep over
+# evidence/sources/imx615-DaDDevil-linux-waffle-9359fc748.c: empty),
+# so neither flag emits anything: journal `grep -c i2c_qcom` = 1
+# (only the "Kernel command line:" echo).
+# Milestones: 4.1 cold-boot identify OK a THIRD consecutive boot;
+# stream state unregressed (same quiet negative as run 2).
+# Flashed boot_b: snapshots/20261211-c3-dynbg/fap-boot_b.img
+# d6478fbeea194d26c40b14ebc85391ea9d00092e4a353a1fa57a513c9b18c16a
+# (install DTB 5f89e1a8b7d04a5cb3718dc44b4c13093423f6ef6e116152f9933934abfc6db6).
+== cold boot identity + bootargs landed ==
+7.4.0-rc3-fap-waffle+
+#5 SMP PREEMPT_DYNAMIC Fri Dec 11 14:18:17 UTC 2026
+Nov 05 01:00:00 waffle kernel: Kernel command line: ... pmic_glink.dyndbg=+p imx615.dyndbg=+p i2c_qcom.dyndbg=+p
+Nov 05 01:00:01 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+(third consecutive cold-boot identify OK; -5 still un-reproduced -
+early timestamps are pre-NTP RTC Nov 05 01:00, monotonic ~1 s)
+== why the measurement is VOID (module-name grounding) ==
+$ lsmod | grep i2c            -> i2c_dev (no i2c_qcom)
+$ ls /sys/module/             -> i2c_qcom_geni, qcom_geni_se, ...
+$ grep -c i2c_qcom <journal>  -> 1 (the cmdline echo only)
+$ grep dev_dbg evidence/sources/imx615-DaDDevil-linux-waffle-9359fc748.c -> none
+The dyndbg bootargs syntax `MODULE.dyndbg=+p` keys on the *module
+name*; the GENI I2C bus driver builds as i2c_qcom_geni.ko
+(drivers/i2c/busses/i2c-qcom-geni.c), so `i2c_qcom.dyndbg=+p` names a
+nonexistent module and matches no debug sites, and imx615.ko has no
+dev_dbg to enable. No cold-probe I2C sequence was recorded.
+Correction batch: replace the token with i2c_qcom_geni.dyndbg=+p
+(one DT-only hunk; imx615.dyndbg=+p kept, proven inert).
+== no stream regression on this boot (16:05:29-16:05:54) ==
+media-ctl links/formats: link1-ok link2-ok fmt-ok
+timeout 25 v4l2-ctl -d /dev/video2 ... --stream-count=3 -> v4l2-exit=124,
+/home/phone/c3a3-frame.raw 0 B
+Dec 11 16:05:29 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=31 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 11 16:05:54 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 11 16:05:54 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+NO CSID4 ISR line - identical quiet negative to run 2; live DTB cells
+unchanged (data-lanes 00000000 00000001, link_frequency control
+(373500000 0x16432860)).
+== verdict ==
+Bootargs landed and nothing regressed, but the trace measurement is
+VOID: wrong module token (i2c_qcom vs i2c_qcom_geni). 4.1 cold-boot
+sample #3 clean. Corrected bootargs batch follows (DT-only).
