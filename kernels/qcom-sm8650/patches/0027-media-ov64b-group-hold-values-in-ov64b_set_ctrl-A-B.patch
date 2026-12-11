@@ -1,0 +1,50 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: ov64b: group-hold values in ov64b_set_ctrl (A/B)
+
+Upstream-Status: Inappropriate [A/B experiment, not for submission]
+
+Lit-room darkness root cause (probes/20261211-s2c2-rear-ov64b-stream.out
+addendum): every ov64b buffer sits at mean ~16/1023 with no structure,
+and a mid-stream sweep of exposure 16..3760 x analogue_gain 256..4095
+(~38,000x combined) changes optical output by 0% - the sensor never
+latches exposure/gain control writes and stays at power-on defaults
+(shortest exposure, 1x gain).
+
+Protocol mismatch inside the driver: mode_4624x3472_regs and
+mode_9248x6944_regs bracket their writes with the OmniVision group-hold
+sequence 0x3208=0x01 (start hold) ... 0x3208=0x11, 0x3208=0xa1
+(commit), but ov64b_set_ctrl opens the exposure/gain cluster with
+0x3208=0 (ov64b.c:3442) and commits 0x3208=0x10 then 0x3208=0xa0
+(ov64b.c:3465/3467). On OmniVision CCI parts writing 0 to the
+group-hold register typically COMMITS rather than starting a hold, so
+the cluster never latches. This patch mirrors the mode lists' values
+in the control path: 0 -> 0x01, 0x10 -> 0x11, 0xa0 -> 0xa1. No other
+register, control range, or mode table changes; the VBLANK/LPFR and
+exposure/AGAIN cluster members stay identical. A/B by re-running the
+pinned sweep (e16/e3760 x g256/g4095) after flash: success = buf3
+means separate by the expected exposure/gain factors (e3760-g4095
+saturates a lit scene).
+
+diff --git a/drivers/media/i2c/ov64b.c b/drivers/media/i2c/ov64b.c
+--- a/drivers/media/i2c/ov64b.c
++++ b/drivers/media/i2c/ov64b.c
+@@ -3440,6 +3440,6 @@ static int ov64b_set_ctrl(struct v4l2_ctrl *ctrl)
+ 		return ret;
+ 
+ 	/* Frame length, exposure and gain must take effect in the same frame. */
+-	ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0);
++	ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x01);
+ 	if (ret)
+ 		goto out_pm;
+@@ -3462,8 +3462,8 @@ static int ov64b_set_ctrl(struct v4l2_ctrl *ctrl)
+ 	}
+ 
+-	release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x10);
++	release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x11);
+ 	if (!release_ret)
+-		release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0xa0);
++		release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0xa1);
+ 	if (!ret)
+ 		ret = release_ret;
+ out_pm:
