@@ -670,6 +670,37 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    probes (2-lane `preview_setting` + `data-lanes=<1 2>` endpoint,
    QRD-style DT alignment) are DT-side — **requesting the C3 flash
    gate from the owner**.
+   **C3 flash batch staged 2026-12-11 (owner approved: "flash it")** —
+   patch `0025` + `&imx615_ep` DT override (commit `1045e9a`): the only
+   vendor row never module-tested, MTK `imx615_preview_setting`
+   (`imx615mipiraw_Sensor.c:1085-1170`), 2 lanes (`0x0303=0x02
+   0x0306=0x00 0x0307=0xF9 0x030B=0x01 0x030D=0x13 0x030E=0x04
+   0x030F=0x63`), link = 24 MHz × 249 / (5×4) × 10/8 = **373500000**
+   (`0x16432860`; the earlier 267.32 MHz note was custom5 metadata
+   `:186`, not preview). Both sides must move together (probe-time
+   `-EINVAL` at `imx615.c:1117/:1132`). Build: mini `all --full`
+   (`applied: 0025`; the `images` step needed a one-time
+   `/work/src/uniLoader` seed at pinned `0bd1dd1…` — it clones from
+   GitHub and the volume had none). Gate: `modules.builtin`
+   `fd87ccfa…`/539, 5231 `.ko` set diff-identical to the installed
+   root, only `imx615.ko` →
+   `820cc756606ee929e36124e69779cf22dcd404b6d52a9fbb1a2ec98c7adc95d1`.
+   DTB `fdtget`: install endpoint `data-lanes 1 2`, `link-frequencies
+   0 16432860`, `remote-endpoint 0x5e`, `isp@acb6000 okay` — note the
+   plain `fap` DTB does NOT include the cameras dtsi (only
+   `fap-install.dts` does), so the flashable artifact is the
+   **install** image. **Rule-6 snapshot on both hosts**:
+   `~/Develop/fap-build/snapshots/20261211-c3-2lane/` =
+   `fap-boot_b.img` `b5dcba0c816e3e5c11591b8819a378fc6c248335a4498ae400cb4ccd3f23422a`
+   (61,038,592 B), install DTB `438eafee24b26b4d8d5ffb8de0608b4127500521ea78876b342d79554a7e6c79`,
+   `SHA256SUMS -c` clean each end. **Owner flash sequence**:
+   power+vol-down into ABL fastboot, `fastboot flash boot_b
+   ~/Develop/fap-build/snapshots/20261211-c3-2lane/fap-boot_b.img`,
+   `fastboot set_active b`, reboot (agent never flashes/erases/
+   set-active/reboots). The cold reboot also gives the 4.1 `-5`
+   per-run check for free. Post-flash expectations: identify OK,
+   subdev `link_frequency (373500000 0x16432860)`, `CSIPHY4
+   settle_cnt=31`, §3 recipe → first frame.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
