@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Stage 2 first boot (owner flashed 20261211-stage2-rear-enable,
+# kernel #7 16:08): NEGATIVE for the media graph. All four sensors
+# identify on the cold boot (imx615/lyt808/ov64b 01:00:01,
+# imx581 01:00:02) and 4.1 signatures stay absent (DMA txn failed
+# 0, failed to read sensor ID 0) - but camss never runs
+# camss_subdev_notifier_complete: every sensor entity shows
+# "0 link" and there are NO /dev/v4l-subdev* nodes, where stage 1
+# evidence shows "1 pad, 1 link" (e.g. c2a5 line 29).
+# Root cause, live-traced with i2c_qcom_geni-style dyndbg on
+# v4l2-async.c + module rebinds (no re-flash needed): the log
+# format is "need <candidate sd>, trying <asd fwnode>"
+# (v4l2-async.c:101), and the ov64b notifier's asd
+# /soc@0/cci@ac16000/i2c-bus@0/lens@61 (onsemi,sem1217s, base DT
+# lens-focus phandle) is retried against every registered subdev
+# forever - the pinned tree carries drivers/media/i2c/sem1217s.c
+# but waffle.config left CONFIG_VIDEO_SEM1217S unset, so no
+# sem1217s subdev exists to bind. camss is the v4l2-async ROOT
+# notifier (has v4l2_dev); v4l2_async_nf_can_complete() (line 257)
+# refuses while any bound child (ov64b) has a non-empty
+# waiting_list, so can_complete is false and complete - which
+# creates the sensor->csiphy links (media_create_pad_link,
+# camss.c:5242) and registers /dev/v4l-subdev* nodes - never runs.
+# Two rebind orderings (camss-first 17:25, sensors-last 17:31)
+# both bind all 4 cameras (ret 0) yet never complete; a live
+# configfs DT overlay to disable lens@61 was impossible
+# (configfs device-tree: Operation not permitted - no
+# CONFIG_OF_OVERLAY). Fix = CONFIG_VIDEO_SEM1217S=m
+# (single-variable follow-up batch).
+== boot identity ==
+7.4.0-rc3-fap-waffle+
+#7 SMP PREEMPT_DYNAMIC Fri Dec 11 16:08:27 UTC 2026
+imx615.dyndbg=+p i2c_qcom_geni.dyndbg=+p
+== all four sensors identify (cold boot) ==
+Nov 05 01:00:01 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+Nov 05 01:00:01 waffle kernel: lyt808 5-001a: Sony LYT808 identified (id 0x9186)
+Nov 05 01:00:01 waffle kernel: ov64b 6-0010: OmniVision OV64B identified (id 0x6442)
+Nov 05 01:00:02 waffle kernel: imx581 4-001a: Sony IMX581 identified (id 0x0581)
+Dec 11 17:31:18 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+== 4.1 signatures this boot ==
+0
+0
+== boot async: camss binds, no complete ==
+== graph after boot: sensor link counts ==
+- entity 444: imx615 3-0010 (1 pad, 0 link, 0 routes)
+- entity 446: imx581 4-001a (1 pad, 0 link, 0 routes)
+- entity 448: ak7375 4-0074 (0 pad, 0 link, 0 routes)
+- entity 450: lyt808 5-001a (1 pad, 0 link, 0 routes)
+- entity 452: ak7375 5-000c (0 pad, 0 link, 0 routes)
+- entity 458: ov64b 6-0010 (1 pad, 0 link, 0 routes)
+== v4l-subdev nodes (absent = complete never ran) ==
+NONE
+== rebind experiment 17:25 (camss first) ==
+Dec 11 17:25:30 waffle kernel: qcom-camss acb6000.isp: v4l2-async: match found, subdev imx581 4-001a
+Dec 11 17:25:30 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 4-001a bound (ret 0)
+Dec 11 17:25:30 waffle kernel: imx581 4-001a: v4l2-async: match found, subdev ak7375 4-0074
+Dec 11 17:25:30 waffle kernel: imx581 4-001a: v4l2-async: 4-0074 bound (ret 0)
+Dec 11 17:25:30 waffle kernel: qcom-camss acb6000.isp: v4l2-async: match found, subdev ov64b 6-0010
+Dec 11 17:25:30 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 6-0010 bound (ret 0)
+Dec 11 17:25:30 waffle kernel: qcom-camss acb6000.isp: v4l2-async: match found, subdev lyt808 5-001a
+Dec 11 17:25:30 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 5-001a bound (ret 0)
+Dec 11 17:25:30 waffle kernel: lyt808 5-001a: v4l2-async: match found, subdev ak7375 5-000c
+Dec 11 17:25:30 waffle kernel: lyt808 5-001a: v4l2-async: 5-000c bound (ret 0)
+Dec 11 17:25:30 waffle kernel: qcom-camss acb6000.isp: v4l2-async: match found, subdev imx615 3-0010
+Dec 11 17:25:30 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 3-0010 bound (ret 0)
+== rebind experiment 17:31 (sensors last) ==
+Dec 11 17:31:51 waffle kernel: imx615 3-0010: v4l2-async: trying to complete
+Dec 11 17:31:51 waffle kernel: imx615 3-0010: v4l2-async: V4L2 device not available
+Dec 11 17:31:51 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 3-0010 bound (ret 0)
+Dec 11 17:31:51 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 4-001a bound (ret 0)
+Dec 11 17:31:51 waffle kernel: imx581 4-001a: v4l2-async: match found, subdev ak7375 4-0074
+Dec 11 17:31:51 waffle kernel: imx581 4-001a: v4l2-async: 4-0074 bound (ret 0)
+Dec 11 17:31:51 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 5-001a bound (ret 0)
+Dec 11 17:31:51 waffle kernel: lyt808 5-001a: v4l2-async: match found, subdev ak7375 5-000c
+Dec 11 17:31:51 waffle kernel: lyt808 5-001a: v4l2-async: 5-000c bound (ret 0)
+Dec 11 17:31:51 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 6-0010 bound (ret 0)
+Dec 11 17:34:25 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 6-0010 bound (ret 0)
+Dec 11 17:35:15 waffle kernel: qcom-camss acb6000.isp: v4l2-async: 6-0010 bound (ret 0)
+== ov64b notifier asd for lens@61 (candidate sd never matches an absent subdev) ==
+Dec 11 17:31:51 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/cci@ac15000/i2c-bus@1/camera@1a, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
+Dec 11 17:31:51 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/cci@ac15000/i2c-bus@0/camera@1a, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
+Dec 11 17:31:51 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/geniqup@8c0000/i2c@884000/camera@10, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
+Dec 11 17:31:51 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/cci@ac15000/i2c-bus@1/lens@c, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
+Dec 11 17:31:51 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/cci@ac15000/i2c-bus@0/lens@74, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
+Dec 11 17:34:25 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/cci@ac15000/i2c-bus@1/camera@1a, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
+Dec 11 17:34:25 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/cci@ac15000/i2c-bus@0/camera@1a, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
+Dec 11 17:34:25 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/geniqup@8c0000/i2c@884000/camera@10, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
+Dec 11 17:34:25 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/cci@ac15000/i2c-bus@1/lens@c, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
+Dec 11 17:34:25 waffle kernel: ov64b 6-0010: v4l2-async: fwnode match: need /soc@0/cci@ac15000/i2c-bus@0/lens@74, trying /soc@0/cci@ac16000/i2c-bus@0/lens@61
