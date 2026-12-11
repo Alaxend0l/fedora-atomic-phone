@@ -701,6 +701,16 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    per-run check for free. Post-flash expectations: identify OK,
    subdev `link_frequency (373500000 0x16432860)`, `CSIPHY4
    settle_cnt=31`, §3 recipe → first frame.
+   **Rootfs module pre-installed before the flash** (15:23, approved
+   file-level `sudo install` + `depmod`): `/lib/modules/7.4.0-rc3-fap-
+   waffle+/kernel/drivers/media/i2c/imx615.ko` → `820cc756…` (32,624 B,
+   same build as the snapshot). Required ordering: the new DTB endpoint
+   says 2 lanes/373.5 MHz, and the old run-5 `2b8ca829…` module
+   (4-lane/455 macros) would reject it with `-EINVAL` at
+   `imx615.c:1117` during cold-boot probe — making the free 4.1 `-5`
+   check meaningless. Side effect until the flash lands: on the *old*
+   running DTB (4-lane endpoint) a fresh imx615 rebind would now fail
+   that same lane check — transient, gone at reboot.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
