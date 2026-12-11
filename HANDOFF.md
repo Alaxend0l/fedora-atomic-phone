@@ -941,6 +941,43 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    fallback = the tuning gap). Remaining C5 defects for its
    turn: `qrca --list` core dump + Kamoso crash. C4 first
    frame still the gate.
+   **Stage 2c2 (`782ae6c`, POSITIVE - FIRST FRAME):** rear ov64b
+   streamed 3 buffers `SGBRG10_1X10/4624x3472` = 60,329,472
+   bytes of real pixel data (`/home/phone/s2c2-ov64b-frame*.raw`
+   on the phone, decoded PNGs in `/tmp/opencode/` on the
+   workstation; defect scan clean: no stuck pixels, no dead
+   rows/cols). Key rule learned: `media-ctl --set-format` on
+   the **sensor pad first** - the media core `link_validate`
+   (`v4l2-subdev.c:1377`) compares the sensor pad's ACTIVE
+   format and `-EPIPE`s otherwise; also release **all** stale
+   `csid*->rdiN` links when switching sensors. Reproduced
+   same-boot (`845aac4`).
+   **Stage 2c3 (`782ae6c`, NEGATIVE):** imx581 with the lesson
+   applied: `CSIPHY2 enabled settle_cnt=46`, walk completes, but
+   `status0/status1` all 0x0, `rc=124` 0 bytes. Vendor split
+   now pinned: all three Sony sensors (imx615/lyt808/imx581)
+   never drive the lanes; OmniVision streams end-to-end.
+   **Control-commit bug (`a9678a5`):** in a LIT room every
+   buffer sits at mean ~16/1023; a mid-stream sweep exposure
+   16..3760 x gain 256..4095 (~38,000x) changes output 0% -
+   `ov64b_set_ctrl` opens the group hold with `0x3208=0`
+   (commit per OmniVision convention) instead of `0x01`, so
+   exposure/gain never latch. Fix candidate = kernel patch
+   **0027** (`be83364`, `0->0x01, 0x10->0x11, 0xa0->0xa1`);
+   build/snapshot **pending** - then owner flash + re-run the
+   sweep as the A/B. Notes pinned: `ov64b_start_streaming`
+   rewrites `ov64b_init_regs` per power cycle (controls revert
+   at STREAMON; set them mid-stream), and one CCI `queue 0
+   timeout` on reg 0x0103 cleared on retry.
+   **External-source research (plan sec. 7):** LineageOS
+   (`android_kernel_oneplus_sm8650`, codename `waffle`) and
+   OnePlus OSS `android_kernel_modules_and_devicetree_...`
+   (camera-kernel LA.4.0.R2 C sources + CAF reference dtsi)
+   were cloned to `/tmp/opencode/bsp/` - they carry the
+   mainline camss and the vendor CSIPHY/CCI techpack, but NOT
+   waffle-specific sensor register tables (those live in the
+   binary camx HAL) and upstream has no `ov64b.c`, so 0027's
+   values rest on our own driver's mode-list evidence.
    step before ATL. **Goal change 2026-12-11 (owner): Fossify Camera
    is cut from the camera loop; the ATL target app after Kamoso is
    Open Camera (`net.sourceforge.opencamera`, GPLv3, F-Droid) — runs

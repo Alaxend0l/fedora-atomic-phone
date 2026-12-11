@@ -860,4 +860,92 @@ diff our DT against (endpoint lane positions, link-frequency value).
   Kamoso crash still open. 0.7.2 ships no `qcam` (sec. 5
   corrected: the probe is `/usr/bin/cam`). C4 first frame
   remains the gate ahead of C5.
+- **2026-12-11 — stage 2c2 rear stream POSITIVE: FIRST FRAME
+  (`probes/20261211-s2c2-rear-ov64b-stream.out`, `782ae6c`).**
+  ov64b on csiphy0/csid0/vfe0_rdi0 delivered 3 buffers at
+  `SGBRG10_1X10/4624x3472` = 60,329,472 bytes of real 10-bit
+  pixel data - the platform's first frame. Root cause of the
+  earlier `VIDIOC_STREAMON -1 (Broken pipe)` (`-32` "Failed to
+  start media pipeline", `camss-video.c:264`) researched from
+  the pinned tree: media core `__media_pipeline_start`
+  (`mc-entity.c:776`) runs every enabled link's
+  `link_validate = v4l2_subdev_link_validate`, whose default
+  (`v4l2-subdev.c:1377`) compares the **sensor pad's ACTIVE**
+  format against the csiphy pad's - ov64b reported mode 0
+  (9248x6944) while the chain was set to 4624x3472 ->
+  "width does not match" -> `-EPIPE`. Rule: `media-ctl
+  --set-format` on the **sensor pad first** (it picks the
+  matching mode; note media-ctl `rc=1` quirk - re-read with
+  `--get-format` to confirm the ACTIVE format applied).
+  Reproduced same-boot (`frame2`, `845aac4`); a stale
+  `msm_csid2:1->msm_vfe0_rdi0:0` link from the imx581 probe
+  EPIPE'd the re-capture until released - release **all**
+  previous `csid*->rdiN` links when switching sensors.
+- **2026-12-11 — stage 2c3 imx581 NEGATIVE + vendor split
+  (`probes/20261211-s2c3-rear-imx581-stream.out`, `782ae6c`).**
+  With the 2c2 lesson applied (sensor pad set-format first),
+  the graph walk completes and `CSIPHY2 enabled settle_cnt=46`
+  but `status0/status1` all `0x0`, `rc=124` 0 bytes. Combined
+  with s2b1 (imx615) and s2c1 (lyt808): **all three Sony
+  sensors go silent post-stream-on while OmniVision streams
+  end-to-end** - the open wall is now vendor-specific.
+- **2026-12-11 — ov64b control-commit bug: lit room, mean stuck
+  16 (`probes/20261211-s2c2-rear-ov64b-stream.out` addenda,
+  `a9678a5`).** Owner reports a LIT room, yet every buffer
+  sits at mean ~16/1023 with no structure. Mid-stream sweep
+  exposure 16..3760 x gain 256..4095 (~38,000x combined)
+  changes optical output by 0%: the sensor never latches
+  control writes and stays at power-on defaults. Suspected
+  mechanism from the pinned `ov64b.c`: group-hold protocol
+  mismatch - mode lists bracket writes `{0x3208=0x01 hold,
+  ..., 0x3208=0x11, 0x3208=0xa1}` (`:2943/:3136/:3137`) but
+  `ov64b_set_ctrl` opens with `0x3208=0` (`:3442`) and commits
+  `0x10/0xa0` (`:3465/:3467`); on OmniVision CCI parts 0
+  typically means commit, so the cluster never latches. Also
+  pinned: `ov64b_start_streaming` (`:3625`) rewrites
+  `ov64b_init_regs` on every power cycle, so controls set from
+  a separate `v4l2-ctl` invocation revert at the next
+  STREAMON; and one transient `i2c-qcom-cci master 0 queue 0
+  timeout` (`Error writing reg 0x0103: -110`) cleared on a
+  plain retry. Fix candidate = kernel patch **0027**
+  (`kernels/qcom-sm8650/patches/`, `be83364`): `0->0x01,
+  0x10->0x11, 0xa0->0xa1` in `ov64b_set_ctrl`; A/B = re-run
+  the sweep post-flash and expect means to separate by the
+  exposure/gain factors.
+- **2026-12-11 — external-source research pass: what the
+  Android BSPs do and do not provide.** Cloned (blobless,
+  `/tmp/opencode/bsp/`) `LineageOS/android_kernel_oneplus_sm8650`
+  @ `78f0d98` (lineage-22.2, 6.1 GKI - LineageOS's own
+  codename for this device is literally `waffle`) and
+  `OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8650`
+  @ `908af6b` (branch `oneplus/sm8650_u_14.0.0_oneplus12`,
+  sync msg cites `camera-kernel: AU_TECHPACK_CAMERA.LA.4.0.R2`).
+  Findings: (1) both GKI kernels carry only the **mainline
+  `camss`** under `drivers/media/platform/qcom/camss` - no
+  vendor sensor drivers, so they are a cross-check of our 7.4
+  tree, not a sensor-sequence source; (2) the modules/devicetree
+  repo DOES carry the vendor techpack C sources
+  (`vendor/qcom/opensource/camera-kernel/drivers/`:
+  `cam_csiphy`, `cam_cci`, `cam_isp`, `cam_sensor_module` -
+  ~15k files) plus CAF reference DT (`vendor/qcom/proprietary/
+  camera-devicetree/kalama|pineapple-camera*.dtsi`), but those
+  reference dtsi contain **no waffle sensors** (no
+  imx615/ov64b/lyt808/imx581 nodes) - the OEM board dts with
+  the real register tables is not in the OSS drop; (3) the
+  vendor kernel drivers execute register tables handed down by
+  the **binary camx HAL** (`settle_time` etc. arrive via
+  `cam_cmd_csiphy_info`), so per-sensor init rows stay in
+  on-device HAL blobs, not in any Git source - the MTK
+  `imx615_preview_setting` diff (patch 0026's basis) remains
+  the best external register prior art; (4) upstream mainline
+  has **no `ov64b.c`** (404 on torvalds/master and v6.13-v6.17
+  tags): the pinned driver is a Linaro/OnePlus out-of-tree
+  port, so the strongest evidence for the correct 0x3208
+  values is our own driver's mode-list framing
+  (0x01/0x11/0xa1) - 0027 stands as the A/B. Net: the BSPs
+  confirm the DT-level facts already recovered from the
+  installed FDT and add vendor CSIPHY/CCI code as a comparison
+  baseline, but the behavioral gaps (Sony stream-on rows,
+  waffle sensor tables) are NOT in the Android sources - they
+  live in binary HAL configs.
 - (append next findings here, newest last, with `file:line` or journal quotes)
