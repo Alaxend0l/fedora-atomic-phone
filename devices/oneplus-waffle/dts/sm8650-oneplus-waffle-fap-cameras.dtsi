@@ -61,10 +61,17 @@
  * check (imx615.c:1117/:1132) requires the endpoint to agree with
  * IMX615_NUM_DATA_LANES/IMX615_LINK_FREQ, so the base-DT cells
  * (data-lanes <0 1 2 3>, link-frequencies 455000000,
- * evidence/sources base dts :1704-1708) move here. One variable: the
- * lane count (and its required link rate), sensor + DTB together.
+ * evidence/sources base dts :1704-1708) move here.
+ * Run 1 (<1 2>, probes/20261211-c3a1-2lane-preview-stream.out):
+ * NEGATIVE, with the source-verified chain sensor -> camss.c:4693/:4699
+ * -> camss.c:5208 csiphy->cfg.csi2 -> camss-csid.c:1286-1289
+ * csid->phy.lane_cnt=2 proving the lane COUNT reached every stage.
+ * This batch moves one variable: the lane POSITIONS <1 2> -> <0 1>
+ * (the 2-lane subset on the other physical pins; count 2 and the
+ * 373500000 rate stay, so patch 0025 + imx615.ko 820cc756... are
+ * unchanged - DT-only flash).
  */
 &imx615_ep {
-	data-lanes = <1 2>;
+	data-lanes = <0 1>;
 	link-frequencies = /bits/ 64 <373500000>;
 };
