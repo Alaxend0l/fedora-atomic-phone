@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C5 pre-check round 2 (owner installed libcamera-0.7.2-6.fc45 +
+# libcamera-tools via **dnf5** - the FAP root is a plain mutable
+# rootfs, /usr/bin/dnf -> dnf5, no rpm-ostree access; corrects
+# the rpm-ostree assumption in 20261211-c5-precheck-libcamera-
+# absent.out). POSITIVE for enumeration: `cam --list` (the
+# low-level probe - 0.7.2 ships NO qcam, superseded upstream by
+# Qrca; libcamera-tools provides /usr/bin/cam) lists all four
+# cameras via the `simple` pipeline handler: front
+# /base/soc@0/geniqup@8c0000/i2c@884000/camera@10 + three rear
+# (rc=0), falling back to /usr/share/libcamera/ipa/simple/
+# uncalibrated.yaml per sensor (imx615/lyt808/ov64b/imx581.yaml
+# absent - the known tuning gap, sec. 6 prior art; plus
+# IPASoft "Failed to create camera sensor helper" warnings).
+# NEGATIVE side: `qrca --list` dumped core with libcamera
+# present - Qrca-side GUI bug, isolated from libcamera
+# enumeration (which works); Kamoso still un-diagnosed (no
+# libcamera linkage in ldd - Qt Multimedia path). C4 first
+# frame still outstanding (s2b1/s2c1 negatives): C5 GUI gate
+# stays queued behind C4; this pins enumeration readiness.
+== libcamera-tools contents ==
+/usr/bin/cam
+/usr/bin/libcamera-bug-report
+== all libcamera files on disk ==
+/usr/bin/libcamera-bug-report
+/usr/share/licenses/libcamera
+/usr/share/licenses/libcamera-tools
+/usr/share/libcamera
+/usr/share/wireplumber/scripts/monitors/libcamera
+/usr/lib/udev/rules.d/70-libcamera.rules
+/usr/libexec/libcamera
+/usr/lib64/libcamera
+/usr/lib64/libcamera-base.so.0.7.2
+/usr/lib64/libcamera.so.0.7
+/usr/lib64/libcamera.so.0.7.2
+/usr/lib64/libcamera-base.so.0.7
+== qrca enumeration (read-only) ==
+timeout: the monitored command dumped core
+qrca-list-rc=0
+== kamoso libs now ==
+== cam --list (libcamera 0.7.2 official tool) ==
+[0:20:00.075781756] [2643]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2
+[0:20:00.111300423] [2649]  WARN CameraSensorProperties camera_sensor_properties.cpp:548 No static properties available for 'imx615'
+[0:20:00.111322819] [2649]  WARN CameraSensorProperties camera_sensor_properties.cpp:550 Please consider updating the camera sensor properties database
+[0:20:00.111329903] [2649]  WARN CameraSensor camera_sensor_legacy.cpp:502 'imx615 3-0010': No sensor delays found in static properties. Assuming unverified defaults.
+[0:20:00.111744642] [2649]  WARN CameraSensorProperties camera_sensor_properties.cpp:548 No static properties available for 'lyt808'
+[0:20:00.111757559] [2649]  WARN CameraSensorProperties camera_sensor_properties.cpp:550 Please consider updating the camera sensor properties database
+[0:20:00.132671790] [2649]  WARN CameraSensor camera_sensor_legacy.cpp:502 'lyt808 5-001a': No sensor delays found in static properties. Assuming unverified defaults.
+[0:20:00.133480958] [2649]  WARN CameraSensorProperties camera_sensor_properties.cpp:548 No static properties available for 'ov64b'
+[0:20:00.133500801] [2649]  WARN CameraSensorProperties camera_sensor_properties.cpp:550 Please consider updating the camera sensor properties database
+[0:20:00.360392344] [2649]  WARN CameraSensor camera_sensor_legacy.cpp:502 'ov64b 6-0010': No sensor delays found in static properties. Assuming unverified defaults.
+[0:20:00.360965886] [2649]  WARN CameraSensorProperties camera_sensor_properties.cpp:548 No static properties available for 'imx581'
+[0:20:00.360977865] [2649]  WARN CameraSensorProperties camera_sensor_properties.cpp:550 Please consider updating the camera sensor properties database
+[0:20:00.375499697] [2649]  WARN CameraSensor camera_sensor_legacy.cpp:502 'imx581 4-001a': No sensor delays found in static properties. Assuming unverified defaults.
+[0:20:00.446926355] [2649]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 'imx615.yaml' not found for IPA module 'simple', falling back to '/usr/share/libcamera/ipa/simple/uncalibrated.yaml'
+[0:20:00.446977709] [2649]  WARN IPASoft soft_simple.cpp:104 IPASoft: Failed to create camera sensor helper for imx615
+[0:20:00.447183594] [2649]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/geniqup@8c0000/i2c@884000/camera@10' for pipeline handler simple
+[0:20:00.460497352] [2649]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 'lyt808.yaml' not found for IPA module 'simple', falling back to '/usr/share/libcamera/ipa/simple/uncalibrated.yaml'
+[0:20:00.460583550] [2649]  WARN IPASoft soft_simple.cpp:104 IPASoft: Failed to create camera sensor helper for lyt808
+[0:20:00.460946519] [2649]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@ac15000/i2c-bus@1/camera@1a' for pipeline handler simple
+[0:20:00.477637050] [2649]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 'ov64b.yaml' not found for IPA module 'simple', falling back to '/usr/share/libcamera/ipa/simple/uncalibrated.yaml'
+[0:20:00.477700019] [2649]  WARN IPASoft soft_simple.cpp:104 IPASoft: Failed to create camera sensor helper for ov64b
+[0:20:00.477991425] [2649]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@ac16000/i2c-bus@0/camera@10' for pipeline handler simple
+[0:20:00.489844766] [2649]  WARN IPAProxy ipa_proxy.cpp:196 Configuration file 'imx581.yaml' not found for IPA module 'simple', falling back to '/usr/share/libcamera/ipa/simple/uncalibrated.yaml'
+[0:20:00.489906537] [2649]  WARN IPASoft soft_simple.cpp:104 IPASoft: Failed to create camera sensor helper for imx581
+[0:20:00.490162006] [2649]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc@0/cci@ac15000/i2c-bus@0/camera@1a' for pipeline handler simple
+Available cameras:
+1: Internal front camera (/base/soc@0/geniqup@8c0000/i2c@884000/camera@10)
+2: Internal back camera (/base/soc@0/cci@ac15000/i2c-bus@1/camera@1a)
+3: Internal back camera (/base/soc@0/cci@ac16000/i2c-bus@0/camera@10)
+4: Internal back camera (/base/soc@0/cci@ac15000/i2c-bus@0/camera@1a)
+cam-list-rc=0
+== pipeline handlers shipped ==
+== ipa modules ==
+ipa_mali_c55.so
+ipa_mali_c55.so.sign
+ipa_rkisp1.so
+ipa_rkisp1.so.sign
+ipa_rpi_pisp.so
+ipa_rpi_pisp.so.sign
+ipa_rpi_vc4.so
+ipa_rpi_vc4.so.sign
+ipa_soft_simple.so
+ipa_soft_simple.so.sign
