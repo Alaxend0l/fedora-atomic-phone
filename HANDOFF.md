@@ -760,6 +760,31 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    lanes: neither helps. Grounded DT unknown left: SM8650-QRD-style
    alignment. 4.1: cold-boot identify OK again (15:44:08, no rebind) —
    second consecutive clean sample, `-5` still un-reproduced.
+   **SM8650-QRD `Tested-by` DT alignment CLOSED by inspection**
+   (2026-12-11, plan sec. 7 entry: binding yaml :168-174 names the
+   CSIPHY4 pair `vdd-csiphy24-*`, base dts :1476-1477 already sets
+   both to `vreg_l2i_0p88`/`vreg_l3i_1p2` — QRD's own rails, live DTB
+   phandles `0xa01`/`0xaf00`; sensor `assigned-clocks` 24 MHz present
+   (base dts :1685-1687, driver enables at pinned :1181); `bus-type`
+   is never parsed by the pinned camss (empty grep) and
+   `csiphy_res_sm8650` `hw_ops=&csiphy_ops_3ph_1_0` matches mainline
+   HEAD's table shape). No readable QRD diff remains on the CSIPHY4
+   path — no flash spent.
+   **C3 run 3 batch staged (last unexecuted C3-list item): cold-probe
+   dyndbg bootargs** — `imx615.dyndbg=+p i2c_qcom.dyndbg=+p` appended
+   to the install bootargs (commit `aa5c291`, DT-only; same kernel
+   `#5`/`0025`/`imx615.ko 820cc756…`, gate clean: `modules.builtin
+   fd87ccfa…`/539, 5231 `.ko` diff-identical, endpoint stays `<0 1>` +
+   `0 16432860`). Rule-6 snapshot `~/Develop/fap-build/snapshots/
+   20261211-c3-dynbg/` = `fap-boot_b.img`
+   `d6478fbeea194d26c40b14ebc85391ea9d00092e4a353a1fa57a513c9b18c16a`,
+   install DTB `5f89e1a8b7d04a5cb3718dc44b4c13093423f6ef6e116152f9933934abfc6db6`,
+   `SHA256SUMS -c` clean both hosts. **Owner flash**: power+vol-down,
+   `fastboot flash boot_b ~/Develop/fap-build/snapshots/20261211-c3-dynbg/fap-boot_b.img`,
+   `fastboot set_active b`, reboot; rollback unchanged
+   (`20261202-main`, `3e312b3c…`). Post-flash: cold journal shows the
+   first-attempt `imx615`/`i2c_qcom` dev_dbg sequence for 4.1 (third
+   cold `-5` sample free); stream A/B stays on the run-2 state.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has

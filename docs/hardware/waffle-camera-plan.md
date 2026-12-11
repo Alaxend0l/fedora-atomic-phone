@@ -506,4 +506,36 @@ diff our DT against (endpoint lane positions, link-frequency value).
   post-flash sample, `-5` still un-reproduced (keep collecting).
   Grounded DT-side unknown left: SM8650-QRD-style alignment (supply
   ramps, clock parents, interface flags).
+- **2026-12-11 — SM8650-QRD `Tested-by` DT alignment CLOSED by
+  inspection (no flash spent).** Grounded item by item against the
+  mainline QRD config cited in sec. 6 (`sm8650-qrd.dts` @ master,
+  `&camss` block :830-843 + `samsung,s5kjn1` node :849-873) and the
+  `qcom,sm8650-camss` binding yaml (:160-182):
+  (1) *supplies*: the binding names CSIPHY4's rails
+  `vdd-csiphy24-0p9/1p2-supply` (yaml :168-174; `35` is the CSIPHY3/5
+  pair, matching `csiphy_res_sm8650` in the pinned `camss.c:3321+`),
+  and the base board dts already sets both to `vreg_l2i_0p88`/
+  `vreg_l3i_1p2` (sm8650-oneplus-waffle.dts:1476-1477) — the very
+  rails QRD picks; live DTB confirms phandles `0xa01`/`0xaf00` on
+  `isp@acb6000`. The `vdd-csiphy35-* not found, using dummy` journal
+  lines are the unused CSIPHY3/5 group (sec. 4.1 note stands).
+  (2) *clock parents*: QRD's sensor has `clocks`+`assigned-clocks`+
+  `assigned-clock-rates = <24000000>` (dts :852-854); ours is
+  identical modulo the MCLK index (base dts :1685-1687, MCLK4 for
+  csiphy4), and the driver enables it (pinned source
+  `evidence/sources/imx615-DaDDevil-linux-waffle-9359fc748.c:1092`
+  `clk_get_rate`, `:1181` `clk_prepare_enable(imx615->inclk)`).
+  (3) *interface flags*: the `bus-type` endpoint cell differs (QRD
+  omits it, our rear ports set `<1>`) but the pinned driver contains
+  **zero** `bus-type` parses (`grep` over
+  `drivers/media/platform/qcom/camss/*.c` — empty), and CSIPHY mode
+  comes from the static `hw_ops = &csiphy_ops_3ph_1_0` in
+  `csiphy_res_sm8650` — byte-for-byte the same table shape mainline
+  HEAD uses for all six SM8650 PHYs (only the 3ph-1-0 file prints
+  `CSIPHY%d enabled: settle_cnt=`, 3ph-1-0.c:1442, consistent with
+  every observed line). No readable QRD diff remains on the CSIPHY4
+  path. Next flash batch: the last unexecuted C3-list item —
+  `imx615.dyndbg=+p i2c_qcom.dyndbg=+p` bootargs to capture the
+  *cold* first-probe I2C sequence for 4.1 (commit `aa5c291`,
+  DT-only, module identities unchanged).
 - (append next findings here, newest last, with `file:line` or journal quotes)
