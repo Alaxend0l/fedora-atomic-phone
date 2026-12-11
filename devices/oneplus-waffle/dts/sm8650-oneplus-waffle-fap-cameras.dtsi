@@ -52,3 +52,19 @@
 		read-only;
 	};
 };
+
+/*
+ * C3 flash A/B 2026-12-11 (patch 0025 pairs the sensor side): the only
+ * vendor clock row never tested is MTK imx615_preview_setting
+ * (imx615mipiraw_Sensor.c:1085-1170): 2 data lanes (0x0303=0x02) at
+ * pclk 298.8 MHz -> link 373500000 bit/s/lane. The driver's probe-time
+ * check (imx615.c:1117/:1132) requires the endpoint to agree with
+ * IMX615_NUM_DATA_LANES/IMX615_LINK_FREQ, so the base-DT cells
+ * (data-lanes <0 1 2 3>, link-frequencies 455000000,
+ * evidence/sources base dts :1704-1708) move here. One variable: the
+ * lane count (and its required link rate), sensor + DTB together.
+ */
+&imx615_ep {
+	data-lanes = <1 2>;
+	link-frequencies = /bits/ 64 <373500000>;
+};

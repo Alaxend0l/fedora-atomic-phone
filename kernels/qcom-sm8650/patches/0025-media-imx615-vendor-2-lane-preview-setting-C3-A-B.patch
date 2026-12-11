@@ -1,0 +1,78 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: vendor 2-lane preview_setting row + 373.5 MHz link (C3 flash A/B)
+
+Upstream-Status: Inappropriate [A/B experiment, not for submission]
+
+The only vendor clock row never tested at module level: MTK
+imx615_preview_setting (imx615mipiraw_Sensor.c:1085-1170) runs the
+sensor in 2 data lanes (0x0303=0x02) at OPF 0x0307=0xF9:
+pclk = 24 MHz * 249 / (0x0301=5 * 0x0305=4) = 298.8 MHz, and the MTK
+x10/8 mapping gives link = 373500000 bit/s/lane (0x16432860). Also
+0x030B=0x01 0x030D=0x13 0x030E=0x04 0x030F=0x63 (vs normal_video
+0x02/0x06/0x01/0xC7). HTS/VTS stay 3768/3098 (mode tables unchanged
+elsewhere) so the frame timing is identical to the baseline row.
+
+The probe-time DT check (imx615.c:1117 num_data_lanes !=
+IMX615_NUM_DATA_LANES, :1132 link_frequencies[i] == IMX615_LINK_FREQ)
+requires BOTH sides: macros move to 2 lanes / 373.5 MHz here, and the
+DT endpoint (data-lanes=<1 2>, link-frequencies=<0x16432860>) moves in
+devices/oneplus-waffle/dts/sm8650-oneplus-waffle-fap-cameras.dtsi, so
+this A/B needs the C3 flash gate (kernel + DTB together).
+
+Control expectation: CSIPHY4 settle_cnt = (85000+6*ui)/2500-6 with
+ui=1e12/373500000/2=1338.7 ps -> 31 (baseline 455 MHz printed 30,
+run 3 334.15 MHz printed 31 - the settle_cnt alone does not
+disambiguate 31 from run 3, but the DTB cell + module hash do).
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -69,4 +69,4 @@
+ /* CSI2 HW configuration */
+-#define IMX615_LINK_FREQ		455000000LL
++#define IMX615_LINK_FREQ		373500000LL /* A/B 2026-12-11 C3: vendor preview_setting: pclk 24MHz*0xF9/(0x0301=5*0x0305=4)=298.8 MHz, x10/8 = 373500000 */
+-#define IMX615_NUM_DATA_LANES		4
++#define IMX615_NUM_DATA_LANES		2
+ 
+@@ -434,11 +434,13 @@
+ 	{ 0x0301, 0x05 },
+ 	{ 0x0303, 0x04 },
+-	{ 0x0305, 0x04 },
++	{ 0x0303, 0x02 },
+ 	{ 0x0306, 0x01 },
+-	{ 0x0307, 0x24 },
++	{ 0x0306, 0x00 },
++	{ 0x0307, 0xf9 },
+ 	{ 0x030b, 0x02 },
+-	{ 0x030d, 0x06 },
++	{ 0x030b, 0x01 },
+-	{ 0x030e, 0x01 },
++	{ 0x030d, 0x13 },
++	{ 0x030e, 0x04 },
+ 	{ 0x030f, 0xc7 },
+-	{ 0x0310, 0x01 },
++	{ 0x030f, 0x63 },
+ 	{ 0x3620, 0x00 },
+@@ -509,11 +509,13 @@
+ 	{ 0x0301, 0x05 },
+ 	{ 0x0303, 0x04 },
+-	{ 0x0305, 0x04 },
++	{ 0x0303, 0x02 },
+ 	{ 0x0306, 0x01 },
+-	{ 0x0307, 0x24 },
++	{ 0x0306, 0x00 },
++	{ 0x0307, 0xf9 },
+ 	{ 0x030b, 0x02 },
+-	{ 0x030d, 0x06 },
++	{ 0x030b, 0x01 },
+-	{ 0x030e, 0x01 },
++	{ 0x030d, 0x13 },
++	{ 0x030e, 0x04 },
+ 	{ 0x030f, 0xc7 },
+-	{ 0x0310, 0x01 },
++	{ 0x030f, 0x63 },
+ 	{ 0x3620, 0x00 },
+
+-- 
+2.45.0
