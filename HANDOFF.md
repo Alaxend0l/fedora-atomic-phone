@@ -1043,11 +1043,32 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    Kamoso's default 3200x2400 viewfinder -> SoftwareIsp `ABGR8888`
    30.7 MB/buffer x >=3 buffers vs `CmaTotal 65536 kB` ->
    `dma-heap allocation failure for frame-2` -> black screen; the same
-   stack streams `1280x720-ABGR` at 30.06 fps via `cam`. Next: owner
-   picks `1600x1200`/`1280x720` in Kamoso's resolution dropdown (not
-   persisted in `kamosurc`; `qcam` un-packaged, Cheese cannot debayer
-   Bayer), then verify VFE `/proc/interrupts` delta. The 2f in-session
-   control limitation remains an AE risk for the live view.
+   stack streams `1280x720-ABGR` at 30.06 fps via `cam`. Kamoso has no
+   resolution UI in 26.08.3 (`kamosoSettings.kcfg`), so a 3-line
+   FAP-local patch sets `camerabin` `viewfinder-caps` to 1280x720
+   (`webcamcontrol.cpp`, kamoso rebuilt on the phone,
+   `probes/20261211-c5-kamoso-select-stream.out`).
+   **C5 progress 2 (device selection + live stream, no flash):** two
+   more Kamoso bugs found: (a) the libcamera provider's properties
+   structure carries no `object.id`/`device.path` (dumped via
+   `gst_structure_to_string`) so stock `objectId` is always `""` and
+   config matching never works — patched `objectIdFromDevice` to use
+   `api.libcamera.Model` ("ov64b"); (b) KF6 `KConfigSkeleton` resolves
+   `kcfgfile name="kamosorc"` to `~/.config/kamosorc` (statx trace;
+   the KF5-era `~/.config/kamosurc` with a "u" is a red herring).
+   With both, `media-ctl` shows `msm_csiphy0` (ov64b) ENABLED and the
+   session streams: **`msm_csid0` `/proc/interrupts` +700 in 30 s
+   (~23 fps)** — note the watch-line fix: `msm_vfe0` stays 0 even on
+   verified `v4l2-ctl` 10-frame captures (201 MB written, csid0=24355,
+   vfe0=0); the RDI path interrupts on CSID, `vfe0-watch.sh` now
+   samples `msm_csid0`. Bare `libcamerasrc ! jpegenc` = 539 frames in
+   20 s (~27 fps). **Remaining C5 blocker = the 0027 in-session
+   control gap, not Kamoso/GL:** `cam -C --metadata` shows live AE
+   `ExposureTime=32900 AnalogueGain=4095` while the sensor ignores
+   post-STREAMON writes (stage 2e VOID), so SoftwareIsp output is a
+   flat dark grey in an unlit room — the same darkness appears in
+   `jpegenc` files, exonerating the Qt GL viewfinder. Next C5 axis:
+   in-session control commit for ov64b (0027 follow-up).
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

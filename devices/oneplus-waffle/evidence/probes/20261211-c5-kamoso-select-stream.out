@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage C5 (part 2): Kamoso now selects the rear ov64b and streams
+# 1280x720-ABGR at ~23-27 fps -- but the viewfinder stays dark grey
+# because the libcamera IPA's in-session exposure/gain never reach the
+# sensor (the 0027 group-hold limitation, stage 2e VOID).
+#
+# Runner: atl-oneplus12 (phone), kernel 7.4.0-rc3-fap-waffle+ (Image
+# built Fri Dec 11 16:37 UTC), qcom-camss.ko 2b6924d2f6318808b246a52f
+# 928ac88488bf7ac426421c91d477941c58a55a8f (patch 0028), hot-swapped.
+# Kamoso rebuilt from kamoso-26.08.3 SRPM on the phone; three FAP-local
+# patches in src/{device.cpp,devicemanager.cpp,video/webcamcontrol.cpp}.
+# Installed binary: /usr/bin/kamoso
+#   sha256 0c15d5f0eddc37a54832e4241d841f3fcfd7f95a72a1907ff6e5a19affbd082d
+#
+# == why the viewfinder had shown the FRONT camera (selection bug) ==
+# Kamoso's Device::objectIdFromProperties() reads the GstDevice
+# *properties* structure, but the GStreamer libcamera provider fills
+# neither "object.id" nor "device.path" there (dump of
+# gst_structure_to_string, journalctl 22:35:43, /tmp/k.log on phone):
+#   FAP-DEBUG props: camera-properties, api.libcamera.SystemDevices=...,
+#     api.libcamera.PipelineHandler=(string)simple, ...,
+#     api.libcamera.Model=(string)imx581|ov64b|lyt808|imx615;
+# so every stock objectId is "" and config matching can never work --
+# the first enumerated device (imx581) always wins. FAP patch uses
+# api.libcamera.Model as the objectId; ~/.config/kamoso/kamosorc +
+# ~/.config/kamosurc (both spellings) were dead ends because the file
+# name that KF6 KConfigSkeleton resolves is ~/.config/kamosorc
+# (statx trace: '/home/phone/.config/kamosorc' ... -1 ENOENT until the
+# 'o'-spelled file was created; the older 'kamosurc' with a 'u' is a
+# KF5-era red herring). After that:
+#   FAP-DEBUG device objectId= "imx581" / "ov64b" / "lyt808" / "imx615"
+#   media-ctl: <- "msm_csiphy0":1 [ENABLED]   (ov64b = csiphy0;
+#   immutable sensor->csiphy map: imx581=2, ov64b=0, lyt808=1, imx615=4)
+#
+# == viewfinder-caps patch (CMA) ==
+# webcamcontrol.cpp sets camerabin "viewfinder-caps" 1280x720:
+#   gstcamerabin2.c:2123: Setting viewfinder capture caps to
+#     video/x-raw, width=(int)1280, height=(int)720
+#   camera.cpp:1216 configuring streams: (0) 1280x720-ABGR8888/sRGB
+# (no "dma-heap allocation failure" lines; 3200x2400 default killed
+# the 64 MB CMA pool, probes/20261211-c5-kamoso-black-cma.out).
+#
+# == frames really flow (correct IRQ line!) ==
+# The msm_vfe0 /proc/interrupts line stays 0 even for VERIFIED
+# v4l2-ctl captures -- the RDI path counts on the CSID line:
+#   v4l2-ctl -d /dev/video0 --set-fmt-video=width=4624,height=3472,
+#     pixelformat=pGAA --stream-mmap=3 --stream-count=10
+#   >>> 10 buffers x 4624x3472 = 201098240 bytes written
+#   >>> msm_csid0 = 24355, msm_vfe0 = 0 (also 0 before)
+# Kamoso session delta: csid0_before=24355 csid0_after=25055 (+700 in
+# ~30 s ~ 23 fps); bare libcamerasrc ! jpegenc: 539 frames in 20 s
+# (~27 fps), /tmp/c5-shot-100.jpg decodes to a real (dark) image.
+# /home/phone/vfe0-watch.sh fixed to watch msm_csid0.
+#
+# == remaining dark viewfinder = 0027 in-session gap ==
+#   IPASoft soft_simple.cpp:257: Exposure 16-3760, gain 256-4095 (1)
+#   cam -C --metadata: ExposureTime = 32900  AnalogueGain = 4095.0
+#     (per-frame AE adjustments live, ColourGains converge 0.90/0.88)
+# but the sensor never applies post-STREAMON control writes in-session
+# (stage 2e: "0027 group-hold latches controls at next STREAMON,
+# zero in-session effect"), so the sensor runs with its initial
+# registers while the IPA thinks exposure is 32.9 ms/16x -> the
+# SoftwareIsp output is a flat dark grey (~40/255) in an unlit room.
+# Next C5 axis: in-session control commit for ov64b (0027 follow-up),
+# NOT a Kamoso/GL problem: libcamerasrc -> jpegenc frames are equally
+# dark, so rendering is exonerated.

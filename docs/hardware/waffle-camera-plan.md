@@ -1070,4 +1070,36 @@ diff our DT against (endpoint lane positions, link-frequency value).
   `depmod` + `modprobe` (`qcom-camss.ko 2b6924d2…`); `pgrep -f
   fap-waffle-build` **self-matches** the remote `bash -c` line ->
   use `[f]ap-waffle-build` bracket escaping for build verdicts.
+- **2026-12-11 — C5 part 2 (no flash): ov64b selected, 1280x720
+  live at ~23-27 fps; dark viewfinder = 0027 in-session gap.**
+  Kamoso 26.08.3 has no resolution UI, so three FAP-local patches
+  (rebuilt via SRPM on the phone) close C5's GUI layer
+  (`probes/20261211-c5-kamoso-select-stream.out`):
+  (a) `webcamcontrol.cpp` sets `camerabin viewfinder-caps`
+  `video/x-raw,1280x720` -> `configuring streams: (0)
+  1280x720-ABGR8888/sRGB`, no `dma-heap allocation failure`;
+  (b) the libcamera provider's properties structure has **no
+  `object.id`/`device.path`** (raw `gst_structure_to_string` dump:
+  only `api.libcamera.*` fields), so stock `objectId` is `""` for
+  every device and the config override never matches — patched
+  `objectIdFromDevice` to use `api.libcamera.Model` (`"ov64b"`);
+  (c) KF6 `KConfigSkeleton("kamosorc")` resolves to
+  `~/.config/kamosorc` (statx shows `/home/phone/.config/kamosorc`
+  `ENOENT` until created; the KF5-era `~/.config/kamosurc` "u"
+  spelling is a red herring). Result: `media-ctl` shows
+  `msm_csiphy0` (ov64b, immutable map imx581=2/ov64b=0/lyt808=1/
+  imx615=4) ENABLED and frames flow: **`msm_csid0`
+  `/proc/interrupts` 24355 -> 25055 in 30 s (~23 fps)**; bare
+  `libcamerasrc ! jpegenc` = 539 frames in 20 s. **Measurement
+  correction: `msm_vfe0` stays 0 even on the verified `v4l2-ctl
+  --stream-mmap` capture** (10 buffers, `201098240` bytes written,
+  `msm_csid0=24355`, `msm_vfe0=0`) — the RDI path interrupts on the
+  CSID line; `vfe0-watch.sh` fixed to sample `msm_csid0`.
+  (d) The viewfinder renders flat dark grey because the IPA's
+  live `ExposureTime=32900 AnalogueGain=4095` (`cam -C --metadata`)
+  never reaches the sensor mid-session (stage 2e: 0027 latches
+  controls at next STREAMON). `jpegenc` files are equally dark ->
+  the Qt GL viewfinder is exonerated. Next C5 axis: in-session
+  control commit for ov64b (0027 follow-up), then re-check the
+  red-dot/live-image acceptance.
 - (append next findings here, newest last, with `file:line` or journal quotes)
