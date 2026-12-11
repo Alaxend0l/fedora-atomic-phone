@@ -378,7 +378,7 @@ diff our DT against (endpoint lane positions, link-frequency value).
   waffle tree fetch), `kernel --full` gate clean: `modules.builtin`
   `fd87ccfa…`/539, 5231 `.ko` path set **identical** to the installed root,
   only `imx615.ko` changed → `d80957fe467f58852940147e22be89b8668f7595b8790e780e655bf1d1523ed9`
-  (32,608 B); installed 13:37 + `depmod` (owner password from
+  (32,608 B); installed 14:21 + `depmod` (owner password from
   `~/.config/opencode/secrets/phone-pass.env`).
   **Process finding (invalidates runs 1-2 as code A/B):** the documented
   `unbind`/`bind` loop re-probes the **old in-memory module** — the module
@@ -389,12 +389,12 @@ diff our DT against (endpoint lane positions, link-frequency value).
   *unpatched* in-memory driver (their re-bind/media-ctl observations stand,
   the code variables stay OPEN).
   Run 3 (`probes/20261211-c2a3-capture-setting-stream.out`): reloaded module
-  identifies 13:43:27; subdev control confirms the variable reached userspace
+  identifies 14:22:18; subdev control confirms the variable reached userspace
   — `link_frequency … value=0 (334150000 0x13eab970)` (was 455000000);
   §3 recipe on `/dev/video2` (this boot `video0` = **Iris**, camss =
   `video2..18` — resolve by `v4l2-ctl --list-devices`, not index; the 2026-12-02
   `video0` mapping did not survive the cold `-5` ordering); STREAMON at
-  13:44:08 with **`settle_cnt=31`** — exactly the mainline math at
+  14:22:36 with **`settle_cnt=31`** — exactly the mainline math at
   334.15 MHz (`ui=1e12/334150000/2=1496 ps`, `(85000+6·1496)/2500−6=31`)
   where run 1 printed 30 at 455 MHz, so CSIPHY demonstrably consumed the
   new rate — yet `timeout 20 v4l2-ctl --stream-count=3` exited 124 with a
