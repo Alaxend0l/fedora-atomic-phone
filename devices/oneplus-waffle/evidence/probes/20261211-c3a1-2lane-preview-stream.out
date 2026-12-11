@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C3 run 1 (first flash-gate A/B, owner approved "flash it"): patch
+# 0025 (sensor 2-lane preview_setting row, link 373500000) + install
+# DTB &imx615_ep data-lanes=<1 2> link-frequencies=<373500000>.
+# NEGATIVE: same quiet signature as runs 3-5 (no CSID4 ISR line).
+# Milestone: blocker 4.1 cold-boot identify did NOT reproduce this
+# boot (kernel #5, identify OK at 15:24:53 without any rebind).
+# Build identity: mini all --full, waffle-voice 9359fc748 + 7 baseline
+# + 0025 ('applied: 0025'); gate: modules.builtin 539 lines /
+# sha256 fd87ccfac3905ef721014c3c7b40c9bb791035ef1a963bc4b6cb56d7b78ece3d,
+# 5231 .ko path set diff-identical to the installed root, only
+# imx615.ko -> 820cc756606ee929e36124e69779cf22dcd404b6d52a9fbb1a2ec98c7adc95d1
+# (32624 B), pre-installed to the rootfs 15:23 before the reboot.
+# Flashed boot_b: snapshots/20261211-c3-2lane/fap-boot_b.img
+# b5dcba0c816e3e5c11591b8819a378fc6c248335a4498ae400cb4ccd3f23422a
+# (install DTB 438eafee24b26b4d8d5ffb8de0608b4127500521ea78876b342d79554a7e6c79).
+== cold boot identity (no rebind) ==
+7.4.0-rc3-fap-waffle+
+#5 SMP PREEMPT_DYNAMIC Fri Dec 11 14:18:17 UTC 2026
+Dec 11 15:24:53 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+(first cold-boot identify OK; the 4.1 '-5' probe failure did not
+reproduce in this single sample - not proof it is fixed, needs repeats)
+== live DTB cells (/sys/firmware/devicetree/base/.../camera@10/port/endpoint) ==
+data-lanes: 00000001 00000002      -> <1 2>
+link-frequencies: 0000000016432860 -> 373500000
+remote-endpoint: 0000005e
+== subdev controls (sensor-side variable reached the kernel) ==
+link_frequency 0x009f0901 (intmenu): min=0 max=0 default=0 value=0 (373500000 0x16432860) flags=read-only, has-min-max
+== media graph (nodes resolved by name) ==
+- entity 13: msm_csiphy4 / entity 43: msm_csid4 / entity 49: msm_vfe0_rdi0
+- entity 432: imx615 3-0010 -> /dev/v4l-subdev28; camss = /dev/video2
+== links + formats (plan sec. 3 recipe, exact -V syntax) ==
+media-ctl -l '"msm_csiphy4":1->"msm_csid4":0[1]'        -> link1-ok
+media-ctl -l '"msm_csid4":1->"msm_vfe0_rdi0":0[1]'      -> link2-ok
+media-ctl --set-format csiphy4:0 / csid4:0 / csid4:1 / vfe0_rdi0:0
+  [SRGGB10_1X10/3264x2448 field:none]                   -> fmt1..4-ok
+== stream 3 frames (timeout 25 guard) ==
+timeout 25 v4l2-ctl -d /dev/video2 --set-fmt-video=width=3264,height=2448,pixelformat=pRAA --stream-mmap --stream-count=3 --stream-to=/home/phone/c3a1-frame.raw
+v4l2-exit=124 (timeout: no buffer delivered)
+-rw-r--r-- 1 phone phone 0 Dec 11 15:27 /home/phone/c3a1-frame.raw
+== journal stream window (15:26:00+) ==
+Dec 11 15:27:26 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=31 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+Dec 11 15:27:51 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 11 15:27:51 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+settle_cnt=31 = 373.5 MHz math (ui=1e12/373.5e6/2=1338.7 ps,
+(85000+6*ui)/2500-6 -> 31); the DTB cell 0x16432860 + imx615.ko
+820cc756 pin which 31 this is (run 3 printed 31 at 334.15 MHz).
+== ISR signature ==
+NO CSID4 ISR line at all - same quiet negative as runs 3-5.
+CSIPHY4 status1 shows Ln0..3=0x5 on all four physical lane status
+bits, but that is NOT evidence of 4-lane programming: this tree wires
+the lane count from the SENSOR endpoint through the whole pipeline -
+camss.c:4693/:4699 parse imx615_ep, camss.c:5208 sets
+csiphy->cfg.csi2 = &csd->interface.csi2, camss-csid.c:1286-1289 sets
+csid->phy.lane_cnt = lane_cfg->num_data (= 2) + lane_assign from the
+<1 2> positions. The csiphy4_ep data-lanes=<0 1 2 3> cell
+(base dts:1519-1521) is not read for lane config on this path.
+So sensor, CSIPHY and CSID all received the 2-lane config from the
+single endpoint override.
+== verdict ==
+2-lane sensor row (0025) + 2-lane sensor endpoint, with the source-
+verified lane propagation reaching CSID (lane_cnt=2, lane_assign
+from <1 2>): NEGATIVE, no CSID interrupt. The lane-count axis is
+now exhausted end-to-end at 2 lanes. Remaining grounded DT-side
+unknowns: different lane POSITIONS (<0 1> vs <1 2>) and
+SM8650-QRD-style DT alignment; 4.1 also needs repeated cold-boot
+samples (this boot identified OK).

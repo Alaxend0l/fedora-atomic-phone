@@ -452,4 +452,37 @@ diff our DT against (endpoint lane positions, link-frequency value).
   The remaining grounded probes (2-lane `preview_setting` row *with*
   the matching `data-lanes=<1 2>` endpoint, QRD-style DT alignment)
   are DT-side: they need the C3 flash gate.
+- **2026-12-11 C3 run 1 — first flash A/B: `0025` 2-lane
+  `preview_setting` + `&imx615_ep data-lanes=<1 2>` + 373.5 MHz:
+  NEGATIVE — the lane-count axis is now closed end-to-end, and
+  blocker 4.1 did not reproduce on this cold boot.**
+  Owner flashed `snapshots/20261211-c3-2lane/fap-boot_b.img`
+  `b5dcba0c…` (install DTB `438eafee…`, kernel `#5` built 14:18,
+  rootfs `imx615.ko` pre-updated to `820cc756…` at 15:23 so the
+  cold-boot probe would not `-EINVAL` at `imx615.c:1117` against the
+  new 2-lane endpoint). Cold-boot identify succeeded with no rebind:
+  `imx615 3-0010: Sony IMX615 sensor identified successfully (id
+  0x0615, fab 0xb4)` at 15:24:53 — blocker 4.1's `-5` did **not**
+  reproduce in this single cold-boot sample (not proof it is fixed;
+  needs repeats). Live DTB cells confirm both variables landed:
+  `data-lanes 00000001 00000002`, `link-frequencies 0000000016432860`
+  (373500000), and the subdev control `link_frequency (373500000
+  0x16432860)`. Result (`probes/20261211-c3a1-2lane-preview-stream.out`):
+  §3 recipe green (`link1/2-ok`, `fmt1..4-ok`), `timeout 25
+  --stream-count=3` exit 124, 0-byte file, `CSIPHY4 enabled:
+  settle_cnt=31` (= 373.5 MHz math; the DTB cell + `820cc756…` hash
+  disambiguate it from run 3's 31 at 334.15 MHz), and **no `CSID4
+  ISR` line at all** — same quiet negative as runs 3-5. `CSIPHY4
+  status1` shows `Ln0..3=0x5` on all four physical lane-status bits,
+  but that is not 4-lane programming: this tree propagates the lane
+  count from the *sensor* endpoint end-to-end — `camss.c:4693/:4699`
+  parse `imx615_ep`, `camss.c:5208` sets `csiphy->cfg.csi2 =
+  &csd->interface.csi2`, `camss-csid.c:1286-1289` sets
+  `csid->phy.lane_cnt = lane_cfg->num_data` (= 2) with `lane_assign`
+  from the `<1 2>` positions; the `csiphy4_ep data-lanes=<0 1 2 3>`
+  cell (base dts `:1519-1521`) is not read for lane config on this
+  path. So the lane-count axis is exhausted end-to-end at 2 lanes.
+  Remaining grounded unknowns: lane *positions* (`<0 1>` vs `<1 2>`)
+  and SM8650-QRD-style DT alignment; blocker 4.1 also needs more
+  cold-boot samples (this one identified OK).
 - (append next findings here, newest last, with `file:line` or journal quotes)

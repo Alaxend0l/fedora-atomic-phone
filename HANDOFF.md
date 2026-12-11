@@ -711,6 +711,25 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    check meaningless. Side effect until the flash lands: on the *old*
    running DTB (4-lane endpoint) a fresh imx615 rebind would now fail
    that same lane check — transient, gone at reboot.
+   **C3 run 1 ran 2026-12-11 (post-flash): NEGATIVE — lane axis closed
+   end-to-end at 2 lanes; 4.1 not reproduced this cold boot**
+   (`probes/20261211-c3a1-2lane-preview-stream.out`): owner flashed
+   `b5dcba0c…` (`#5` 14:18), cold-boot identify OK at 15:24:53 with no
+   rebind — the 4.1 `-5` did not reproduce in this one sample (needs
+   repeats, not proof it is fixed). All expectations confirmed except
+   the frame: DTB cells `data-lanes 1 2` + `link-frequencies
+   0x16432860`, subdev `link_frequency (373500000 0x16432860)`,
+   `CSIPHY4 settle_cnt=31` (373.5 MHz math; `820cc756…` + DTB cell
+   disambiguate from run 3's 31) — but 0-byte / exit 124 and **no
+   `CSID4 ISR` line at all**. Source-verified propagation: the
+   sensor endpoint's `<1 2>` reaches every stage (`camss.c:4693/:4699`
+   parse → `camss.c:5208` `csiphy->cfg.csi2` → `camss-csid.c:1286-1289`
+   `csid->phy.lane_cnt = 2`), so the `status1 Ln0..3=0x5` bits are
+   physical lane status, not 4-lane programming, and the
+   `csiphy4_ep data-lanes` cell is not read on this path. Lane
+   *count* is exhausted; grounded unknowns left: lane *positions*
+   (`<0 1>` vs `<1 2>`) and QRD-style DT alignment — next flash batch
+   if the owner approves.
    **Kamoso is installed on the root (owner)** — C5's GUI acceptance
    step before ATL. The pinned tree also already carries the C-PHY
    SM8650 lane tables (`camss-csiphy-3ph-1-0.c:1087+`), so stage 2 has
