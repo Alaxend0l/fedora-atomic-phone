@@ -2008,29 +2008,28 @@ diff our DT against (endpoint lane positions, link-frequency value).
 - **0060 A/B (2026-12-12, `20261212-0060-dt-lanes-12-ab.out`,
   owner flash `fap-boot_b.img bda953f2` + reboot + ko swap
   `18856b36`): front DT `data-lanes <1 2>` came back
-  `ctrl5=0x85` — **NEGATIVE but second-order VOID on the
-  intended offset**: camss resolved pos `0,1` (`:4731
-  pos = data_lanes[i] - lane_base`, `lane_base=1` for
-  non-legacy), so `<1 2>` is a no-op relabel of the 0059
-  clamp's lanes — the one-position FPC offset (hypothesis
-  b) was never on the wire; true offset spelling is
-  `<2 3>` (v2). **Pinned tension (not overclaimed)**: the
-  same ko gave `0xd5` from `<0 1 2 3>` in runs 4–32
-  (fits `lane_base=0`; `<1 2>` there should have been
-  `0x94`) vs `0x85` from `<1 2>` in run 33 (fits
-  `lane_base=1`; `<0 1 2 3>` should have died `-22` at
-  `:4727`) — one leg always breaks; fwnode `:244/:248`
-  rules out sequential normalization (raw values kept
-  when present). v2 `<2 3>` discriminates empirically.
-  `status1` grounded further: it reads FIVE per-lane
-  instances at offset `0xc4` (`CLK=0x0ec4, Ln0=0x00c4,
-  Ln1=0x04c4…`) — run 33 `Ln1=0x5` fits the run-32
-  enable-mask model; the `Ln0 0x5→0x0` shift at identical
-  ctrl5 recorded unexplained. Cold-boot transient exactly
-  as predicted (`-22 data lanes 2 not supported` pre-
-  swap); rear PASS `+11`/201 MB on the new DTB;
-  `status0` still all-zero (probe untouched since pos
-  0,1). Phone: DTB `<1 2>`, camss `432602b7`, imx615
+  `ctrl5=0x85` — **same-day addendum resolves the pinned
+  tension: FULL VOID on hypothesis (b), my `lane_base=1`
+  reading was a DECODE ERROR**. The override `&imx615_ep`
+  only ever touched the sensor-side endpoint (phandle
+  `0x10e`); `dtc` of the flashed DTB shows the CSIPHY-side
+  endpoint camss actually parses — `isp@acb6000 port@4`,
+  phandle `0x5e` — still `data-lanes = <0x00 0x01 0x02
+  0x03>`. One model fits runs 4–33 with `lane_base=0`
+  throughout: isp `<0 1 2 3>` → `0xd5` unclamped, `0x85`
+  under the 0059 clamp — the one-position FPC offset was
+  never on the wire and the fdtget gate only verified the
+  sensor endpoint. Sensor-side `<1 2>` count still drives
+  the cold-boot `-22 :1154` equality (ko `NUM=2` needed).
+  **v2 recipe (grounded)**: base DT labels it `csiphy4_ep`
+  (`sm8650-oneplus-waffle.dts :1519`) → override
+  `&csiphy4_ep { data-lanes = <1 2>; }` → predicted
+  `ctrl5=0x94`, `status1 Ln1=Ln2=0x5`. `status1` grounding
+  stands (five per-lane `0xc4` instances; `Ln1=0x5` fits
+  the mask-echo model, `Ln0 0x5→0x0` shift unexplained).
+  Cold-boot transient as predicted; rear PASS `+11`/201 MB
+  on the new DTB; `status0` still all-zero. Phone: DTB
+  sensor `<1 2>`/isp `<0 1 2 3>`, camss `432602b7`, imx615
   `18856b36`, ov64b `ec5b799b`; previous image restorable
   by re-flash.
 - (append next findings here, newest last, with `file:line` or journal quotes)

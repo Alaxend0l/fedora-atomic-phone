@@ -105,3 +105,46 @@
 # in-memory camss 432602b7, imx615 18856b36 (0060 v1),
 # ov64b ec5b799b. Previous snapshot fap-boot_b.img
 # restorable by re-flash + reboot (no opening).
+#
+# == SAME-DAY ADDENDUM: the pinned "tension" is RESOLVED -
+# the lane_base=1 reading above was a DECODE ERROR ===
+# dtc -I dtb -O dts of the ACTUALLY FLASHED install.dtb
+# (/tmp/cam-0060.dts re-decoded after the run): the CSIPHY
+# side endpoint - isp@acb6000 port@4, the endpoint camss
+# parses (remote-endpoint <0x10e> back-link, phandle <0x5e>
+# the front journal's lncfg comes from) - still reads
+#   data-lanes = <0x00 0x01 0x02 0x03>   (:68 of the
+#   isp@acb6000 sub-dump)
+# The 0060 dtsi override &imx615_ep { data-lanes = <1 2> }
+# only ever touched the SENSOR-side endpoint (phandle
+# <0x10e>, :2096-2100). Consequence: ONE consistent model
+# for runs 4-33, no paradox, lane_base=0 (legacy_phy)
+# throughout:
+#   camss.c :4731 pos = data_lanes[i] - 0 from the ISP-side
+#   <0 1 2 3> in EVERY run -> unclamped ctrl5=0xd5 (runs
+#   4-31), 0059 clamp i<2 -> pos 0,1 -> 0x85 (runs 32, 33).
+#   Run 33's 0x85 was NEVER evidence of lane_base=1 - the
+#   isp endpoint did not change between the 0053 and 0060
+#   flashes; the fdtget gate (data-lanes <0x01 0x02>)
+#   verified the sensor endpoint only.
+#   The sensor-side <1 2> count IS what drove the cold-boot
+#   -22 "number of CSI2 data lanes 2 is not supported"
+#   (:1154 vs on-disk NUM=4) and requires ko NUM=2 - keep.
+# Verdict amended: 0060 v1 is a FULL VOID on hypothesis (b)
+# (not second-order): the CSIPHY lane positions were never
+# on the wire. status0 all-zero stands; the (b) offset
+# remains UNTESTED.
+# 0060 v2 recipe (grounded): the base board DT labels the
+# isp endpoint csiphy4_ep (sm8650-oneplus-waffle.dts :1519,
+# beside csiphy0/1/2_ep :1489-1519) -> dtsi override
+#   &csiphy4_ep { data-lanes = <1 2>; }
+# (isp side pos 1,2 under lane_base=0 -> predicted
+# ctrl5=0x80|BIT(2)|BIT(4)=0x94 under the 0059 clamp;
+# status1 mask echo predicts Ln1=Ln2=0x5, Ln0=Ln3=0x0).
+# Sensor-side &imx615_ep stays <1 2> (count 2 = ko
+# IMX615_NUM_DATA_LANES=2, probe equality) - the single
+# variable is the isp endpoint VALUES. Retrospective
+# corroboration: run 24's 0053 flash <0 1 2 3> on
+# &imx615_ep probed fine - the :4727 lane 0 < lane_base=1
+# rejection never fired because camss never parsed those
+# cells on the isp side.
