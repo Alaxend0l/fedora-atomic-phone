@@ -1,33 +1,60 @@
 SPDX-License-Identifier: AGPL-3.0-or-later
 From: fap agent <agent@fedora-atomic-phone>
-Subject: [PATCH] media: imx615: endpoint default bus-type C-PHY (A/B 0061)
+Subject: [PATCH] media: imx615: endpoint default C-PHY + 3 lanes (A/B 0061 v2)
 
 Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
 
 Hypothesis (c) from the 0058 live list (probes/
 20261212-0058-mode-0303-0x02-ab.out): the front module may
 speak MIPI C-PHY, not D-PHY - every host-side lane-mapping
-and register axis is now closed (0060 v2 isp-side
-data-lanes <1 2> hit ctrl5=0x94 with status0 all-zero,
-probes/20261212-0060v2-csiphy4-ep-ab.out) and the (a)
-OTP-ordering audit found no grounded vendor preview-path
-write we omit (probes/20261212-imx615-otp-qsc-order-audit.
-out). 0061 flashes bus-type = <2> (C-PHY) on BOTH DT
-endpoints; the fwnode core reads the DT cell
-(v4l2-fwnode.c :480) and returns -ENXIO when the
-driver-preset default disagrees (:491-496:
-vep->bus_type != mbus_type), and imx615_parse_hw_config
-presets V4L2_MBUS_CSI2_DPHY (:1106) - so the ko must
-mirror the DT exactly as 0053/0060 mirrored
-IMX615_NUM_DATA_LANES for the :1154 count equality.
-Single variable: the default bus_type only - link
-frequencies, lane count, regulators, mode tables and the
-camss side (which takes is_cphy from the isp endpoint)
-untouched.
+and register axis is closed (0060 v2 isp-side data-lanes
+<1 2> hit ctrl5=0x94 with status0 all-zero, probes/
+20261212-0060v2-csiphy4-ep-ab.out) and the (a) OTP-ordering
+audit found no grounded vendor preview-path write we omit
+(probes/20261212-imx615-otp-qsc-order-audit.out). 0061 v1
+flashed bus-type = <2> and was a VOID: this tree's enum
+v4l2_fwnode_bus_type (include/media/v4l2-fwnode.h :171-181)
+numbers GUESS=0, CSI2_CPHY=1, CSI1=2, CCP2=3, CSI2_DPHY=4 -
+NOT the MIPI DT binding doc's 1=DPHY/2=CPHY - so <2>
+parsed as CSI-1, camss.c :4705-4707 printed 'Unsupported
+bus type 3' and camss probe died -22 with no graph at all
+(probes/20261212-0061-cphy-bus-type-ab.out). Retrospective
+correction from the same evidence: the rear C5-accepted
+ov64b path has ALWAYS been C-PHY (base dts :1489-1493/
+:1667-1671 bus-type = <1> + <0 1 2>, confirmed by the
+0040-era journal 'CSIPHY0 enable settle: ... cphy=1'),
+while the front endpoints carry no bus-type cell in the
+base DT - fwnode :239-241 defaults an absent cell to
+V4L2_MBUS_CSI2_DPHY, which is exactly the cphy=0 seen for
+CSIPHY4 in runs 4-34 (the D-PHY ctrl5/status0 decodes
+stay valid for those runs).
+0061 v2 flashes bus-type = <1> + data-lanes <0 1 2> on
+BOTH front endpoints, byte-for-byte the rear spelling.
+The ko must mirror the DT twice: :1106 default DPHY ->
+CPHY (fwnode :491-496 returns -ENXIO on driver/DT
+disagreement) and IMX615_NUM_DATA_LANES 2 -> 3 (probe
+:1154 enforces num_data_lanes equality, the 0053/0060
+equality-mirror pattern; camss.c :4716 also hard-requires
+exactly 3 data lanes under is_cphy). Pinned coupling
+(0049-confounder class): the mode row keeps 0x0303=0x02
+(0058 live value) while the DT/ko count moves to 3 -
+0020 grounded 0x0303 as the D-PHY lane count; under
+C-PHY these count cells serve the camss :4716 gate, not a
+re-grounded 0x0303 claim. link-frequencies, regulators,
+mode tables and the camss ko stay untouched.
 
 --- a/drivers/media/i2c/imx615.c
 +++ b/drivers/media/i2c/imx615.c
-@@ -1105,6 +1105,6 @@
+@@ -68,7 +68,7 @@
+ /* CSI2 HW configuration */
+ #define IMX615_LINK_FREQ		455000000LL /* A/B 0053 flash: vendor-native 4-lane config; base dts :1704-1708 cell 0x1b1ebfc0 = 455000000 (stage-1 original) */
+-#define IMX615_NUM_DATA_LANES		2 /* A/B 0060 flash: DT data-lanes=<1 2>; probe :1119 enforces equality */
++#define IMX615_NUM_DATA_LANES		3 /* A/B 0061 v2 flash: DT bus-type=<1> C-PHY data-lanes=<0 1 2>; camss :4716 requires 3 under is_cphy; probe :1154 enforces equality */
+ 
+ #define IMX615_PIXEL_ARRAY_WIDTH		6560
+ #define IMX615_PIXEL_ARRAY_HEIGHT		4928
+ 
+@@ -1105,7 +1105,7 @@
  	struct fwnode_handle *fwnode = dev_fwnode(imx615->dev);
  	struct v4l2_fwnode_endpoint bus_cfg = {
 -		.bus_type = V4L2_MBUS_CSI2_DPHY

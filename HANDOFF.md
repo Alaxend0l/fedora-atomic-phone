@@ -1473,32 +1473,43 @@ DT labels it `csiphy4_ep` (waffle.dts :1519) -> override
 ctrl5=0x94, status1 Ln1=Ln2=0x5. status1 grounding stands
 (5 per-lane 0xc4 instances; Ln0 0x5->0x0 unexplained).
 Rear PASS +11/201 MB; cold-boot -22 pre-swap as
-   **0060 v2 NEGATIVE on (b) + (a) audit CLOSED + 0061
-PREPARED (2026-12-12): run 34 (20261212-0060v2-
-csiphy4-ep-ab.out) hit both predictions (ctrl5=0x94,
-status1 Ln1=Ln2=0x5) yet status0 stayed all-zero -
-hypothesis (b) falsified on the CORRECT endpoint, all
-host-side DT lane axes exhausted. (a) research lift
-(20261212-imx615-otp-qsc-order-audit.out): the MTK
-reference stages the 1560-byte EEPROM QSC block
-(0xE00 -> sensor 0xC500..0xCB17, :277-301) at probe
-but pushes it ONLY from custom3 (:2364, flag 0x1418==1)
-- never in preview/normal power-up -> no grounded (a)
-A/B. 0061 = hypothesis (c) bus-type=<2> C-PHY on BOTH
-endpoints (20261212-0061-flash-prepared.out): patch
-0061 mirrors the ko default (:1106 DPHY->CPHY, fwnode
-:491-496 -ENXIO guard); build gate imx615 18856b36 ->
-e6a225ad, camss 432602b7/ov64b ec5b799b 0-delta;
-snapshot 20261212-0061-cphy-bus-type/ on the
-workstation; ko staged imx615-0061.ko e6a225ad +
-swap-imx615-0061.sh. OWNER: fastboot flash boot_b +
-reboot (reversible via 0060 v2 35396703; expect
-sensor -ENXIO pre-swap). Then run 35: C3 check, swap,
-rear control, front journal - readout moves to the
-C-PHY words (cphy=1, cphy-lane-status Ln0-2, ctrl5=
-lane_mask); probe = csid4 frames or non-zero
-cphy-lane-status -> (c) confirmed, still-zero leaves
-the closed QC HAL.**
+   **0061 v1 VOID (enum decode error) + retrospective
+correction + 0061 v2 PREPARED (2026-12-12): run 35
+(20261212-0061-cphy-bus-type-ab.out): bus-type=<2> was
+a decode error of this tree's enum v4l2_fwnode_bus_type
+(v4l2-fwnode.h :171-181: GUESS=0, CSI2_CPHY=1, CSI1=2,
+CCP2=3, CSI2_DPHY=4 - NOT the DT-binding 1=DPHY/2=CPHY)
+-> "Unsupported bus type 3" (camss :4706) -> probe -22,
+NO entities, zero (c) observations; imx615 -ENXIO.
+RETROSPECTIVE: base dts :1489-1493/:1667-1671 write
+bus-type=<1>+<0 1 2> on the REAR endpoints - the C5-
+accepted ov64b always ran C-PHY (0040-era "CSIPHY0
+enable settle: ... cphy=1"); the front endpoints carry
+no bus-type cell -> fwnode :239-241 DPHY default, so
+runs 4-34 cphy=0 + D-PHY ctrl5/status0 decodes stay
+valid. Phone camera DOWN until v2 flash or re-flash of
+0060 v2 35396703. 0061 v2 (20261212-0061v2-flash-
+prepared.out): bus-type=<1> + data-lanes <0 1 2> on
+BOTH front endpoints (byte-for-byte the rear spelling;
+camss :4716 requires exactly 3 lanes under is_cphy);
+patch 0061 v2 (e5b42cb0) mirrors ko :1106 DPHY->CPHY +
+IMX615_NUM_DATA_LANES 2->3 (:1154 equality); standalone
+git apply --check must replay series 0001-0060 on the
+reset tree first (apply_patches :248-256) - FORWARD-
+CHECK-OK. Build 1797082485 gate: imx615 e6a225ad ->
+661c6b50 (variable), camss 432602b7/ov64b ec5b799b
+0-delta, modules.builtin 539; DTB decoded bus-type
+<0x01>+<0x00 0x01 0x02> both endpoints; snapshot
+20261212-0061v2-cphy-bus-type-1/ on the workstation;
+ko staged imx615-0061v2.ko 661c6b50 + swap-imx615-
+0061v2.sh. OWNER: fastboot flash boot_b + reboot.
+Run 35: expect imx615 -ENXIO-absent pre-swap (on-disk
+18856b36 DPHY/NUM=2) but camss probes fine; after swap
+readout = cphy=1 settle, ctrl5=lane_mask (3ph :1876-
+1877), cphy-lane-status Ln0-2 + cmn-status0/6-15 (the
+D-PHY 0xc4 model does not apply); probe = csid4 frames
+or non-zero cphy-lane-status -> (c) confirmed,
+still-zero leaves the closed QC HAL (a/b/c all closed).**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

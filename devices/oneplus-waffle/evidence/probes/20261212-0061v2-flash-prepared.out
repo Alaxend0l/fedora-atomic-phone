@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0061 v2 flash batch prepared (2026-12-12, no flash yet -
+# OWNER action): hypothesis (c) MIPI C-PHY on the front
+# IMX615 path, retried with the CORRECT DT cells after
+# v1's enum-decode VOID (20261212-0061-cphy-bus-type-ab.
+# out: this tree's enum v4l2_fwnode_bus_type numbers
+# CSI2_CPHY=1, CSI1=2, CSI2_DPHY=4 - v4l2-fwnode.h
+# :171-181 - so <2> parsed as CSI-1 and camss died
+# 'Unsupported bus type 3' -22 with no graph).
+# Repo: dtsi (md5 3b003a39) sets bus-type = <1> +
+# data-lanes = <0 1 2> on BOTH front endpoints
+# (&imx615_ep phandle 0x10e and &csiphy4_ep phandle 0x5e)
+# - byte-for-byte the rear C5-accepted ov64b spelling
+# (base sm8650-oneplus-waffle.dts :1489-1493 csiphy0_ep,
+# :1667-1671 ov64b_ep); link-frequencies 455000000 kept
+# byte-identical (its unit becomes symbols/s under C-PHY
+# - part of the single bus-type variable, not a second
+# tuning axis). Patch 0061 v2 (md5 e5b42cb0) mirrors the
+# ko TWICE: :1106 default V4L2_MBUS_CSI2_DPHY -> CPHY
+# (fwnode :491-496 -ENXIO on DT/driver disagreement) and
+# IMX615_NUM_DATA_LANES 2 -> 3 (probe :1154 equality, the
+# 0053/0060 pattern; camss.c :4716 also hard-requires
+# exactly 3 data lanes under is_cphy - silent -EINVAL
+# with 2). series md5 db475e14 UNCHANGED (same filename).
+# FORWARD-CHECK LESSON (pinned): `git apply --check` in
+# isolation runs against the pristine WAFFLE_COMMIT tree,
+# where patch 0053's comment context and 0060's NUM=2
+# line do not both exist - the standalone check must
+# replay the series prefix (reset --hard + clean -fdq +
+# apply 0001..0060, the exact apply_patches() recipe
+# :248-256) before checking 0061 -> FORWARD-CHECK-OK.
+# The build itself always replays the full series from
+# the reset tree, so the in-series application was never
+# broken (kernel log :38 'applied: 0061...').
+# kernel --full build 1797082485 exit 0 (38 patches
+# applied 0001-0028 + 0035-0061): gate imx615.ko
+# e6a225ad (v1) -> 661c6b50 (the variable: CPHY + NUM=3),
+# qcom-camss.ko 432602b7 0-delta, ov64b.ko ec5b799b
+# 0-delta, modules.builtin 539.
+# dtb+initramfs+images chain (helpers dtb initramfs
+# images): pid 3792439, log /tmp/waffle-dtb-1797083634.log
+# (0061 applied :50, install bootargs :57).
+# BUILT install DTB gate (dtc -I dtb -O dts
+# stage/sm8650-oneplus-waffle-fap-install.dtb >
+# /tmp/cam-0061v2.dts) - BOTH endpoints, per the v1 lesson:
+#   isp@acb6000 port@4 (phandle 0x5e):
+#     bus-type:        0x01  (C-PHY, the corrected cell)
+#     data-lanes:      0x00 0x01 0x02  (3 cells, :4716)
+#     remote-endpoint: 0x10e
+#   sony,imx615 endpoint (phandle 0x10e):
+#     bus-type:        0x01
+#     data-lanes:      0x00 0x01 0x02
+#     link-frequencies: 0x00 0x1b1ebfc0 = 455000000
+# Rule-6 snapshot ~/Develop/fap-build/snapshots/
+# 20261212-0061v2-cphy-bus-type-1/, sha256sum -c clean on
+# the builder AND after scp to the workstation (owner
+# flashes the local path):
+#   fap-boot_b.img (201326592 B) + install.dtb (151621 B)
+# Post-flash expectations: the on-disk imx615 ko is still
+# 18856b36 (0060: DPHY default, NUM=2) on the first cold
+# boot -> sensor probe dies -ENXIO (fwnode :491-496 vs
+# bus-type=<1>) AND even the count would mismatch :1154;
+# camss itself parses fine (is_cphy + 3 lanes passes
+# :4705/:4716) so the graph exists with imx615 absent
+# until swap-imx615-0061v2.sh stages 661c6b50 (same
+# transient class as 0053/0060 v1, pinned up front).
+# Predicted observables after the swap:
+#   CSIPHY4 'enable settle: ... cphy=1' (matching the
+#   rear's 0040-era 'CSIPHY0 enable settle: ... cphy=1');
+#   ctrl5 = csiphy_get_lane_mask (3ph :1876-1877
+#     is_cphy branch - the D-PHY 0x80|BIT(pos*2) formula
+#     and the 0059 id==4 clamp semantics no longer
+#     apply to the front);
+#   live readout = the 0048 ladder's C-PHY words:
+#     'enable cphy-lane-status: Ln0..Ln2' + cmn-status0/
+#     6-15 (the D-PHY status0/status1 0xc4-instance
+#     model from run 34 does NOT apply verbatim);
+#   THE probe: csid4 frame delta > 0 or any non-zero
+#     cphy-lane-status under cphy=1 -> (c) confirmed
+#     (front is C-PHY like the rear); still-zero leaves
+#     (a), already audit-closed (20261212-imx615-otp-
+#     qsc-order-audit.out), as the only remainder - the
+#     wall would then point at the closed-source QC HAL.
+# Pinned coupling (0049-confounder class): the ko mode
+# row keeps 0x0303=0x02 (0058 live value) while the DT/ko
+# COUNT moves to 3 - 0020 grounded 0x0303 == lane count
+# for D-PHY rows; under C-PHY these count cells serve the
+# camss :4716 gate, not a re-grounded 0x0303 claim.
+# Phone state now (post-v1 VOID): DTB front bus-type=<2>
+# (broken graph, NO /dev/media0 entities), on-disk camss
+# 432602b7 + imx615 18856b36 + ov64b ec5b799b; the camera
+# is DOWN until the v2 flash. ko staged: imx615-0061v2.ko
+# 661c6b50 + swap-imx615-0061v2.sh.
+# OWNER ACTION NEXT (agent never flashes): fastboot flash
+# boot_b ~/Develop/fap-build/snapshots/
+# 20261212-0061v2-cphy-bus-type-1/fap-boot_b.img +
+# reboot; fully reversible without opening the phone
+# (re-flash the 0060 v2 image 35396703 + reboot).
+# Run 35 procedure after the flash: C3 cold-boot check
+# (all four entities 1 link expected EXCEPT imx615
+# -ENXIO-absent pre-swap - verify camss itself probed,
+# no 'Unsupported bus type'), then swap-imx615-0061v2.sh,
+# rear control (ov64b +11/201 MB), front stream-on ladder
+# + C-PHY words.

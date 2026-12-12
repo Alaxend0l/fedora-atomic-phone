@@ -2118,4 +2118,56 @@ diff our DT against (endpoint lane positions, link-frequency value).
   verbatim; probe = csid4 frames or non-zero
   `cphy-lane-status` → (c) confirmed; still-zero leaves
   the closed-source QC HAL. Reversible: re-flash `35396703`.
+- **0061 v1 flash NEGATIVE-BY-VOID + retrospective
+  correction (2026-12-12, `20261212-0061-cphy-bus-type-
+  ab.out`, OWNER flashed `20261212-0061-cphy-bus-type/`):
+  `bus-type = <2>` was a DECODE ERROR of this tree's
+  `enum v4l2_fwnode_bus_type` (`v4l2-fwnode.h :171-181`:
+  GUESS=0, CSI2_CPHY=**1**, CSI1=**2**, CCP2=3, CSI2_DPHY=
+  4 — the MIPI DT binding doc's 1=DPHY/2=CPHY numbering
+  does NOT apply). Cell `<2>` parsed as CSI-1 →
+  `qcom-camss acb6000.isp: Unsupported bus type 3`
+  (`camss.c :4706`) → probe `-22`, `media-ctl` lists NO
+  entities, ZERO observations on (c); imx615 `-ENXIO`
+  (patch 0061 ko preset CPHY vs DT). RETROSPECTIVE FIX
+  for runs 4–34 decodes: the base board DT writes
+  `bus-type = <1>` + `<0 1 2>` on csiphy0/1/2_ep +
+  imx581/lyt808/ov64b endpoints (`sm8650-oneplus-waffle.
+  dts :1489-1493/:1519-area/:1667-1671`) — the REAR
+  C5-accepted path has ALWAYS been C-PHY (0040-era
+  journal `CSIPHY0 enable settle: ... cphy=1`); the front
+  `csiphy4_ep`/`imx615_ep` carry NO bus-type cell in the
+  base DT → fwnode `:239-241` defaults an absent cell to
+  D-PHY, so the cphy=0 and every D-PHY ctrl5/status0
+  decode in runs 4–34 stay valid. Phone camera DOWN
+  (no graph) until v2 or re-flash of 0060 v2 `35396703`.
+- **0061 v2 flash batch prepared (2026-12-12, this
+  entry): hypothesis (c) again with the CORRECT cells —
+  `bus-type = <1>` + `data-lanes = <0 1 2>` on BOTH
+  front endpoints, byte-for-byte the rear C5 spelling.
+  camss `:4703` sets `is_cphy`, `:4705` accepts CPHY for
+  `CAMSS_8650`, `:4716` hard-requires exactly 3 data
+  lanes (silent `-EINVAL` otherwise), so patch 0061 v2
+  (`e5b42cb0`) mirrors the ko TWICE: `:1106` default
+  DPHY→CPHY (fwnode `:491-496` `-ENXIO` guard) +
+  `IMX615_NUM_DATA_LANES 2 → 3` (`:1154` equality, the
+  0053/0060 pattern; forward-check = replay series
+  0001–0060 on the reset tree, `git apply --check` OK —
+  the standalone check must match the post-0060 state,
+  pinned lesson). dtsi `3b003a39`. Pinned coupling
+  (0049-confounder class): the mode row keeps
+  `0x0303=0x02` (0058 live) while the DT/ko COUNT moves
+  to 3 — 0020 grounded 0x0303 as the D-PHY lane count;
+  under C-PHY the count cells serve camss `:4716`, not a
+  re-grounded 0x0303 claim. link-frequencies 455000000
+  byte-identical (unit becomes symbols/s under C-PHY —
+  part of the one bus-type variable). Readout: `enable
+  settle: ... cphy=1` on CSIPHY4, ctrl5 =
+  `csiphy_get_lane_mask` (3ph `:1876-1877`), live
+  C-PHY words `cphy-lane-status Ln0-2` + cmn-status0/
+  6-15 — the D-PHY status0/1 0xc4 model does NOT apply
+  verbatim. Probe: csid4 frame delta > 0 or non-zero
+  `cphy-lane-status` → (c) confirmed (front C-PHY like
+  the rear); still-zero leaves (a), audit-closed, as the
+  remainder. Reversible: re-flash 0060 v2 `35396703`.
 - (append next findings here, newest last, with `file:line` or journal quotes)
