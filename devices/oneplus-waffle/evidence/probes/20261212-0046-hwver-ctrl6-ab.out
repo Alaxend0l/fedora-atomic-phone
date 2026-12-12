@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0046 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 078ef425 (0025-0028+0035-0046) swapped via
+# swap-camss-0046.sh; rear-verify-sfmt.sh run 16. 0046 sampled
+# the named CMN_CSI_COMMON_STATUSn(0) = 0x10B0 before (hwver-pre)
+# and after (hwver-post) csiphy_hw_version_read()'s
+# writel(CSIPHY_3PH_CMN_CSI_COMMON_CTRL6_SHOW_REV_ID = BIT(1),
+# CTRLn(6)) at camss-csiphy-3ph-1-0.c:930 - the ONLY MMIO write
+# left between csiphy_reset() and the pre-lanes_enable bracket
+# after 0043 (reset 0x0 x3) and 0045 (all five power steps 0x0).
+# Values (run 16, journal 09:50):
+# CSIPHY0 ov64b:   hwver-pre 0x0  hwver-post 0x0
+# CSIPHY1 lyt808:  hwver-pre 0x0  hwver-post 0x0
+# CSIPHY2 imx581:  hwver-pre 0x0  hwver-post 0x0
+# CSIPHY4 imx615:  hwver-pre 0x0  hwver-post 0x0
+# Verdict: NEGATIVE - the CTRL6 SHOW_REV_ID write does not set
+# bit2 either. The MMIO-write hypothesis is now EXHAUSTED:
+# every writel in csiphy_set_power_legacy(on=1) +
+# csiphy_reset() + csiphy_hw_version_read() has been bracketed
+# (0042 in-lanes_enable x4, 0043 reset x3, 0044 base_clk_mux
+# NULL, 0045 power steps x5, 0046 CTRL6 x2) and front b0 stays
+# 0x0 throughout, yet 0041's pre-lanes_enable bracket at
+# camss-csiphy.c:310 reads 0x4. The set moment lies in the
+# write-free gap between hwver-post (end of set_power, :249)
+# and the pre-enable sample (:310) - that gap contains only
+# the sensor's own stream-on (I2C + CSI lane drive) and elapsed
+# time. Remaining hypotheses: (a) asynchronous D-PHY level
+# status - bit2 = clock-lane LP/HS state read live, and the
+# 0042 rear 0xff-vs-0x0 pattern fits a clocked-read word; or
+# (b) the sensor asserting its CSI clock lane before CSIPHY
+# lanes_enable. Next axis (0047): time-order the front 0x4
+# against the sensor s_stream call (sample 0x10B0 in
+# csiphy_s_stream right after csiphy_set_power returns and
+# right before csiphy_stream_on_legacy).
+# Run 16 behaviour identical to runs 4-15: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN
+# +1. Gate: modules.builtin 539 (0-delta), ov64b ec5b799b /
+# imx615 61f099b8 unchanged; build exit 0 (patch 5916f6a,
+# both repos md5 8d93eaca / series 6f501b39 pre-launch).
+# Phone runs ko 078ef425 (NOT C5-accepted 2b6924d2; clean-ko
+# re-confirmation 20261212-c5-recheck-2b6924d2.out stands).
+
+== run 16 probe output (ko 078ef425) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 263676 -> 263687 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 21 -> 22 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 19 -> 20 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 28 -> 29 (delta 1), raw 0 bytes ==
+
+== 0046 hwver bracket lines (journal 09:50) ==
+Dec 12 09:50:07 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 hwver-pre irq-status0: b0=0x0
+Dec 12 09:50:07 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 hwver-post irq-status0: b0=0x0
+Dec 12 09:50:13 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 hwver-pre irq-status0: b0=0x0
+Dec 12 09:50:13 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 hwver-post irq-status0: b0=0x0
+Dec 12 09:50:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 hwver-pre irq-status0: b0=0x0
+Dec 12 09:50:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 hwver-post irq-status0: b0=0x0
+Dec 12 09:50:46 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 hwver-pre irq-status0: b0=0x0
+Dec 12 09:50:46 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 hwver-post irq-status0: b0=0x0

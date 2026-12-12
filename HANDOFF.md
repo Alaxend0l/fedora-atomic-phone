@@ -1274,6 +1274,16 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    `writel(BIT(1), CTRLn(6))` (`:930`), the ONLY MMIO
    write left before 0041's pre-enable `0x4`. Next:
    0046 hwver-pre/post. Phone runs ko `09160136`.**
+   **0046 measured (`20261212-0046-hwver-ctrl6-ab.out`, ko
+   `078ef425`): `hwver-pre`/`hwver-post` around
+   `writel(BIT(1), CTRLn(6))` read `0x0` on every PHY -
+   MMIO-write hypothesis EXHAUSTED (0042/0043/0044/0045/
+   0046 bracket every writel at 0x0); front bit2 set
+   moment is the WRITE-FREE gap between `hwver-post`
+   (`:249`) and 0041's pre-enable `0x4` (`:310`) - only
+   sensor stream-on + time in between. Next: 0047
+   time-order against sensor `s_stream`. Phone runs ko
+   `078ef425`.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

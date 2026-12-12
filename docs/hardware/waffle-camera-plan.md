@@ -1614,4 +1614,27 @@ diff our DT against (endpoint lane positions, link-frequency value).
   missing the same-line-brace `if (ret < 0) {` form. Phone runs
   ko `09160136`; C5 was re-confirmed on the clean ko immediately
   before this swap.
+- **0046 A/B (2026-12-12, `20261212-0046-hwver-ctrl6-ab.out`):
+  NEGATIVE — `hwver-pre`/`hwver-post` around
+  `csiphy_hw_version_read()`'s `writel(BIT(1), CTRLn(6))`
+  (`camss-csiphy-3ph-1-0.c:930`) read `0x0` on every PHY — the
+  MMIO-write hypothesis is now EXHAUSTED.** ko `078ef425`
+  hot-swapped, run 16. Every `writel` in the power-up path is
+  bracketed with `0x0`: 0042 (in-`lanes_enable` ×4), 0043
+  (reset ×3), 0044 (`base_clk_mux` NULL), 0045 (power steps ×5),
+  0046 (CTRL6 ×2) — yet 0041's pre-`lanes_enable` bracket
+  (`camss-csiphy.c:310`) reads `0x4`. The front bit2 set moment
+  is the **write-free gap** between `hwver-post` (end of
+  `csiphy_set_power_legacy`, `:249`) and `:310` — containing
+  only the sensor's own stream-on and elapsed time. Remaining:
+  (a) async D-PHY level status (bit2 = live clock-lane state;
+  fits 0042's rear `0xff` clock-gated reads) or (b) the sensor
+  driving its CSI clock lane before `lanes_enable`. Next axis
+  0047: sample `0x10B0` in `csiphy_s_stream` after
+  `csiphy_set_power` returns and before `csiphy_stream_on_legacy`
+  to time-order against sensor `s_stream`. Run 16 behaviour
+  identical to runs 4–15. Gate: modules.builtin 539 0-delta,
+  ov64b `ec5b799b`/imx615 `61f099b8` unchanged; build `exit 0`,
+  both repos md5 `8d93eaca`/series `6f501b39` pre-launch. Phone
+  runs ko `078ef425`.
 - (append next findings here, newest last, with `file:line` or journal quotes)
