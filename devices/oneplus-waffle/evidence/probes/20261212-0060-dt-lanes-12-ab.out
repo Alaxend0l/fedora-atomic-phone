@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0060 A/B (2026-12-12, atl-oneplus12, OWNER flash of
+# fap-boot_b.img bda953f2 + reboot + ko swap): front DT
+# data-lanes <0 1 2 3> -> <1 2> to test hypothesis (b)
+# (FPC lane-pin offset). RESULT: NEGATIVE - but a SECOND-ORDER
+# VOID on the intended permutation, with a grounding that
+# corrects the endpoint-audit decode: modern (non-legacy)
+# CSIPHY DT lane numbers are 1-BASED.
+# Patch 0060 v1 (md5 a2f9cb43, series 0e4779c3, dtsi
+# 36881839, commit 58d0228): dtsi &imx615_ep data-lanes
+# <1 2> + IMX615_NUM_DATA_LANES 4 -> 2 probe mirror.
+# Build 1797078725 exit 0; gate: imx615 13b3a0a3 ->
+# 18856b36 (the variable), camss 432602b7 0-delta,
+# ov64b ec5b799b 0-delta, modules.builtin 539; snapshot
+# 20261212-0060-dt-lanes-12/ fap-boot_b.img bda953f2
+# (201326592 B) + install.dtb 097c864a, SHA256SUMS clean;
+# fdtget decode of the BUILT dtb: data-lanes <0x01 0x02>,
+# link-frequencies 0x1b1ebfc0 (455 MHz), remote-endpoint
+# <0x5e> (CSIPHY4 port@4) all as intended (0053 stale-dtsi
+# guard passed; container listings 12:34 UTC = 07:34 local,
+# re-checked against the fresh-window find).
+# Cold boot (C3): imx615 ABSENT from the graph exactly as
+# predicted - journal 13:46:56 "number of CSI2 data lanes 2
+# is not supported" + "probe failed with error -22" (on-disk
+# 0058 ko NUM=4 vs new 2-lane DT, :1154 equality). Graph
+# check BEFORE swap: lyt808/imx581/ov64b all 1 link (no
+# ov64b bind flake this boot). swap-imx615-0060.sh -> 13:49:16
+# "identified successfully (id 0x0615, fab 0xb4)", all four
+# entities 1 link (432/436/440/444).
+# rear-verify-sfmt.sh run 33 (/tmp/opencode/rear-verify-sfmt33.out):
+#   ov64b 6-0010: csid0 0 -> 11 (+11), raw 201098240 bytes
+#     (rear PASS on the NEW DTB)
+#   imx615 3-0010: csid4 0 -> 1 (+1), raw 0 bytes (wall)
+# Front stream-on journal (13:50:07-13:50:22):
+#   enable settle: link_freq=455000000 settle_cnt=0x1e cphy=0
+#   CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0x85 ctrl7=0x7a
+#     -> THE PREDICTION MISS AND ITS ROOT CAUSE: ctrl5=0x85
+#        (pos 0,1), NOT the predicted 0x94 (pos 1,2).
+#        camss.c :4701-4733 (new tree):
+#          lncfg->clk.pos = mipi_csi2->clock_lane;
+#          u8 lane_base = camss->legacy_phy ? 0 : 1;
+#          lncfg->data[i].pos = mipi_csi2->data_lanes[i] - lane_base;
+#          (+:4727 rejects lane < lane_base)
+#        SM8650 endpoint parse resolves DT <1 2> to
+#        physical pos <0 1> (lane_base=1 subtraction) -
+#        i.e. EXACTLY the same lanes as the 0059 clamp's
+#        pos 0,1. The intended one-position FPC offset was
+#        therefore NOT on the wire: <1 2> is a no-op
+#        relabel, so the (b) permutation itself is
+#        second-order VOID (the flash, gate and rear
+#        control are real). The correct offset spelling is
+#        DT <2 3> (pos 1,2, ctrl5=0x94) - 0060 v2.
+#        UNRESOLVED TENSION pinned (do not overclaim): the
+#        SAME camss ko (432602b7 lineage) produced
+#        ctrl5=0xd5 (pos 0,1,2,3) from cells <0 1 2 3> in
+#        runs 4-32 - which fits lane_base=0 (legacy_phy),
+#        since lane 0 < lane_base=1 would hit the :4727
+#        "invalid data-lane 0" -22 rejection (indeed the
+#        factory cells <0 1> parse fine in runs 4-23) -
+#        while run 33's cells <1 2> -> pos 0,1 (0x85)
+#        imply lane_base=1. Ruled out with code:
+#        v4l2-fwnode.c :244 substitutes sequential
+#        dfl_data_lane_index(=1 for D-PHY)+i ONLY when
+#        data-lanes is ABSENT; :248 keeps raw array[i]
+#        when present (fdtget proves present: <0x01
+#        0x02>), and camss.c :4713 clock_lane=0 default
+#        matches the 0x0e clock block seen all along.
+#        So under lane_base=0 run 33 should have been
+#        0x94, and under lane_base=1 runs 4-32 should
+#        have died with -22 - one leg always breaks.
+#        Both observations are measured facts on the same
+#        driver; the parse path that reconciles them is
+#        not yet identified. 0060 v2 (<2 3>) discriminates
+#        empirically: 0x94 => 1-based subtraction for
+#        this endpoint; 0x85 => the 0-based reading
+#        (<2 3> unexplainable, dig deeper); 0xd5 =>
+#        num_data misparse.
+#        The audit's factory "<0 1> (2 lanes)" remains a
+#        by-value cell decode; the 1-based hypothesis
+#        (cells <1 2> = physical 0,1) is a candidate
+#        re-interpretation, not yet established for the
+#        factory cells.
+#   streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+#   status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+#     -> the (b) probe: still zero on every lane block;
+#        with pos <0 1> the untested blocks remain Ln2/Ln3.
+#   status1: CLK=0x1 Ln0=0x0 Ln1=0x5 Ln2=0x0 Ln3=0x0
+#     -> decode GROUNDING: the 0036 diagnostic reads FIVE
+#        per-lane register instances at offset 0xc4:
+#        CLK=0x0ec4, Ln0=0x00c4, Ln1=0x04c4, Ln2=0x08c4,
+#        Ln3=0x0cc4. Consistent with the run-32 enable-
+#        mask echo model (ctrl5=0x85 enables data lane
+#        blocks 0,1 -> 0x04c4/Ln1=0x5); the Ln0 (0x00c4)
+#        0x5->0x0 shift vs run 32 at identical ctrl5 is
+#        recorded unexplained - the clock instance (0x0ec4,
+#        "CLK=") stays 0x1. The live-input word remains
+#        status0, still all-zero.
+# Verdict: NEGATIVE with the permutation second-order VOID;
+# (b) survives UNTAUGHT by a true offset. 0060 v2 = DT
+# data-lanes <2 3> (pos 1,2; ctrl5=0x94; status1 predicts
+# Ln1=Ln2=0x5, Ln0/Ln3=0x0). Remaining axes unchanged:
+# true (b) offset (v2 flash), (a) vendor-HAL/OTP Tx
+# ordering, (c) bus-type.
+# Phone state: flashed DTB data-lanes <1 2> (= pos <0 1>),
+# in-memory camss 432602b7, imx615 18856b36 (0060 v1),
+# ov64b ec5b799b. Previous snapshot fap-boot_b.img
+# restorable by re-flash + reboot (no opening).

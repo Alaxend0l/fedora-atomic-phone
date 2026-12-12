@@ -1456,19 +1456,24 @@ flake hit + bind-recovered. Phone now on the 0059 camss
 (accepted 2b6924d2 ko restorable by file copy + reboot).
 Next reversible axes: DT data-lanes permutation flash
 (clock routing) or vendor-HAL/OTP Tx power-up ordering.**
-   **0060 flash batch PREPARED, awaiting OWNER flash
-(`20261212-0060-flash-prepared.out`, snapshot
-20261212-0060-dt-lanes-12/: fap-boot_b.img `bda953f2`
-201326592 B + install.dtb `097c864a`, SHA256SUMS clean):
-DT `data-lanes <0 1 2 3> -> <1 2>` on &imx615_ep tests
-hypothesis (b) FPC lane-pin offset; patch 0060 mirrors
-the probe constant (NUM_DATA_LANES 4->2); fdtget
-decoded <0x01 0x02>; ko staged `imx615-0060.ko
-18856b36` + swap-imx615-0060.sh. Owner: fastboot flash
-boot_b + reboot (reversible, no opening). Then agent:
-C3 1-link graph check, ko swap, run 33 (rear +11/201 MB
-+ front ctrl5=0x94, status1 echo re-check, status0
-Ln1/Ln2 = the (b) probe).**
+   **0060 NEGATIVE / second-order VOID (`20261212-0060-
+dt-lanes-12-ab.out`, run 33): owner flash of
+fap-boot_b.img `bda953f2` (DT `data-lanes <1 2>`) +
+reboot + ko swap `18856b36` measured `ctrl5=0x85` -
+camss :4731 subtracts `lane_base=1` (non-legacy PHY),
+so `<1 2>` = pos 0,1 = the SAME lanes as 0059: the FPC
+offset (hypothesis b) was never on the wire. Pinned
+tension: same ko gave 0xd5 from `<0 1 2 3>` (runs 4-32,
+fits lane_base=0) vs 0x85 from `<1 2>` (run 33, fits
+lane_base=1) - fwnode :244/:248 rules out normalization;
+unreconciled, v2 `<2 3>` discriminates (0x94 vs 0x85).
+status1 grounded: 5 per-lane 0xc4 instances (CLK=0x0ec4,
+Ln0=0x00c4...); run 33 Ln1=0x5 fits mask-echo model,
+Ln0 0x5->0x0 shift recorded unexplained. Rear PASS
++11/201 MB on new DTB; cold-boot -22 pre-swap as
+predicted; status0 still all-zero. NEXT: 0060 v2 dtsi
+<2 3> + build + owner re-flash (reversible, no opening),
+or park DT in favor of (a) vendor Tx ordering.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

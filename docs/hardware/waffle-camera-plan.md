@@ -2005,4 +2005,32 @@ diff our DT against (endpoint lane positions, link-frequency value).
   re-check); the probe is any non-zero `status0 Ln1/Ln2` LP
   bit → (b) confirmed, all-zero → leaves (a) Tx ordering /
   (c) C-PHY.
+- **0060 A/B (2026-12-12, `20261212-0060-dt-lanes-12-ab.out`,
+  owner flash `fap-boot_b.img bda953f2` + reboot + ko swap
+  `18856b36`): front DT `data-lanes <1 2>` came back
+  `ctrl5=0x85` — **NEGATIVE but second-order VOID on the
+  intended offset**: camss resolved pos `0,1` (`:4731
+  pos = data_lanes[i] - lane_base`, `lane_base=1` for
+  non-legacy), so `<1 2>` is a no-op relabel of the 0059
+  clamp's lanes — the one-position FPC offset (hypothesis
+  b) was never on the wire; true offset spelling is
+  `<2 3>` (v2). **Pinned tension (not overclaimed)**: the
+  same ko gave `0xd5` from `<0 1 2 3>` in runs 4–32
+  (fits `lane_base=0`; `<1 2>` there should have been
+  `0x94`) vs `0x85` from `<1 2>` in run 33 (fits
+  `lane_base=1`; `<0 1 2 3>` should have died `-22` at
+  `:4727`) — one leg always breaks; fwnode `:244/:248`
+  rules out sequential normalization (raw values kept
+  when present). v2 `<2 3>` discriminates empirically.
+  `status1` grounded further: it reads FIVE per-lane
+  instances at offset `0xc4` (`CLK=0x0ec4, Ln0=0x00c4,
+  Ln1=0x04c4…`) — run 33 `Ln1=0x5` fits the run-32
+  enable-mask model; the `Ln0 0x5→0x0` shift at identical
+  ctrl5 recorded unexplained. Cold-boot transient exactly
+  as predicted (`-22 data lanes 2 not supported` pre-
+  swap); rear PASS `+11`/201 MB on the new DTB;
+  `status0` still all-zero (probe untouched since pos
+  0,1). Phone: DTB `<1 2>`, camss `432602b7`, imx615
+  `18856b36`, ov64b `ec5b799b`; previous image restorable
+  by re-flash.
 - (append next findings here, newest last, with `file:line` or journal quotes)
