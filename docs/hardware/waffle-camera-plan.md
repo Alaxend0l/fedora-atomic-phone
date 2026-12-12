@@ -1661,4 +1661,29 @@ diff our DT against (endpoint lane positions, link-frequency value).
   instruments ALL `writel*/readl*(csiphy->base + ...)` sites
   in ONE count-verified build instead of one hand-picked
   anchor per round.** Phone runs ko `9b3258b6`.
+- **0048 A/B (2026-12-12, `20261212-0048-all-mmio-sites-ab.out`):
+  the first all-sites build resolves the front bit2 question
+  by TIME — `0x0 → 0x4` across the 1-second window containing
+  only the sensor's own stream-on, no CSIPHY MMIO.** ko
+  `4d29476d` hot-swapped, run 18. Generator inserted an
+  `0x10B0` sample after **every** `readl`/`writel`
+  (incl. `_relaxed`) referencing `csiphy->base` — 12 sites in
+  `camss-csiphy.c` + 72 in `camss-csiphy-3ph-1-0.c`, 48 hunks,
+  counts asserted pre-diff (zero hand-picked anchors, the
+  0043/0045/0047 slip class eliminated). CSIPHY4 timeline:
+  `set_power_legacy` `0x0 ×5` (function has ZERO native MMIO)
+  → `reset` `0x0 ×5` → `hw_version_read` `0x0 ×4` → **1 s gap
+  (imx615 `s_stream` I2C)** → `stream_on_legacy` `0x4 ×2` →
+  `lanes_enable` `0x4 ×10`. CSIPHY0: same early `0x0`s, then
+  `stream_on` `0xff`. The named word is a **live clock-lane
+  input status**, not a driver-set latch: the D-PHY front
+  reports `0x4` once the sensor drives its CSI-2 clock lane;
+  C-PHY rears report `0x0`/`0xff`. Run 18 behaviour identical
+  to runs 4–17. Gate: modules.builtin 539 0-delta, ov64b
+  `ec5b799b`/imx615 `61f099b8` unchanged. Build slip pinned
+  (exit 2): the inserted comment text `readl*/writel*`
+  contains `*/` and closed the C block comment mid-text
+  (`'touching' undeclared`) — never embed `*/` in generated
+  comments; amended `b71aec6`, md5 `ec13a76a` both repos.
+  Phone runs ko `4d29476d`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

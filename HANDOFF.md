@@ -1293,6 +1293,16 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    level state. Next: instrument ALL csiphy MMIO sites
    in ONE build (anchor-ladder retired after 3 slips).
    Phone runs ko `9b3258b6`.**
+   **0048 measured (`20261212-0048-all-mmio-sites-ab.out`,
+   ko `4d29476d`): first ALL-SITES build (84 samples,
+   48 hunks, zero hand anchors) time-orders the front
+   word: `0x0` through set_power/reset/hw_version,
+   then `0x4` at stream_on after a 1 s gap containing
+   only imx615 `s_stream` I2C - bit2 is a LIVE
+   clock-lane input status, not a driver latch. Run
+   18 identical; gate green; slip pinned: `readl*/`
+   in a comment closes it (`*/`). Phone runs ko
+   `4d29476d`; clean-ko C5 re-measure due.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

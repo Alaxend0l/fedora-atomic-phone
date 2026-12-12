@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0048 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 4d29476d (0025-0028+0035-0048) swapped via
+# swap-camss-0048.sh; rear-verify-sfmt.sh run 18. First
+# ALL-SITES build of the methodology pivot (owner question,
+# pinned with 0047): a dev_info sample of named
+# CMN_CSI_COMMON_STATUSn(0) = 0x10B0 mechanically inserted
+# after EVERY readl/writel (incl. _relaxed) referencing
+# csiphy->base - 12 sites in camss-csiphy.c + 72 in
+# camss-csiphy-3ph-1-0.c (48 hunks), counts asserted against
+# an independent scan before diffing (no hand anchors).
+# CSIPHY4 imx615 timeline (journal 10:05:30 -> 10:05:31):
+#   site-1..5 csiphy_set_power_legacy 0x0 x5 (nested after
+#     the 0045 step samples; set_power has ZERO native MMIO)
+#   site-5..9 csiphy_reset             0x0 x5 (0043 pair)
+#   site-1..4 csiphy_hw_version_read   0x0 x4 (0046 CTRL6)
+#   --- 1 s gap: sensor imx615 s_stream I2C, no csiphy MMIO ---
+#   site-10..11 csiphy_stream_on_legacy 0x4 x2
+#   site-29..38 csiphy_lanes_enable     0x4 x10
+#   site-27 csiphy_gen2_config_lanes    0x4 xmany
+# CSIPHY0 ov64b timeline (10:04:53, same second throughout):
+#   set_power 0x0 x5, reset 0x0 x5, hw_version 0x0 x4,
+#   stream_on sites 10-11 0xff x2
+# Verdict: the 0041-0047 question is resolved by TIME, not by
+# another bracket: front bit2 flips 0x0 -> 0x4 across the
+# 1-second window in which ONLY the sensor's own stream-on
+# (I2C + CSI-2 lane drive) happens - no CSIPHY MMIO at all.
+# Together with 0047 (rears read 0xff at a statement where
+# 0045 read 0x0), the named word is a LIVE clock-lane input
+# status, not a driver-set latch: D-PHY CSIPHY4 sees the
+# imx615 clock lane asserted (LP-11) at stream-on and reports
+# 0x4; C-PHY rears report 0x0/0xff. The 0048 build also
+# demonstrates the new generator: one patch, 84 sites, zero
+# hand-picked anchors, run 18 behaviour identical to runs
+# 4-17.
+# Run 18: ov64b 10 bufs 201098240 B csid0 +11; lyt808/imx581/
+# imx615 0 frames csidN +1. Gate: modules.builtin 539
+# (0-delta), ov64b ec5b799b / imx615 61f099b8 unchanged.
+# Build slip pinned (exit 2): the sample's own comment line
+# 'readl*/writel*' contains '*/' and CLOSED the C block
+# comment mid-text ('touching undeclared'); never put '*/'
+# inside the inserted comment - phrase as 'readl and writel
+# calls (incl. _relaxed)'. Fixed, amended b71aec6, md5
+# ec13a76a both repos pre-relaunch.
+# Phone runs ko 4d29476d (NOT C5-accepted 2b6924d2).
+# Next: front C4 axis takes the clock-lane/HS-entry signature
+# as established; re-measure clean 2b6924d2 acceptance state
+# after the chain.
+
+== run 18 probe output (ko 4d29476d) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 263698 -> 263709 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 23 -> 24 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 21 -> 22 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 30 -> 31 (delta 1), raw 0 bytes ==
+
+== 0048 CSIPHY4 site lines (journal 10:05) ==
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-1 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-2 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-3 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-4 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-5 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-5 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-6 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-7 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-8 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-9 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-1 csiphy_hw_version_read irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-2 csiphy_hw_version_read irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-3 csiphy_hw_version_read irq-status0: b0=0x0
+Dec 12 10:05:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-4 csiphy_hw_version_read irq-status0: b0=0x0
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-10 csiphy_stream_on_legacy irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-11 csiphy_stream_on_legacy irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-29 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-30 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-31 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-32 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-33 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-34 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-35 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-36 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-37 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-38 csiphy_lanes_enable irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes irq-status0: b0=0x4
+Dec 12 10:05:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-27 csiphy_gen2_config_lanes
+== 0048 CSIPHY0 site lines (journal 10:04, rear contrast) ==
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-1 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-2 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-3 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-4 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-5 csiphy_set_power_legacy irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-5 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-6 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-7 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-8 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-9 csiphy_reset irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-1 csiphy_hw_version_read irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-2 csiphy_hw_version_read irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-3 csiphy_hw_version_read irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-4 csiphy_hw_version_read irq-status0: b0=0x0
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-10 csiphy_stream_on_legacy irq-status0: b0=0xff
+Dec 12 10:04:53 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 site-11 csiphy_stream_on_legacy irq-status0: b0=0xff
