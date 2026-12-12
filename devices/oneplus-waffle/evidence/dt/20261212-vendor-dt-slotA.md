@@ -36,22 +36,37 @@ proving the archives are usable, not empty.
 | pinctrl | `pinctrl-0 = <0x797 0x798>` (`cam_sensor_*` states under pinctrl@f000000) | to diff |
 | EEPROM | `eeprom-src = <0x79b>` | `eeprom@54` at24 |
 
-## Structural surprise (flagged, not yet analyzed)
+## Structural finding - "wrong CSID instance?" answered (resolved offline)
 
-The live vendor DT enumerates **csid0, csid1, csid2, csid-lite0,
-csid-lite1 ONLY - there is no `qcom,csid3/4/5` node anywhere in
-`soc/`** (alphabetically it would list after `qcom,csid2`). Our
-mainline-fork pipeline drives **CSID4** for the front
-(`csid_res_sm8650` static resource table, camss.c :3426, register
-base derived by mainline, not from any vendor DT node). Run 40 read
-`top=0x00000001` (RESET_DONE) from CSID4 - the block ACKNOWLEDGED,
-so it is not an absent-block bus float - but the vendor routing the
-front PHY4 to one of csid0-2/lite0/1 (which one: `qcom,cam-isp`/
-`res-mgr` phandles in this dump answer that) is a NEW candidate
-axis: mainline's SM8650 CSID instance map vs the vendor's actual
-PHY-to-CSID wiring. Next analysis (offline, no phone risk): decompile
-all csid*/csiphy* + cam-isp nodes and map PHY->CSID, then diff vs
-`csid_res_sm8650`.
+The live vendor DT enumerates **csid0@acb7000, csid1@acb9000,
+csid2@acbb000, csid-lite0@accb000, csid-lite1@acd0000 ONLY - five
+physical CSID blocks, no `qcom,csid3/4/5` node in `soc/`** (full
+`ls` + `dtc -I fs -O dts` recount: 5x `compatible = "qcom,csid*"`).
+The `csid3`/`csid4` strings in `qcom,cam-cpas` `client-names` are a
+static downstream name table with no matching DT node.
+
+Our compiled `isp@acb6000` (`qcom,sm8650-camss`) node's `reg-names`
+order (decompiled from `fap-build/waffle-full/parts/
+sm8650-oneplus-waffle-fap.dtb`) is:
+`csid_wrapper(acb6000), csid0(acb8000), csid1(acba000),
+csid2(acbc000), csid_lite0(accb000), csid_lite1(acd0000)` -
+mainline `csid_res_sm8650` resolves index 4 = `csid_lite1` =
+**0xacd0000, IRQ 0x178=376**, byte-identical to the vendor's
+physical `qcom,csid-lite1` node (`reg = <0xacd0000 0xa00>`,
+`interrupts = <0 0x178 1>`). So CSID4 in our stack is NOT a
+phantom instance: the register base matches a real vendor block
+exactly, consistent with run 40's `top=0x00000001` RESET_DONE
+answer (not a bus float).
+
+Remaining sub-question (next analysis): which of the five physical
+blocks the DOWNSTREAM CamX stack routes CSIPHY4 (`csiphy-sd-index
+= <0x04>`) through at runtime - if the vendor streams the front
+via `csid2@acbb000` (full) rather than `csid-lite1`, mainline's
+gen3 full/lite interpretation of the same block (RDI config,
+test-gen path) is the suspect axis. Analysis path: `dtdiff`
+(decompiled vendor-slotA.dts vs fap.dts, 15131-line unified diff
+built with upstream `dgibson/dtc` 1.8.1+ `dtdiff`, built at
+`~/Develop/tools/dtc`) narrowed to csid*/csiphy*/cam-isp hunks.
 
 sha256sum:
 
