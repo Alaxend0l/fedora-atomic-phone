@@ -128,14 +128,25 @@
  * while the DT/ko COUNT moves to 3 - 0020 grounded 0x0303
  * as the D-PHY lane count; under C-PHY the count cells
  * serve camss :4716, they are not a re-grounded 0x0303
- * claim. link-frequencies 455000000 kept byte-identical
- * (its UNIT changes meaning to symbols/s under C-PHY -
- * part of the one bus-type variable, not a tuning axis).
+ * claim. 0061 v2 kept link-frequencies 455000000 and run
+ * 36 hit a NEW silent host gate: camss-csiphy.c :421-424
+ * returns -EINVAL for is_cphy unless the parsed link_freq
+ * is in (1.0,1.5] or (1.8,2.5] GHz - 455 MHz is outside
+ * both, so STREAMON -1 EINVAL fired BEFORE any CSIPHY4
+ * enable (ladder stops at hwver-post, no settle/cphy-
+ * lane-status words, probes/20261212-0061v2-cphy-bus-
+ * type-ab.out). 0061 v3 therefore changes the sensor-side
+ * cell to the rear's in-window 1050000000 (ko
+ * IMX615_LINK_FREQ mirrored for the probe :1168-1174
+ * membership equality (the ko link_freq[] menu :130 is
+ * the value camss reads via V4L2_CID_LINK_FREQ), the single
+ * new variable; bus-type <1>, data-lanes <0 1 2> and the
+ * camss ko stay byte-identical.
  */
 &imx615_ep {
 	bus-type = <1>;
 	data-lanes = <0 1 2>;
-	link-frequencies = /bits/ 64 <455000000>;
+	link-frequencies = /bits/ 64 <1050000000>;
 };
 
 /*

@@ -2170,4 +2170,63 @@ diff our DT against (endpoint lane positions, link-frequency value).
   `cphy-lane-status` → (c) confirmed (front C-PHY like
   the rear); still-zero leaves (a), audit-closed, as the
   remainder. Reversible: re-flash 0060 v2 `35396703`.
+- **0061 v2 NEGATIVE + the C-PHY symbol-rate gate
+  grounded (2026-12-12, `20261212-0061v2-cphy-bus-type-
+  ab.out`, run 36, OWNER flash of `20261212-0061v2-cphy-
+  bus-type-1/`): with the CORRECT cells (`bus-type = <1>`
+  + `<0 1 2>` both endpoints) the front DT now parses
+  (camss `:4703` is_cphy=1, `:4705` CAMSS_8650 OK,
+  `:4716` num_data==3 OK) and the ko mirror (`:1106`
+  CPHY + `:1154` NUM=3) probes (`Sony IMX615 sensor
+  identified successfully (id 0x0615, fab 0xb4)` at
+  15:21:58) — but stream-on dies at a NEW SILENT host
+  gate: `camss-csiphy.c :421-424` `is_cphy &&
+  !((link_freq > 1000000000 && <= 1500000000) ||
+  (link_freq > 1800000000 && <= 2500000000)) -> -EINVAL`.
+  The retained 455 MHz is outside both windows →
+  `VIDIOC_STREAMON returned -1 (Invalid argument)`,
+  csid4 `+1`/0 frames, and the CSIPHY4 ladder stops at
+  `hwver-post` (24 prints, NO `enable settle`/
+  `cphy-lane-status`). The D-PHY path (runs 4–34) has no
+  such range check. New C3-class observation: while
+  imx615 was `-ENXIO`-absent pre-swap, ALL FOUR sensor
+  entities showed `1 pad, 0 link` (camss async notifier
+  incomplete — rear included, not the ov64b bind flake);
+  the swap resolved it, and then all four showed
+  `1 link`. Rear control PASS `+11`/201098240 B on the
+  v2 DTB; rear CSIPHY1/2 `enable settle: ... cphy=1`
+  (`link_freq=2412800000`/`1422400000`) re-confirm the
+  retrospective C-PHY correction. Note `camss_get_link_freq`
+  (`camss.c :4551-4561`) reads the SENSOR subdev's
+  `V4L2_CID_LINK_FREQ` menu — built from the ko constant
+  `link_freq[] :130` — so the ko, not the DT cell, is the
+  number the gate validates (the cell only needs to pass
+  probe `:1168-1174` membership).
+- **0061 v3 flash batch prepared (2026-12-12,
+  `20261212-0061v3-flash-prepared.out`, no flash yet —
+  OWNER action): ONE new cell — `link-frequencies
+  /bits/ 64 <1050000000>` on `&imx615_ep` (the rear's
+  in-window value) + ko mirror `IMX615_LINK_FREQ
+  455000000 → 1050000000` (`a825c10d`, the `:1168-1174`
+  membership equality, 0053 pattern); `bus-type <1>`/
+  `data-lanes <0 1 2>`/mode rows/camss `432602b7`
+  0-delta. Build 1797085918 (38 patches, `:50`):
+  `imx615.ko 661c6b50 → 3a80f863` (variable), camss/
+  ov64b 0-delta, `modules.builtin` 539; chain pid
+  4007489; built DTB decoded `link-frequencies
+  <0x00 0x3e95ba80>` = 1050000000 + `bus-type <0x01>`
+  both endpoints. Snapshot `20261212-0061v3-cphy-1050mhz/`
+  + ko staged `imx615-0061v3.ko 3a80f863` +
+  `swap-imx615-0061v3.sh`. NEW transient class pinned:
+  the on-disk v2 ko's menu `{455}` lacks the flashed
+  `1050` → probe `-EINVAL` (not `-ENXIO`) until the
+  swap. Run 37 predictions: CSIPHY4 `enable settle:
+  link_freq=1050000000 ... cphy=1`, `ctrl5 =
+  csiphy_get_lane_mask` (3ph `:1798-1816`: `BIT(pos*2+1)`
+  per lane → `0x2A`), live `cphy-lane-status Ln0-2` +
+  cmn-status0/6-15; probe = csid4 frames or non-zero
+  `cphy-lane-status` → (c) gets its first HW observation,
+  still-zero with the enable confirmed → (c) falsified
+  with correct cells + legal rate, leaving (a) audit-
+  closed. Reversible: re-flash 0060 v2 `35396703`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

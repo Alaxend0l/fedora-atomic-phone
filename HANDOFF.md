@@ -1473,43 +1473,46 @@ DT labels it `csiphy4_ep` (waffle.dts :1519) -> override
 ctrl5=0x94, status1 Ln1=Ln2=0x5. status1 grounding stands
 (5 per-lane 0xc4 instances; Ln0 0x5->0x0 unexplained).
 Rear PASS +11/201 MB; cold-boot -22 pre-swap as
-   **0061 v1 VOID (enum decode error) + retrospective
-correction + 0061 v2 PREPARED (2026-12-12): run 35
-(20261212-0061-cphy-bus-type-ab.out): bus-type=<2> was
-a decode error of this tree's enum v4l2_fwnode_bus_type
-(v4l2-fwnode.h :171-181: GUESS=0, CSI2_CPHY=1, CSI1=2,
-CCP2=3, CSI2_DPHY=4 - NOT the DT-binding 1=DPHY/2=CPHY)
--> "Unsupported bus type 3" (camss :4706) -> probe -22,
-NO entities, zero (c) observations; imx615 -ENXIO.
-RETROSPECTIVE: base dts :1489-1493/:1667-1671 write
-bus-type=<1>+<0 1 2> on the REAR endpoints - the C5-
-accepted ov64b always ran C-PHY (0040-era "CSIPHY0
-enable settle: ... cphy=1"); the front endpoints carry
-no bus-type cell -> fwnode :239-241 DPHY default, so
-runs 4-34 cphy=0 + D-PHY ctrl5/status0 decodes stay
-valid. Phone camera DOWN until v2 flash or re-flash of
-0060 v2 35396703. 0061 v2 (20261212-0061v2-flash-
-prepared.out): bus-type=<1> + data-lanes <0 1 2> on
-BOTH front endpoints (byte-for-byte the rear spelling;
-camss :4716 requires exactly 3 lanes under is_cphy);
-patch 0061 v2 (e5b42cb0) mirrors ko :1106 DPHY->CPHY +
-IMX615_NUM_DATA_LANES 2->3 (:1154 equality); standalone
-git apply --check must replay series 0001-0060 on the
-reset tree first (apply_patches :248-256) - FORWARD-
-CHECK-OK. Build 1797082485 gate: imx615 e6a225ad ->
-661c6b50 (variable), camss 432602b7/ov64b ec5b799b
-0-delta, modules.builtin 539; DTB decoded bus-type
-<0x01>+<0x00 0x01 0x02> both endpoints; snapshot
-20261212-0061v2-cphy-bus-type-1/ on the workstation;
-ko staged imx615-0061v2.ko 661c6b50 + swap-imx615-
-0061v2.sh. OWNER: fastboot flash boot_b + reboot.
-Run 35: expect imx615 -ENXIO-absent pre-swap (on-disk
-18856b36 DPHY/NUM=2) but camss probes fine; after swap
-readout = cphy=1 settle, ctrl5=lane_mask (3ph :1876-
-1877), cphy-lane-status Ln0-2 + cmn-status0/6-15 (the
-D-PHY 0xc4 model does not apply); probe = csid4 frames
-or non-zero cphy-lane-status -> (c) confirmed,
-still-zero leaves the closed QC HAL (a/b/c all closed).**
+   **0061 v2 NEGATIVE (C-PHY symbol-rate gate) + 0061 v3
+PREPARED (2026-12-12): run 36 (20261212-0061v2-cphy-
+bus-type-ab.out) - with the CORRECT cells (bus-type=<1>
++ data-lanes <0 1 2> both endpoints) the DT parses
+(camss :4703/:4705/:4716 OK) and the ko mirror probes
+(imx615 identified 15:21:58, graph 4x 1 link after the
+swap; pre-swap ALL FOUR entities showed 0 link - new
+C3 class, async notifier incomplete while imx615
+-ENXIO-absent) - but stream-on dies at a NEW SILENT
+host gate: camss-csiphy.c :421-424 rejects is_cphy
+unless link_freq in (1.0,1.5] or (1.8,2.5] GHz -> the
+retained 455 MHz gives STREAMON -1 EINVAL, csid4 +1/0
+frames, ladder stops at hwver-post (no settle/cphy-
+lane-status). camss_get_link_freq :4551-4561 reads the
+ko V4L2_CID_LINK_FREQ menu (link_freq[] :130) - the ko
+constant is what the gate validates; DT cell only
+needs :1168-1174 membership. Rear control PASS +11/
+201098240 B; CSIPHY1/2 settle cphy=1 re-confirms the
+retrospective C-PHY correction. 0061 v3 (20261212-
+0061v3-flash-prepared.out): link-frequencies=<1050000000>
+(the rear in-window value) + ko IMX615_LINK_FREQ 455 ->
+1050 (patch a825c10d, :1168-1174 equality); bus-type
+<1>/lanes <0 1 2>/camss 432602b7 0-delta. Build
+1797085918 gate: imx615 661c6b50 -> 3a80f863, ov64b
+ec5b799b 0-delta, modules.builtin 539; DTB decoded
+<0x00 0x3e95ba80>=1050000000 + bus-type <0x01> both
+endpoints; snapshot 20261212-0061v3-cphy-1050mhz/ on
+the workstation; ko staged imx615-0061v3.ko 3a80f863 +
+swap-imx615-0061v3.sh. NEW transient pinned: the
+on-disk v2 ko menu {455} lacks the flashed 1050 ->
+probe -EINVAL (not -ENXIO) until the swap. OWNER:
+fastboot flash boot_b + reboot (reversible via 0060 v2
+35396703). Run 37: C3, swap, rear control, front -
+expect 'enable settle: link_freq=1050000000 ... cphy=1',
+ctrl5=lane_mask (BIT(pos*2+1) -> 0x2A, 3ph :1798-
+1816), cphy-lane-status Ln0-2 + cmn-status0/6-15;
+probe = csid4 frames or non-zero cphy-lane-status ->
+(c) first HW observation; still-zero with enable
+confirmed -> (c) falsified with correct cells + legal
+rate, (a) audit-closed remains the only remainder.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

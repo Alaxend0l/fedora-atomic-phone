@@ -1,6 +1,7 @@
 SPDX-License-Identifier: AGPL-3.0-or-later
 From: fap agent <agent@fedora-atomic-phone>
-Subject: [PATCH] media: imx615: endpoint default C-PHY + 3 lanes (A/B 0061 v2)
+Subject: [PATCH] media: imx615: endpoint C-PHY default + 3 lanes +
+ 1050 MHz link (A/B 0061 v3)
 
 Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
 
@@ -28,27 +29,40 @@ base DT - fwnode :239-241 defaults an absent cell to
 V4L2_MBUS_CSI2_DPHY, which is exactly the cphy=0 seen for
 CSIPHY4 in runs 4-34 (the D-PHY ctrl5/status0 decodes
 stay valid for those runs).
-0061 v2 flashes bus-type = <1> + data-lanes <0 1 2> on
-BOTH front endpoints, byte-for-byte the rear spelling.
-The ko must mirror the DT twice: :1106 default DPHY ->
-CPHY (fwnode :491-496 returns -ENXIO on driver/DT
-disagreement) and IMX615_NUM_DATA_LANES 2 -> 3 (probe
-:1154 enforces num_data_lanes equality, the 0053/0060
-equality-mirror pattern; camss.c :4716 also hard-requires
-exactly 3 data lanes under is_cphy). Pinned coupling
-(0049-confounder class): the mode row keeps 0x0303=0x02
-(0058 live value) while the DT/ko count moves to 3 -
+0061 v2 flashed bus-type = <1> + data-lanes <0 1 2> on
+BOTH front endpoints, byte-for-byte the rear spelling;
+run 36 (probes/20261212-0061v2-csiphy-bus-type-ab.out)
+confirmed the DT parses (camss :4703 is_cphy=1, :4705
+CAMSS_8650 OK, :4716 num_data==3 OK) and the ko mirror
+(:1106 CPHY + :1154 NUM=3) probes cleanly, but the front
+stream-on then died at a NEW silent host gate:
+camss-csiphy.c :421-424 `is_cphy && !((link_freq >
+1000000000 && <= 1500000000) || (link_freq > 1800000000
+&& <= 2500000000)) -> -EINVAL` - the retained 455 MHz
+cell is outside both C-PHY symbol-rate windows, so
+STREAMON -1 EINVAL fires before any CSIPHY4 enable
+(ladder stops at hwver-post, no settle/cphy-lane-status).
+0061 v3 changes link-frequencies to the rear's in-window
+1050000000 (ko IMX615_LINK_FREQ mirrored for the probe
+:1168-1174 membership equality (the ko link_freq[] menu
+at :130 is what camss reads via V4L2_CID_LINK_FREQ), the
+0053 pattern) - the
+single new variable; bus-type <1>, data-lanes <0 1 2>,
+mode tables, regulators and the camss ko stay
+byte-identical. Pinned coupling (0049-confounder class):
+the mode row keeps 0x0303=0x02 (0058 live value) -
 0020 grounded 0x0303 as the D-PHY lane count; under
-C-PHY these count cells serve the camss :4716 gate, not a
-re-grounded 0x0303 claim. link-frequencies, regulators,
-mode tables and the camss ko stay untouched.
+C-PHY the sensor's actual symbol rate is not re-grounded
+by this DT cell, which only satisfies the host's range
+check.
 
 --- a/drivers/media/i2c/imx615.c
 +++ b/drivers/media/i2c/imx615.c
-@@ -68,7 +68,7 @@
+@@ -69,7 +69,7 @@
  /* CSI2 HW configuration */
- #define IMX615_LINK_FREQ		455000000LL /* A/B 0053 flash: vendor-native 4-lane config; base dts :1704-1708 cell 0x1b1ebfc0 = 455000000 (stage-1 original) */
+-#define IMX615_LINK_FREQ		455000000LL /* A/B 0053 flash: vendor-native 4-lane config; base dts :1704-1708 cell 0x1b1ebfc0 = 455000000 (stage-1 original) */
 -#define IMX615_NUM_DATA_LANES		2 /* A/B 0060 flash: DT data-lanes=<1 2>; probe :1119 enforces equality */
++#define IMX615_LINK_FREQ		1050000000LL /* A/B 0061 v3 flash: DT bus-type=<1> C-PHY link-frequencies=<1050000000>; camss-csiphy.c :421-424 silently -EINVALs C-PHY stream-on outside (1.0,1.5] or (1.8,2.5] GHz - 455 MHz failed it (run 36, STREAMON -1 EINVAL pre-enable); probe :1168-1174 enforces menu membership (ko link_freq[] :130 is what camss reads via V4L2_CID_LINK_FREQ); the rear's in-window value mirrored */
 +#define IMX615_NUM_DATA_LANES		3 /* A/B 0061 v2 flash: DT bus-type=<1> C-PHY data-lanes=<0 1 2>; camss :4716 requires 3 under is_cphy; probe :1154 enforces equality */
  
  #define IMX615_PIXEL_ARRAY_WIDTH		6560

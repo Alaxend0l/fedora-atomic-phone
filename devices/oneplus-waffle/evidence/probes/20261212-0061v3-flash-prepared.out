@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0061 v3 flash batch prepared (2026-12-12, no flash yet -
+# OWNER action): hypothesis (c) C-PHY retried with an IN-
+# WINDOW symbol rate after run 36 pinned the silent host
+# range gate (20261212-0061v2-cphy-bus-type-ab.out:
+# camss-csiphy.c :421-424 returns -EINVAL for is_cphy
+# unless link_freq is in (1.0,1.5] or (1.8,2.5] GHz - the
+# retained 455 MHz died there with STREAMON -1 EINVAL
+# BEFORE any CSIPHY4 enable, ladder stopping at
+# hwver-post).
+# Repo: dtsi (md5 e0ecd0ee) changes ONE cell on the
+# sensor endpoint: link-frequencies /bits/ 64 <1050000000>
+# (the rear C5-accepted in-window value); bus-type = <1>
+# + data-lanes <0 1 2> on BOTH endpoints and the isp-side
+# 0-delta. Patch 0061 v3 (md5 a825c10d) mirrors the ko:
+# IMX615_LINK_FREQ 455000000 -> 1050000000 (the ko
+# link_freq[] menu :130 is the value camss_get_link_freq
+# :4551-4561 reads via v4l2_get_link_freq -> the sensor's
+# V4L2_CID_LINK_FREQ control :1319-1328, i.e. the ko
+# constant IS the number the :421-424 gate validates;
+# the DT cell only needs to pass the probe :1168-1174
+# membership check - the 0053 equality-mirror pattern),
+# IMX615_NUM_DATA_LANES 3 (:1154) and :1106 CPHY default
+# unchanged from v2. series md5 db475e14 unchanged (same
+# filename). Pinned coupling (0049 class): the mode rows
+# keep 0x0303=0x02/pclk values grounded for D-PHY (0020);
+# under C-PHY the ko constant satisfies the host's range
+# gate, it is NOT a re-grounded claim that the sensor
+# emits 1050 Msym/s - the sensor's real C-PHY rate under
+# the vendor mode table remains unmeasured.
+# FORWARD-CHECK: reset --hard 9359fc748 + clean -fdq +
+# apply series 0001-0060 (the apply_patches :248-256
+# recipe) then git apply --check 0061 -> FORWARD-CHECK-OK
+# (the hand-written hunk header must count the old side
+# exactly: -69,7 for the LINK+NUM pair + 4 context).
+# kernel --full build 1797085918 exit 0 (38 patches, 0061
+# applied :38): gate imx615.ko 661c6b50 (v2) -> 3a80f863
+# (the variable), qcom-camss.ko 432602b7 0-delta,
+# ov64b.ko ec5b799b 0-delta, modules.builtin 539. NOTE:
+# the --full build legitimately takes ~25-35 min (same as
+# the v2 build 1797082485); the launcher ssh timing out to
+# background is a harness artifact, not a failure - the
+# log's 'applied: 0061' + tail ('Modules install',
+# 'Image file 55 MiB') are the success signature.
+# dtb+initramfs+images chain (helpers dtb initramfs
+# images): pid 4007489, log /tmp/waffle-dtb-1797087067.log
+# (0061 applied :50, install bootargs :57).
+# BUILT install DTB gate (dtc -I dtb -O dts
+# stage/sm8650-oneplus-waffle-fap-install.dtb >
+# /tmp/cam-0061v3.dts) - BOTH endpoints:
+#   isp@acb6000 port@4 (phandle 0x5e):
+#     bus-type 0x01, data-lanes 0x00 0x01 0x02,
+#     remote-endpoint 0x10e (0-delta vs v2)
+#   sony,imx615 endpoint (phandle 0x10e):
+#     bus-type 0x01, data-lanes 0x00 0x01 0x02,
+#     link-frequencies 0x00 0x3e95ba80 = 1050000000 (NEW)
+# Rule-6 snapshot ~/Develop/fap-build/snapshots/
+# 20261212-0061v3-cphy-1050mhz/, sha256sum -c clean on
+# the builder AND after scp to the workstation:
+#   fap-boot_b.img (201326592 B) + install.dtb (151621 B)
+# Post-flash expectations: on-disk imx615 ko is still
+# 661c6b50 (v2: CPHY + NUM=3 but LINK 455) on the FIRST
+# cold boot -> the sensor probe PASSES (DT membership
+# :1168-1174 fails: DT cell 1050 not in ko menu {455} ->
+# -EINVAL at :1173!) - NEW transient class, pinned: the
+# v2 ko's link_freq[] menu {455000000} does not contain
+# the flashed cell 1050000000, so imx615 probe dies
+# -EINVAL (not -ENXIO) until swap-imx615-0061v3.sh
+# stages 3a80f863; camss parses the front endpoints fine
+# (bus-type <1> + 3 lanes), so the graph exists with
+# imx615 absent. Run 37 procedure: C3 check (camss
+# probed, imx615 expected absent pre-swap), swap, rear
+# control (ov64b +11/201 MB), front ladder.
+# Predicted observables after the swap:
+#   CSIPHY4 'enable settle: link_freq=1050000000
+#     timer_clk=400000000 settle_cnt=0x?? cphy=1' (the
+#     :421-424 gate now passes, mirroring the rear's
+#     0040-era CSIPHY0 line);
+#   ctrl5 = csiphy_get_lane_mask (3ph :1798-1816 is_cphy
+#     branch: BIT(pos*2+1) per lane -> <0 1 2> = 0x2A;
+#     :1887-1890 overwrites the 0059 D-PHY clamp val
+#     under is_cphy);
+#   live readout = the 0048 ladder's C-PHY words:
+#     'enable cphy-lane-status: Ln0..Ln2' + cmn-status0/
+#     6-15 (the D-PHY status0/status1 0xc4 model does
+#     NOT apply);
+#   THE probe: csid4 frame delta > 0 or any non-zero
+#     cphy-lane-status under cphy=1 -> (c) gets its
+#     first real HW observation; still-zero with the
+#     host enable confirmed -> (c) falsified with the
+#     correct cells AND a legal symbol rate, leaving
+#     (a) audit-closed as the only remainder.
+# Phone state now (post-run 36): DTB front bus-type <1> +
+# <0 1 2> + 455 MHz, on-disk camss 432602b7 + imx615
+# 661c6b50 (v2) + ov64b ec5b799b, graph 4 entities
+# 1 link, rear C5 PASS. ko staged: imx615-0061v3.ko
+# 3a80f863 + swap-imx615-0061v3.sh.
+# OWNER ACTION NEXT (agent never flashes): fastboot flash
+# boot_b ~/Develop/fap-build/snapshots/
+# 20261212-0061v3-cphy-1050mhz/fap-boot_b.img + reboot;
+# fully reversible without opening the phone (re-flash
+# 0060 v2 fap-boot_b.img 35396703 + reboot, then re-swap
+# the matching ko).

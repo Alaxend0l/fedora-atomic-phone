@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0061 v2 A/B (2026-12-12, atl-oneplus12, run 36, OWNER
+# flash of snapshots/20261212-0061v2-cphy-bus-type-1/
+# fap-boot_b.img + reboot): front DT bus-type = <1>
+# (C-PHY) + data-lanes <0 1 2> on both endpoints - the
+# corrected cells after the v1 enum VOID
+# (20261212-0061-cphy-bus-type-ab.out).
+# RESULT: NEGATIVE, but with a NEW grounded host-side
+# decode - the front stream-on now dies at a C-PHY link-
+# frequency RANGE gate, before any CSIPHY4 hardware
+# enable: 'VIDIOC_STREAMON returned -1 (Invalid
+# argument)', csid4 irq delta +1, 0 frames, and the CSIPHY4
+# ladder stops at 'hwver-post' (24 prints total, NO
+# 'enable settle'/'cphy-lane-status' lines this boot).
+# Cold-boot sequence (journal local time):
+#   15:19:47 qcom-camss acb6000.isp probe (4 dummy-
+#     supply lines only; NO 'Unsupported bus type' - the
+#     v2 cells parse: camss :4703 is_cphy=1, :4705 passes
+#     for CAMSS_8650, :4716 num_data==3 OK);
+#   15:19:47 imx615 3-0010: HW configuration is not
+#     supported: -6 (pinned transient: on-disk ko
+#     18856b36 = 0060 DPHY/NUM=2 vs DT bus-type=<1>,
+#     fwnode :491-496 -ENXIO) -> imx615 entity ABSENT;
+#   NEW C3-class observation: with imx615 absent, ALL
+#   FOUR sensor entities (imx581 432/lyt808 436/ov64b
+#   440/sem1217s 442) showed '1 pad, 0 link' - the camss
+#   async notifier never completed, so NO sensor-csid
+#   links existed at all (rear included). Not the ov64b
+#   bind flake (all sensors 'identified' cleanly at
+#   15:19:47); resolved by the swap, NOT by a reboot or
+#   echo bind.
+#   15:21:58 swap-imx615-0061v2.sh -> ko 661c6b50,
+#     'Sony IMX615 sensor identified successfully
+#     (id 0x0615, fab 0xb4)' - sensor probe OK against
+#     bus-type=<1> + <0 1 2> (patch 0061 :1106 CPHY +
+#     :1154 NUM=3 equality mirrors confirmed end to end);
+#   graph then: imx581 432 / lyt808 436 / ov64b 440 /
+#     imx615 444 ALL '1 pad, 1 link' - C3 satisfied.
+# Rear control PASS on the v2 DTB: 'ov64b 6-0010: csid0
+# irq 0 -> 11 (delta 11), raw 201098240 bytes';
+# lyt808/imx581 +1/0 bytes; rear CSIPHY1 'enable settle:
+# link_freq=2412800000 ... cphy=1' + CSIPHY2 '...
+# link_freq=1422400000 ... cphy=1' (15:22:18/:34) -
+# further confirmation the rear family always ran C-PHY.
+# Front ladder (15:22:50, 0048 all-sites): power-pm ->
+# power-regulators -> power-clk-rates -> power-clks ->
+# power-irq -> reset-assert/release -> hwver-pre/post,
+# every sample irq-status0: b0=0xff (floating pre-reset,
+# run-34 trivia re-confirmed) - then NOTHING: no
+# pre-enable/site-10/11, no 'enable settle', no
+# 'cphy-lane-status', no post-enable. 24 CSIPHY4 prints.
+# ROOT CAUSE of STREAMON -EINVAL (source-grounded,
+# built tree linux-waffle@9359fc748):
+#   camss-csiphy.c :402 csiphy_stream_on_legacy():
+#     :413 link_freq = camss_get_link_freq(entity, bpp,
+#       num_lanes) with num_lanes = lncfg->num_data = 3;
+#     :415-419 dev_err 'Cannot get CSI2 transmitter's
+#       link frequency' only if link_freq < 0 (absent in
+#       journal -> parse fine, value >= 0);
+#     :421-424 THE GATE (silent, no dev_err):
+#       if (cfg->csi2->lane_cfg.is_cphy &&
+#           !((link_freq > 1000000000LL &&
+#              link_freq <= 1500000000LL) ||
+#             (link_freq > 1800000000LL &&
+#              link_freq <= 2500000000LL)))
+#         return -EINVAL;
+#     The front DT cell link-frequencies = <455000000>
+#     (kept byte-identical as pinned in
+#     20261212-0061v2-flash-prepared.out) is OUTSIDE
+#     both C-PHY windows -> -EINVAL before :426
+#     base_clk_mux/site-10. The D-PHY path (runs 4-34)
+#     has NO such range check - 455 MHz passed trivially.
+#     The rear's 1050000000 sits IN the (1.0,1.5] GHz
+#     window (:4705's C-PHY support for CAMSS_8650
+#     implies these windows are the vendor C-PHY
+#     controller's supported symbol-rate ranges).
+#   camss-csiphy-3ph-1-0.c :1798-1816 csiphy_get_lane_mask
+#     is_cphy branch: lane_mask = BIT(pos*2+1) per data
+#     lane -> <0 1 2> = 0x2A; :1887-1890 lanes_enable
+#     overwrites the 0059 D-PHY clamp val with lane_mask
+#     under is_cphy - never reached this run.
+# Interpretation (honest bounds): hypothesis (c) 'the
+# front module speaks C-PHY' was tested with the CORRECT
+# enum cells; the host accepted the DT (probe + graph)
+# and the sensor ko mirrored it, but the host's own
+# C-PHY symbol-rate validation rejects the sensor's
+# declared 455 MHz before any HW enable. The wall
+# signature MOVED from 'status0 CLK=0x0 at enable' to
+# 'STREAMON -EINVAL pre-enable' - a NEW failure point,
+# so this run gives NO observation of CSIPHY4 C-PHY
+# lane activity either way. It does pin that a C-PHY
+# front A/B REQUIRES a link-frequencies cell inside the
+# (1.0,1.5] or (1.8,2.5] GHz window - the 0x0303=0x02
+# coupling caution (0049 class) still applies: the
+# sensor's actual C-PHY symbol rate under the D-PHY-
+# grounded mode row is not re-grounded by this gate.
+# 0061 v3 recipe (grounded next step): link-frequencies =
+# <1050000000> on &imx615_ep (the rear's in-window C-PHY
+# value) + ko mirror IMX615_LINK_FREQ 455000000 ->
+# 1050000000 (the ko link_freq[] menu :130 is the value
+# v4l2_get_link_freq exposes via V4L2_CID_LINK_FREQ, the
+# one camss :413 actually reads; probe :1168-1174
+# enforces DT membership, the 0053 pattern); bus-type
+# <1>/lanes <0 1 2>/mode rows/camss ko 432602b7 all
+# 0-delta. If the front then prints 'enable settle:
+# ... cphy=1' + cphy-lane-status words, (c) gets its
+# first real HW observation.
+# Phone state after run 36: flashed DTB front bus-type
+# <1> + <0 1 2> + 455 MHz, on-disk camss 432602b7 +
+# imx615 661c6b50 (v2) + ov64b ec5b799b; graph healthy
+# (4 entities 1 link); rear C5 PASS. Reversible:
+# re-flash 0060 v2 fap-boot_b.img 35396703 + reboot
+# (ko re-swap 18856b36 needed after any flash).
