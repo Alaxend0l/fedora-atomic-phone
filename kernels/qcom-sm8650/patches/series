@@ -40,3 +40,4 @@
 0061-media-imx615-endpoint-default-bus-type-cphy-A-B.patch
 0062-media-imx615-power-on-t4-100ms-A-B.patch
 0063-media-camss-csid-irq-status-rx-config-diag-A-B.patch
+0068-media-imx615-inclk-rate-19p2-mhz-A-B.patch

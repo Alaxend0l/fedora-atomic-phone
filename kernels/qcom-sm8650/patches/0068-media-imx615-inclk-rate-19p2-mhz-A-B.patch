@@ -1,0 +1,41 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: INCLK_RATE 24000000 -> 19200000 for the 0067 DTB (A/B 0068)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Run 45 (probes/20261212-0067-mclk19p2-ab.out): the flashed
+fap-install DTB ef2c5c91 proved its own cell - dmesg 'inclk
+frequency mismatch: expected 24000000, got 19200000' - but
+imx615.c :67 IMX615_INCLK_RATE 24000000 + :1096-1099
+'rate != IMX615_INCLK_RATE -> -EINVAL' rejects at PROBE: the
+sensor never binds, no media entity, no STREAMON, so no CSID
+observable ran - 0067 is VOID for the streaming question.
+
+Mechanical mirror of the repo dtsi one-variable change (&i2c9
+camera@10 assigned-clock-rates = <19200000>, the live vendor
+qcom,cam-sensor3 clock-rates = <0x124f800>), the same
+equality-mirror pattern as 0053/0060 (lane count) and 0061
+(bus-type/link-frequencies). Everything else byte-identical:
+0061 v3 IMX615_LINK_FREQ 1050000000 + NUM_DATA_LANES 3 + :1106
+CPHY default, 0058 mode row (0x0303=0x02), 0054-0056 init
+fixes, 0057 read-back block, 0063 camss CSID diagnostics.
+
+Caveat pinned (as in run 45): the mode tables stay grounded on
+24 MHz XCLK (OnePlusOSS normal_video_setting comments), so a
+positive run measures the 19.2 MHz XCLK with 24 MHz-scaled rows
+- the real link rate ~1050*19.2/24 = 840 MHz under the 1050 MHz
+DT cell; the consistent (19.2, 840) re-grounding is the
+follow-up PASS spelling. ko swap + OWNER reboot (imx615.ko
+carries no srcversion; cold boot loads it).
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -64,6 +64,6 @@
+ #define IMX615_REG_TEST_PATTERN		0x0601
+ 
+ /* Input clock rate */
+-#define IMX615_INCLK_RATE		24000000
++#define IMX615_INCLK_RATE		19200000 /* A/B 0068: DTB ef2c5c91 assigned-clock-rates=<19200000> (vendor cam-sensor3 clock-rates 0x124f800); probe :1097 enforces equality */
+ 
+ /* CSI2 HW configuration */
