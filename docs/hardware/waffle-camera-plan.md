@@ -2392,4 +2392,24 @@ diff our DT against (endpoint lane positions, link-frequency value).
   reseat recommendation REOPENED for the owner.
   Evidence: `20261212-0063-csid4-ladder-ab.out`,
   `20261212-0063-csid4-ladder-journal.txt` (48 lines).
+- **Run 41 (f) FALSIFIED — front hardware is good**
+  (`20261212-front-slotA-stock-hal-ab.out`): owner booted
+  slot a (still 20260625, `ro.build.date Thu Jun 25 2026` —
+  option A held, `super`/fap_root intact after today's c1
+  split + recovery factory reset) and the front camera
+  "works just fine" in the stock app. Corroborated, not just
+  accepted: vendor kernel cold-boot 'Probe success for
+  imx615 slot:3 slave_addr:0x20' (after one -fail retry —
+  mirroring our cold-boot transient) and
+  '06-25 08:16:41 CAM_ACQUIRE_DEV Success for imx615' while
+  `org.lineageos.aperture` held device 0/1 sessions open.
+  CONSEQUENCE: the FPC/contact-wire candidate (f) — the
+  last open one after (a)-(g) — is closed; flex, connector,
+  sensor and the vendor PHY/CSID path all work on this
+  exact unit. The fault surface narrows to OUR Fedora
+  bring-up delta vs the vendor stack (fork 7.4.0-rc3 DT
+  cells + camss/imx615 params; vendor slave_addr:0x20 ==
+  our 7-bit 0x10). Next grounded step: cell-by-cell diff
+  of our DT imx615/CSIPHY4 nodes vs the stock 20260625 DTB
+  (regulators, clocks, settle timing, init order).
 - (append next findings here, newest last, with `file:line` or journal quotes)

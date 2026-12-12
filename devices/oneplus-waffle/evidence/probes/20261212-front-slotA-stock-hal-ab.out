@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+================================================================================
+(f) vendor-stack A/B - front imx615 on stock LineageOS, run 41
+Date: 2026-12-12, slot _a after the c1 split + factory reset
+================================================================================
+
+Question: candidate (f) - physically dead front FPC/contact wire - was the
+last open crossbar candidate after (a)-(g) closed (run 40: CSID4 config
+byte-isomorphic to the streaming rear, single RESET_DONE irq, CSIPHY4
+settle_cnt=0x1d). Test: same hardware, stock 20260625 vendor stack.
+
+Setup (agent-captured via adb, serial 74f53f80):
+  ro.build.date:  Thu Jun 25 06:15:37 UTC 2026   -> STILL 20260625
+                                                      (option A held;
+                                                      super/fap_root intact)
+  ro.boot.slot_suffix: _a
+  userdata: fresh f2fs from today's fap-repartition-c1.sh + recovery
+      factory reset (regenerated dm-default-key keys) - the split window
+      did NOT break Android boot.
+
+Vendor kernel sensor probe (cold boot, `logcat -b all`, RTC-epoch lines):
+  01-03 11:22:21.124 CAM_INFO CAM-SENSOR cam_sensor_power_up_advance: 1386:
+      Sensor Power up success for imx615 sensor_id:0x615, slave_addr:0x20
+  01-03 11:22:21.126 CAM_INFO CAM-SENSOR cam_sensor_driver_cmd: 1270:
+      Probe failed for imx615 slot:3, slave_addr:0x20, sensor_id:0x615
+  01-03 11:22:21.151 CAM_INFO CAM-SENSOR cam_sensor_driver_cmd: 1334:
+      Probe success for imx615 slot:3, slave_addr:0x20, sensor_id:0x615
+  (probe -fail-then-success on retry mirrors the known Fedora cold-boot
+  transient pattern - the vendor stack needs the same retry.)
+
+Owner camera app session (`dumpsys media.camera` + same logcat):
+  06-25 08:16:39 : CONNECT device 0 client for package org.lineageos.aperture
+  06-25 08:16:41 : CONNECT device 1 client for package org.lineageos.aperture
+  06-25 08:16:41.601 CAM_INFO CAM-SENSOR cam_sensor_driver_cmd: 1418:
+      CAM_ACQUIRE_DEV Success for imx615 sensor_id:0x615,
+      sensor_slave_addr:0x20
+  06-25 08:16:41 : DISCONNECT device 0 ... / 08:18:22 DISCONNECT device 1
+  -> the vendor HAL acquired and ran imx615 WHILE the camera app held a
+     session open (owner-confirmed preview/capture on the front camera).
+
+CONCLUSION - (f) FALSIFIED: the front flex cable, connector, sensor and
+the vendor PHY/CSID path all work on this exact hardware under the stock
+20260625 stack. Every crossbar candidate (a)-(g) and (f) is now closed.
+The remaining fault surface is OUR Fedora bring-up delta vs the vendor:
+fork-kernel (7.4.0-rc3) DT cells and camss/imx615 driver parameters
+(regulators, clock/settle timing, init sequence - note vendor slot:3
+slave_addr:0x20 == our 7-bit 0x10). Next grounded step: cell-by-cell
+diff of our DT imx615/CSIPHY4 nodes against the stock 20260625 DTB.
+
+Owner observation ("front camera works just fine") corroborated by the
+logcat/dumpsys timestamps above, not just accepted.
