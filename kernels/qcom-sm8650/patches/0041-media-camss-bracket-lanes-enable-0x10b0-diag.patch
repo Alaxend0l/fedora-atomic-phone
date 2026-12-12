@@ -1,0 +1,51 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: bracket lanes_enable with 0x10B0 samples (diagnostic 0041)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0039 showed front imx615 csiphy4 named-bank b0=0x4 already at the
+first post-enable sample after a fresh modprobe (PHY reset), and
+0040 pinned the inputs the driver feeds the 2.1.2 settle formula
+(link_freq=373500000, timer_clk=400000000 -> settle_cnt=0x1f,
+exactly the formula value 93008/2500-6;
+20261212-0040-settle-log.out pending). Neither tree samples the
+word BETWEEN power/reset and lanes_enable.
+
+0041 (read-only, in camss-csiphy.c around the
+res->hw_ops->lanes_enable call): dump CMN_CSI_COMMON_STATUSn(0)
+= 0x10B0 immediately before and after the hw_op for every PHY,
+bracketing when bit2 is set - pre-enable 0x0 + post-enable 0x4
+localizes the latch to lanes_enable/settle; pre-enable 0x4 moves
+it earlier (power-up/PHY init).
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
+@@ -307,7 +307,27 @@
+ 		wmb();
+ 	}
+ 
++	/* FAP diagnostic 0041 (read-only): sample the named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 word immediately
++	 * BEFORE the lanes_enable hw_op - 0039 showed front
++	 * imx615 csiphy4 b0=0x4 at the first post-enable
++	 * sample on a fresh modprobe; bracketing the call
++	 * pins whether bit2 is set during lanes_enable/settle
++	 * or later (20261212-0039-named-irq-bank-clear-ab.out,
++	 * 20261212-research-csiphy-2x-status-map.out).
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d pre-enable irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 	csiphy->res->hw_ops->lanes_enable(csiphy, cfg, link_freq, lane_mask);
++	/* FAP diagnostic 0041 (read-only): same word
++	 * immediately after the lanes_enable hw_op returns.
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d post-enable irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 
+ 	return 0;
+ }

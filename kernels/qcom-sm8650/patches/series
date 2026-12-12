@@ -17,3 +17,4 @@
 0038-media-camss-dump-irq-status-0x10b0-diag.patch
 0039-media-camss-dump-clear-irq-bank-diag.patch
 0040-media-camss-log-settle-cnt-diag.patch
+0041-media-camss-bracket-lanes-enable-0x10b0-diag.patch
