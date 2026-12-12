@@ -19,3 +19,4 @@
 0040-media-camss-log-settle-cnt-diag.patch
 0041-media-camss-bracket-lanes-enable-0x10b0-diag.patch
 0042-media-camss-sample-0x10b0-powerup-steps-diag.patch
+0043-media-camss-sample-0x10b0-csiphy-reset-diag.patch

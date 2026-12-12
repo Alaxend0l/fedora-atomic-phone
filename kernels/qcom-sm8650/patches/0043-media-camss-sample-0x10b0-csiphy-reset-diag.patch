@@ -1,0 +1,70 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: sample 0x10B0 around csiphy_reset (diagnostic 0043)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0041/0042 narrowed the front imx615 named-bank bit2 (0x10B0
+b0=0x4) to before every lanes_enable write: 0x4 at the pre-enable
+bracket (20261212-0041-lanes-enable-bracket-ab.out) and constant
+0x4 through ctrl5/reset-entry/pwrdn/lane-cfg steps
+(20261212-0042-powerup-steps-ab.out). The remaining candidates
+are csiphy_reset() (CTRLn(0) 0x1->0x0) or probe/power-on state.
+
+0043 (read-only, csiphy_reset only) samples
+CMN_CSI_COMMON_STATUSn(0) = 0x10B0 before the reset pair
+(reset-pre), after CTRLn(0)=0x1 assert (reset-assert) and after
+CTRLn(0)=0x0 release (reset-release). Decision table: 0x0/0x0/0x4
+-> the 0x0 release latches bit2; 0x4 at reset-pre on a fresh
+modprobe -> set before any driver write (power-on/probe).
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -954,11 +954,47 @@
+ {
+ 	struct csiphy_device_regs *regs = csiphy->regs;
+ 
++	/* FAP diagnostic 0043 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 around the
++	 * csiphy_reset() CTRLn(0) 0x1->0x0 pair - 0042
++	 * showed front imx615 b0=0x4 predates every
++	 * lanes_enable write
++	 * (20261212-0042-powerup-steps-ab.out); is
++	 * reset the set moment or is it power-on state?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d reset-pre irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 	writel_relaxed(0x1, csiphy->base +
+ 		      CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 0));
++	/* FAP diagnostic 0043 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 around the
++	 * csiphy_reset() CTRLn(0) 0x1->0x0 pair - 0042
++	 * showed front imx615 b0=0x4 predates every
++	 * lanes_enable write
++	 * (20261212-0042-powerup-steps-ab.out); is
++	 * reset the set moment or is it power-on state?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d reset-assert irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 	usleep_range(5000, 8000);
+ 	writel_relaxed(0x0, csiphy->base +
+ 		       CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 0));
++	/* FAP diagnostic 0043 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 around the
++	 * csiphy_reset() CTRLn(0) 0x1->0x0 pair - 0042
++	 * showed front imx615 b0=0x4 predates every
++	 * lanes_enable write
++	 * (20261212-0042-powerup-steps-ab.out); is
++	 * reset the set moment or is it power-on state?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d reset-release irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ }
+ 
+ static irqreturn_t csiphy_isr(int irq, void *dev)
