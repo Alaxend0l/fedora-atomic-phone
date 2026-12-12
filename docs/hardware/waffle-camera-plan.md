@@ -2229,4 +2229,50 @@ diff our DT against (endpoint lane positions, link-frequency value).
   still-zero with the enable confirmed → (c) falsified
   with correct cells + legal rate, leaving (a) audit-
   closed. Reversible: re-flash 0060 v2 `35396703`.
+- **0061 v3 NEGATIVE — hypothesis (c) FALSIFIED, the
+  three-branch list is EXHAUSTED (2026-12-12,
+  `20261212-0061v3-cphy-1050mhz-ab.out`, run 37, OWNER
+  flash of `20261212-0061v3-cphy-1050mhz/`): with the
+  in-window symbol rate (`link-frequencies /bits/ 64
+  <1050000000>` + ko `IMX615_LINK_FREQ 1050000000`,
+  `3a80f863`) the `:421-424` gate passes and CSIPHY4
+  completes its FIRST full C-PHY enable ladder (222
+  prints vs run 36's 24): `enable settle:
+  link_freq=1050000000 timer_clk=400000000
+  settle_cnt=0x1d cphy=1` + `enabled: settle_cnt=53
+  ctrl0=0xe ctrl5=0x2a ctrl7=0x7a` — `ctrl5 = 0x2a` is
+  EXACTLY the predicted `csiphy_get_lane_mask`
+  (`:1798-1816` `BIT(pos*2+1)` for `<0 1 2>` =
+  BIT1|BIT3|BIT5) and `s11=0x2a` is the same mask echo.
+  STREAMON succeeds (no `-1 EINVAL`), yet EVERY live
+  word is zero: `enable cphy-lane-status: Ln0=0x0
+  Ln1=0x0 Ln2=0x0`, `cmn-status0 s0-5=0x0`,
+  `cmn-status6-15=0x0`, irq banks 0-10 all `0x0`, csid4
+  `+1`/0 bytes. Decision rule met: host enable
+  confirmed + still-zero lane status → (c) falsified
+  with the correct enum cells AND a legal rate. Honest
+  bounds: the ko's I2C mode rows stay the D-PHY-
+  grounded vendor table (0x0303=0x02) — 1050 MHz is the
+  ko `V4L2_CID_LINK_FREQ` menu constant for the host
+  gate, not a re-grounded sensor-emission claim
+  (0049-class coupling). Transients re-confirmed on
+  this cold boot: on-disk v2 ko menu `{455}` vs flashed
+  cell `1050` → probe `-22` (not `-ENXIO`) exactly as
+  pinned pre-flash; ov64b cold-boot I2C flake
+  (`0x300b: -110`) + absent imx615 → ALL sensors
+  `0 link`, no ov64b entity (async notifier) until the
+  swap + `echo 6-0010 > .../ov64b/bind` recovery at
+  16:06:13. Rear control PASS `+11`/201098240 B; rear
+  CSIPHY1/2 `settle ... cphy=1 settle_cnt=0x1c`.
+  CONSEQUENCE: (a) audit-closed + (b) falsified (run 34,
+  `ctrl5=0x94`, status0 LP bits all zero) + (c)
+  falsified here → the ORIGINAL 0-frame-wall hypothesis
+  list is exhausted; a NEW hypothesis class is needed
+  (sensor-side C-PHY mode-row programming the D-PHY-
+  grounded table never issues, FPC power/reset
+  sequencing, or a dead front flex) — next step picks
+  it. Phone: DTB `bus-type <1>` + `<0 1 2>` + 1050 MHz,
+  on-disk camss `432602b7` + imx615 `3a80f863` + ov64b
+  `ec5b799b`; graph 4× `1 link`; reversible via 0060 v2
+  `35396703`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

@@ -1473,46 +1473,47 @@ DT labels it `csiphy4_ep` (waffle.dts :1519) -> override
 ctrl5=0x94, status1 Ln1=Ln2=0x5. status1 grounding stands
 (5 per-lane 0xc4 instances; Ln0 0x5->0x0 unexplained).
 Rear PASS +11/201 MB; cold-boot -22 pre-swap as
-   **0061 v2 NEGATIVE (C-PHY symbol-rate gate) + 0061 v3
-PREPARED (2026-12-12): run 36 (20261212-0061v2-cphy-
-bus-type-ab.out) - with the CORRECT cells (bus-type=<1>
-+ data-lanes <0 1 2> both endpoints) the DT parses
-(camss :4703/:4705/:4716 OK) and the ko mirror probes
-(imx615 identified 15:21:58, graph 4x 1 link after the
-swap; pre-swap ALL FOUR entities showed 0 link - new
-C3 class, async notifier incomplete while imx615
--ENXIO-absent) - but stream-on dies at a NEW SILENT
-host gate: camss-csiphy.c :421-424 rejects is_cphy
-unless link_freq in (1.0,1.5] or (1.8,2.5] GHz -> the
-retained 455 MHz gives STREAMON -1 EINVAL, csid4 +1/0
-frames, ladder stops at hwver-post (no settle/cphy-
-lane-status). camss_get_link_freq :4551-4561 reads the
-ko V4L2_CID_LINK_FREQ menu (link_freq[] :130) - the ko
-constant is what the gate validates; DT cell only
-needs :1168-1174 membership. Rear control PASS +11/
-201098240 B; CSIPHY1/2 settle cphy=1 re-confirms the
-retrospective C-PHY correction. 0061 v3 (20261212-
-0061v3-flash-prepared.out): link-frequencies=<1050000000>
-(the rear in-window value) + ko IMX615_LINK_FREQ 455 ->
-1050 (patch a825c10d, :1168-1174 equality); bus-type
-<1>/lanes <0 1 2>/camss 432602b7 0-delta. Build
-1797085918 gate: imx615 661c6b50 -> 3a80f863, ov64b
-ec5b799b 0-delta, modules.builtin 539; DTB decoded
-<0x00 0x3e95ba80>=1050000000 + bus-type <0x01> both
-endpoints; snapshot 20261212-0061v3-cphy-1050mhz/ on
-the workstation; ko staged imx615-0061v3.ko 3a80f863 +
-swap-imx615-0061v3.sh. NEW transient pinned: the
-on-disk v2 ko menu {455} lacks the flashed 1050 ->
-probe -EINVAL (not -ENXIO) until the swap. OWNER:
-fastboot flash boot_b + reboot (reversible via 0060 v2
-35396703). Run 37: C3, swap, rear control, front -
-expect 'enable settle: link_freq=1050000000 ... cphy=1',
-ctrl5=lane_mask (BIT(pos*2+1) -> 0x2A, 3ph :1798-
-1816), cphy-lane-status Ln0-2 + cmn-status0/6-15;
-probe = csid4 frames or non-zero cphy-lane-status ->
-(c) first HW observation; still-zero with enable
-confirmed -> (c) falsified with correct cells + legal
-rate, (a) audit-closed remains the only remainder.**
+   **0061 v3 NEGATIVE - hypothesis (c) FALSIFIED, the
+three-branch imx615 0-frame-wall list is EXHAUSTED
+(2026-12-12, 20261212-0061v3-cphy-1050mhz-ab.out,
+run 37, OWNER flash of 20261212-0061v3-cphy-1050mhz/
++ reboot): with the in-window rate (DT link-
+frequencies=<1050000000> + ko IMX615_LINK_FREQ
+1050000000, 3a80f863) the camss-csiphy.c :421-424
+range gate PASSES and CSIPHY4 completes its FIRST full
+C-PHY enable ladder (222 prints vs run 36's 24
+truncated at hwver-post): 'enable settle:
+link_freq=1050000000 timer_clk=400000000
+settle_cnt=0x1d cphy=1' + 'enabled: settle_cnt=53
+ctrl0=0xe ctrl5=0x2a ctrl7=0x7a' - ctrl5=0x2a is
+EXACTLY the predicted csiphy_get_lane_mask
+(3ph :1798-1816 BIT(pos*2+1) for <0 1 2>
+BIT1|BIT3|BIT5), s11=0x2a the same echo. STREAMON
+succeeds (no -1 EINVAL) but EVERY live word is zero:
+cphy-lane-status Ln0=Ln1=Ln2=0x0, cmn-status0 s0-5=0x0,
+cmn-status6-15=0x0, irq banks 0-10 all 0x0, csid4
++1/0 bytes. Decision rule met (host enable confirmed
++ still-zero lane status) -> (c) FALSIFIED with the
+correct enum cells AND a legal symbol rate. Honest
+bounds: ko I2C mode rows stay the D-PHY-grounded
+vendor table (0x0303=0x02) - 1050 is the ko
+V4L2_CID_LINK_FREQ menu constant for the host gate,
+NOT a re-grounded sensor-emission claim (0049 class).
+Pre-flash transients confirmed exactly: on-disk v2 ko
+menu {455} vs flashed 1050 -> probe -22 (not -ENXIO);
+ov64b cold-boot flake (0x300b: -110) + absent imx615
+-> ALL sensors 0 link / no ov64b entity (async
+notifier) until swap + echo 6-0010 > .../ov64b/bind
+(16:06:13) recovery - no reboot. Rear control PASS
++11/201098240 B; CSIPHY1/2 settle cphy=1 (0x1c).
+CONSEQUENCE: (a) audit-closed + (b) falsified (run 34)
++ (c) falsified here -> NEW hypothesis class needed
+(sensor-side C-PHY mode rows the D-PHY table never
+programs, FPC power/reset sequencing, or a dead front
+flex) - pick it next. Phone: DTB bus-type <1> + <0 1
+2> + 1050 MHz, on-disk camss 432602b7 + imx615
+3a80f863 + ov64b ec5b799b, graph 4x 1 link;
+reversible via 0060 v2 fap-boot_b.img 35396703.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

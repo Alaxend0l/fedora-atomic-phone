@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0061 v3 A/B (2026-12-12, atl-oneplus12, run 37, OWNER
+# flash of snapshots/20261212-0061v3-cphy-1050mhz/
+# fap-boot_b.img + reboot): front DT link-frequencies
+# /bits/ 64 <1050000000> (in-window C-PHY symbol rate,
+# the rear's value) on top of the v2 cells (bus-type <1>
+# + data-lanes <0 1 2> both endpoints); ko mirror
+# IMX615_LINK_FREQ 455000000 -> 1050000000 (3a80f863).
+# RESULT: NEGATIVE with hypothesis (c) FALSIFIED on its
+# first real HW observation - the :421-424 range gate
+# now passes, CSIPHY4 completes the full C-PHY enable
+# ladder ('enable settle: link_freq=1050000000
+# timer_clk=400000000 settle_cnt=0x1d cphy=1',
+# 'enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a
+# ctrl7=0x7a'), STREAMON succeeds (no -1 EINVAL this
+# time), but EVERY live C-PHY word is zero:
+# 'enable cphy-lane-status: Ln0=0x0 Ln1=0x0 Ln2=0x0',
+# 'enable cmn-status0: s0..s5=0x0', 'enable
+# cmn-status6-15: s6..s10=0x0', irq banks 0-10 all 0x0,
+# and csid4 irq delta +1 / 0 bytes. Only s11=0x2a is
+# non-zero - the predicted lane-mask echo (3ph
+# :1798-1816 is_cphy branch BIT(pos*2+1) per lane ->
+# <0 1 2> = BIT1|BIT3|BIT5 = 0x2A, re-confirmed by
+# ctrl5=0x2a exactly as predicted).
+# Cold-boot sequence (journal local time):
+#   16:02:59 imx615 3-0010: 'HW configuration is not
+#     supported: -22' + 'probe ... failed with error
+#     -22' - the NEW transient class pinned in
+#     20261212-0061v3-flash-prepared.out confirmed
+#     EXACTLY: the on-disk v2 ko (661c6b50, link_freq[]
+#     menu {455000000}) rejects the flashed cell
+#     1050000000 at probe :1168-1174 -> -EINVAL (:1173),
+#     NOT -ENXIO;
+#   16:03:00 ov64b 6-0010: 'Error reading reg 0x300b:
+#     -110' + 'failed to find sensor: -110' - the known
+#     cold-boot I2C flake; imx615 absent + ov64b absent
+#     => camss async notifier incomplete: graph showed
+#     lyt808 432/imx581 436/imx615 440 ALL '1 pad, 0
+#     link' and NO ov64b/sem1217s entities (run-36
+#     C3-class observation re-confirmed from the other
+#     side: ANY sensor probe failure at boot stalls ALL
+#     sensor-csid links);
+#   16:05:29 swap-imx615-0061v3.sh -> ko 3a80f863
+#     'Sony IMX615 sensor identified successfully
+#     (id 0x0615, fab 0xb4)';
+#   16:06:13 echo 6-0010 > /sys/bus/i2c/drivers/ov64b/
+#     bind -> 'OmniVision OV64B identified (id 0x6442)'
+#     - documented bind recovery, no reboot; graph then
+#     imx581 436 / lyt808 432 / imx615 440 / ov64b 442
+#     ALL '1 pad, 1 link' (sem1217s 444 0-pad as usual).
+# Rear control PASS on the v3 DTB (rear-verify-sfmt.sh):
+# 'ov64b 6-0010: csid0 irq 0 -> 11 (delta 11), raw
+# 201098240 bytes'; lyt808/imx581 +1/0 bytes; rear
+# CSIPHY1 'enable settle: link_freq=2412800000
+# timer_clk=400000000 settle_cnt=0x1c cphy=1' (16:06:29)
+# + CSIPHY2 'link_freq=1422400000 ... settle_cnt=0x1c
+# cphy=1' (16:06:45).
+# Front ladder (16:07:01, 0048 all-sites, 222 CSIPHY4
+# prints - full sequence this time, vs 24 truncated at
+# hwver-post in run 36): power -> reset -> hwver ->
+# init/form/lane-clock -> pre-enable -> mux ->
+# up-ctrl5 -> 'enable settle: link_freq=1050000000
+# timer_clk=400000000 settle_cnt=0x1d cphy=1' ->
+# lanes_enable sites 46-53 -> 'enabled: settle_cnt=53
+# ctrl0=0xe ctrl5=0x2a ctrl7=0x7a' -> 'enable
+# cmn-status0: s0=0x0 s1=0x0 s2=0x0 s3=0x0 s4=0x0
+# s5=0x0' -> 'enable cphy-lane-status: Ln0=0x0 Ln1=0x0
+# Ln2=0x0' -> 'enable cmn-status6-15: s6..s10=0x0' ->
+# 'enable cmn-status11-15: s11=0x2a s12..s15=0x0' ->
+# 'enable irq-bank0-4/5-10: all 0x0' -> post-enable
+# b0=0x0; 16:07:16 disable mirror identical (Ln0-2=0x0,
+# s11=0x2a). irq-status0 samples now 0x0 through the
+# whole ladder (run 36's 0xff pre-reset pre-enable
+# values gone - different point in the sequence).
+# THE probe (predictions from
+# 20261212-0061v3-flash-prepared.out): settle cphy=1
+# YES; ctrl5 = lane_mask 0x2A YES (exact); live
+# cphy-lane-status Ln0-2 = 0x0/0x0/0x0; csid4 frames =
+# 0 (irq delta +1, raw 0 bytes). Decision rule:
+# still-zero cphy-lane-status WITH the host enable
+# confirmed -> (c) 'the front module speaks C-PHY' is
+# FALSIFIED with the correct enum cells AND a legal
+# symbol rate.
+# Honest bounds: the ko's I2C mode rows stay the
+# D-PHY-grounded vendor table (0x0303=0x02 lane count,
+# 0020/0058 values) - 1050000000 is the ko's
+# V4L2_CID_LINK_FREQ menu constant for the host gate,
+# NOT a re-grounded claim the sensor emits 1050 Msym/s
+# (0049-class coupling pinned in the patch body). The
+# falsification covers the HOST side: CSIPHY4 is
+# configured as C-PHY (ctrl0=0xe/ctrl5=0x2a/ctrl7=0x7a/
+# settle 0x1d, mirroring the rear's working CSIPHY1/2
+# shape), the enable fully completes, and zero lane
+# activity is visible on the wire. With (a) audit-closed
+# (no grounded A/B possible), (b) falsified at run 34
+# (ctrl5=0x94, status0 Ln1/Ln2 LP bits all zero) and
+# (c) falsified here, the ORIGINAL three-branch
+# hypothesis list for the imx615 0-frame wall is
+# EXHAUSTED - a new hypothesis class is needed (e.g.
+# sensor-side C-PHY mode-row programming the D-PHY-
+# grounded vendor table never issues, power/reset
+# sequencing of this specific FPC, or a genuinely dead
+# front flex).
+# Phone state after run 37: DTB front bus-type <1> +
+# <0 1 2> + 1050000000, on-disk camss 432602b7 +
+# imx615 3a80f863 (v3) + ov64b ec5b799b; graph healthy
+# (4 entities 1 link after the ov64b bind retry); rear
+# C5 PASS. Reversible: re-flash 0060 v2 fap-boot_b.img
+# 35396703 + reboot (ko re-swap 18856b36 after flash).
