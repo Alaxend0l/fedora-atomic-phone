@@ -31,3 +31,4 @@
 0052-media-imx615-datasheet-minimal-power-on-delays-A-B.patch
 0053-media-imx615-vendor-native-4-lane-constants-A-B.patch
 0054-media-imx615-init-disable-embedded-line-A-B.patch
+0055-media-imx615-drop-ungrounded-fab2-delta-A-B.patch

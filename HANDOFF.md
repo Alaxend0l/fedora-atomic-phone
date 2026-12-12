@@ -1404,6 +1404,15 @@ Ln0 sample 0x1 vs 0x5 pinned as noise). Next: 0055
 drop the ungrounded fab-0xb4 delta {0x574B,1},
 {0x5765,33} - the only remaining audit-identified
 sensor-side deviation.**
+   **0055 measured (`20261212-0055-drop-fab2-delta-ab.out`,
+imx615 `3cdaee95`, no flash): dropping the ungrounded
+fab-0xb4 delta is NEGATIVE - csid4 +1, 0 frames, rear
++11/201 MB. Every init-block-audit deviation is now
+varied (0xBCF1 0054, fab2 0055, values 0024); the
+sensor register surface is exhaustively grounded.
+Live hypotheses: physical FPC mapping, vendor HAL/OTP
+init, the vendor-absent 0xE186 extra (only untested
+extra left).**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

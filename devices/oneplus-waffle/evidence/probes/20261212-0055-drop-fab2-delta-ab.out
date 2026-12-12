@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0055 A/B (2026-12-12, atl-oneplus12, module-only hot-swap,
+# NO flash): dropping the ungrounded fab-0xb4-only delta
+# {0x574B,1},{0x5765,33} is NEGATIVE - csid4 +1, 0 frames,
+# the same wall; rear control intact. This closes the LAST
+# sensor-side deviation found by the init-block audit.
+# Patch 0055 (md5 04e6a556, series 8bbec55b both repos):
+# removes the if (fab_id == IMX615_FAB_ID_2) write block in
+# imx615_start_streaming (imx615.c:923); table kept
+# __maybe_unused for provenance. Grounding = vendor absence:
+# grep 'fab' in imx615-mtk.c = 0 hits, 0x574B/0x5765 appear
+# nowhere in the file (audit
+# 20261212-imx615-init-block-audit.out). Single variable on
+# top of 0054 (0xBCF1 init + 4-lane/455 MHz DT +
+# normal_video row).
+# Gate (after verdict): build 1797075034 exit 0;
+# qcom-camss.ko 4d29476d 0-delta, ov64b.ko ec5b799b 0-delta,
+# modules.builtin 539, imx615.ko 4c76e65a -> 3cdaee95 (the
+# variable); ko sha verified identical mini -> phone
+# (3cdaee95aab9 both). Pre-build git apply --check
+# FORWARD-CHECK-OK against the built 0054 tree.
+# Swap: swap-imx615-0055.sh -> 12:31:36 "Sony IMX615 sensor
+# identified successfully (id 0x0615, fab 0xb4)", on-disk ko
+# 3cdaee95.
+# rear-verify-sfmt.sh run 26 (/tmp/opencode/rear-verify-sfmt26.out):
+#   ov64b 6-0010: csid0 23 -> 34 (+11), raw 201098240 bytes (C5 control)
+#   lyt808 5-001a: csid1 +1, 0 bytes; imx581 4-001a: csid2 +1, 0 bytes
+#   imx615 3-0010: csid4 3 -> 4 (+1), raw 0 bytes
+# Front stream-on journal (12:32:21-12:32:36 window):
+#   CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+#   CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+#   CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+# (Ln0 back to 0x5 as in run 24, reinforcing run 25's 0x1 as
+# per-run sample noise.)
+# Verdict: NEGATIVE. With 0054 (0xBCF1) and 0055 (fab2 drop)
+# both written, EVERY deviation listed by the count-verified
+# init-block audit has now been varied: pair-set gaps
+# (0x0100 benign, 0xBCF1 tested), extras (0xE186 still
+# present but vendor-absent; can be tested if needed),
+# fab2 delta (dropped), and value diffs (0024). The sensor's
+# own register surface is now exhaustively grounded.
+# CCI write ACK is already proven by silence: start_streaming
+# propagates imx615_write_regs errors as "failed to set
+# init/mode registers" dev_err (:918/:935) and no such line
+# appears in any run's journal. Remaining live hypotheses
+# shift to: (a) the physical FPC lane mapping for the front
+# module (rear works on the same SoC rails/PHY driver),
+# (b) vendor HAL-level init outside this C file (e.g.
+# OTP-loaded config via 0xE186-class private regs), (c) the
+# extra 0xE186,0x36 itself (vendor-absent, untested).
+# Phone state: accepted camss 2b6924d2 + imx615 3cdaee95
+# (0055) + ov64b ec5b799b on the 0053 4-lane DTB.

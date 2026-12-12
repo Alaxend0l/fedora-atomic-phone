@@ -1869,4 +1869,24 @@ diff our DT against (endpoint lane positions, link-frequency value).
   audit axis: 0055 drop the ungrounded fab-0xb4 delta
   `{0x574B,1},{0x5765,33}`. Phone: camss `2b6924d2` +
   imx615 `4c76e65a` + `ov64b ec5b799b` on the 0053 DTB.
+- **0055 A/B (2026-12-12, `20261212-0055-drop-fab2-delta-ab.out`,
+  module-only, NO flash): dropping the ungrounded
+  fab-0xb4-only delta `{0x574B,1},{0x5765,33}`
+  (`imx615.c:923` block removed) is NEGATIVE — `csid4 +1,
+  0 frames`; rear `+11`/201 MB intact.** Gate after verdict:
+  build `1797075034` exit 0, camss `4d29476d`/ov64b
+  `ec5b799b` 0-delta, `modules.builtin` 539, `imx615.ko
+  4c76e65a → 3cdaee95` (the variable), ko sha identical
+  mini → phone. With 0054 + 0055 both measured, **every
+  deviation listed by the count-verified init-block audit is
+  now varied** (pair-set gap `0xBCF1`, `fab2` delta, value
+  diffs via 0024; `0x0100` benign; CCI write ACK proven by
+  absence of `failed to set init/mode registers` dev_err);
+  the sensor's register surface is exhaustively grounded.
+  `status1 Ln0=0x5` again (run 25's `0x1` confirmed as
+  sample noise). Live hypotheses shift to: physical FPC lane
+  mapping, vendor HAL/OTP init outside the C file, and the
+  vendor-absent `0xE186,0x36` extra (last untested extra).
+  Phone: camss `2b6924d2` + imx615 `3cdaee95` + `ov64b
+  ec5b799b` on the 0053 DTB.
 - (append next findings here, newest last, with `file:line` or journal quotes)

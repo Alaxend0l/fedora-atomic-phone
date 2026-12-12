@@ -1,0 +1,49 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: drop ungrounded fab-0xb4 delta 0x574B/0x5765 (A/B 0055)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+The init-block audit (20261212-imx615-init-block-audit.out) shows
+imx615_fab2_init_regs {0x574B,0x01},{0x5765,0x33} (DaDDevil :382-383)
+is written additionally only when fab_id == IMX615_FAB_ID_2 = 0xb4 -
+this exact chip ("identified ... fab 0xb4") - while grep 'fab' in the
+vendor imx615-mtk.c returns ZERO hits and 0x574B/0x5765 appear nowhere
+in the whole vendor file: an ungrounded port-specific delta running
+on every A/B. Drop the if-block (table kept __maybe_unused for
+provenance); everything else stays at the 0054 state (0xBCF1 init,
+4-lane/455 MHz DT, normal_video row).
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -384,7 +384,11 @@
+ };
+ 
+ /* Fab2-specific settings, applied after the common initialization table. */
+-static const struct imx615_reg imx615_fab2_init_regs[] = {
++/* FAP 0055: table kept but never written - the vendor MTK file
++ * has no fab branching (grep 'fab' = 0 hits) and never touches
++ * 0x574B/0x5765, so this fab-0xb4-only delta is ungrounded.
++ */
++static const struct imx615_reg imx615_fab2_init_regs[] __maybe_unused = {
+ 	{ 0x574b, 0x01 },
+ 	{ 0x5765, 0x33 },
+ };
+@@ -926,12 +930,10 @@
+ 		return ret;
+ 	}
+ 
+-	if (imx615->fab_id == IMX615_FAB_ID_2) {
+-		ret = imx615_write_regs(imx615, imx615_fab2_init_regs,
+-					ARRAY_SIZE(imx615_fab2_init_regs));
+-		if (ret)
+-			return ret;
+-	}
++	/* FAP 0055: the {0x574B,1},{0x5765,33} fab-0xb4 delta
++	 * (DaDDevil :382-383) is dropped: zero occurrences in the
++	 * vendor file; single-variable A/B on top of 0054.
++	 */
+ 
+ 	/* Apply mode registers */
+ 	reg_list = &imx615->cur_mode->reg_list;
+
