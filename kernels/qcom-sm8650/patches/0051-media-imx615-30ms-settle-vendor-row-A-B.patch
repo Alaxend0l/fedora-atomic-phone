@@ -1,0 +1,40 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: 30 ms post-streaming settle on the vendor row (fix A/B 0051)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+With the imx615 mode/init table axis exhausted (0024/0025/
+0026/0049/0050 all NEGATIVE, 20261212-0050-normal-video-2lane
+-ab.out) and the CSIPHY register axis closed (0035-0048), the
+next never-varied axis is sensor power/streaming TIMING. The
+0x0112/0x0113 pair turned out to be a constant 0x0A in all 10
+vendor tables (no grounded alternative value exists, so no
+arbitrary target this round); the grounded single variable is
+the post-0x0100 stabilization delay.
+
+Run 4 (0023, 20261202-era) tested usleep_range(30000, 35000)
+against the DaDDevil baseline row; 0021's rationale (CSID4
+rx=0 while the sensor ACKs 0x0100 over I2C: the D-PHY may
+need longer than 12 ms to leave Stop) has never been retested
+on top of a vendor mode row, where frame/line timing
+(0x0340=0x0C1A, 0x0346=0x0260) differs. 0051 = 0050's state
+with exactly ONE value changed in imx615_start_streaming:
+usleep_range(10000, 12000) -> usleep_range(30000, 35000)
+(occurrence count asserted 1). Accepted camss 2b6924d2 stays;
+sensor ko swap only, no flash/reboot.
+
+diff -u snapshot delta on the 0050-state tree (1 hunk),
+reverse dry-run verified.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -949,7 +949,7 @@
+ 	}
+ 
+ 	/* Sensor stabilization delay */
+-	usleep_range(10000, 12000);
++	usleep_range(30000, 35000); /* A/B 0051: 0021 value on the 0050 vendor row */
+ 
+ 	return 0;
+ }

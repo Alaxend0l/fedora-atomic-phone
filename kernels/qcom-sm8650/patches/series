@@ -27,3 +27,4 @@
 0048-media-camss-sample-0x10b0-all-mmio-sites-diag.patch
 0049-media-imx615-vendor-normal-video-mode-table-fix.patch
 0050-media-imx615-normal-video-0x0303-2-lane-A-B.patch
+0051-media-imx615-30ms-settle-vendor-row-A-B.patch
