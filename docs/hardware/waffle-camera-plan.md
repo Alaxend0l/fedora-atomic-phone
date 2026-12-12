@@ -1150,4 +1150,26 @@ diff our DT against (endpoint lane positions, link-frequency value).
   AND `git apply --check` against a `git reset --hard <base> + series` tree
   before `kernel --full` (line anchors 3438/3465 verified against the
   0027+0028 tree).
+- **Rear-triple field-report check (2026-12-12, `20261212-rear-verify-A-B.out`
+  + `20261212-lyt808-streamon-journal.out`):** owner saw all three rear
+  entries (named `… (ac16000.cci)` in the Kamoso dropdown) "show behind the
+  phone". Raw-v4l2 re-arm on the current acceptance build (ov64b.ko
+  `ec5b799b…`, qcom-camss `2b6924d2…`, no flash): **only `ov64b` delivers
+  buffers** (`--stream-count=10` -> `<<<<<<<<<<`, 201098240-byte raw,
+  `msm_csid0` +11); `lyt808`/`imx581`/`imx615` all end at `VIDIOC_STREAMON
+  returned -1 (Broken pipe)` with csid irq delta 1 (setup only), and the
+  journal shows the same signature: `Link 'msm_csiphy2':1 -> 'msm_csid2':0
+  failed validation: -32`. Graph state verified fully armed for `lyt808`
+  (`csiphy1:1->csid1:0`, `csid1:1->vfe0_rdi0:0` both `[ENABLED]`,
+  `20261212-media-ctl-link-syntax.out`), so the gate is the sensor/csi-phy,
+  not the crossbar. Verdict: "all three rears work" is **not confirmed on
+  this build** — the Kamoso dropdown showing an image for every entry needs
+  a libcamera-side explanation (frozen last frame / fallback) and remains
+  open; owner agreed the dropdown alone is not proof. Probe gotchas
+  pinned: sensor->csiphy links are `[ENABLED,IMMUTABLE]` and cannot be
+  disabled at all (skip them in teardown); `media-ctl -l` needs the quoted
+  `"entity":pad` form even for names without spaces (unquoted -> `Unable to
+  parse link: Invalid argument (22)`); `--stream-to=/path/rv-$1.raw` with
+  `$1` containing a space word-splits and v4l2-ctl dumps usage — quote or
+  sanitize (`${1// /_}`).
 - (append next findings here, newest last, with `file:line` or journal quotes)

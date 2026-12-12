@@ -1099,6 +1099,21 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   session: hand-written `@@ -L,N` counts must match context+additions
   exactly — dry-run `patch -p1` AND `git apply --check` against a
   `git reset --hard <base> + series` tree before starting `kernel --full`.
+- **Rear-triple claim not confirmed (2026-12-12, `atl-oneplus12`, no
+  flash):** owner's Kamoso-dropdown test ("all three rears show behind the
+  phone") does not reproduce on the acceptance build: raw-v4l2 re-arm gives
+  buffers only for `ov64b` (10 bufs, `msm_csid0` +11); `lyt808`/`imx581`/
+  `imx615` all hit `VIDIOC_STREAMON -1 (Broken pipe)` with csid delta 1 and
+  the same `msm_csiphyN:1->msm_csidN:0 failed validation: -32` clock-lane
+  signature (`20261212-rear-verify-A-B.out`,
+  `20261212-lyt808-streamon-journal.out`; graph verified armed via
+  `20261212-media-ctl-link-syntax.out`). Owner agreed the dropdown alone is
+  not proof. **Next axis chosen by owner: the front `imx615` (same
+  clock-lane signature, csiphy4).** Probe gotchas pinned: sensor->csiphy
+  links are `[ENABLED,IMMUTABLE]` (never disable them); `media-ctl -l`
+  requires quoted `"entity":pad` names even without spaces (unquoted ->
+  `Invalid argument (22)`); `--stream-to` paths containing `$1` with a
+  space must be quoted/sanitized.
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

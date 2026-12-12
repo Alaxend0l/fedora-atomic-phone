@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Owner field report check (2026-12-12): "all three rear cameras at least
+# function" via the Kamoso dropdown (entries named after the I2C adapter,
+# '... (ac16000.cci)'). Raw-v4l2 re-arm per plan S2 rules on the current
+# build (kernel 7.4.0-rc3-fap-waffle+, ov64b.ko ec5b799b..., qcom-camss.ko
+# 2b6924d2...) and per-sensor buffer counts + msm_csidN irq deltas.
+== current enabled links ==
+		<- "ov64b 6-0010":0 [ENABLED,IMMUTABLE]
+		<- "lyt808 5-001a":0 [ENABLED,IMMUTABLE]
+		<- "lyt808 5-001a":0 [ENABLED,IMMUTABLE]
+		-> "msm_csid1":0 [ENABLED]
+		<- "imx581 4-001a":0 [ENABLED,IMMUTABLE]
+		<- "imx581 4-001a":0 [ENABLED,IMMUTABLE]
+		<- "imx615 3-0010":0 [ENABLED,IMMUTABLE]
+		<- "imx615 3-0010":0 [ENABLED,IMMUTABLE]
+		<- "msm_csiphy1":1 [ENABLED]
+		-> "msm_vfe0_rdi0":0 [ENABLED]
+		<- "msm_csid1":1 [ENABLED]
+		-> "msm_vfe0_video0":0 [ENABLED,IMMUTABLE]
+		<- "msm_vfe0_rdi0":1 [ENABLED,IMMUTABLE]
+		-> "msm_vfe0_video1":0 [ENABLED,IMMUTABLE]
+		<- "msm_vfe0_rdi1":1 [ENABLED,IMMUTABLE]
+		-> "msm_vfe0_video2":0 [ENABLED,IMMUTABLE]
+		<- "msm_vfe0_rdi2":1 [ENABLED,IMMUTABLE]
+		-> "msm_vfe1_video0":0 [ENABLED,IMMUTABLE]
+		<- "msm_vfe1_rdi0":1 [ENABLED,IMMUTABLE]
+		-> "msm_vfe1_video1":0 [ENABLED,IMMUTABLE]
+== step tests ==
+-- media-ctl -l "msm_csid0:1->msm_vfe0_rdi0:0[0]"
+Unable to parse link: Invalid argument (22)
+rc=1
+-- media-ctl -l "\"msm_csid0\":1->\"msm_vfe0_rdi0\":0[0]"
+rc=0
+-- media-ctl -l "msm_csiphy0:1->msm_csid0:0[0]"
+Unable to parse link: Invalid argument (22)
+rc=1
+-- media-ctl -l "\"msm_csiphy0\":1->\"msm_csid0\":0[0]"
+rc=0
+== enabled after ==
+		<- "ov64b 6-0010":0 [ENABLED,IMMUTABLE]
+		<- "lyt808 5-001a":0 [ENABLED,IMMUTABLE]
+		<- "lyt808 5-001a":0 [ENABLED,IMMUTABLE]
+		-> "msm_csid1":0 [ENABLED]
+		<- "imx581 4-001a":0 [ENABLED,IMMUTABLE]
+		<- "imx581 4-001a":0 [ENABLED,IMMUTABLE]
+		<- "imx615 3-0010":0 [ENABLED,IMMUTABLE]
+		<- "imx615 3-0010":0 [ENABLED,IMMUTABLE]
+		<- "msm_csiphy1":1 [ENABLED]
+		-> "msm_vfe0_rdi0":0 [ENABLED]
+		<- "msm_csid1":1 [ENABLED]
+		-> "msm_vfe0_video0":0 [ENABLED,IMMUTABLE]
+		<- "msm_vfe0_rdi0":1 [ENABLED,IMMUTABLE]
+		-> "msm_vfe0_video1":0 [ENABLED,IMMUTABLE]
+		<- "msm_vfe0_rdi1":1 [ENABLED,IMMUTABLE]
+		-> "msm_vfe0_video2":0 [ENABLED,IMMUTABLE]
+		<- "msm_vfe0_rdi2":1 [ENABLED,IMMUTABLE]
+		-> "msm_vfe1_video0":0 [ENABLED,IMMUTABLE]
+		<- "msm_vfe1_rdi0":1 [ENABLED,IMMUTABLE]
+		-> "msm_vfe1_video1":0 [ENABLED,IMMUTABLE]

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Owner field report check (2026-12-12): "all three rear cameras at least
+# function" via the Kamoso dropdown (entries named after the I2C adapter,
+# '... (ac16000.cci)'). Raw-v4l2 re-arm per plan S2 rules on the current
+# build (kernel 7.4.0-rc3-fap-waffle+, ov64b.ko ec5b799b..., qcom-camss.ko
+# 2b6924d2...) and per-sensor buffer counts + msm_csidN irq deltas.
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260714 -> 260725 (delta 11), raw 201098240 bytes ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== lyt808 5-001a: csid1 irq 2 -> 3 (delta 1), raw 0 bytes ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== imx581 4-001a: csid2 irq 2 -> 3 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== imx615 3-0010: csid4 irq 3 -> 4 (delta 1), raw 0 bytes ==

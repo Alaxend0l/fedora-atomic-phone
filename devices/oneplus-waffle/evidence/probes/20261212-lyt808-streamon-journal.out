@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Owner field report check (2026-12-12): "all three rear cameras at least
+# function" via the Kamoso dropdown (entries named after the I2C adapter,
+# '... (ac16000.cci)'). Raw-v4l2 re-arm per plan S2 rules on the current
+# build (kernel 7.4.0-rc3-fap-waffle+, ov64b.ko ec5b799b..., qcom-camss.ko
+# 2b6924d2...) and per-sensor buffer counts + msm_csidN irq deltas.
+Unable to parse link: Invalid argument (22)
+Unable to parse link: Invalid argument (22)
+Unable to parse link: Invalid argument (22)
+Unable to parse link: Invalid argument (22)
+== arm lyt808 ==
+Dec 12 06:20:52 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid1':2 -> 'msm_vfe0_rdi1':0
+Dec 12 06:20:52 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid1':3 -> 'msm_vfe0_rdi2':0
+Dec 12 06:20:52 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid1':1 -> 'msm_vfe1_rdi0':0
+Dec 12 06:20:52 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid1':2 -> 'msm_vfe1_rdi1':0
+Dec 12 06:20:52 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid1':3 -> 'msm_vfe1_rdi2':0
+Dec 12 06:20:52 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid1':1 -> 'msm_vfe2_rdi0':0
+Dec 12 06:20:52 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid1':2 -> 'msm_vfe2_rdi1':0
+Dec 12 06:20:52 waffle kernel: qcom-camss acb6000.isp: walk: skipping disabled link 'msm_csid1':3 -> 'msm_vfe2_rdi2':0
+== stream ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== journal ==
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: exploring link 'msm_csid1':3 -> 'msm_vfe0_rdi2':0
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: skipping link (no route)
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: moved entry 4 to next link
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: exploring link 'msm_csid1':1 -> 'msm_vfe1_rdi0':0
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: skipping link (no route)
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: moved entry 4 to next link
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: exploring link 'msm_csid1':2 -> 'msm_vfe1_rdi1':0
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: already contains pad 'msm_csid1':2
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: skipping link (disabled)
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: moved entry 4 to next link
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: exploring link 'msm_csid1':3 -> 'msm_vfe1_rdi2':0
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: skipping link (no route)
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: moved entry 4 to next link
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: exploring link 'msm_csid1':1 -> 'msm_vfe2_rdi0':0
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: skipping link (no route)
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: moved entry 4 to next link
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: exploring link 'msm_csid1':2 -> 'msm_vfe2_rdi1':0
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: already contains pad 'msm_csid1':2
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: skipping link (disabled)
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: moved entry 4 to next link
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: exploring link 'msm_csid1':3 -> 'msm_vfe2_rdi2':0
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: skipping link (no route)
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: moved entry 4 to next link
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: exploring link 'msm_csid1':1 -> 'msm_vfe3_rdi0':0
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: skipping link (no route)
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: moved entry 4 to next link
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: exploring link 'msm_csid1':2 -> 'msm_vfe3_rdi1':0
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: already contains pad 'msm_csid1':2
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: skipping link (disabled)
+Dec 12 06:20:53 waffle kernel: qcom-camss acb6000.isp: media pipeline: moved entry 4 to next link
