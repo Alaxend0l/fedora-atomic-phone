@@ -1686,4 +1686,15 @@ diff our DT against (endpoint lane positions, link-frequency value).
   (`'touching' undeclared`) — never embed `*/` in generated
   comments; amended `b71aec6`, md5 `ec13a76a` both repos.
   Phone runs ko `4d29476d`.
+- **Acceptance state restored (2026-12-12,
+  `20261212-acceptance-restore-2b6924d2.out`, run 19): phone
+  hot-swapped back to the C5-accepted ko `2b6924d2` after the
+  0035-0048 diagnostic chain (14 module swaps, no flash); run 19
+  matches runs 4-18 exactly (ov64b 10 bufs 201098240 B csid0
+  +11; lyt808/imx581/imx615 0 frames csidN +1). The diagnostic
+  axis is CLOSED: `0x10B0` is a live clock-lane input status
+  (0048 all-sites time-ordering), so the front C4 wall stands
+  at "no CSI-2 packets at stream-on" (CSID4 +1, 0 frames). The
+  next front-axis patch is a FIX candidate at the HS-entry
+  level, not another sample.
 - (append next findings here, newest last, with `file:line` or journal quotes)

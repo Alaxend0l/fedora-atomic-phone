@@ -1303,6 +1303,14 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    18 identical; gate green; slip pinned: `readl*/`
    in a comment closes it (`*/`). Phone runs ko
    `4d29476d`; clean-ko C5 re-measure due.**
+   **Acceptance state RESTORED (`20261212-acceptance-restore-2b6924d2.out`,
+   run 19): phone hot-swapped back to the C5-accepted ko
+   `2b6924d2` after the 0035-0048 chain (14 swaps);
+   run 19 identical to runs 4-18 (ov64b csid0 +11, 201
+   MB; others 0 frames). Diagnostic axis CLOSED: 0x10B0
+   is a live clock-lane status, not a latch (0048
+   time-ordering). Next front patch = fix candidate
+   at the HS-entry level, not another sample.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

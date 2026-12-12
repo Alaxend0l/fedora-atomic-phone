@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Acceptance-state restoration (2026-12-12, atl-oneplus12, no
+# flash): after the 0035-0048 diagnostic chain (14 hot-swaps,
+# including the first all-sites build 0048), the phone was
+# returned to the C5-accepted qcom-camss.ko
+# 2b6924d2f6318808b246a52f928ac88488bf7ac426421c91d477941c58a55a8f
+# via swap-camss-0028-back.sh (C2 recipe) and sanity-checked
+# (rear-verify-sfmt.sh run 19).
+# Run 19 (ko 2b6924d2):
+#   ov64b 6-0010: csid0 irq 263709 -> 263720 (+11), raw 201098240 B
+#   lyt808 5-001a: csid1 +1, 0 frames; imx581 4-001a: csid2 +1,
+#     0 frames; imx615 3-0010: csid4 +1, 0 frames (C4 wall).
+# Identical to runs 4-18 across the whole chain - the
+# diagnostics never touched the working ov64b pipeline, and
+# the same-day clean-ko C5 re-confirmation
+# (20261212-c5-recheck-2b6924d2.out, +737/~32 s, owner visual
+# confirmation) stands.
+# Diagnostic-chain conclusions carried forward (see
+# 20261212-0048-all-mmio-sites-ab.out): named
+# CMN_CSI_COMMON_STATUSn(0) = 0x10B0 is a LIVE clock-lane
+# input status (front 0x4 at stream_on after the sensor's own
+# s_stream; rears 0xff/0x0), NOT a driver-set latch - the
+# 0041-0047 'set moment' framing is closed. The front C4 wall
+# remains 'no CSI-2 packets at stream-on' (CSID4 +1, 0
+# frames) at the clock-lane/HS-entry level.
+# Phone now runs the ACCEPTANCE ko 2b6924d2; the next patch
+# on the front axis is a fix candidate, not another sample.
+
+== run 19 probe output (ko 2b6924d2) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 263709 -> 263720 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 24 -> 25 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 22 -> 23 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 31 -> 32 (delta 1), raw 0 bytes ==
