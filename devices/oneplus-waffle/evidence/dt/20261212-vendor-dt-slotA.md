@@ -58,15 +58,68 @@ phantom instance: the register base matches a real vendor block
 exactly, consistent with run 40's `top=0x00000001` RESET_DONE
 answer (not a bus float).
 
-Remaining sub-question (next analysis): which of the five physical
-blocks the DOWNSTREAM CamX stack routes CSIPHY4 (`csiphy-sd-index
-= <0x04>`) through at runtime - if the vendor streams the front
-via `csid2@acbb000` (full) rather than `csid-lite1`, mainline's
-gen3 full/lite interpretation of the same block (RDI config,
-test-gen path) is the suspect axis. Analysis path: `dtdiff`
-(decompiled vendor-slotA.dts vs fap.dts, 15131-line unified diff
-built with upstream `dgibson/dtc` 1.8.1+ `dtdiff`, built at
-`~/Develop/tools/dtc`) narrowed to csid*/csiphy*/cam-isp hunks.
+## CSIPHY4 -> CSID routing analysis (offline, from the decompiled trees)
+
+Decoded `qcom,csiphy4@acec000` (downstream standalone node):
+`src-clock-name = "cphy_rx_clk_src"`, `clocks = <0x3b 0x1e 0x3b
+0x39 0x3b 0x2b 0x3b 0x2a>` (`cphy_rx_clk_src`, `csiphy4_clk`,
+`csi4phytimer_clk_src/_clk`), `cell-index = <0x04>`, IRQ 0x7a(122),
+`csi-vdd-1p2/0p9` fixed 1.2 V / 0.875-0.902 V. Confirms the front
+link is C-PHY at 400 MHz rx-clock level tables.
+
+Decoded `qcom,csid0/1/2` (FULL blocks): `reg = <0xacb8000 0xd00
+0xacb6000 0x1000>` (node unit-addresses name acb7000/9000/bb000 - a
+downstream quirk: reg-names[0] `csid_wrapper` = acb6000 equals
+every node's second reg pair, the unit-addresses are +0x1000 off),
+`clocks = <0x3b 0x33 0x3b 0x32 0x3b 0x34>` = `csid_clk_src`,
+`csid_clk`, **`csiphy_rx_clk` = CAMCC index 0x34**.
+
+Decoded `qcom,csid-lite0/1`: `reg = <0xaccb000 0xa00>` /
+`<0xacd0000 0xa00>`, clocks `ife_lite_cphy_rx_clk` = **CAMCC index
+0x54** (a DIFFERENT rx-clock parent than the full blocks' 0x34).
+
+### New top candidate (grounded by clock parents + rear control)
+
+CSIPHY4's `csiphy4_clk` = CAMCC **0x39**, which is exactly the
+`csiphy4` entry of OUR `isp@acb6000` clock-names list
+(`... "csiphy3", "csiphy3_timer", "csiphy4"(0x39), "csiphy4_timer"
+(0x3a), "csiphy5", ...` = dt-bindings order) - the same CAMCC
+domain family the FULL csid0-2 `csiphy_rx_clk` (0x34) belongs to,
+while the lite blocks' `ife_lite_cphy_rx_clk` (0x54) is a separate
+`ife_lite` domain. Interpretation (single-variable A/B pending):
+the SM8650 CSIPHY4 stream digit feeds the FULL csid0/1/2 blocks,
+and mainline `csid_res_sm8650` index 4 -> `csid_lite1` (0xacd0000)
+is the WRONG instance for the front path after all - not because
+the base is phantom (it matches the vendor lite1 byte-for-byte),
+but because the PHY's digit may never route there. This fits the
+entire run-40 signature: CSID4 `top=0x00000001` RESET_DONE (lite1
+is a real idle block, it acknowledges) with ZERO RX/BUF_DONE/RDIN
+irqs, while the rear ov64b PASSed on mainline CSID0 (full block,
+0xacb8000) - a full-block control that works. It also fits the
+absence of any standalone `qcom,csid3/csid4` downstream node:
+the vendor simply has no `csid4` hardware instance in the CamX
+name table sense; mainline's numbering invented it as lite1.
+
+NOT yet proven - the definitive check is instrumenting the FULL
+CSID2 block (0xacbc000 wrapper-adjacent, mainline reg-names index
+2... i.e. read `top`/irq counters of csid0/1/2 during a front
+stream attempt) in one A/B ko (0064-style ladder extended to all
+five instances). If CSID2 shows packet irqs while CSID4/lite1
+stays silent, the fix is rerouting the front pipeline to the
+full CSID (mainline res-table index choice), not another PHY/CSID
+register value.
+
+Side data: vendor `qcom,cam-sensor3` `csiphy-sd-index = <0x04>`,
+`cell-index = <0x03>`, eeprom `reg = <0x54>`. bus-type cross-check:
+`include/media/v4l2-fwnode.h` enum confirms
+`V4L2_FWNODE_BUS_TYPE_CSI2_CPHY = 1`, matching our 0061 v2
+`bus-type = <1>` on `&imx615_ep` (dtsi :119 comment correct; the
+:6 "rear endpoints bus-type = <1> (CSI2 D-PHY)" comment is a
+stale mislabel - <1> is CPHY in the fwnode enum, and the vendor's
+CSIPHY4 `src-clock-name = "cphy_rx_clk_src"` corroborates C-PHY
+on both PHYs; run 40's `cphy=1` matches). No bus-type mismatch -
+this stays closed, keeping the CSID-instance question above as
+the live candidate.
 
 sha256sum:
 
