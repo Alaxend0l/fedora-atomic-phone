@@ -1765,4 +1765,26 @@ diff our DT against (endpoint lane positions, link-frequency value).
   reset/inclk sequencing vs the vendor power spec, and
   CSID4-side D-PHY config. Phone: accepted camss `2b6924d2`
   + imx615 `50339275`.
+- **0052 A/B (2026-12-12, `20261212-0052-power-on-delays-ab.out`):
+  `imx615_power_on` t0/t4 at datasheet minima is NEGATIVE —
+  `csid4 +1, 0 frames`.** Zero-build power_on audit
+  (`20261212-imx615-power-on-audit.out`): live
+  `/proc/device-tree` `assigned-clock-rates=0x366e01`
+  (57073409 ≈ 24.0 MHz) confirms the MCLK the vendor pclk
+  math assumes IS delivered (wrong-inclk ruled out); the MTK
+  reference has no power C code (`SensorResetDelayCount=5`
+  “not use” `:2480-2481`), so no vendor constant to copy —
+  the grounded targets were the driver's own cited minima
+  (t0 ≥ 0.5 us, t4 ≥ 10 ms), never A/B'd. 0052 (`2a53216`,
+  1 hunk, counts 1+1): `(2000,3000)→(1000,1100)`,
+  `(12000,15000)→(10000,10500)`; `imx615.ko e594ad22` on
+  accepted camss `2b6924d2`, run 23. Gate: modules.builtin
+  539, camss `4d29476d`, ov64b `ec5b799b` 0-delta; md5
+  `550f6910`/`88ce45ce`. **Sensor-side axes are now ALL
+  closed**: tables (0024/0025/0026/0049/0050), post-0x0100
+  settle (0023/0051), power_on (0052), CSIPHY registers
+  (0035–0048). The only un-varied axes are HOST-side and
+  need a flash (owner): DT endpoint 4-lane/455 MHz cells +
+  CSID4 D-PHY config. Phone: accepted camss `2b6924d2` +
+  imx615 `e594ad22`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

@@ -1347,6 +1347,16 @@ power_on regulator/reset/inclk sequencing vs vendor
 power spec, CSID4 D-PHY config. Gate clean after the
 waffle-wait verdict (0050 race lesson applied).
 camss stays accepted `2b6924d2`.**
+   **0052 measured (`20261212-0052-power-on-delays-
+ab.out`, imx615 `e594ad22`): `imx615_power_on` t0/t4 at
+datasheet minima (audit: live DT `assigned-clock-rates
+0x366e01` = 24.0 MHz MCLK confirmed delivered; MTK has
+no power C code to copy) is NEGATIVE: csid4 +1,
+0 frames. SENSOR-SIDE AXES NOW ALL CLOSED (tables
+0024-0050, settle 0023/0051, power_on 0052, CSIPHY
+0035-0048). Remaining axes are HOST-side and need a
+flash (owner action): DT endpoint 4-lane/455 MHz cells
++ CSID4 D-PHY config. camss stays accepted `2b6924d2`.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

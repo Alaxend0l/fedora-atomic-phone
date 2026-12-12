@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0052 A/B (2026-12-12, atl-oneplus12, sensor ko swap, no flash):
+# imx615.ko e594ad22 (patch 2a53216: 0051's vendor normal_video
+# 2-lane row with imx615_power_on's two datasheet-timing waits
+# at spec minima - usleep_range(2000,3000) -> (1000,1100) [t0]
+# and usleep_range(12000,15000) -> (10000,10500) [t4],
+# occurrence counts asserted 1+1, one hunk) swapped via
+# swap-imx615-0052.sh on top of the C5-accepted qcom-camss.ko
+# 2b6924d2; rear-verify-sfmt.sh run 23.
+# Motivation (20261212-imx615-power-on-audit.out, zero-build):
+# live /proc/device-tree assigned-clock-rates 0x366e01 =
+# 57073409 ~= 24.0 MHz confirms the MCLK the vendor pclk math
+# assumes is delivered (wrong-inclk ruled out); the MTK
+# reference has no power C code (SensorResetDelayCount=5
+# 'not use' :2480-2481), so the grounded targets were the
+# datasheet minima in the driver's own comments (t0 >= 0.5us,
+# t4 >= 10ms), never A/B'd before (0021/0051 varied only the
+# post-0x0100 delay).
+# Result run 23 (imx615 e594ad22, camss 2b6924d2):
+#   ov64b 6-0010: csid0 263753 -> 263764 (+11), raw 201098240 B
+#   lyt808 csid1 +1 0 frames; imx581 csid2 +1 0 frames;
+#   imx615 3-0010: csid4 35 -> 36 (+1), raw 0 bytes
+# Verdict: NEGATIVE - power_on t0/t4 at spec minima does not
+# change the signature. Sensor-side axes now ALL closed:
+# mode/init tables (0024/0025/0026/0049/0050), post-0x0100
+# settle (0023/0051), power_on sequencing (0052), and the
+# CSIPHY register axis (0035-0048). The only un-varied axes
+# left are HOST-side and need a flash (owner action): DT
+# endpoint 4-lane/455 MHz cells and CSID4-side D-PHY config.
+# Gate: modules.builtin 539 (0-delta), qcom-camss 4d29476d
+# (0048-identical), ov64b ec5b799b (0-delta), imx615
+# 50339275 -> e594ad22 (the variable), ko mtime 04:49:13
+# verified post-verdict. Build exit 0; both repos md5 patch
+# 550f6910 / series 88ce45ce pre-launch.
+# Phone runs ACCEPTED camss 2b6924d2 + imx615 e594ad22 (0052).
+
+== run 23 probe output (imx615 e594ad22, camss 2b6924d2) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 263753 -> 263764 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 28 -> 29 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 26 -> 27 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 35 -> 36 (delta 1), raw 0 bytes ==
