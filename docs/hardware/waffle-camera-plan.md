@@ -1511,4 +1511,29 @@ diff our DT against (endpoint lane positions, link-frequency value).
   sample `0x10B0` earlier on csiphy4 — at `csiphy_enable()`
   power-up steps (after PHY reset/CTRL0, after CTRL6 PWRDN_B,
   after CTRL5 CLK_ENABLE) to localize which write latches bit2.
+- **0042 A/B (2026-12-12, `20261212-0042-powerup-steps-ab.out`):
+  NEGATIVE for "set by a `lanes_enable` write" — the front
+  `b0=0x4` is constant through the entire power-up sequence.**
+  ko `3862352f` hot-swapped, run 12. Sampling the named
+  `CMN_CSI_COMMON_STATUSn(0) = 0x10B0` at four in-`lanes_enable`
+  steps: front csiphy4 `up-ctrl5 0x4, up-reset-entry 0x4,
+  up-pwrdn 0x4, up-lane-cfg 0x4` — already `0x4` at the first
+  sample after the first `CTRL5 CLK_ENABLE` writel, unchanged by
+  `CTRL0=0x01` reset-entry, `CTRL6=0x01 PWRDN_B` or
+  `gen2_config_lanes`. Rears: csiphy0/1 `0xff×4`, csiphy2
+  `0x0×4` — the word is reset/idle-state dependent (`0xff`
+  reset-asserted/unclocked read, `0x0` released C-PHY idle,
+  `0x4` D-PHY front). Combined with 0041's pre-enable `0x4`,
+  the set moment is earlier than `lanes_enable`: `csiphy_reset()`
+  (`:958/:961`) or probe/power-on. Run 12 behaviour identical
+  to runs 4–11. Gate: modules.builtin 539 0-delta, ov64b
+  `ec5b799b`/imx615 `61f099b8` unchanged; build exit 0 first
+  try, both repos md5 `e8584c95`/series `2477562e` pre-build.
+  Slip pinned: the `writel_relaxed(0x01, ... CTRLn(0))` anchor
+  also occurs in `lanes_disable` — first pass inserted a stray
+  5th sample (grep count `2 != 1` caught it; removal range
+  off-by-one `e=idx+3`→`idx+2` asserted first). Phone runs ko
+  `3862352f`. Next axis: sample `0x10B0` inside `csiphy_reset()`
+  (before/after the `CTRLn(0)` `0x01→0x00` pair) and at probe
+  to separate "reset latches bit2" from "power-on default".
 - (append next findings here, newest last, with `file:line` or journal quotes)

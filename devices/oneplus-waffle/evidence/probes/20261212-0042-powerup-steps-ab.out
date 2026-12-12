@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0042 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 3862352f (0025-0028+0035-0042) swapped via
+# swap-camss-0042.sh; rear-verify-sfmt.sh run 12. 0042 samples
+# the named CMN_CSI_COMMON_STATUSn(0) = 0x10B0 word at four
+# steps inside csiphy_lanes_enable (up-ctrl5 after the first
+# CTRLn(5) CLK_ENABLE write, up-reset-entry after Gen2
+# CTRLn(0)=0x01, up-pwrdn after CTRLn(6)=0x01 PWRDN_B,
+# up-lane-cfg after csiphy_gen2_config_lanes) to find which
+# write latches the front imx615 bit2 (0041 showed it already
+# set at the pre-enable bracket,
+# 20261212-0041-lanes-enable-bracket-ab.out).
+# Values (run 12, journal 09:19):
+# CSIPHY0 ov64b:  0xff 0xff 0xff 0xff (all four steps)
+# CSIPHY1 lyt808: 0xff 0xff 0xff 0xff
+# CSIPHY2 imx581: 0x0  0x0  0x0  0x0
+# CSIPHY4 imx615: 0x4  0x4  0x4  0x4 (constant through the
+#                 entire in-lanes_enable sequence)
+# Verdict: NEGATIVE for 'set by a lanes_enable write' - the
+# front b0=0x4 is ALREADY 0x4 at up-ctrl5, the first sample
+# after the first CTRL5 CLK_ENABLE writel, and unchanged
+# through reset-entry/pwrdn/lane-cfg. Combined with 0041's
+# pre-enable 0x4 (before the hw_op call) the set moment is
+# EARLIER than lanes_enable: csiphy_reset() (hw-ops :1807,
+# CTRLn(0) SWI_RESET at :958/:961) or probe/power-on state.
+# Rears' 0xff through the same steps (0041: 0xff pre-enable ->
+# 0x0 post-enable; in-lanes_enable dumps 0039: 0x0) pin the
+# word as reset/idle-state dependent: 0xff = reset-asserted
+# (or unclocked) read, 0x0 = released C-PHY idle, 0x4 = D-PHY
+# front state. None of the lanes_enable CTRL5/CTRL0/CTRL6/
+# lane-cfg writes changes it on any PHY.
+# Run 12 behaviour identical to runs 4-11: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN
+# +1. Gate: modules.builtin 539 (0-delta), ov64b ec5b799b /
+# imx615 61f099b8 unchanged. Build clean first try (exit 0);
+# both repos md5 e8584c95 / series 2477562e pre-build. Slip
+# pinned: the 'writel_relaxed(0x01, ... CTRLn(0))' anchor also
+# occurs in lanes_disable - the first insertion pass produced
+# a stray 5th sample there (grep count 2 != 1 caught it;
+# removed pre-build; an off-by-one on the removal range
+# asserted first, e=idx+2 not idx+3).
+# Phone runs ko 3862352f (NOT C5-accepted 2b6924d2).
+# Next axis: sample 0x10B0 inside csiphy_reset() (before/after
+# the CTRLn(0) 0x01->0x00 reset pair) and at probe time to
+# separate 'reset latches bit2' from 'power-on default' on
+# csiphy4.
+
+== run 12 probe output (ko 3862352f) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260837 -> 260848 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 17 -> 18 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 15 -> 16 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 24 -> 25 (delta 1), raw 0 bytes ==
+
+== 0042 power-up step lines (journal 09:19) ==
+Dec 12 09:19:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 up-ctrl5 irq-status0: b0=0xff
+Dec 12 09:19:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 up-reset-entry irq-status0: b0=0xff
+Dec 12 09:19:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 up-pwrdn irq-status0: b0=0xff
+Dec 12 09:19:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 up-lane-cfg irq-status0: b0=0xff
+Dec 12 09:19:08 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 up-ctrl5 irq-status0: b0=0xff
+Dec 12 09:19:08 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 up-reset-entry irq-status0: b0=0xff
+Dec 12 09:19:08 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 up-pwrdn irq-status0: b0=0xff
+Dec 12 09:19:08 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 up-lane-cfg irq-status0: b0=0xff
+Dec 12 09:19:24 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 up-ctrl5 irq-status0: b0=0x0
+Dec 12 09:19:24 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 up-reset-entry irq-status0: b0=0x0
+Dec 12 09:19:24 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 up-pwrdn irq-status0: b0=0x0
+Dec 12 09:19:24 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 up-lane-cfg irq-status0: b0=0x0
+Dec 12 09:19:40 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 up-ctrl5 irq-status0: b0=0x4
+Dec 12 09:19:40 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 up-reset-entry irq-status0: b0=0x4
+Dec 12 09:19:40 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 up-pwrdn irq-status0: b0=0x4
+Dec 12 09:19:40 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 up-lane-cfg irq-status0: b0=0x4

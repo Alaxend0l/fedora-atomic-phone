@@ -1230,6 +1230,15 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    earlier: sample `0x10B0` inside `csiphy_enable()` power-up
    steps next. Phone runs ko `2ff615a1`; C5 re-measurement on
    clean `2b6924d2` still pending.**
+   **0042 measured (`20261212-0042-powerup-steps-ab.out`, ko
+   `3862352f`): front `b0=0x4` is CONSTANT through all four
+   in-`lanes_enable` power-up steps (ctrl5/reset-entry/pwrdn/
+   lane-cfg) - NEGATIVE for "set by a lanes_enable write";
+   with 0041 the set moment is earlier: `csiphy_reset()`
+   (`:958/:961`) or probe/power-on. Rears `0xff x4`/`0x0 x4`
+   pin the word as reset/idle-state dependent. Next: sample
+   inside `csiphy_reset()`. Phone runs ko `3862352f`; C5
+   re-measurement on clean `2b6924d2` still pending.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
