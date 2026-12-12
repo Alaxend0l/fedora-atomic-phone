@@ -1682,6 +1682,30 @@ snapshot + reboot.**
   included by `sm8650-oneplus-waffle-fap-install.dts` (:20), so
   dumping stage/`sm8650-oneplus-waffle-fap.dtb` misleadingly
   shows unoverridden cells.
+- **Run 45 candidate - 0067 XCLK 19.2 MHz, the last untested
+  grounded sensor-side cell (2026-12-12, `probes/
+  20261212-0067-imx615-mclk-19p2-candidate.md`, dtsi `&i2c9`
+  child-merge, dtb `ef2c5c91…` built + `fdtget`-decoded on the
+  mini-vm):** the full vendor dump grounds
+  `qcom,cam-sensor3 clock-rates = <0x124f800>` = **19.2 MHz**
+  MCLK4 while the base board DT assigns 24000000; every other
+  cell was measured NEGATIVE across the ledger - D-PHY 2-lane
+  <1 2> (0025), D-PHY 4-lane@455 (0053 flash), C-PHY@1050
+  (runs 37-43), init tables 0024-0050, 0x0303 both ways
+  (0057/0058), settle delay, power_on, CSIPHY 0035-0048, and
+  the cphy_rx_clk rate sub-cell (0066: ftbl max 480 MHz means
+  the 1050 cell silently lands on 400 MHz = the vendor's own
+  `0x17d78400`, identical to the PASSing rear). Vendor phandles
+  also grounded: reset GPIO 7 + MCLK 104 (0xc5=pinctrl@f000000),
+  rails ldon2/l4n=2.8V/l3n=1.8V match our avdd/dvdd/dovdd,
+  pinctrl cam_sensor_mclk4_active/active_rst4, yaw 0xb4/roll
+  0x10e. A wrong XCLK re-scales the sensor bit clock while
+  I2C/rails/reset/probe/settle stay healthy - the exact
+  signature. **Awaiting the owner flash gate**: one variable
+  (`assigned-clock-rates` only), all kos + run-37 endpoint
+  cells byte-identical; caveat pinned that the ko tables assume
+  24 MHz, so a positive CSID activity signal makes the
+  consistent 19.2+840 MHz re-grounding (0068) the follow-up.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack

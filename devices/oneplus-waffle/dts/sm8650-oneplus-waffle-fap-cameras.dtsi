@@ -213,3 +213,41 @@
 	bus-type = <1>;
 	data-lanes = <0 1 2>;
 };
+
+/*
+ * 0067 (2026-12-12, run 45 candidate): the ONLY sensor-side cell
+ * with a live-vendor grounding never varied by any run - the XCLK.
+ * Grounded (evidence/probes/20261212-0067-imx615-mclk-19p2-candidate.md,
+ * from the full vendor DT dump): qcom,cam-sensor3 clock-rates =
+ * <0x124f800> = 19,200,000 on cam_clk (MCLK4, gpios cell phandle
+ * 0xc5=pinctrl@f000000 entry 0x68=104), while the base board DT
+ * (sm8650-oneplus-waffle.dts :1684-1686) assigns 24000000. Every
+ * other front endpoint spelling is measured NEGATIVE: D-PHY 2-lane
+ * <1 2> (0025 flash), D-PHY 4-lane <0 1 2 3>@455000000 (0053 flash,
+ * csid4 +1/0 frames), C-PHY <0 1 2>@1050000000 (runs 37-43,
+ * settle_cnt=0x1d, CSID top=1 only), init tables 0024-0050, 0x0303
+ * both ways (0057 live readback 0x02 / 0058 honored 0x02), settle
+ * delay, power_on, CSIPHY cells 0035-0048, and the cphy_rx_clk
+ * rate sub-cell (0066: ftbl max 480 MHz => the 1050 cell lands on
+ * 400 MHz = the vendor's own 0x17d78400, same as the PASSing rear).
+ * A wrong XCLK re-scales the sensor's internal bit clock: I2C,
+ * rails (l2n/l3n/l4n match the vendor min/max cells), reset GPIO 7,
+ * probe and settle all stay healthy while the wire carries a
+ * symbol rate CSIPHY4 cannot lock - the exact observed signature.
+ *
+ * ONE variable: assigned-clock-rates only; the run-37 endpoint
+ * cells and all kos stay byte-identical. Caveat pinned: the ko's
+ * grounded tables assume 24 MHz, so the real link rate becomes
+ * 1050*19.2/24 = 840 MHz while the DT cell still says 1050 - if
+ * 0067 shows ANY CSID activity (top>1 / rx / buf_done / frames)
+ * the consistent 0068 re-grounding (19.2 + 840, or the vendor
+ * preview 373.5 row) is the follow-up PASS spelling.
+ * Verify the built fap-install DTB with fdtget (the 0053
+ * stale-DTB slip: dtsi-only changes must be scp'd to the builder
+ * and the rebuilt dtb decoded, a sha gate alone would miss it).
+ */
+&i2c9 {
+	camera@10 {
+		assigned-clock-rates = <19200000>;
+	};
+};
