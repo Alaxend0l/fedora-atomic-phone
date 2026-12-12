@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0058 A/B (2026-12-12, atl-oneplus12, module-only hot-swap,
+# NO flash): writing 0x0303=0x02 in the active 3264x2448 mode
+# row to MATCH the module's own read-back (0057) is NEGATIVE
+# - csid4 +1, 0 frames; rear control intact.
+# Patch 0058 (md5 8b49fb29, series 1ee62424 both repos):
+# single value change 0x0303 0x04 -> 0x02 in
+# mode_3264x2448_regs (supported_modes[0], the cur_mode
+# default at :1384) on top of the 0057 state (read-back
+# diagnostic kept, 0xBCF1 in, fab2 dropped, 0xE186 dropped,
+# 4-lane/455 MHz DT). Inactive 3264x1856 row untouched (it
+# already ends on 0x02 via its duplicate pair).
+# Gate (after verdict): build 1797076446 exit 0;
+# qcom-camss.ko 4d29476d 0-delta, ov64b.ko ec5b799b 0-delta,
+# modules.builtin 539, imx615.ko 8f532651 -> 13b3a0a3 (the
+# variable); ko sha identical mini -> phone (13b3a0a3b602).
+# Pre-build git apply --check FORWARD-CHECK-OK on the built
+# 0057 tree. Swap: swap-imx615-0058.sh -> 12:55:03
+# "identified successfully (id 0x0615, fab 0xb4)".
+# rear-verify-sfmt.sh run 29 (/tmp/opencode/rear-verify-sfmt29.out):
+#   ov64b 6-0010: csid0 56 -> 67 (+11), raw 201098240 bytes (C5 control)
+#   lyt808 5-001a: csid1 +1, 0 bytes; imx581 4-001a: csid2 +1, 0 bytes
+#   imx615 3-0010: csid4 6 -> 7 (+1), raw 0 bytes
+# Front stream-on journal (12:55:47-12:56:02):
+#   CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+#   streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+#   CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+#   CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+# Self-verification worked: the 0057 read-back block proves
+# the 0058 write was honored by the sensor (0x0303 reads 0x02
+# - same value as 0057's surprise, now by design rather than
+# by override). Streaming latched (0x0100=0x01).
+# Verdict: NEGATIVE. Sensor-side lane count now agrees with
+# the module's read-back, yet the host still sees NO
+# clock-lane transition (status0 CLK=0x0 across runs
+# 24-29). Combined with 0057 this triangulates: the sensor
+# believes it streams (0x0100=1, 0x0303=2), the host PHY is
+# enabled and powered (status1 CLK=0x1), but no LP->HS clock
+# transition ever arrives on the CSIPHY4 clock pair. With
+# the register surface AND the lane-count agreement fully
+# varied, the remaining live axes are:
+#   (a) sensor MIPI Tx power-up ordering (vendor 0x0113/
+#       0x0112 timing vs our 30 ms; or an OTP-gated Tx enable
+#       the vendor HAL touches outside this C file);
+#   (b) CSIPHY4 FEEDCFG/lane-pin mapping vs this module's
+#       physical lane pairing on the FPC (host-side,
+#       still fully reversible via DT or ko);
+#   (c) D-PHY vs C-PHY signaling (bus-type absent in the
+#       flashed DT defaults to D-PHY; if the module were
+#       C-PHY the clock pair would never show an LP->HS
+#       edge - testable by DT qcom,csiphy-cphy property
+#       flash, reversible).
+# Phone state: accepted camss 2b6924d2 + imx615 13b3a0a3
+# (0058) + ov64b ec5b799b on the 0053 4-lane DTB.

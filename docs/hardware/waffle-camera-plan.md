@@ -1936,4 +1936,24 @@ diff our DT against (endpoint lane positions, link-frequency value).
   rows (module-only; a DT `data-lanes = <0 1>` flash would
   also stay reversible without opening the phone). Phone:
   camss `2b6924d2` + imx615 `8f532651` + `ov64b ec5b799b`.
+- **0058 A/B (2026-12-12, `20261212-0058-mode-0303-0x02-ab.out`,
+  module-only, NO flash): writing `0x0303=0x02` in the active
+  2448 row to match the module's read-back is NEGATIVE —
+  `csid4 +1, 0 frames`; rear `+11`/201 MB.** The 0057
+  read-back self-verified the write (`0x0303=0x02 ret 0` by
+  design now, `0x0100=0x01`), yet `status0 CLK=0x0` persists
+  across runs 24–29: sensor believes it streams, host PHY is
+  enabled (`status1 CLK=0x1`), but **no LP→HS clock-lane
+  transition ever arrives**. Gate: build `1797076446` exit 0,
+  camss `4d29476d`/ov64b `ec5b799b` 0-delta, 539, `imx615.ko
+  8f532651 → 13b3a0a3`. Zero-build addendum pinned in the
+  audit file: the inactive `3264x1856` row contains
+  **duplicate register pairs** (`0x0303 0x04→0x02`, `0x0306
+  0x01→0x00`, `0x030b 0x02→0x01`, `0x030f 0xc7→0x63` —
+  last-write-wins), another un-audited DaDDevil table
+  artifact. Remaining reversible axes: (a) sensor MIPI-Tx
+  power-up ordering/OTP gating, (b) CSIPHY4 lane-pin/FPC
+  mapping (host DT/ko), (c) D-PHY vs C-PHY `bus-type`
+  (DT-flash reversible). Phone: camss `2b6924d2` + imx615
+  `13b3a0a3` + `ov64b ec5b799b`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

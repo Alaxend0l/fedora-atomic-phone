@@ -1,0 +1,36 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: write 0x0303=0x02 matching module read-back (A/B 0058)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+The 0057 zero-variable read-back (20261212-0057-streaming-readback-diagnostic.out)
+proved the sensor latches streaming (0x0100=0x01 ret 0) but reports
+0x0303=0x02 (ret 0) at stream time despite the mode row writing the
+vendor-standard 0x04 (all 10 MTK rows write 0x04, 0020 grounding).
+Sensor emits 2 data lanes while CSID/CSIPHY4 follow the flashed DT
+data-lanes = <0 1 2 3>: a lane-count mismatch consistent with
+status0 CLK=0x0 + csid4 +1/0 frames across runs 4-27. 0058 writes
+0x0303=0x02 in the active supported_modes[0] (3264x2448) row as the
+single variable on top of the 0057 state (read-back diagnostic kept -
+it verifies the write; host DT stays 4-lane, and a follow-up DT
+data-lanes=<0 1> flash remains reversible without opening the phone).
+Note: the inactive 3264x1856 row already ends on 0x0303=0x02 via a
+duplicate-pair artifact (0x04 then 0x02, last write wins) - another
+un-audited DaDDevil table quirk, pinned in the audit trail.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -446,7 +446,10 @@
+ 	{ 0x034e, 0x07 },
+ 	{ 0x034f, 0x40 },
+ 	{ 0x0301, 0x05 },
+-	{ 0x0303, 0x04 }, /* A/B 0053: vendor-native 4 lanes, matching the 4-lane DT (0050 flipped for 2-lane DT) */
++	{ 0x0303, 0x02 }, /* FAP 0058: match THIS module's own read-back
++	 * (0057 journal: 0x0303=0x02 ret 0 despite this 0x04 write)
++	 * - sensor-2-vs-host-4 lane mismatch test; 1856 row
++	 * already ends on 0x02 via its duplicate pair. */
+ 	{ 0x0305, 0x04 },
+ 	{ 0x0306, 0x01 },
+ 	{ 0x0307, 0x24 },
+

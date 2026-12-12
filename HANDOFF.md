@@ -1432,6 +1432,16 @@ direction FLIPS: sensor-2-vs-host-4 lane mismatch, consistent
 with status0 CLK=0 + csid4 +1/0 frames. Next: 0058 write
 0x0303=0x02 (module-only, reversible; DT data-lanes <0 1>
 flash would also stay reversible without opening the phone).**
+   **0058 measured (`20261212-0058-mode-0303-0x02-ab.out`,
+imx615 `13b3a0a3`, no flash): writing 0x0303=0x02 to match
+the module read-back is NEGATIVE - read-back self-proves
+the write (0x0303=0x02, 0x0100=0x01) yet status0 CLK=0
+persists: no LP->HS clock transition reaches CSIPHY4.
+Reversible axes left: sensor Tx power-up/OTP ordering,
+CSIPHY4 lane-pin mapping (DT/ko), D-PHY vs C-PHY
+bus-type (DT flash). Audit addendum: 1856 row has
+duplicate last-write-wins pairs (another DaDDevil
+artifact).**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

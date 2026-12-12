@@ -71,3 +71,12 @@
 # 0054: add 0xBCF1,0x00 to imx615_init_regs (vendor :996).
 # 0055: drop the fab2 delta for fab 0xb4 (vendor absence).
 # One per build, gate as usual, rear control +11/201 MB.
+
+# Follow-up addendum (same day, 0057/0058 prep): the two MODE
+# tables carry duplicate-register pairs too - mode_3264x1856_regs
+# writes 0x0303 twice (0x04 then 0x02, last-write-wins), plus
+# duplicate 0x0306 (1->0), 0x030b (2->1), 0x030f (c7->63).
+# The active supported_modes[0] (3264x2448) row has no
+# duplicates and a single 0x0303=0x04. Duplicate pairs are
+# another un-audited DaDDevil table artifact class: set-diff
+# pair counts matched but intra-table write ordering matters.

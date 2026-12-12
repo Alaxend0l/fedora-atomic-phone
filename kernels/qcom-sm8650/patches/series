@@ -34,3 +34,4 @@
 0055-media-imx615-drop-ungrounded-fab2-delta-A-B.patch
 0056-media-imx615-drop-vendor-absent-0xe186-A-B.patch
 0057-media-imx615-streaming-readback-diagnostic.patch
+0058-media-imx615-mode-0x0303-0x02-match-readback-A-B.patch
