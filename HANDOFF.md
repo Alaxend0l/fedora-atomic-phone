@@ -1519,14 +1519,31 @@ NO C-PHY/PHY-select reg (cphy|phy_type grep hits
 only :218); our ko :434-442/:509-517 writes a subset
 the MTK rows contain; 0058 already A/B-ed 0x0303.
 Live I2C proof: 16:07:02 readback 0x0100=0x01 (ret 0)
-0x0303=0x02 (ret 0). LEDGER: a closed, b falsified
-34, c falsified 37, d closed -> remaining: (e)
-power/reset/XCLK TIMING of this FPC (needs vendor
-power-up grounding first; 0053/0058 covered order,
-not timings) or (f) dead front flex (OWNER hardware:
-open + reseat - b/c/d closures + silent wire under
-BOTH PHYs increasingly point here). (e)-grounding vs
-(f) decision pending with owner. Phone: DTB bus-type
+0x0303=0x02 (ret 0). LEDGER update (run 38,
+20261212-0062-t4-100ms-ab.out, ko swap NO flash, same
+boot): owner picked (e); 0062 (patch 05a00f8a, series
+f40dcd8f, imx615 3a80f863 -> fc08601e, camss/ov64b
+0-delta) probed the LAST grounded timing cell -
+power_on t4 (XCLR -> first access, datasheet >= 10ms
+comment at built tree :1231) at 10x margin
+usleep_range(100000,110000), one hunk - NEGATIVE with
+EVERY observable identical to run 37 (csid4 +1/0,
+settle 0x1d cphy=1, ctrl5=0x2a, cphy-lane-status
+Ln0-2=0x0, I2C readback ret 0; rear PASS +11/201 MB).
+t4 now falsified BOTH ways (0052 minima + 10x margin)
+-> (e) grounded axes EXHAUSTED; remaining sub-axes
+(regulator ramp slew, XCLK 26, reset widths) pinned by
+no reference (MTK :221 mclk=24 = live DT 24MHz) ->
+un-grounded guess class. C3 re-obs: ko re-probe
+re-registers imx615 as NEW entity 524 (1 link), other
+sensors show 2 links - no bind recovery. LEDGER: a
+closed, b falsified 34, c falsified 37, d closed, e
+t4-falsified-both-ways -> cheapest grounded
+observation left = (g) CSID4-side status/irq ladder
+instrumentation (camss-csid.c, ko swap, no flash -
+0035-0048 covered CSIPHY only): does CSID4 see ANY
+SOF past the +1 start-irq? (f) dead flex stays owner-
+doubted but un-excluded. Phone: DTB bus-type
 <1> + <0 1
 2> + 1050 MHz, on-disk camss 432602b7 + imx615
 3a80f863 + ov64b ec5b799b, graph 4x 1 link;

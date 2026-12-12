@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0062 A/B (2026-12-12, atl-oneplus12, run 38, ko swap
+# ONLY - no flash, same run-37 boot): hypothesis class
+# (e) 'power/reset/XCLK timing' - the last grounded
+# timing cell. imx615.ko 3a80f863 (0061 v3) ->
+# fc08601e (patch 0062 md5 05a00f8a, series f40dcd8f):
+# power_on t4 usleep_range(10000, 10500) ->
+# (100000, 110000) (10x the datasheet >= 10 ms lower
+# bound, built tree :1231 comment), one hunk; t0 stays
+# at the 0052 minima (:1225), post-0x0100 :967,
+# power_off :1249, mode tables, regulator order and
+# every DT cell byte-identical.
+# RESULT: NEGATIVE - 'imx615 3-0010: csid4 irq 1 -> 2
+# (delta 1), raw 0 bytes' (16:43:22). Every host and
+# sensor observable is identical to run 37:
+# 'CSIPHY4 enable settle: link_freq=1050000000
+# timer_clk=400000000 settle_cnt=0x1d cphy=1',
+# 'enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a
+# ctrl7=0x7a', 'enable cphy-lane-status: Ln0=0x0
+# Ln1=0x0 Ln2=0x0' (+ disable mirror 16:43:37), and
+# 'streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02
+# (ret 0)' at 16:43:22.
+# Sequence (journal local time): swap-imx615-0062.sh
+# (unbind 3-0010 -> rmmod -> install fc08601e ->
+# depmod -> modprobe) -> 'Sony IMX615 sensor identified
+# successfully (id 0x0615, fab 0xb4)' 16:42:30; graph:
+# imx615 re-registered as entity 524 '1 pad, 1 link',
+# lyt808 432/imx581 436/ov64b 442 '2 links' (old +
+# new csid link after the rebind - C3 re-observation:
+# a ko re-probe ADDS a link, the stale entity 440
+# vanished; no bind recovery needed this time, the
+# cold-boot ov64b flake of run 37 stayed recovered).
+# Rear control PASS on the same boot: 'ov64b 6-0010:
+# csid0 irq 11 -> 22 (delta 11), raw 201098240 bytes';
+# lyt808/imx581 +1/0.
+# Build gates (kernel --full 1797088991, 39 patches,
+# 0062 applied :39): imx615.ko fc08601e (the variable),
+# qcom-camss.ko 432602b7 0-delta, ov64b.ko ec5b799b
+# 0-delta, modules.builtin 539; FORWARD-CHECK-OK pre-
+# build (md5 05a00f8a/series f40dcd8f identical both
+# sides). ko staged + verified on the phone
+# (/home/phone/imx615-0062.ko fc08601e).
+# INTERPRETATION: the t4 axis is now falsified in BOTH
+# grounded directions - at the datasheet minima (0052,
+# run 23: t0 1000-1100us + t4 10000-10500us, NEGATIVE)
+# and at a 10x upper margin (this run). 'This module
+# boots slower than the datasheet minimum' is dead.
+# Class (e) grounding audit (patch body +
+# 20261212-imx615-cphy-mode-reg-audit.out): the ONLY
+# timing cells pinned by ANY reference are the t0/t4
+# datasheet minima in the ko's own comments - the MTK
+# HAL has no power C code (SensorResetDelayCount=5
+# 'not use' :2480-2481), its mclk=24 (:221) matches the
+# live DT assigned-clock-rates 24000000 (26 MHz would
+# be un-grounded), and no reference pins regulator
+# RAMP order/timings (0053/0058 covered on/off order).
+# With t4 probed both ways, class (e) has NO grounded
+# variable left: every remaining sub-axis (regulator
+# ramp slew, XCLK 26, reset pulse widths beyond the
+# assert-before-clock ordering) is an un-grounded guess
+# in the 0061 v1 VOID-risk class.
+# LEDGER after run 38: (a) audit-closed, (b) falsified
+# run 34, (c) falsified run 37, (d) audit-closed,
+# (e) t4-falsified-both-ways + sub-axes un-grounded.
+# Grounded next steps that remain (no flash needed):
+# (g) CSID4-side instrumentation - the 0035-0048 register
+# axis covered CSIPHY only; the CSID4 hw_ops status
+# words (camss-csid.c irq/status ladder, the same
+# instrumentation style) would show whether CSID4's
+# C-PHY packet layer sees ANY SOF/frame activity vs
+# the +1 start-irq, localizing the silence to the wire
+# vs the CSID config - a read-only ko swap, the
+# cheapest observation left. (f) dead front flex stays
+# owner-flagged as 'heavily doubted' - the ledger's
+# shape (host enable correct under BOTH PHY models,
+# sensor I2C alive, wire silent under t4 minima AND
+# 10x margin) still points there, but the CSID4
+# readout could reveal a CSID-side misconfiguration
+# (e.g. C-PHY vs D-PHY word decode on the CSID, not
+# the PHY) before any hardware action.
+# Phone state after run 38: DTB front bus-type <1> +
+# <0 1 2> + 1050000000 (run 37 flash), on-disk camss
+# 432602b7 + imx615 fc08601e (0062) + ov64b ec5b799b;
+# graph healthy (imx615 entity 524 1 link); rear C5
+# PASS. Reversible by re-swapping
+# imx615-0061v3.ko 3a80f863 (no flash).

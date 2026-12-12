@@ -2300,4 +2300,49 @@ diff our DT against (endpoint lane positions, link-frequency value).
   camss `432602b7` + imx615 `3a80f863` + ov64b
   `ec5b799b`, graph 4× `1 link`, rear C5 PASS;
   reversible via 0060 v2 `35396703`.
+- **0062 NEGATIVE — class (e) grounded axes exhausted
+  (2026-12-12, `20261212-0062-t4-100ms-ab.out`, run 38,
+  ko-swap only, no flash, same run-37 boot): patch 0062
+  (`05a00f8a`, series `f40dcd8f`, build 1797088991,
+  `imx615.ko 3a80f863 → fc08601e`, camss/ov64b 0-delta)
+  probed the LAST grounded timing cell in either
+  reference — power_on `t4` (XCLR-release → first
+  access, built tree `:1231` datasheet comment `>= 10ms`)
+  at a **10× upper margin** `usleep_range(100000,
+  110000)`, one hunk, single variable. Result identical
+  to run 37 in every observable: `csid4 irq 1 -> 2
+  (delta 1), raw 0 bytes`; `CSIPHY4 enable settle:
+  link_freq=1050000000 ... settle_cnt=0x1d cphy=1`,
+  `enabled: ... ctrl5=0x2a`, `cphy-lane-status
+  Ln0=Ln1=Ln2=0x0`, `streamed: readback 0x0100=0x01
+  (ret 0) 0x0303=0x02 (ret 0)`; rear control PASS
+  `+11`/201098240 B. C3 re-observation: a ko re-probe
+  re-registers the sensor as a NEW entity (524, 1 link)
+  and the other sensors show `2 links` (old + new) —
+  no bind recovery needed.
+  CONSEQUENCE: `t4` is falsified in BOTH grounded
+  directions — at the spec minima (0052, run 23) and at
+  10× margin — so 'this module boots slower' is dead;
+  (e)'s remaining sub-axes (regulator ramp slew, XCLK
+  26 MHz, reset pulse widths) are pinned by NO
+  reference (MTK `:221 mclk=24` + live DT
+  `assigned-clock-rates 24000000`; MTK has no power C
+  code) → un-grounded guess class, 0061-v1 VOID risk.
+- **Ledger after run 38: (a) audit-closed, (b)
+  falsified run 34, (c) falsified run 37, (d)
+  audit-closed, (e) t4-falsified-both-ways + rest
+  un-grounded.** Cheapest grounded observation left
+  (ko swap, no flash): **(g) CSID4-side
+  instrumentation** — the 0035-0048 register axis
+  covered CSIPHY only; a `camss-csid.c` status/irq
+  ladder on CSID4 would show whether the CSID's
+  packet layer sees ANY SOF/frame activity beyond the
+  `+1` start-irq, localizing the silence to the wire
+  vs the CSID's own C-PHY config, before any (f)
+  hardware action (owner still heavily doubts (f)).
+  Phone: DTB front `bus-type <1>` + `<0 1 2>` + 1050
+  MHz, on-disk camss `432602b7` + imx615 `fc08601e`
+  (0062) + ov64b `ec5b799b`, graph healthy (imx615
+  entity 524); reversible by re-swapping
+  `imx615-0061v3.ko 3a80f863` — no flash.
 - (append next findings here, newest last, with `file:line` or journal quotes)
