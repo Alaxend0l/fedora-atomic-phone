@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# imx615 power_on sequencing audit (2026-12-12, zero-build:
+# live /proc/device-tree + MTK reference parse), before A/B
+# 0052. After tables (0024/0025/0026/0049/0050), post-0x0100
+# settle (0023/0051) and CSIPHY registers (0035-0048) closed,
+# the last un-varied sensor-side axis is imx615_power_on.
+# LIVE ground truth (phone, run 22 state):
+#   /proc/device-tree/.../i2c@884000/camera@10/
+#   clocks:              58000000 68000000  -> phandle 0x58 id 0x68
+#   assigned-clocks:     58000000 68000000  (same)
+#   assigned-clock-rates: 00366e01          -> 57073409 ~= 24.0 MHz
+#   -> the 24 MHz MCLK the vendor tables' pclk math assumes
+#   (0020/0026 comments: 24MHz*...) IS delivered; a wrong
+#   inclk rate is ruled out, no delay scaling needed.
+# MTK reference (/tmp/opencode/imx615-mtk.c, table-only):
+#   no power-on C function in the file; :2480-2481
+#   SensorResetActiveHigh=FALSE / SensorResetDelayCount=5
+#   both marked "not use" -> no vendor delay constant to
+#   copy verbatim (unlike the register rows of 0049).
+# Built driver (imx615.c :1167-1196, 0051 state):
+#   regulator_bulk_enable -> reset asserted (1) -> inclk on
+#   -> usleep_range(2000,3000) "t0 >= 0.5us" -> reset
+#   released (0) -> usleep_range(12000,15000) "t4 >= 10ms".
+#   Both waits exceed the datasheet minima the comments
+#   cite; neither has EVER been A/B'd (0021/0051 varied
+#   only the post-0x0100 streaming delay).
+# FINDING: no grounded vendor constant exists for this
+# axis, so the spec-minimal values the driver's own
+# comments name are the grounded target: t0=1.0-1.1 ms
+# (>0.5 us) and t4=10.0-10.5 ms (>10 ms). Action: 0052
+# = both delays at just above spec minima (counts
+# asserted 1+1, one hunk); accepted camss 2b6924d2 stays,
+# sensor ko swap only, no flash/reboot.

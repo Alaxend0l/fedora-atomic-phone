@@ -1,0 +1,52 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: datasheet-minimal power_on t0/t4 delays (fix A/B 0052)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+With mode/init tables (0024/0025/0026/0049/0050), the
+post-0x0100 settle (0023/0051) and the CSIPHY register axis
+(0035-0048) all closed, the remaining un-varied sensor-side
+axis is imx615_power_on sequencing. Zero-build audit first:
+the live DT cells (20261212-imx615-power-on-audit.out) show
+assigned-clock-rates 0x366e01 = 57073409 ~= 24.0 MHz on
+clocks/assigned-clocks phandle 0x58 id 0x68, so the vendor
+tables' pclk math input (24 MHz MCLK) IS delivered - a wrong
+inclk rate is ruled out and no delay value needs to scale
+with MCLK. The MTK reference (imx615-mtk.c) is table-only:
+no power C code, SensorResetDelayCount=5 marked "not use"
+(:2480-2481), so there is no vendor delay constant to copy;
+the grounded targets are the datasheet minima the driver's
+own comments cite: t0 >= 0.5 us (MCLK stabilize) and
+t4 >= 10 ms (sensor boot after XCLR). The built code waits
+2-3 ms and 12-15 ms - never A/B'd (0021 lengthened the
+post-streaming delay only).
+
+0052 = 0051 state with imx615_power_on's two delays set to
+just above spec minima: usleep_range(2000,3000) ->
+(1000,1100) and usleep_range(12000,15000) -> (10000,10500)
+(occurrence counts asserted 1 and 1; one hunk, both lines
+share context). Accepted camss 2b6924d2 stays; sensor ko
+swap only, no flash/reboot.
+
+diff -u snapshot delta on the 0051-state tree, reverse
+dry-run verified.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -1187,13 +1187,13 @@
+ 	}
+ 
+ 	/* Allow MCLK to stabilize (t0 >= 0.5us) */
+-	usleep_range(2000, 3000);
++	usleep_range(1000, 1100); /* A/B 0052: t0 >= 0.5 us per driver comment */
+ 
+ 	/* Release reset (XCLR high) */
+ 	gpiod_set_value_cansleep(imx615->reset_gpio, 0);
+ 
+ 	/* Wait for sensor boot and internal initialization (t4 >= 10ms) */
+-	usleep_range(12000, 15000);
++	usleep_range(10000, 10500); /* A/B 0052: t4 >= 10 ms per driver comment */
+ 
+ 	return 0;
+ 
