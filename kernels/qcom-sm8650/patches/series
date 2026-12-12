@@ -36,3 +36,4 @@
 0057-media-imx615-streaming-readback-diagnostic.patch
 0058-media-imx615-mode-0x0303-0x02-match-readback-A-B.patch
 0059-media-camss-csiphy-csiphy4-2-lane-mask-A-B.patch
+0060-media-imx615-num-data-lanes-2-dt-flash-A-B.patch

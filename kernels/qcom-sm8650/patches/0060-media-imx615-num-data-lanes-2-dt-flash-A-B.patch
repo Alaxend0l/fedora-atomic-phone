@@ -1,0 +1,32 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: NUM_DATA_LANES 4 -> 2 for the 0060 DT flash (A/B 0060)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Mechanical mirror of the repo dtsi change (&imx615_ep
+data-lanes <0 1 2 3> -> <1 2>, one variable): the probe at
+imx615.c:1154 (:1119 lineage) enforces
+num_data_lanes == IMX615_NUM_DATA_LANES, as 0053 mirrored
+<0 1 2 3> with 4. IMX615_LINK_FREQ 455000000, the 0058
+mode row (0x0303=0x02, matching the 0057 read-back),
+0054/0055/0056 init fixes and the 0057 read-back block
+stay byte-identical. Paired with a fap-boot_b.img flash
+(OWNER action) of the install DTB carrying
+data-lanes = <1 2>: tests hypothesis (b) - FPC lane-pin
+offset - against the current stack (camss 432602b7 clamp
+live: ctrl5 0xd5 -> 0x94 expected; status1 mask-echo
+predicts Ln0=0 Ln1=5 Ln2=5 Ln3=0; the probe is any
+non-zero status0 Ln1/Ln2 LP bit).
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -68,7 +68,7 @@
+ 
+ /* CSI2 HW configuration */
+ #define IMX615_LINK_FREQ		455000000LL /* A/B 0053 flash: vendor-native 4-lane config; base dts :1704-1708 cell 0x1b1ebfc0 = 455000000 (stage-1 original) */
+-#define IMX615_NUM_DATA_LANES		4 /* A/B 0053 flash: DT data-lanes=<0 1 2 3>; probe :1119 enforces equality */
++#define IMX615_NUM_DATA_LANES		2 /* A/B 0060 flash: DT data-lanes=<1 2>; probe :1119 enforces equality */
+ 
+ #define IMX615_PIXEL_ARRAY_WIDTH		6560
+ #define IMX615_PIXEL_ARRAY_HEIGHT		4928

@@ -88,8 +88,29 @@
  * following the same lane count - the probe (:1119/:1134)
  * forces constants == DT, and 0020 grounds 0x0303 == lanes,
  * so all three move as ONE config, not three variables.
+ *
+ * 0060 flash A/B (2026-12-12): the ONLY remaining un-varied
+ * mapping after 0059 measured ctrl5=0x85 NEGATIVE with the
+ * sensor's 0x0303=0x02 read-back (probes/
+ * 20261212-0059-csiphy4-2-lane-mask-ab.out, run 32): the
+ * hypothesis list (b) "CSIPHY4 FEEDCFG/lane-pin mapping vs
+ * this module's physical lane pairing on the FPC"
+ * (probes/20261212-0058-mode-0303-0x02-ab.out). Factory DT
+ * said <0 1> (audit 20261212-imx615-dt-endpoint-audit.out),
+ * 0053 tested <0 1 2 3>; <1 2> probes a one-position FPC
+ * offset against the current 0058+0059 stack. link-
+ * frequencies 455000000 and camss ko 432602b7 stay byte-
+ * identical: data-lanes is the single variable (patch 0060
+ * bumps IMX615_NUM_DATA_LANES 4 -> 2, the mechanical probe
+ * :1119 equality mirror, as 0053 mirrored <0 1 2 3>).
+ * Predicted observables: ctrl5 = 0x80|BIT(2)|BIT(4) = 0x94
+ * under the 0059 clamp, status1 echo Ln0=0x0 Ln1=0x5
+ * Ln2=0x5 Ln3=0x0 (mask-echo decode re-check), and the
+ * real probe: ANY non-zero status0 Ln1/Ln2 LP bit would
+ * confirm (b); all-zero again falsifies the data-lane
+ * offset story and leaves (a) Tx ordering / (c) C-PHY.
  */
 &imx615_ep {
-	data-lanes = <0 1 2 3>;
+	data-lanes = <1 2>;
 	link-frequencies = /bits/ 64 <455000000>;
 };
