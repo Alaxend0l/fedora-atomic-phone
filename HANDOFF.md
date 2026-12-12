@@ -1277,6 +1277,16 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   note (2026-12-11): the pinned tree already carries the C-PHY endpoint
   parsing (`camss.c:4703-4717`) and `lane_regs_sm8650_cphy` tables, so
   stage 2 is a DT-enable question, not an upstream-code dependency.
+
+- **C5 UX follow-up (owner-reported 2026-12-12, deferred "focus on
+  that later"): the rear viewfinder picture is ROTATED when Kamoso
+  is viewed in portrait orientation on the phone.** The accepted C5
+  numbers (1280x720 ABGR8888/sRGB, csid0 ~23-30 fps) are unaffected;
+  likely a libcamera device-orientation / sensor mounting-angle
+  property (`orientation` in the camera configuration) or Kamoso/GST
+  rotation on the portrait display - triage against the ov64b DT
+  `rotation` property when picked up. Not a C5 gate; open alongside
+  the IPA mid-stream exposure follow-up.
 - Build note (reproducible, not a rule): `atl-mini-vm:~/Develop/fedora-atomic-phone`
   is a **plain copy, not a git checkout**, so a workstation edit only reaches
   the build after `scp`ing the file; `cmd_dtb` writes `stage/<name>.dtb` in the
