@@ -107,6 +107,24 @@ ext4 root labelled `fap-root` (Fedora 45 + Plasma Mobile, user `phone`).
   device trees (GPL-2.0+ OR BSD-3-Clause). Every new file gets an
   `SPDX-License-Identifier` line. See LICENSING.md.
   Read it for lessons.
+- **Audit before the next A/B build.** When a single-variable
+  per-build ladder keeps producing negatives, sit back and ask what
+  *kind* of signal is being chased before bracketing it again
+  (2026-12-12 camera chain: 0041-0047 bracketed one hand-picked
+  anchor per build for a `0x10B0` bit that 0048's one all-sites
+  build proved was a *live status*, not a latch — the whole
+  "set moment" framing was the wrong question). Prefer one
+  mechanical, count-verified audit over N more hypothesis builds:
+  instrument every same-shaped site in one patch (0048: 84 MMIO
+  sites, 0 hand anchors, eliminated the 0043/0045/0047 anchor-slip
+  class), or parse-and-diff whole artifacts against their reference
+  with asserted counts (0049 audit: the built mode table was the
+  vendor *preview* row, and the live `/proc/device-tree` endpoint
+  turned out to be 2-lane/373.5 MHz while vendor rows write
+  4-lane `0x0303` — mismatches a per-anchor ladder cannot see).
+  Ground truth for DT questions is the *live* cells
+  (`/proc/device-tree/...`) and the decoded flashed snapshot, not
+  the repo dtsi alone (the working tree can lag the last flash).
 
 ## Build environment (verified 2026-11-20)
 - macOS on Apple Silicon; `podman machine` (arm64, libkrun, 6 CPU, 2 GiB,
