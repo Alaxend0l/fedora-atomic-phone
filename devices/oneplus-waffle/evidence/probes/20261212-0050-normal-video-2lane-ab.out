@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0050 A/B (2026-12-12, atl-oneplus12, sensor ko swap, no flash):
+# imx615.ko 8bd576f8 (patch 60a27a7: 0049's vendor
+# normal_video 72-pair mode row with the SINGLE 0x0303 value
+# 0x04 -> 0x02, occurrence count asserted 1 inside
+# mode_3264x2448_regs) swapped via swap-imx615-0050.sh on top
+# of the C5-accepted qcom-camss.ko 2b6924d2;
+# rear-verify-sfmt.sh run 21.
+# Motivation (20261212-imx615-dt-endpoint-audit.out): the
+# live/decoded DT endpoint is data-lanes=<0 1> (2 lanes) at
+# 373500000 (driver constants :70-71 agree), while the 0049
+# vendor row writes sensor 0x0303=0x04 (4 data lanes, Sony
+# mapping per 0020) - a cross-artifact lane mismatch that
+# could explain the 0049 negative.
+# Result run 21 (imx615 8bd576f8, camss 2b6924d2):
+#   ov64b 6-0010: csid0 263731 -> 263742 (+11), raw 201098240 B
+#   lyt808 csid1 +1 0 frames; imx581 csid2 +1 0 frames;
+#   imx615 3-0010: csid4 33 -> 34 (+1), raw 0 bytes
+# Verdict: NEGATIVE - 455/3098/0x0260 timing with the DT-matched
+# lane count still yields no CSI-2 packets. With 0024 (vendor
+# init), 0025/0026 (preview rows) and 0049/0050 (normal_video
+# row, 4- and 2-lane) all negative, the imx615 *mode/init table*
+# axis is exhausted at both endpoint configs; remaining axes:
+# the 0x0112/0x0113 MIPI-PHY timing block (identical across all
+# vendor rows, never validated against this PHY's settle/T terms
+# for D-PHY at 373.5 MHz), CSID4-side D-PHY config, and sensor
+# power/reset timing (imx615_power_on delays vs vendor spec).
+# Gate: modules.builtin 539 (0-delta), qcom-camss 4d29476d
+# (0048-identical, camss untouched), ov64b ec5b799b (0-delta),
+# imx615 08c3c717 -> 8bd576f8 (the variable). Build exit 0;
+# both repos md5 patch 3741f3e7 / series 808e1372 pre-launch.
+# Process slip pinned (worth noting): the first 0050 gate call
+# raced AHEAD of the waffle-wait verdict and read the previous
+# build's on-disk ko (08c3c717, identical to 0049) - 'Modules
+# install' had not finished writing out-waffle-full. The
+# tell: ko mtime 04:34:52 predated the install step (04:35:00).
+# Always gate AFTER the waffle-wait verdict notification;
+# re-read full shas when timestamps look stale.
+# Phone runs ACCEPTED camss 2b6924d2 + imx615 8bd576f8 (0050).
+
+== run 21 probe output (imx615 8bd576f8, camss 2b6924d2) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 263731 -> 263742 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 26 -> 27 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 24 -> 25 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 33 -> 34 (delta 1), raw 0 bytes ==

@@ -1720,4 +1720,27 @@ diff our DT against (endpoint lane positions, link-frequency value).
   front axes: DTS link-frequency/lane cells, CSID D-PHY lane
   mapping, sensor power/reset timing. Phone: accepted camss
   `2b6924d2` + imx615 `08c3c717`.
+- **0050 A/B (2026-12-12, `20261212-0050-normal-video-2lane-ab.out`):
+  the DT audit's lane-mismatch hypothesis is NEGATIVE too —
+  `normal_video` row with `0x0303=0x02` matched to the live
+  `data-lanes=<0 1>` endpoint still gives `csid4 +1, 0 frames`.**
+  DT endpoint audit (`20261212-imx615-dt-endpoint-audit.out`,
+  zero-build): live `/proc/device-tree` + decoded snapshot
+  agree — `data-lanes=<0 1>`, `link-frequencies=0x16432860`
+  (373.5 MHz), matching driver constants `:70-71`; the 0049
+  row wrote sensor `0x0303=0x04` (4 lanes) across that DT.
+  0050 (`60a27a7`, 1 hunk, count-asserted) flipped that one
+  value; `imx615.ko 8bd576f8` swapped on accepted camss
+  `2b6924d2`, run 21. Gate: modules.builtin 539, camss
+  `4d29476d`, ov64b `ec5b799b` all 0-delta; build exit 0, md5
+  `3741f3e7`/`808e1372`. Process slip pinned: the first gate
+  call raced *ahead* of the `waffle-wait` verdict and read the
+  previous build's ko (`08c3c717`, stale mtime `04:34:52` <
+  install `04:35:00`) — gate only after the verdict
+  notification. Combined with 0024/0025/0026/0049, the imx615
+  mode/init **table** axis is now exhausted at both endpoint
+  configs; remaining front axes: `0x0112/0x0113` MIPI-PHY
+  timing block vs the D-PHY settle/T terms at 373.5 MHz,
+  CSID4 D-PHY config, `imx615_power_on` reset/inclk delays.
+  Phone: accepted camss `2b6924d2` + imx615 `8bd576f8`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

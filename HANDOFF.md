@@ -1322,6 +1322,19 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    exhausted at 455 MHz; next axes: DTS lane/freq cells,
    CSID D-PHY mapping, power/reset timing. camss stays
    accepted `2b6924d2`; rear state intact.**
+   **DT endpoint audit + 0050 measured
+   (`20261212-imx615-dt-endpoint-audit.out`,
+   `20261212-0050-normal-video-2lane-ab.out`, imx615
+   `8bd576f8`): live `/proc/device-tree` endpoint =
+   `data-lanes=<0 1>` @ 373.5 MHz (matches driver
+   `:70-71`); 0050 matched the vendor normal_video
+   row's 0x0303 to 2 lanes - still NEGATIVE (csid4
+   +1, 0 frames). The imx615 mode/init TABLE axis is
+   exhausted (0024/0025/0026/0049/0050). Next axes:
+   0x0112/0x0113 PHY timing vs D-PHY settle terms,
+   CSID4 config, power_on delays. Slip pinned: gate
+   raced ahead of waffle-wait verdict (stale ko).
+   camss stays accepted `2b6924d2`.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
