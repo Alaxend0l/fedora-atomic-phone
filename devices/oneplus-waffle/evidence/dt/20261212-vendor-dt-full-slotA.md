@@ -73,7 +73,43 @@ Highlight families relevant to open work (names verbatim):
 - Modem/VoLTE adjacents: `adsp_loader/notify/pas/sleepmon`,
   `smp2p-adsp`, `mss_q6_cti`, `turing_q6_cti`, `ipcc_self_ping_adsp`.
 
-Per-property mining (exact cells: rpmh regulator ids, TDM format
-cells, IMU i2c addr/IRQ) proceeds against the sanitized tree in this
-dir; the raw tar remains available for anything the redaction touched
-(only one bootargs token was altered).
+Per-property mining (TDM cells, IMU i2c/IRQ, rpmh ids) proceeds
+against the sanitized tree in this dir; the raw tar remains available
+for anything the redaction touched (only one bootargs token was
+altered).
+
+## Addendum (2026-12-12): the accelerometer is a QMI/ADSP service, not a bare device
+
+Asked "what do auto-rotating photos need?" — answer from ground truth:
+
+- **No bmi/bma/icm/lsm/adis node exists anywhere in the tree.** The
+  I3C masters (`i3c0-4` on `qupv3_1@ac0000` / `qupv3_2@8c0000`, SE0/4/8/10/11)
+  carry only camera children (the `reg = <0x20>` slave is
+  `qcom,cam-sensor3` again). The physical accel/gyro/mag live behind
+  the **ADSP-side SSC**, and the apps CPU reaches them only through
+  the QMI service node `qmi_sensor: qmi-ts-sensors` (`compatible =
+  "qcom,qmi-sensors"`, `#thermal-sensor-cells = <1>`, per-instance
+  `qcom,instance-id` + `qcom,qmi-sensor-names` tables).
+- That is the **same QRTR stack already proven on this phone for the
+  modem** (ModemManager starts at boot), so the sensor bring-up is a
+  userspace+driver QMI client question, NOT a missing i2c-address DT
+  cell. Consequence for the "starting them reset the phone" bug: the
+  suspect surface is ADSP SSR/power-collapse interaction on the QMI
+  handle, and our kernel likely just lacks `qcom,qmi-sensors` binding
+  (vendor tree carries it; our 85-children /soc has none).
+- Adjacent nodes pinned for later: `oplus_sensor` (`oplus,sensor-devinfo`,
+  `mag_fusion` virtual sensor-type 6), `sensor_fb` (`oplus,sensor-feedback`
+  smem-id 0x260 master-id 3), `fingerprint_dev` (two instances),
+  `ssc_interactive`.
+- Front camera bonus: the live front stack `qcom,cam-sensor3` carries
+  `eeprom-src = <0x79b>` → `qcom,eeprom3` (`reg = <0x54>`, same rails/
+  MCLK as the sensor) — our dtsi already binds `eeprom@54` to at24,
+  so the front EEPROM cell is confirmed matched, and front
+  `sensor-position-roll = <0x10e>` (270°) supplements the rear
+  0xb4/0x5a set.
+
+Auto-rotating photos therefore need BOTH workstreams: the camera
+graph (C5 rear done, C4 front pending 0064) for the frames + static
+`sensor-position-yaw/roll` (already captured), AND a live orientation
+source — which on this SoC means the `qcom,qmi-sensors` ADSP client,
+not a new i2c driver.
