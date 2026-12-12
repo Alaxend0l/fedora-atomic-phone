@@ -1148,6 +1148,16 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   'sensor never drives the clock lane'. Phone currently runs the
   diagnostic ko `bca49f21`, not the C5-accepted `2b6924d2`; the C5
   acceptance re-measurement on the clean ko stands.
+  **Follow-up 0036 (`20261212-0036-cphy-lane-status-negative.out`): the
+  vendor-named `cphy_lane_status` {0x0358, 0x0758, 0x0B58} reads 0x0 on
+  all four PHYs at enable AND disable (incl. streaming csiphy0) — that
+  0x0340-block region is a dead end (ko now `690e6a2b`, gate green:
+  modules.builtin 539, sensor kos unchanged). The reproduced C-PHY
+  discriminator remains `cmn-status0` at disable: ov64b `s1=0x0
+  s4=0x20` vs lyt808/imx581 `s1=0x20 s4=0x24` (run 6 == run 5); the
+  bits are unnamed in both trees, pinned as raw latched state. Next
+  axis: dump CMN_CSI_COMMON_STATUSn n=6..15 (upstream reads n=12..15,
+  `camss-csiphy-3ph-1-0.c:935-944`) to test correlation with s1/s4.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

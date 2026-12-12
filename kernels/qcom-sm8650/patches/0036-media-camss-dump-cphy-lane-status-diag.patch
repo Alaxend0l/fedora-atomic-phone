@@ -1,0 +1,60 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: dump vendor cphy_lane_status regs (diagnostic 0036)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0035 (20261212-0035-cphy-status-dump-ab.out) showed 3ph status0 r0
+(0x0340+lane*0x400, reg 0) reads 0x0 on ALL four PHYs including the
+streaming ov64b csiphy0 - r0 alone carries no discriminating bits.
+The vendor status_regs_2_3_0 (cam_csiphy_2_3_0_hwreg.h:18-23) names
+the C-PHY lane status regs cphy_lane_status = {0x0358, 0x0758,
+0x0B58} = 0x0340 + 0x18 + lane*0x400 (size_offset_betn_lanes 0x400,
+:2174). This read-only dev_info pair dumps those three words at
+lanes_enable (post-settle) and lanes_disable (post-stream-off),
+next to the existing 0035 3ph-status0/cmn-status0 snapshots.
+cmn-status0 (0xb0) at disable already separates working vs silent
+C-PHY (ov64b s1=0x0 s4=0x20 vs lyt808/imx581 s1=0x20 s4=0x24); this
+patch aims at the per-lane C-PHY state to split 'sensor never drives
+the clock lane' from 'PHY misses HS entry'.
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1490,6 +1490,18 @@
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 4)),
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 5)));
+ 
++	/* FAP diagnostic 0036 (read-only): vendor-named C-PHY lane status
++	 * regs cphy_lane_status = {0x0358, 0x0758, 0x0B58}
++	 * (cam_csiphy_2_3_0_hwreg.h:18-23) = 0x0340 + 0x18 + lane*0x400;
++	 * 0035 showed r0 of the 0x0340 block carries no bits.
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable cphy-lane-status: Ln0=0x%x Ln1=0x%x Ln2=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 0)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 256)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 512)));
++
+ }
+ 
+ static void csiphy_lanes_disable(struct csiphy_device *csiphy,
+@@ -1538,6 +1550,18 @@
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 4)),
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 5)));
+ 
++	/* FAP diagnostic 0036 (read-only): vendor-named C-PHY lane status
++	 * regs cphy_lane_status = {0x0358, 0x0758, 0x0B58}
++	 * (cam_csiphy_2_3_0_hwreg.h:18-23) = 0x0340 + 0x18 + lane*0x400;
++	 * 0035 showed r0 of the 0x0340 block carries no bits.
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable cphy-lane-status: Ln0=0x%x Ln1=0x%x Ln2=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 0)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 256)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 512)));
++
+ 
+ 	writel_relaxed(0, csiphy->base +
+ 			  CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 5));

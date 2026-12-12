@@ -1335,4 +1335,25 @@ diff our DT against (endpoint lane positions, link-frequency value).
   behaviour identical to run 4. Phone now runs diagnostic ko
   `bca49f21` (NOT C5-accepted `2b6924d2`); C5 acceptance re-measure
   on the clean ko stands.
+- **0036 A/B (2026-12-12, `20261212-0036-cphy-lane-status-negative.out`):
+  the vendor-named 3-phase lane words are a dead end — NEGATIVE.** ko
+  hot-swapped to `690e6a2b` (0025-0028+0035+0036; gate:
+  `modules.builtin` 539 0-delta, ov64b `ec5b799b`/imx615 `61f099b8`
+  unchanged), run 6 replayed. `cphy_lane_status` {0x0358, 0x0758,
+  0x0B58} (`cam_csiphy_2_3_0_hwreg.h:18-23` = 0x0340+0x18+lane*0x400)
+  reads `Ln0=0x0 Ln1=0x0 Ln2=0x0` on ALL four PHYs at BOTH enable and
+  disable, including streaming csiphy0 — with 0035's r0=0x0, the
+  whole sampled 0x0340-block region carries no observable per-lane
+  state at these sample points; the 'read the named 3ph lane word'
+  hypothesis is closed. The only reproduced C-PHY discriminator stays
+  `cmn-status0` (0xb0) at disable: ov64b `s1=0x0 s4=0x20` vs
+  lyt808/imx581 `s1=0x20 s4=0x24` (run 6 == run 5 byte-for-byte);
+  enable-time all-zero. No bit names for the 0xb0 block exist in
+  either tree (vendor `:2188` just counts 20 regs), so the two bits
+  are pinned as raw latched state. imx615 csiphy4 cmn-status0 stable
+  across runs 5/6 (enable s0=0x4 s2=0x80 s5=0x10; disable s0=0x4
+  s1=0x1 s2=0x80 s3=0x20 s5=0x10). Next axis: upstream composes a
+  32-bit value from `CMN_CSI_COMMON_STATUSn` n=12..15
+  (`camss-csiphy-3ph-1-0.c:935-944`) — an 0037 dump of n=6..15 could
+  test correlation with the s1/s4 bits. Phone runs ko `690e6a2b`.
 - (append next findings here, newest last, with `file:line` or journal quotes)
