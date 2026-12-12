@@ -1637,4 +1637,28 @@ diff our DT against (endpoint lane positions, link-frequency value).
   ov64b `ec5b799b`/imx615 `61f099b8` unchanged; build `exit 0`,
   both repos md5 `8d93eaca`/series `6f501b39` pre-launch. Phone
   runs ko `078ef425`.
+- **0047 A/B (2026-12-12, `20261212-0047-pre-enable2-ab.out`):
+  no read side effect — two `0x10B0` reads microseconds apart
+  both give `0x4` on the front; the "set moment" framing was
+  the wrong question.** ko `9b3258b6` hot-swapped, run 17:
+  `pre-enable`/`pre-enable2`/`post-enable` = `0xff/0xff/0x0`
+  (csiphy0/1), `0x0/0x0/0x0` (csiphy2), `0x4/0x4/0x4`
+  (CSIPHY4). 0041's `0x4` reproduces exactly; the rears read
+  `0xff` at the *same* statement 0045 sampled as `0x0`
+  (`:237`), proving the word is a **live clock-domain-dependent
+  status**, not a latch: its value tracks the register-file
+  clock gating at the read moment, and front `bit2=0x4` is the
+  D-PHY clock-lane level state once its domain is live. The
+  `:249 → :310` gap contains no csiphy MMIO (only
+  `get_lane_mask`/`camss_get_link_freq`), consistent. Run 17
+  behaviour identical to runs 4–16. Gate: modules.builtin 539
+  0-delta, ov64b `ec5b799b`/imx615 `61f099b8` unchanged; build
+  `exit 0`, md5 `fd663cc1`/series `5a01191d` pre-launch.
+  Anchor slip pinned: `lanes_enable(csiphy);` shorthand missed
+  the real 4-arg call (`inserted 0` — always check insertion
+  counts). **Methodology pivot (owner question): after 3
+  anchor slips (0043/0045/0047), the next diagnostic patch
+  instruments ALL `writel*/readl*(csiphy->base + ...)` sites
+  in ONE count-verified build instead of one hand-picked
+  anchor per round.** Phone runs ko `9b3258b6`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

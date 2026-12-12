@@ -1284,6 +1284,15 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    sensor stream-on + time in between. Next: 0047
    time-order against sensor `s_stream`. Phone runs ko
    `078ef425`.**
+   **0047 measured (`20261212-0047-pre-enable2-ab.out`, ko
+   `9b3258b6`): two `0x10B0` reads microseconds apart
+   both give `0x4` (front) / `0xff` (csiphy0/1) - no
+   read side effect, 0041 reproduces; with 0045 the
+   word is a LIVE clock-domain-dependent status, not
+   a latch - front `bit2=0x4` is the D-PHY clock-lane
+   level state. Next: instrument ALL csiphy MMIO sites
+   in ONE build (anchor-ladder retired after 3 slips).
+   Phone runs ko `9b3258b6`.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

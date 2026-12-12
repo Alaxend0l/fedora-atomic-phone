@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0047 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 9b3258b6 (0025-0028+0035-0047) swapped via
+# swap-camss-0047.sh; rear-verify-sfmt.sh run 17. 0047 added a
+# SECOND read of the named CMN_CSI_COMMON_STATUSn(0) = 0x10B0
+# (pre-enable2) one statement before
+# csiphy->res->hw_ops->lanes_enable(csiphy, cfg, link_freq,
+# lane_mask), microseconds after 0041's pre-enable sample,
+# testing whether the first read has a side effect or 0041's
+# 0x4 was a one-off (0046's hwver-post had read 0x0 at the end
+# of csiphy_set_power_legacy,
+# 20261212-0046-hwver-ctrl6-ab.out).
+# Values (run 17, journal 09:57-09:58):
+# CSIPHY0 ov64b:   pre-enable 0xff  pre-enable2 0xff  post-enable 0x0
+# CSIPHY1 lyt808:  pre-enable 0xff  pre-enable2 0xff  post-enable 0x0
+# CSIPHY2 imx581:  pre-enable 0x0   pre-enable2 0x0   post-enable 0x0
+# CSIPHY4 imx615:  pre-enable 0x4   pre-enable2 0x4   post-enable 0x4
+# Verdict: NEGATIVE for a read side effect (both reads agree at
+# every site) and 0041's 0x4 REPRODUCES exactly. Combined with
+# 0046 (0x0 at hwver-post, end of set_power :249) the front
+# word flips between :249 and :310 across code that contains
+# NO csiphy MMIO at all - only get_lane_mask() and
+# camss_get_link_freq() (v4l2 graph walk + static ctrl reads).
+# The rears' pre-enable 0xff (csiphy0/1) vs 0x0 (csiphy2) at
+# the SAME statement, after 0045 read 0x0 for all at :237,
+# shows the word is a LIVE clock-domain-dependent status, not
+# a latch: its value tracks which clock is gating the register
+# file at the read moment. bit2=0x4 on the D-PHY front is the
+# clock-lane level state once its domain is live; the
+# "set moment" framing was the wrong question.
+# Run 17 behaviour identical to runs 4-16: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN
+# +1. Gate: modules.builtin 539 (0-delta), ov64b ec5b799b /
+# imx615 61f099b8 unchanged; build exit 0 (patch 84bff28,
+# both repos md5 fd663cc1 / series 5a01191d pre-launch).
+# Anchor slip pinned: first 0047 pass anchored
+# 'res->hw_ops->lanes_enable(csiphy);' (0041 comment
+# shorthand) - inserted 0; real call is
+# 'csiphy->res->hw_ops->lanes_enable(csiphy, cfg, link_freq,
+# lane_mask);'; always check the inserted count before diffing.
+# Phone runs ko 9b3258b6 (NOT C5-accepted 2b6924d2).
+# Methodology pivot (owner question 2026-12-12): the
+# one-hypothesis-per-build anchor ladder had 3 slips
+# (0043 split stmt, 0045 while-body, 0047 call signature);
+# next diagnostic builds should instrument ALL
+# writel*/readl*(csiphy->base + ...) sites in ONE patch
+# (mechanical, count-verified) instead of hand-picked anchors.
+
+== run 17 probe output (ko 9b3258b6) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 263687 -> 263698 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 22 -> 23 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 20 -> 21 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 29 -> 30 (delta 1), raw 0 bytes ==
+
+== 0047 pre-enable/pre-enable2/post-enable lines (journal 09:57-09:58) ==
+Dec 12 09:57:57 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 pre-enable irq-status0: b0=0xff
+Dec 12 09:57:57 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 pre-enable2 irq-status0: b0=0xff
+Dec 12 09:57:57 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 post-enable irq-status0: b0=0x0
+Dec 12 09:58:04 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 pre-enable irq-status0: b0=0xff
+Dec 12 09:58:04 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 pre-enable2 irq-status0: b0=0xff
+Dec 12 09:58:04 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 post-enable irq-status0: b0=0x0
+Dec 12 09:58:20 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 pre-enable irq-status0: b0=0x0
+Dec 12 09:58:20 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 pre-enable2 irq-status0: b0=0x0
+Dec 12 09:58:20 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 post-enable irq-status0: b0=0x0
+Dec 12 09:58:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 pre-enable irq-status0: b0=0x4
+Dec 12 09:58:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 pre-enable2 irq-status0: b0=0x4
+Dec 12 09:58:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 post-enable irq-status0: b0=0x4
