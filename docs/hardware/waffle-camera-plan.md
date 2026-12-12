@@ -2081,4 +2081,41 @@ diff our DT against (endpoint lane positions, link-frequency value).
   DTB isp+sensor `<1 2>`/455 MHz, camss `432602b7`,
   imx615 `18856b36`, ov64b `ec5b799b`; v1 `bda953f2`
   restorable by re-flash.
+- **(a) OTP power-up ORDER audit closed the vendor-
+  sequence hypothesis (2026-12-12, `20261212-imx615-otp-
+  qsc-order-audit.out`, zero-build research lift): the MTK
+  reference (`imx615mipiraw_Sensor.c` md5 `8f020d7b`) does
+  stage a 1560-byte QSC block from module EEPROM `0xE00..
+  0x1417` → sensor `0xC500..0xCB17` at probe (`:277-301`,
+  `:1995`) but pushes it (`write_sensor_QSC` `:303-311`,
+  flag EEPROM `0x1418==1`) from exactly ONE call site —
+  `custom3()` `:2364` — never in preview/normal
+  power-up (`sensor_init` `:1855`, `get_info` `:2469`
+  metadata-only, `streaming_control` `:661` = `0x0100`
+  alone); our driver writes no `0xC5xx` (grep zero) and
+  the init cells `0x0136/0x0137/0x0111` are byte-
+  identical (`:754-760` vs driver `:140-144`). Verdict:
+  no grounded (a) A/B remains → proceed to (c).
+- **0061 flash batch prepared (2026-12-12, `20261212-0061-
+  flash-prepared.out`, no flash yet — OWNER action): the
+  last live hypothesis (c) — `bus-type = <2>` (C-PHY) on
+  BOTH DT endpoints (sensor `0x10e` + isp `0x5e`, the v2
+  lesson), `data-lanes <1 2>`/455 MHz 0-delta; patch 0061
+  (`81d98b7d`) mirrors the ko default `imx615.c :1106`
+  DPHY→CPHY because fwnode `:480/:491-496` returns `-ENXIO`
+  on DT/driver disagreement. Build 1797081615: `imx615.ko
+  18856b36 → e6a225ad` (variable), camss `432602b7`/
+  ov64b `ec5b799b` 0-delta, `modules.builtin` 539; chain
+  pid 3577752, 0061 applied `:50`; built DTB decoded
+  `bus-type = <0x02>` on both endpoints. Snapshot
+  `20261212-0061-cphy-bus-type/` + ko staged `imx615-
+  0061.ko e6a225ad` + `swap-imx615-0061.sh`. Expected
+  transient: on-disk `18856b36` (DPHY default) → sensor
+  probe `-ENXIO` until the swap. Readout moves to the
+  C-PHY words: `enable settle cphy=1`, `cphy-lane-status
+  Ln0-2`, ctrl5 = `csiphy_get_lane_mask` (3ph `:1876-
+  1877`) — the D-PHY status0/1 model doesn't apply
+  verbatim; probe = csid4 frames or non-zero
+  `cphy-lane-status` → (c) confirmed; still-zero leaves
+  the closed-source QC HAL. Reversible: re-flash `35396703`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

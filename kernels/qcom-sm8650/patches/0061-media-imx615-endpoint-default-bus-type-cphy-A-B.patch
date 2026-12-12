@@ -1,0 +1,38 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: endpoint default bus-type C-PHY (A/B 0061)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Hypothesis (c) from the 0058 live list (probes/
+20261212-0058-mode-0303-0x02-ab.out): the front module may
+speak MIPI C-PHY, not D-PHY - every host-side lane-mapping
+and register axis is now closed (0060 v2 isp-side
+data-lanes <1 2> hit ctrl5=0x94 with status0 all-zero,
+probes/20261212-0060v2-csiphy4-ep-ab.out) and the (a)
+OTP-ordering audit found no grounded vendor preview-path
+write we omit (probes/20261212-imx615-otp-qsc-order-audit.
+out). 0061 flashes bus-type = <2> (C-PHY) on BOTH DT
+endpoints; the fwnode core reads the DT cell
+(v4l2-fwnode.c :480) and returns -ENXIO when the
+driver-preset default disagrees (:491-496:
+vep->bus_type != mbus_type), and imx615_parse_hw_config
+presets V4L2_MBUS_CSI2_DPHY (:1106) - so the ko must
+mirror the DT exactly as 0053/0060 mirrored
+IMX615_NUM_DATA_LANES for the :1154 count equality.
+Single variable: the default bus_type only - link
+frequencies, lane count, regulators, mode tables and the
+camss side (which takes is_cphy from the isp endpoint)
+untouched.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -1105,6 +1105,6 @@
+ 	struct fwnode_handle *fwnode = dev_fwnode(imx615->dev);
+ 	struct v4l2_fwnode_endpoint bus_cfg = {
+-		.bus_type = V4L2_MBUS_CSI2_DPHY
++		.bus_type = V4L2_MBUS_CSI2_CPHY
+ 	};
+ 	struct fwnode_handle *ep;
+ 	unsigned long rate;
+ 	unsigned int i;

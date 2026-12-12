@@ -1473,26 +1473,32 @@ DT labels it `csiphy4_ep` (waffle.dts :1519) -> override
 ctrl5=0x94, status1 Ln1=Ln2=0x5. status1 grounding stands
 (5 per-lane 0xc4 instances; Ln0 0x5->0x0 unexplained).
 Rear PASS +11/201 MB; cold-boot -22 pre-swap as
-   **0060 v2 NEGATIVE on hypothesis (b) (`20261212-
-0060v2-csiphy4-ep-ab.out`, run 34): owner flash of
-fap-boot_b.img `35396703` (isp-side &csiphy4_ep
-data-lanes <1 2>) measured BOTH predictions HIT -
-ctrl5 0x85->0x94 (parse model confirmed end to end)
-and status1 Ln1=Ln2=0x5 (mask-echo) - yet status0
-stays CLK/Ln0-3 all-zero: the FPC-offset story is
-falsified on the CORRECT endpoint; all host-side DT
-lane-mapping axes are exhausted (<0 1>, <0 1 2 3>,
-sensor-only <1 2>, isp <1 2>). New pinned trivia:
-status0=0xff at pre-reset power-up samples =
-floating pins; cmn-status11 s11=0x94 = ctrl5 echo.
-Cold boot clean (no -22, four entities 1 link, no
-bind flake); rear control +11/201 MB. LIVE AXES now:
-(a) vendor-HAL/OTP MIPI Tx power-up ordering
-(research lift on imx615mipiraw tables/OTP) and
-(c) bus-type C-PHY DT flash A/B. Phone: DTB isp+
-sensor <1 2>/455 MHz, camss 432602b7, imx615
-18856b36, ov64b ec5b799b; v1 bda953f2 restorable
-by re-flash + reboot (no opening).**
+   **0060 v2 NEGATIVE on (b) + (a) audit CLOSED + 0061
+PREPARED (2026-12-12): run 34 (20261212-0060v2-
+csiphy4-ep-ab.out) hit both predictions (ctrl5=0x94,
+status1 Ln1=Ln2=0x5) yet status0 stayed all-zero -
+hypothesis (b) falsified on the CORRECT endpoint, all
+host-side DT lane axes exhausted. (a) research lift
+(20261212-imx615-otp-qsc-order-audit.out): the MTK
+reference stages the 1560-byte EEPROM QSC block
+(0xE00 -> sensor 0xC500..0xCB17, :277-301) at probe
+but pushes it ONLY from custom3 (:2364, flag 0x1418==1)
+- never in preview/normal power-up -> no grounded (a)
+A/B. 0061 = hypothesis (c) bus-type=<2> C-PHY on BOTH
+endpoints (20261212-0061-flash-prepared.out): patch
+0061 mirrors the ko default (:1106 DPHY->CPHY, fwnode
+:491-496 -ENXIO guard); build gate imx615 18856b36 ->
+e6a225ad, camss 432602b7/ov64b ec5b799b 0-delta;
+snapshot 20261212-0061-cphy-bus-type/ on the
+workstation; ko staged imx615-0061.ko e6a225ad +
+swap-imx615-0061.sh. OWNER: fastboot flash boot_b +
+reboot (reversible via 0060 v2 35396703; expect
+sensor -ENXIO pre-swap). Then run 35: C3 check, swap,
+rear control, front journal - readout moves to the
+C-PHY words (cphy=1, cphy-lane-status Ln0-2, ctrl5=
+lane_mask); probe = csid4 frames or non-zero
+cphy-lane-status -> (c) confirmed, still-zero leaves
+the closed QC HAL.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

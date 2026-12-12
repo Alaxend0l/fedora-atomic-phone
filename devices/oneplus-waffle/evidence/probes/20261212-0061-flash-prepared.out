@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0061 flash batch prepared (2026-12-12, no flash yet -
+# OWNER action): hypothesis (c) - MIPI C-PHY bus-type on
+# the front IMX615 path - the last live axis after (b) was
+# falsified on the correct endpoint
+# (20261212-0060v2-csiphy4-ep-ab.out) and the (a) OTP
+# power-up ORDER audit closed the vendor-sequence story
+# (20261212-imx615-otp-qsc-order-audit.out: the MTK
+# reference pushes the 1560-byte EEPROM QSC block
+# 0xC500..0xCB17 ONLY from custom3 :2364, never in the
+# preview/normal power-up path our rows mirror).
+# Repo: dtsi adds bus-type = <2> (V4L2_MBUS_CSI2_CPHY) on
+# BOTH endpoints (&imx615_ep phandle 0x10e and &csiphy4_ep
+# phandle 0x5e, the v2 lesson endpoint), data-lanes <1 2>
+# and link-frequencies 455000000 byte-identical (the cell
+# UNIT changes meaning to symbols/s under C-PHY - pinned
+# as part of the single bus-type variable); patch 0061
+# (md5 81d98b7d6c14...) mirrors the sensor ko default
+# imx615.c :1106 V4L2_MBUS_CSI2_DPHY -> CPHY because the
+# fwnode core reads the DT cell (v4l2-fwnode.c :480) and
+# returns -ENXIO on driver/DT disagreement (:491-496) -
+# the 0053/0060 equality-mirror pattern. series md5
+# db475e14, dtsi md5 5270f2ad - all three scp'd and
+# md5-identical workstation/mini-vm BEFORE launch;
+# git apply --check on the 0060 tree FORWARD-CHECK-OK.
+# kernel --full build 1797081615 exit 0 (log
+# /tmp/waffle-kernel-1797081615.log, 38 patches applied
+# 0001-0028 + 0035-0061): gate imx615.ko 18856b36 ->
+# e6a225ad (the variable), qcom-camss.ko 432602b7
+# 0-delta, ov64b.ko ec5b799b 0-delta, modules.builtin
+# 539.
+# dtb+initramfs+images chain (helpers dtb initramfs
+# images): pid 3577752, log /tmp/waffle-dtb-1797081672.log
+# (0061 applied :50, bootargs decoded :53-59).
+# BUILT install DTB gate (dtc -I dtb -O dts
+# stage/sm8650-oneplus-waffle-fap-install.dtb >
+# /tmp/cam-0061.dts) - BOTH endpoints, per the v1 lesson:
+#   isp@acb6000 port@4 (phandle 0x5e):
+#     bus-type:         0x02  (NEW, the variable)
+#     data-lanes:       0x01 0x02  (0-delta vs 0060 v2)
+#     remote-endpoint:  0x10e        (0-delta)
+#   sony,imx615 endpoint (phandle 0x10e):
+#     bus-type:         0x02  (NEW)
+#     data-lanes:       0x01 0x02  (0-delta)
+#     link-frequencies: 0x00 0x1b1ebfc0 = 455000000 (0-delta)
+# Rule-6 snapshot ~/Develop/fap-build/snapshots/
+# 20261212-0061-cphy-bus-type/, sha256sum -c clean on the
+# builder AND after scp to the workstation (owner flashes
+# the local path):
+#   fap-boot_b.img (201326592 B) + install.dtb (151613 B)
+# Post-flash expectations: sensor ko mirror means NO probe
+# -ENXIO; boot brings camss 432602b7 + on-disk imx615
+# 18856b36 (pre-0061!) until the ko swap - the :1154
+# count equality still holds (NUM=2 unchanged) but the
+# bus_type default is DPHY, so with DT bus-type=<2> the
+# sensor probe dies -ENXIO (fwnode :491-496) on the
+# FIRST cold boot: imx615 absent from the graph until
+# swap-imx615-0061.sh stages e6a225ad (same transient
+# class as the 0053/0060 v1 batches, pinned up front).
+# Predicted observables after the swap:
+#   CSIPHY4 'enable settle: ... cphy=1' (was cphy=0);
+#   ctrl5 = csiphy_get_lane_mask (3ph :1876-1877
+#     is_cphy branch; the D-PHY 0x80|BIT(pos*2) formula
+#     and the 0059 id==4 clamp's ctrl5 semantics no
+#     longer apply - the C-PHY lane mask governs);
+#   live readout = the 0048 ladder's C-PHY words:
+#     'enable cphy-lane-status: Ln0..Ln2' + cmn-status0/
+#     6-15; the D-PHY status0/status1 0xc4-instance model
+#     from run 34 does NOT apply verbatim;
+#   THE probe: csid4 frame delta > 0 (frames!) or any
+#     non-zero cphy-lane-status under cphy=1 -> (c)
+#     confirmed; still-zero leaves (a), already
+#     audit-closed, as the only remainder - the wall
+#     would then point at the closed-source QC HAL.
+# OWNER ACTION NEXT (agent never flashes): fastboot flash
+# boot_b ~/Develop/fap-build/snapshots/
+# 20261212-0061-cphy-bus-type/fap-boot_b.img + reboot;
+# fully reversible without opening the phone (re-flash
+# the 0060 v2 image 35396703 + reboot).

@@ -109,8 +109,14 @@
  * real probe: ANY non-zero status0 Ln1/Ln2 LP bit would
  * confirm (b); all-zero again falsifies the data-lane
  * offset story and leaves (a) Tx ordering / (c) C-PHY.
+ * 0061 adds bus-type = <2> (V4L2_MBUS_CSI2_CPHY) here and
+ * on &csiphy4_ep - the last live hypothesis (c), with
+ * patch 0061 mirroring the driver default (:1106, fwnode
+ * :491-496 -ENXIO on mismatch, audit
+ * 20261212-imx615-otp-qsc-order-audit.out).
  */
 &imx615_ep {
+	bus-type = <2>;
 	data-lanes = <1 2>;
 	link-frequencies = /bits/ 64 <455000000>;
 };
@@ -136,7 +142,38 @@
  * rebuild), link-frequencies 455000000 byte-identical,
  * camss ko 432602b7 stays loaded. Reversible without
  * opening the phone: re-flash the prior fap-boot_b.img.
+ *
+ * 0061 flash A/B (2026-12-12): hypothesis (c) "D-PHY vs
+ * C-PHY bus-type on this module" (0058 live list,
+ * probes/20261212-0058-mode-0303-0x02-ab.out) after (b)
+ * was falsified on the correct endpoint
+ * (20261212-0060v2-csiphy4-ep-ab.out) and the (a) OTP
+ * power-up ORDER audit found the vendor preview/normal
+ * path pushes NO QSC/OTP block (write_sensor_QSC called
+ * only from custom3, imx615mipiraw_Sensor.c :2364;
+ * probes/20261212-imx615-otp-qsc-order-audit.out). One
+ * new cell on BOTH endpoints: bus-type = <2>
+ * (V4L2_MBUS_CSI2_CPHY; fwnode :480 reads it, :491-496
+ * -ENXIO unless the sensor ko default matches - patch
+ * 0061). data-lanes <1 2> is a legal C-PHY spelling (2
+ * trios); link-frequencies 455000000 kept byte-identical
+ * (its UNIT changes meaning to symbols/s under C-PHY -
+ * pinned as part of the one bus-type variable, not a
+ * second tuning axis). Predicted observables:
+ *   sensor probe succeeds (ko mirror), graph 1 link;
+ *   CSIPHY4 'enable settle: ... cphy=1' (was cphy=0);
+ *   C-PHY lane-mask path: ctrl5 = csiphy_get_lane_mask
+ *     (3ph :1876-1877 val = lane_mask when is_cphy);
+ *   live readout moves to the C-PHY words the 0048 ladder
+ *     already prints: 'enable cphy-lane-status: Ln0..Ln2'
+ *     and cmn-status0/6-15 - the D-PHY status0/1 0xc4
+ *     model from run 34 does NOT apply verbatim;
+ *   the probe: csid4 frame delta + any non-zero
+ *     cphy-lane-status under cphy=1 -> (c) confirmed;
+ *     still-zero leaves (a), already closed by audit, as
+ *     the only remainder.
  */
 &csiphy4_ep {
+	bus-type = <2>;
 	data-lanes = <1 2>;
 };

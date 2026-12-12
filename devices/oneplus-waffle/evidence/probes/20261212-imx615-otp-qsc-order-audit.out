@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# imx615 OTP/EEPROM power-up ORDER audit (2026-12-12,
+# zero-build research lift on hypothesis (a), requested
+# before falling back to (c) bus-type): does the vendor
+# sequence push module-OTP data before the MIPI Tx goes
+# live in the preview/normal scenarios? MTK reference
+# /tmp/opencode/imx615-mtk.c md5 8f020d7b26459cb851b33c5bfc546fd9
+# (imx615mipiraw_Sensor.c, 3415 lines, pinned 2026-12-11,
+# waffle-camera-plan.md :48).
+# FINDING 1 - the OTP surface exists and is grounded:
+#   read_EepromQSC :277-301 - stages 1560 bytes from the
+#   module EEPROM at offset 0xE00..0x1417
+#   (Eeprom_1ByteDataRead(addr_qsc+i, 0xA8)) into
+#   imx615_QSC_setting[1560*2] targeting sensor registers
+#   0xC500..0xCB17 (sensoraddr_qsc = 0xC500 :279);
+#   also reads module_id (eeprom 0x00, MODULE_ID_OFFSET
+#   :50/:267-274) + camNormdata (0x00/0x01/0x04+i/0xB0+i).
+#   read_cmos_sensor :315-322 decodes the 2-byte
+#   endianness swap ((get_byte<<8)|(get_byte>>8)).
+#   Called at sensor-ID match during probe (:1994-1996,
+#   after 0x0016/0x0017 read :1985).
+#   write_sensor_QSC :303-311 - gated by EEPROM flag
+#   Eeprom_1ByteDataRead(0x1418, 0xA8) == 1 && !qsc_flag,
+#   then imx615_burst_write_cmos_sensor(imx615_QSC_setting,
+#   3120) :711-749 (I2C combined-mode auto-increment runs,
+#   iBurstWriteReg_multi, split at addr gaps or 255-byte
+#   buffer); qsc_flag reset in close() :2110-2111.
+#   Our driver (evidence/sources
+#   imx615-DaDDevil-linux-waffle-9359fc748.c) writes NO
+#   0xC5xx register anywhere (grep 0xC5: zero hits) - the
+#   block is untested on our side. DT already wires the
+#   module EEPROM (eeprom@54 = 8-bit 0xA8, read-only,
+#   i2c9) so a ko could read it on the phone.
+# FINDING 2 - the ORDER verdict: the QSC push is NOT part
+# of the vendor preview/normal power-up path. Call-site
+# census (grep write_sensor_QSC: exactly 2 hits):
+#   definition :303 + ONE call, in custom3() :2364
+#   (write_sensor_QSC(); custom3_setting();).
+#   sensor_init :1855-1862 = init table + mirror_flip, no
+#   QSC; preview/capture/normal_video/hs/slim/custom1/2/
+#   4/5 scenario functions carry NO write_sensor_QSC call;
+#   get_info :2469-2627 returns metadata only (zero
+#   register writes; SensorResetActiveHigh/
+#   SensorResetDelayCount :2480-2481 "not use" - the same
+#   constants the 20261212-imx615-power-on-audit.out
+#   already pinned); streaming_control :661-670 is only
+#   0x0100=1/0; runtime AEC/AGC is 0x0104-standby
+#   bracketed (set_gain :636-639 and the set_* family).
+#   read_EepromQSC runs at probe (:1995), but the staged
+#   values reach the sensor ONLY in the custom3 scenario.
+# Interpretation (honest bounds): hypothesis (a) claims
+# the vendor-HAL/OTP power-up ORDER gates the MIPI Tx.
+# The only readable vendor reference (MT6893 imx615_mipi_raw,
+# same Sony part) shows NO OTP/QSC write in the
+# preview/normal power-up sequence our configuration
+# mirrors (0025/0026/0049/0050/0053 rows) - the QSC push
+# exists but only in custom3. The QC waffle HAL
+# (com.qti.sensor.imx615, closed binary) is not directly
+# inspectable without the phone-side vendor partition
+# strings lift; per the MTK reference the expected
+# preview-path behavior matches what imx615.c already
+# does (init table :140-144 0x0136=0x18 0x0137=0x00 24MHz
+# extclk, 0x0111=0x02 signaling mode - byte-identical to
+# vendor init_setting :754-760, only 3C7E/3C7F version
+# regs differ). A 0061 "push QSC at stream-on" ko A/B
+# would test a write the vendor's own preview path does
+# NOT make: ungrounded as an ordering fix, and 0xC500-
+# CB17 is a correction-coefficient block, not a documented
+# Tx gate.
+# Verdict: (a) yields NO grounded next A/B on the readable
+# source -> per plan, proceed to (c) bus-type C-PHY DT
+# flash A/B.
+# (c) PRE-GROUNDING (v1-endpoint lesson applied up front):
+#   fwnode :480 reads the DT bus-type cell, :491-496
+#   returns -ENXIO when the driver-preset vep->bus_type
+#   (imx615.c :1069 = V4L2_MBUS_CSI2_DPHY) disagrees -
+#   so (c) needs BOTH the DT cells (sensor AND isp
+#   endpoints) AND a ko mirror changing :1069's default
+#   (0053/0060 equality-mirror pattern), else the sensor
+#   probe dies -ENXIO. camss side: the isp endpoint's
+#   bus_type drives csiphy is_cphy (enable journal already
+#   dumps cphy=0 + cphy-lane-status Ln0-2 words today).
+# Side observations re-confirmed for (c) readout design:
+# the 0048 ladder already prints 'enable settle: ...
+# cphy=0', 'enable cphy-lane-status: Ln0..Ln2', and
+# cmn-status0/6-15 words - under bus-type=<2> the cphy=1
+# settle path + those cphy words become the live decode
+# (the D-PHY status0/1 0xc4-instance model from run 34
+# does not apply verbatim).
