@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0037 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 33bd398a (0025-0028+0035+0036+0037) swapped via
+# swap-camss-0037.sh; rear-verify-sfmt.sh run 7. 0037 dumps the
+# common status block n=6..15 (CSIPHY_3PH_CMN_CSI_COMMON_STATUSn,
+# common_status_offset 0xb0) at lanes_enable/lane_disable - the
+# words upstream reads at n=12..15 (:935-944) but never exposes.
+# Values (run 7, journal 08:32-08:33):
+# C-PHY (all three rear links):
+#   enable:  s6=0 s7=0 s8=0 s9=0 s10=0 | s11=0x2a s12..15=0 (all PHYs)
+#   disable: ov64b  csiphy0 s6=0x0  s7=0x64 s8=0 s9=0 s10=0 (FRAMES)
+#            lyt808 csiphy1 s6=0x80 s7=0x64 s8=0 s9=0 s10=0 (0 frames)
+#            imx581 csiphy2 s6=0x80 s7=0x64 s8=0 s9=0 s10=0 (0 frames)
+#            s11=0x2a s12=s13=s14=s15=0 on all three.
+# -> s6 bit7 latches at disable ONLY on the data-silent rears - a
+#    third latched bit alongside 0035's s1 bit5 + s4 bit2, same two
+#    PHYs, same sample point. s7=0x64 appears at disable on ALL
+#    three rears (incl. streaming ov64b), so s7 is not a
+#    discriminator. Upstream's n=12..15 composite reads 0 on every
+#    PHY: that code path carries no waffle signal at all.
+# Front D-PHY imx615 csiphy4 - distinct signature:
+#   enable:  s6=0 s7=0 s8=0x2 s9=0 s10=0x4 | s11=0xd5 s12..15=0
+#   disable: s6=0x4 s7=0x0 s8=0x82 s9=0x40 s10=0x4 | s11=0xd5
+# -> imx615 latches s6 bit2 (0x4), s8 bit1+7 (0x82) and s9 bit6
+#    (0x40) - NOT the rears' s6 bit7 - and its s7 stays 0x0 where
+#    every C-PHY PHY shows 0x64. The front's failure state is a
+#    D-PHY-specific set, consistent with a different wall (HS-entry/
+#    settle on the clock lane) than the C-PHY rears' bit7 latch.
+# s11 is PHY-version-flavored (0x2a C-PHY rvs 0xd5 D-PHY), constant
+# per session.
+# Run 7 behaviour identical to runs 4/5/6: ov64b 10 bufs 201098240 B
+# csid0 +11; lyt808/imx581/imx615 0 frames csidN +1.
+# Gate: modules.builtin 539 (0-delta), ov64b ec5b799b / imx615
+# 61f099b8 unchanged. Build slips pinned en route (plan section 7):
+# first 0037 make Error 2 (dev_info missing comma after csiphy->id,
+# 'expected ) before readl_relaxed'); second failure exit 2 because
+# the comma-fix was amended on the workstation but the mini-vm repo
+# copy of the patch was not re-scp'd - the builder reads its own
+# checkout, re-scp + md5 39d7a883 both sides before rebuilding.
+# Build 3 succeeded under atlh waffle-build/waffle-wait (exit 0 via
+# status file). Phone runs ko 33bd398a (NOT C5-accepted 2b6924d2).
+# Next axis: dump the vendor interrupt status (0x10b0,
+# mipi_csiphy_interrupt_status0_addr, cam_csiphy_2_3_0_hwreg.h:2171)
+# at disable to see whether it NAMES the s6-bit7/s1-bit5/s4-bit2
+# latches as a specific CSI PHY error irq.
+
+== run 7 probe output (ko 33bd398a) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260782 -> 260793 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 12 -> 13 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 10 -> 11 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 19 -> 20 (delta 1), raw 0 bytes ==
+
+== 0037 dump lines (journal 08:32-08:33) ==
+Dec 12 08:32:24 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 enable cmn-status6-15: s6=0x0 s7=0x0 s8=0x0 s9=0x0 s10=0x0
+Dec 12 08:32:24 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 enable cmn-status11-15: s11=0x2a s12=0x0 s13=0x0 s14=0x0 s15=0x0
+Dec 12 08:32:29 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 disable cmn-status6-15: s6=0x0 s7=0x64 s8=0x0 s9=0x0 s10=0x0
+Dec 12 08:32:29 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 disable cmn-status11-15: s11=0x2a s12=0x0 s13=0x0 s14=0x0 s15=0x0
+Dec 12 08:32:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable cmn-status6-15: s6=0x0 s7=0x0 s8=0x0 s9=0x0 s10=0x0
+Dec 12 08:32:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable cmn-status11-15: s11=0x2a s12=0x0 s13=0x0 s14=0x0 s15=0x0
+Dec 12 08:32:45 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 disable cmn-status6-15: s6=0x80 s7=0x64 s8=0x0 s9=0x0 s10=0x0
+Dec 12 08:32:45 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 disable cmn-status11-15: s11=0x2a s12=0x0 s13=0x0 s14=0x0 s15=0x0
+Dec 12 08:32:46 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 enable cmn-status6-15: s6=0x0 s7=0x0 s8=0x0 s9=0x0 s10=0x0
+Dec 12 08:32:46 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 enable cmn-status11-15: s11=0x2a s12=0x0 s13=0x0 s14=0x0 s15=0x0
+Dec 12 08:33:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 disable cmn-status6-15: s6=0x80 s7=0x64 s8=0x0 s9=0x0 s10=0x0
+Dec 12 08:33:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 disable cmn-status11-15: s11=0x2a s12=0x0 s13=0x0 s14=0x0 s15=0x0
+Dec 12 08:33:03 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enable cmn-status6-15: s6=0x0 s7=0x0 s8=0x2 s9=0x0 s10=0x4
+Dec 12 08:33:03 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enable cmn-status11-15: s11=0xd5 s12=0x0 s13=0x0 s14=0x0 s15=0x0
+Dec 12 08:33:18 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 disable cmn-status6-15: s6=0x4 s7=0x0 s8=0x82 s9=0x40 s10=0x4
+Dec 12 08:33:18 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 disable cmn-status11-15: s11=0xd5 s12=0x0 s13=0x0 s14=0x0 s15=0x0

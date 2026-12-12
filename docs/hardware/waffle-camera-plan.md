@@ -1356,4 +1356,36 @@ diff our DT against (endpoint lane positions, link-frequency value).
   32-bit value from `CMN_CSI_COMMON_STATUSn` n=12..15
   (`camss-csiphy-3ph-1-0.c:935-944`) — an 0037 dump of n=6..15 could
   test correlation with the s1/s4 bits. Phone runs ko `690e6a2b`.
+- **0037 A/B (2026-12-12, `20261212-0037-cmn-status6-15-ab.out`): the
+  silent C-PHY rears latch `s6` bit 7 at disable; `imx615` latches a
+  DIFFERENT D-PHY-specific set.** ko `33bd398a` hot-swapped, run 7.
+  C-PHY at disable: ov64b csiphy0 `s6=0x0 s7=0x64` (frames) vs
+  lyt808 csiphy1 and imx581 csiphy2 `s6=0x80 s7=0x64` (0 frames) —
+  a THIRD latch bit alongside 0035's s1 bit5 + s4 bit2, same two
+  PHYs, same sample point; s7=0x64 appears on all three rears
+  (including streaming ov64b) so it is not a discriminator;
+  enable-time all-zero. Upstream's n=12..15 composite
+  (`camss-csiphy-3ph-1-0.c:935-944`) reads s12=s13=s14=s15=0 on
+  every PHY — that path carries no waffle signal. Front imx615
+  csiphy4 (D-PHY): disable `s6=0x4 s7=0x0 s8=0x82 s9=0x40 s10=0x4`,
+  enable `s8=0x2 s10=0x4`, s11=0xd5 (vs 0x2a on C-PHY PHYs) — its
+  latch set (s6 bit2, s8 bit1|7, s9 bit6) never includes the rears'
+  s6 bit7, and its s7 stays 0x0 where every C-PHY PHY shows 0x64:
+  the front's failure state is D-PHY-specific, consistent with the
+  separate HS-entry/settle wall rather than the C-PHY bit-7 latch.
+  Build slips pinned: (1) first 0037 build `make Error 2` —
+  `error: expected ')' before 'readl_relaxed'`, generated `dev_info`
+  missing comma after `csiphy->id`; (2) second build exit 2 — the
+  comma fix was amended on the workstation but the **mini-vm repo
+  copy of the patch was not re-scp'd** (the builder reads its own
+  checkout); re-scp + md5 `39d7a883` both sides, third build exit 0
+  under the new `atlh waffle-build`/`waffle-wait` harness command
+  (atl-harness `fca5fce`: status-file exit-code capture, verdict
+  0/124/126, no false grep-EOF TIMEOUTs). Gate: modules.builtin 539
+  0-delta, ov64b `ec5b799b`/imx615 `61f099b8` unchanged. Phone runs
+  ko `33bd398a`. Next axis: dump the vendor interrupt status
+  (`mipi_csiphy_interrupt_status0_addr` 0x10b0,
+  `cam_csiphy_2_3_0_hwreg.h:2171`) at disable to test whether it
+  NAMES the s6-bit7/s1-bit5/s4-bit2 latches as a specific CSI PHY
+  error irq.
 - (append next findings here, newest last, with `file:line` or journal quotes)

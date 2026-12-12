@@ -1158,6 +1158,21 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   bits are unnamed in both trees, pinned as raw latched state. Next
   axis: dump CMN_CSI_COMMON_STATUSn n=6..15 (upstream reads n=12..15,
   `camss-csiphy-3ph-1-0.c:935-944`) to test correlation with s1/s4.**
+  **0037 measured (`20261212-0037-cmn-status6-15-ab.out`, ko
+  `33bd398a`): the silent C-PHY rears latch `s6` bit 7 at disable
+  (ov64b `s6=0x0 s7=0x64` vs lyt808/imx581 `s6=0x80 s7=0x64`) — a
+  third latch bit alongside s1 bit5/s4 bit2; upstream's n=12..15
+  composite is all-zero on every PHY (dead path). Front imx615
+  csiphy4 latches a distinct D-PHY set (`s6=0x4 s8=0x82 s9=0x40`,
+  `s7=0x0`, `s11=0xd5`) — never the rears' bit 7 — so front and rear
+  walls stay separate signatures. Build slips pinned: 0037 first
+  build `make Error 2` (missing `csiphy->id,` comma), second exit 2
+  (comma fix amended on the workstation but not re-scp'd to the
+  mini-vm repo the builder reads); third build exit 0 under the new
+  `atlh waffle-build`/`waffle-wait` harness command (atl-harness
+  `fca5fce`, status-file verdict, exit 0/124/126). Phone runs ko
+  `33bd398a`; next: dump vendor interrupt status 0x10b0
+  (`cam_csiphy_2_3_0_hwreg.h:2171`) to try to NAME the latch bits.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
