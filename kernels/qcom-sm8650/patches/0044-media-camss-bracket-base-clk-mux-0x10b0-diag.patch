@@ -1,0 +1,67 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: bracket base_clk_mux write with 0x10B0 (diagnostic 0044)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0041/0042/0043 bracketed the front imx615 named-bank bit2 set
+moment to the code between csiphy_reset() (0x0 at pre/assert/
+release on a fresh modprobe, 20261212-0043-csiphy-reset-ab.out)
+and the lanes_enable call (0x4 pre-enable,
+20261212-0041-lanes-enable-bracket-ab.out). In
+csiphy_set_power_legacy -> csiphy_stream_on_legacy the only
+register write in that window is the base_clk_mux
+read-modify-write (+wmb).
+
+0044 (read-only) samples CMN_CSI_COMMON_STATUSn(0) = 0x10B0 and
+the mux register itself before the 'if (csiphy->base_clk_mux)'
+block (mux-pre) and after the writel (mux-post). Decision:
+pre 0x0 -> post 0x4 localizes the front latch to the clk-mux
+write; pre 0x4 means the set happened in pm_runtime_resume/
+regulator/clock-rate paths before reset... which 0043 already
+excludes at reset-pre, leaving resume-time power-domain state.
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
+@@ -293,6 +293,20 @@
+ 		return -EINVAL;
+ 
+ 	if (csiphy->base_clk_mux) {
++	/* FAP diagnostic 0044 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 pre the
++	 * base_clk_mux read-modify-write - 0043 showed
++	 * all PHYs 0x0 through csiphy_reset()
++	 * (20261212-0043-csiphy-reset-ab.out) and 0041
++	 * saw 0x4 pre-lanes_enable
++	 * (20261212-0041-lanes-enable-bracket-ab.out);
++	 * is the clk-mux write the set moment?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d mux-pre irq-status0: b0=0x%x mux=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0),
++		 readl_relaxed(csiphy->base_clk_mux));
+ 		val = readl_relaxed(csiphy->base_clk_mux);
+ 		if (cfg->combo_mode && (lane_mask & 0x18) == 0x18) {
+ 			val &= ~0xf0;
+@@ -302,6 +316,20 @@
+ 			val |= cfg->csid_id;
+ 		}
+ 		writel_relaxed(val, csiphy->base_clk_mux);
++	/* FAP diagnostic 0044 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 post the
++	 * base_clk_mux read-modify-write - 0043 showed
++	 * all PHYs 0x0 through csiphy_reset()
++	 * (20261212-0043-csiphy-reset-ab.out) and 0041
++	 * saw 0x4 pre-lanes_enable
++	 * (20261212-0041-lanes-enable-bracket-ab.out);
++	 * is the clk-mux write the set moment?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d mux-post irq-status0: b0=0x%x mux=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0),
++		 readl_relaxed(csiphy->base_clk_mux));
+ 
+ 		/* Enforce reg write ordering between clk mux & lane enabling */
+ 		wmb();
