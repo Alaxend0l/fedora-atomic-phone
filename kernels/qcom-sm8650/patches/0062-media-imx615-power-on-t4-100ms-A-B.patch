@@ -1,0 +1,64 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: power-on t4 boot wait 100 ms
+  upper-margin probe (A/B 0062)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Hypothesis class (e) 'power/reset/XCLK timing of this FPC'
+after the run-37 ledger closed (a)/(b)/(c)/(d)
+(20261212-0061v3-cphy-1050mhz-ab.out,
+20261212-imx615-cphy-mode-reg-audit.out - owner picked
+(e) over (f) dead-flex). The ONLY grounded timing cells
+on both references are the datasheet minima quoted in
+the driver's own comments: t0 (MCLK-before-XCLR) >= 0.5us
+and t4 (XCLR-release -> first access) >= 10ms
+(power_on :1225/:1231 comments; 0052 audit
+20261212-imx615-power-on-audit.out established the MTK
+HAL has no power C code - SensorResetDelayCount=5
+'not use' :2480-2481 - and live DT assigned-clock-rates
+24 MHz rules out inclk error). 0052 (series :31) A/B'd
+both AT THE MINIMA (t0 1000-1100us, t4 10000-10500us,
+run 23 NEGATIVE: csid4 +1/0 bytes). The datasheet gives
+a LOWER bound with no upper bound: the never-probed axis
+is the UPPER margin - 'this module's boot needs longer
+than the datasheet minimum' - a single variable, ko-only,
+no flash needed (the 0052 swap pattern).
+
+Change: t4 usleep_range(10000, 10500) ->
+usleep_range(100000, 110000) (10x the minimum, one
+hunk). t0 stays at the 0052 minima; the post-0x0100
+delay (:967, 0021/0051 axis), mode tables, regulators
+order, reset assert (:1228), power_off assert
+(:1249 1-2ms) and every DT cell stay byte-identical -
+t4 is the single variable.
+
+Predicted observables (swap-only A/B, front capture):
+  'imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0)
+  0x0303=0x02 (ret 0)' unchanged (I2C path unaffected);
+  CSIPHY4 'enable settle: ... cphy=1' + ctrl5=0x2a
+  unchanged (host side untouched);
+  THE probe: csid4 irq delta > 1 or raw bytes > 0 ->
+  (e) confirmed, the FPC/module needs >10ms boot after
+  XCLR release; still +1/0 bytes -> the t4 axis is
+  falsified in BOTH directions (minima 0052 + 10x
+  margin here), grounding (e) down to its remaining
+  un-grounded sub-axes (regulator RAMP order/timings
+  - no reference pins them - and XCLK 26MHz - MTK
+  :221 mclk=24 pins 24MHz, live DT
+  assigned-clock-rates 24MHz, so 26 would be an
+  un-grounded guess).
+---
+ drivers/media/i2c/imx615.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -1229,6 +1229,6 @@
+ 
+ 	/* Wait for sensor boot and internal initialization (t4 >= 10ms) */
+-	usleep_range(10000, 10500); /* A/B 0052: t4 >= 10 ms per driver comment */
++	usleep_range(100000, 110000); /* A/B 0062: t4 upper-margin probe - datasheet bounds >= 10 ms only (0052 tested the minima; 10x margin tests 'this module boots slower') */
+ 
+ 	return 0;
+ 
