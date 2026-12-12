@@ -1413,6 +1413,16 @@ sensor register surface is exhaustively grounded.
 Live hypotheses: physical FPC mapping, vendor HAL/OTP
 init, the vendor-absent 0xE186 extra (only untested
 extra left).**
+   **0056 measured (`20261212-0056-drop-0xe186-ab.out`,
+imx615 `df9c6b84`, no flash): dropping the vendor-absent
+0xE186 is NEGATIVE - csid4 +1, 0 frames, rear +11/201
+MB. The init-block audit list is now FULLY measured
+(0x0100/0xBCF1/0xE186/values/fab2): no un-varied
+software register axis remains; remote-endpoint <0x5e>
+= CSIPHY4 confirmed in the flashed DTB (zero-touch).
+Physical-layer hypothesis stands but owner directive
+codified (AGENTS.md 18de763): NO teardown by agents -
+BTB under motherboard, disassembly owner-only.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0056 A/B (2026-12-12, atl-oneplus12, module-only hot-swap,
+# NO flash): removing the vendor-absent extra 0xE186,0x36 is
+# NEGATIVE - csid4 +1, 0 frames, the same wall; rear control
+# intact. This completes the exhaustive variation of EVERY
+# deviation listed by the count-verified init-block audit.
+# Patch 0056 (md5 d59d230b, series 00dc1803 both repos):
+# drops { 0xE186, 0x36 } from imx615_init_regs (DaDDevil
+# :321, the only ours-only pair; 0 occurrences in the vendor
+# imx615-mtk.c). Single variable on top of 0055 (0xBCF1 init,
+# no fab2 delta, 4-lane/455 MHz DT, normal_video row).
+# Gate (after verdict): build 1797075418 exit 0;
+# qcom-camss.ko 4d29476d 0-delta, ov64b.ko ec5b799b 0-delta,
+# modules.builtin 539, imx615.ko 3cdaee95 -> df9c6b84 (the
+# variable); ko sha identical mini -> phone (df9c6b845f01).
+# Pre-build git apply --check FORWARD-CHECK-OK on the built
+# 0055 tree. Swap: swap-imx615-0056.sh -> 12:38:03
+# "identified successfully (id 0x0615, fab 0xb4)".
+# rear-verify-sfmt.sh run 27 (/tmp/opencode/rear-verify-sfmt27.out):
+#   ov64b 6-0010: csid0 34 -> 45 (+11), raw 201098240 bytes (C5 control)
+#   lyt808 5-001a: csid1 +1, 0 bytes; imx581 4-001a: csid2 +1, 0 bytes
+#   imx615 3-0010: csid4 4 -> 5 (+1), raw 0 bytes
+# Front stream-on journal (12:38:47-12:39:02):
+#   CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+#   CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+#   CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+# (Ln0=0x5 again, runs 24/26/27 all 0x5 - run 25's 0x1 is
+# definitively per-run sample noise.)
+# Zero-build finding pinned during this round: the flashed
+# DTB's imx615_ep remote-endpoint phandle <0x5e> resolves
+# (awk parent-walk of the decoded dtc DTS) to
+# isp@acb6000/ports/port@4/endpoint = CSIPHY4 - the vendor
+# DT really wires camera@10 to the PHY every A/B drove,
+# closing the "wrong PHY in the DT" loophole with zero
+# physical access.
+# Verdict: NEGATIVE. The init-block audit list is now
+# FULLY measured: 0x0100 (benign, driver writes MODE_SELECT
+# separately), 0xBCF1 (0054), 0xE186 (0056), value diffs
+# (0024), fab2 delta (0055). The imx615 register surface is
+# exhaustively grounded against the vendor file; no
+# un-varied software register axis remains.
+# Safety response to the physical-layer hypothesis (owner
+# directive "ensure we don't damage the phone"): AGENTS.md
+# rule committed (18de763) - NO physical teardown by agents;
+# the front camera sits behind a BTB connector under the
+# motherboard (service manual: unscrew board, lift
+# bottom-to-top; display connector + strong adhesive in the
+# path; BTB latches/FPCs easily damaged). Any disassembly is
+# an owner action after all zero-touch axes are exhausted.
+# Phone state: accepted camss 2b6924d2 + imx615 df9c6b84
+# (0056) + ov64b ec5b799b on the 0053 4-lane DTB.

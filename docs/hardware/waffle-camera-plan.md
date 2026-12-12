@@ -1889,4 +1889,28 @@ diff our DT against (endpoint lane positions, link-frequency value).
   vendor-absent `0xE186,0x36` extra (last untested extra).
   Phone: camss `2b6924d2` + imx615 `3cdaee95` + `ov64b
   ec5b799b` on the 0053 DTB.
+- **0056 A/B (2026-12-12, `20261212-0056-drop-0xe186-ab.out`,
+  module-only, NO flash): removing the vendor-absent extra
+  `0xE186,0x36` is NEGATIVE — `csid4 +1, 0 frames`; rear
+  `+11`/201 MB.** Gate after verdict: build `1797075418`
+  exit 0, camss `4d29476d`/ov64b `ec5b799b` 0-delta,
+  `modules.builtin` 539, `imx615.ko 3cdaee95 → df9c6b84`
+  (the variable). **The init-block audit list is now FULLY
+  measured** — `0x0100` (benign), `0xBCF1` (0054), `0xE186`
+  (0056), value diffs (0024), `fab2` delta (0055): no
+  un-varied software register axis remains. Zero-build
+  closure pinned: the flashed `imx615_ep remote-endpoint
+  <0x5e>` resolves to `isp@acb6000/ports/port@4` = CSIPHY4
+  (awk parent-walk of the decoded DTB) — the vendor DT wires
+  `camera@10` to the PHY every A/B drove, killing the
+  "wrong PHY in DT" loophole with zero physical access.
+  `status1 Ln0=0x5` across runs 24/26/27 (run 25's `0x1`
+  definitively noise). Safety: owner directive codified as
+  **AGENTS.md rule `18de763`: no physical teardown by
+  agents** — the front camera sits behind a BTB connector
+  under the motherboard (service manual: unscrew, lift
+  bottom-to-top; display connector + adhesive in the path);
+  disassembly is owner-only after all zero-touch axes are
+  exhausted. Phone: camss `2b6924d2` + imx615 `df9c6b84` +
+  `ov64b ec5b799b` on the 0053 DTB.
 - (append next findings here, newest last, with `file:line` or journal quotes)
