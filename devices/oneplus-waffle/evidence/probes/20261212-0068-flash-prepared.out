@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+================================================================================
+0068 flash batch PREPARED (2026-12-12, run 46 candidate - OWNER reboot gate):
+imx615 IMX615_INCLK_RATE 24000000 -> 19200000, the ko mirror of the
+flashed 0067 DTB (19.2 MHz XCLK)
+================================================================================
+Why (run 45, 20261212-0067-mclk19p2-ab.out): the DTB proved its cell
+('inclk frequency mismatch: expected 24000000, got 19200000') but
+imx615.c :67 IMX615_INCLK_RATE + :1096-1099 equality -EINVALs the
+probe before the sensor binds - zero CSID observables ran; the
+19.2 MHz hypothesis (vendor cam-sensor3 clock-rates = <0x124f800>)
+is NOT yet tested.
+
+Built (atl-harness atlh waffle-build --detach / waffle-wait Rust
+tool, status FILE, verdict 'build exit 0', log
+/tmp/waffle-kernel-1797109537.log): patch 0068 (md5 e14a90e8,
+FORWARD-CHECK-OK on the 0001-0063 replay, series 0344aac8 both
+sides; v1 hunk-count slip pinned in the patch commit).
+Stage kos (mini-vm modroot, kver 7.4.0-rc3-fap-waffle+):
+  imx615.ko  ce0eaac67b4cc6a8...  (0068)  <-- the ONE variable
+  qcom-camss 4b1a7a0dcb4f0068... (0063 v2 rebuild)
+  ov64b      56a18a72cfb07c1d... (rebuild)
+
+Phone staging (sudo install + depmod, /tmp/0068-ko-swap.sh):
+  imx615.ko         ce0eaac6 (0068)  installed
+  imx615.ko.bak-run45 fc08601e       restore by cp back (no flash)
+  qcom-camss.ko     4899826b UNCHANGED (run-40 accepted 0063 v2)
+  ov64b.ko          ec5b799b UNCHANGED (C5 accepted)
+One-variable discipline: the fresh camss/ov64b rebuild shas
+(4b1a7a0d/56a18a72) were deliberately NOT installed - the kos on
+the boot stay byte-identical to runs 40-45; only imx615 changes.
+DTB unchanged: fap-install ef2c5c91 (assigned-clock-rates
+<19200000> proven live by run 45 dmesg 'got 19200000').
+
+OWNER action: REBOOT to slot b (kos carry no srcversion - the
+cold boot loads imx615.ko ce0eaac6; no flash needed, the DTB is
+already flashed).
+
+Observables (same ladder as runs 40-45):
+  probe: NO 'inclk frequency mismatch' line, no -22; imx615 3-0010
+    binds (media entity appears);
+  0063-v2 journal: 'enable settle ...' settle_cnt/cphy/ctrl5 words;
+  CSID4 ISR: top/rx/buf_done words + 0064 five-CSID /proc/interrupts
+    deltas (expect csid4 > 1 if the XCLK scaling mattered);
+  capture: raw byte count > 0;
+  rear control: rear-verify-sfmt.sh +11 / 201098240 B unchanged.
+Positive-any-activity follow-up (pinned caveat): the mode rows stay
+grounded on 24 MHz, so a PASS measures 19.2 MHz XCLK with 24 MHz-
+scaled rows (~840 MHz real under the 1050 cell); the consistent
+(19.2, 840) re-grounding is the 0069 PASS-spelling candidate.
+Restore: cp imx615.ko.bak-run45 back + reboot (fc08601e).

@@ -1734,6 +1734,23 @@ snapshot + reboot.**
   `stage/sm8650-oneplus-waffle-fap-install.dtb` `ef2c5c91…`
   (images/parts/), exactly the pair the 0053 batch flashed
   (`install.dtb 19840b1f…`).
+- **0068 flash batch PREPARED - awaiting OWNER **reboot** (no
+  flash; 2026-12-12, `probes/20261212-0068-flash-prepared.out`):**
+  the ko mirror of the 0067 DTB (patch 0068, `IMX615_INCLK_RATE`
+  24000000 -> 19200000) built via the atlh `waffle-build`/
+  `waffle-wait` Rust tools (verdict `build exit 0`): the phone
+  now stages imx615 `ce0eaac6` (run-45 `fc08601e` backed up as
+  `.bak-run45`) while qcom-camss `4899826b` + ov64b `ec5b799b`
+  stay byte-identical (the fresh `4b1a7a0d`/`56a18a72` rebuilds
+  deliberately NOT installed - one variable); DTB `ef2c5c91`
+  already carries the 19.2 MHz cell. A cold boot loads the new
+  ko (kos carry no srcversion -> reboot is the gate, owner
+  action). Run 46 observables: no `inclk frequency mismatch`/
+  -22 at probe, 0063-v2 settle ladder, CSID4 `top>1`/`rx`/
+  `buf_done`, 0064 five-CSID counters, raw bytes, rear
+  `+11/201098240 B` control; any positive CSID activity makes
+  the consistent (19.2, 840 MHz) re-grounding (0069) the
+  PASS-spelling candidate.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
