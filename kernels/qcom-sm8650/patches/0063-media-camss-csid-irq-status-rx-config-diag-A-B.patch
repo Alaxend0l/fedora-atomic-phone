@@ -1,0 +1,132 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: CSID isr status + RX/RDI config
+ ladder diag (A/B 0063)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Hypothesis class (g) 'CSID-side observation' after run 38
+closed (a)-(e) (20261212-0062-t4-100ms-ab.out) and the
+ecosystem sweep (20261212-imx615-ecosystem-research.out)
+confirmed no external imx615-on-CAMSS precedent. The
+0035-0048 register axis instrumented CSIPHY only; the
+CSID packet layer has never been read out. The front
+signature is 'csid4 irq 1 -> 2 (delta 1), raw 0 bytes' -
+that +1 is an UNATTRIBUTED interrupt count from
+/proc/interrupts: nobody has printed WHICH status bank
+raised it, nor what CSID4's RX/RDI words are programmed
+to. This patch adds read-only logging at the three
+grounded gen2 sites (SM8650 uses csid_ops_gen2,
+camss.c csid_version dispatch):
+
+1. csid_isr (camss-csid-gen2.c :357): the isr already
+   readl_relaxed()s CSID_TOP_IRQ_STATUS (:364),
+   CSID_CSI2_RX_IRQ_STATUS (:368) and
+   CSID_CSI2_RDIN_IRQ_STATUS(i) (:374) then discards
+   val into the CLEAR write - log val before the write.
+   This attributes every irq delta to a bank/bit:
+   TOP bit0 = RESET_DONE (the expected single +1 at
+   stream-on), RX/RDIN banks = SOF/frame/error events
+   from the C-PHY packet layer.
+2. __csid_configure_rx (:174): log readl back of
+   CSID_CSI2_RX_CFG0 (:186) and CSID_CSI2_RX_CFG1
+   (:192) with the inputs - shows NUM_ACTIVE_LANES
+   ((lane_cnt-1)<<0, expected 2 for DT <0 1 2>),
+   DL0..DL3 input sel (lane_assign), PHY_NUM_SEL
+   (csiphy_id=4) and PHY_TYPE_SEL bit 24, which the
+   driver NEVER writes (0 - the un-instrumented
+   D-PHY/C-PHY packet-layer select cell this diag
+   samples without changing).
+3. csid_configure_stream (:325): after __csid_ctrl_rdi
+   log readl of CSID_RDI_CFG0 (ENABLE bit 31, DT, VC)
+   and the two IRQ_MASK registers CSID_CSI2_RX_IRQ_MASK
+   (:24) / CSID_CSI2_RDIN_IRQ_MASK (:34) - gen2 writes
+   no mask anywhere (only csid_reset touches
+   TOP_IRQ_MASK :401-403), so the latched reset-default
+   mask words decide whether RDIN/RX banks can EVER
+   raise an irq; this is the CSID-side config question
+   (g) asks, sampled read-only.
+
+Zero behavior change: no writel added or reordered, no
+lock/flow touched - pure readl/dev_info instrumentation
+in the 0035-0048 style. ko-swap A/B (no flash): same
+run-37 DTB (front bus-type <1> + <0 1 2> + 1050 MHz),
+imx615 fc08601e and ov64b ec5b799b stay byte-identical;
+qcom-camss.ko 432602b7 -> new is the variable.
+
+Predicted observables (rear-verify-sfmt.sh + front
+capture, journal 'CSID%d ...'):
+  rear control unchanged: csid0 still '+11'/201098240 B
+  in /proc/interrupts, now WITH bank attribution -
+  expect TOP reset-done once at power-on plus RX/RDIN
+  frame irqs during streaming (the 11 unattributed
+  irqs get explained);
+  front: 'CSID4 stream=1 rdi0 cfg0=0x80120001...' class
+  words, 'configure-rx: cfg0=0x00420002' class
+  (num_lanes=2, phy_num=4<<20, bit24=0), and the +1
+  attributed to 'isr top-status: 0x00000001' with
+  'isr rx-status: 0x00000000'/'isr rdi0-status:
+  0x00000000' - CSID4's packet layer seeing ZERO
+  SOF/frame events confirms the silence is on the WIRE
+  (supports (f) dead flex); ANY non-zero RDIN status
+  or mask word decoding to a blocked-RDI-irq config
+  opens a new CSID-side fix class instead.
+---
+ drivers/media/platform/qcom/camss/camss-csid-gen2.c | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen2.c b/drivers/media/platform/qcom/camss/camss-csid-gen2.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen2.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen2.c
+@@ -189,7 +189,13 @@
+ 	if (vc > 3)
+ 		val |= 1 << CSI2_RX_CFG1_VC_MODE;
+ 	val |= 1 << CSI2_RX_CFG1_MISR_EN;
+ 	writel_relaxed(val, csid->base + CSID_CSI2_RX_CFG1);
++	dev_info(csid->camss->dev,
++		 "CSID%d configure-rx: cfg0=0x%08x cfg1=0x%08x lanes=%u assign=0x%x phy=%u\n",
++		 csid->id,
++		 readl_relaxed(csid->base + CSID_CSI2_RX_CFG0),
++		 readl_relaxed(csid->base + CSID_CSI2_RX_CFG1),
++		 lane_cnt, phy->lane_assign, phy->csiphy_id);
+ }
+ 
+ static void __csid_ctrl_rdi(struct csid_device *csid, int enable, u8 rdi)
+@@ -336,6 +348,12 @@
+ 			__csid_configure_rdi_stream(csid, enable, i, 0);
+ 			__csid_configure_rx(csid, &csid->phy, 0);
+ 			__csid_ctrl_rdi(csid, enable, i);
++			dev_info(csid->camss->dev,
++				 "CSID%d stream=%u rdi%u cfg0=0x%08x rx-mask=0x%08x rdi-mask=0x%08x\n",
++				 csid->id, enable, i,
++				 readl_relaxed(csid->base + CSID_RDI_CFG0(i)),
++				 readl_relaxed(csid->base + CSID_CSI2_RX_IRQ_MASK),
++				 readl_relaxed(csid->base + CSID_CSI2_RDIN_IRQ_MASK(i)));
+ 		}
+ }
+ 
+@@ -362,6 +376,8 @@
+ 	int i;
+ 
+ 	val = readl_relaxed(csid->base + CSID_TOP_IRQ_STATUS);
++	dev_info(csid->camss->dev, "CSID%d isr top-status: 0x%08x\n",
++		 csid->id, val);
+ 	writel_relaxed(val, csid->base + CSID_TOP_IRQ_CLEAR);
+ 	reset_done = val & BIT(TOP_IRQ_STATUS_RESET_DONE);
+ 
+@@ -368,4 +384,6 @@
+ 	val = readl_relaxed(csid->base + CSID_CSI2_RX_IRQ_STATUS);
++	dev_info(csid->camss->dev, "CSID%d isr rx-status: 0x%08x\n",
++		 csid->id, val);
+ 	writel_relaxed(val, csid->base + CSID_CSI2_RX_IRQ_CLEAR);
+ 
+ 	/* Read and clear IRQ status for each enabled RDI channel */
+@@ -372,6 +390,9 @@
+ 	for (i = 0; i < MSM_CSID_MAX_SRC_STREAMS; i++)
+ 		if (csid->phy.en_vc & BIT(i)) {
+ 			val = readl_relaxed(csid->base + CSID_CSI2_RDIN_IRQ_STATUS(i));
++			dev_info(csid->camss->dev,
++				 "CSID%d isr rdi%u-status: 0x%08x\n",
++				 csid->id, i, val);
+ 			writel_relaxed(val, csid->base + CSID_CSI2_RDIN_IRQ_CLEAR(i));
+ 		}
+ 
