@@ -1311,6 +1311,17 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    is a live clock-lane status, not a latch (0048
    time-ordering). Next front patch = fix candidate
    at the HS-entry level, not another sample.**
+   **0049 measured (`20261212-0049-vendor-normal-video-ab.out`,
+   imx615 `08c3c717` on accepted camss `2b6924d2`): the
+   vendor `normal_video_setting` mode row (the table the
+   driver comment cites; audit `20261212-imx615-mode-
+   table-audit.out` showed the built row is the vendor
+   PREVIEW row with frame 2642 < vblank_min 3098 and
+   line time 0) is NEGATIVE: csid4 +1, 0 frames.
+   Vendor register-values axis (init 0024 + mode 0049)
+   exhausted at 455 MHz; next axes: DTS lane/freq cells,
+   CSID D-PHY mapping, power/reset timing. camss stays
+   accepted `2b6924d2`; rear state intact.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

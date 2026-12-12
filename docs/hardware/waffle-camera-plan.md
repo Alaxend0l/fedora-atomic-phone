@@ -1697,4 +1697,27 @@ diff our DT against (endpoint lane positions, link-frequency value).
   at "no CSI-2 packets at stream-on" (CSID4 +1, 0 frames). The
   next front-axis patch is a FIX candidate at the HS-entry
   level, not another sample.
+- **0049 A/B (2026-12-12, `20261212-0049-vendor-normal-video-ab.out`):
+  the vendor `normal_video_setting` row in the mode slot is
+  NEGATIVE — `csid4 +1, 0 frames`, identical to runs 4–19.**
+  Mode-table audit (`20261212-imx615-mode-table-audit.out`):
+  the built `mode_3264x2448_regs` was the vendor *preview* row
+  verbatim (0026) — frame length `0x0A52`=2642 *below* the
+  driver's own `vblank_min` total 3098, line time
+  `0x0346/0x0347=0x0000`; the driver-cited reference
+  `normal_video` row (frame `0x0C1A`=3098, line time `0x0260`)
+  had never been A/B'd in the mode slot (0024 swapped only the
+  init block). 0049 (`826fd99`) replaced it verbatim
+  (count-asserted 74→72); `imx615.ko 08c3c717` swapped via the
+  i2c-unbind recipe **on top of the accepted camss `2b6924d2`**
+  (only the sensor table is the variable). Run 20: ov64b csid0
+  +11/201098240 B unchanged; imx615 csid4 +1, 0 frames. Gate:
+  modules.builtin 539 0-delta, ov64b `ec5b799b` 0-delta, camss
+  `4d29476d` (0048-identical), imx615 `61f099b8→08c3c717` (the
+  variable); build exit 0, md5 `74a71181`/`85535569` both
+  repos. Verdict: the vendor register-values axis (init row
+  0024 + mode row 0049) is exhausted at 455 MHz; remaining
+  front axes: DTS link-frequency/lane cells, CSID D-PHY lane
+  mapping, sensor power/reset timing. Phone: accepted camss
+  `2b6924d2` + imx615 `08c3c717`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

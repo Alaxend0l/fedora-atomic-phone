@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0049 A/B (2026-12-12, atl-oneplus12, sensor ko swap, no flash):
+# imx615.ko 08c3c717 (vendor imx615_normal_video_setting 72-pair
+# block verbatim in mode_3264x2448_regs, patch 826fd99) swapped
+# via swap-imx615-0049.sh (i2c unbind -> rmmod -> install ->
+# depmod -> modprobe) ON TOP of the C5-accepted qcom-camss.ko
+# 2b6924d2 (camss untouched - only the sensor mode table is the
+# A/B variable); rear-verify-sfmt.sh run 20.
+# Audit that motivated it (20261212-imx615-mode-table-audit.out):
+# the built table was the vendor PREVIEW row (0026) - frame
+# length 0x0A52=2642 below the driver's vblank_min total 3098,
+# line time 0x0346/0x0347=0x0000; the vendor normal_video row
+# (frame 0x0C1A=3098, line time 0x0260) had never been in the
+# mode slot (0024/run 5 swapped only the init block).
+# Result run 20 (ko 08c3c717, camss 2b6924d2):
+#   ov64b 6-0010: csid0 263720 -> 263731 (+11), raw 201098240 B
+#   lyt808 csid1 +1 0 frames; imx581 csid2 +1 0 frames;
+#   imx615 3-0010: csid4 32 -> 33 (+1), raw 0 bytes
+# Verdict: NEGATIVE - the vendor normal_video mode table does
+# not produce CSI-2 packets at 455 MHz; signature identical to
+# runs 4-19. Combined with run 5 (0024: vendor init block,
+# baseline mode row) the two vendor tables have now each been
+# A/B'd in isolation (init: 0024; mode: 0049) with zero
+# packets both times - the 'vendor register values' axis is
+# exhausted for the mode/init tables at this link frequency.
+# Gate: modules.builtin 539 (0-delta), qcom-camss 4d29476d
+# (identical to the 0048 build - camss not touched by 0049),
+# ov64b ec5b799b (0-delta), imx615 61f099b8 -> 08c3c717 (the
+# intended variable). Build exit 0; both repos md5 patch
+# 74a71181 / series 85535569 pre-launch.
+# Swap-recipe note: sensor-only reload = i2c unbind 3-0010 ->
+# rmmod imx615 -> install -> depmod -> modprobe (run 5's
+# 'corrected reload'), keeps the accepted camss live; first
+# attempt of run 20 printed a truncated probe tail (ssh pipe),
+# re-run captured fully (RC=0) - pinned values from the full
+# capture.
+# Phone runs ACCEPTED camss 2b6924d2 + imx615 08c3c717 (0049).
+# Front C4 wall survives; remaining unexplored axes: 4-lane vs
+# 2-lane endpoint/DTS link-frequency cells, CSID lane mapping
+# for D-PHY, and imx615 power/reset timing.
+
+== run 20 probe output (imx615 08c3c717, camss 2b6924d2) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 263720 -> 263731 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 25 -> 26 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 23 -> 24 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 32 -> 33 (delta 1), raw 0 bytes ==
