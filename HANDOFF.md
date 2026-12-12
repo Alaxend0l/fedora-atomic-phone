@@ -1335,6 +1335,18 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    CSID4 config, power_on delays. Slip pinned: gate
    raced ahead of waffle-wait verdict (stale ko).
    camss stays accepted `2b6924d2`.**
+   **0051 measured (`20261212-0051-30ms-settle-
+vendor-row-ab.out`, imx615 `50339275`): the planned
+0x0112/0x0113 A/B was dropped by evidence (constant
+0x0A in all 10 vendor tables, no grounded target);
+0021's 30 ms post-0x0100 settle (run 4 tested it only
+on the DaDDevil row) on the vendor 2-lane row is
+NEGATIVE: csid4 +1, 0 frames. Sensor-side tables +
+post-streaming delay closed; next axes: imx615_
+power_on regulator/reset/inclk sequencing vs vendor
+power spec, CSID4 D-PHY config. Gate clean after the
+waffle-wait verdict (0050 race lesson applied).
+camss stays accepted `2b6924d2`.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

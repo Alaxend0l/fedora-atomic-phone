@@ -1743,4 +1743,26 @@ diff our DT against (endpoint lane positions, link-frequency value).
   timing block vs the D-PHY settle/T terms at 373.5 MHz,
   CSID4 D-PHY config, `imx615_power_on` reset/inclk delays.
   Phone: accepted camss `2b6924d2` + imx615 `8bd576f8`.
+- **0051 A/B (2026-12-12, `20261212-0051-30ms-settle-vendor-row-ab.out`):
+  the post-0x0100 settle delay is NEGATIVE on the vendor row —
+  `csid4 +1, 0 frames` with `usleep_range(30000, 35000)`.**
+  The planned `0x0112/0x0113` PHY-timing A/B was dropped by
+  evidence: that pair is a constant `0x0A` in *all 10* vendor
+  tables (`imx615-mtk.c` :1001/1087/1172/1248/1334/1419/1494/
+  1570/1674/1749) — no grounded alternative value exists, so
+  no arbitrary target. The grounded timing variable was 0021's
+  rationale (sensor ACKs `0x0100` over I2C yet CSID4 rx=0:
+  D-PHY may need >12 ms to leave Stop), which run 4/0023 only
+  ever tested on the DaDDevil baseline row. 0051 (`434f142`,
+  1 hunk, count-asserted) applied it to the 0050 vendor
+  normal_video 2-lane row; `imx615.ko 50339275` swapped on
+  accepted camss `2b6924d2`, run 22. Gate: modules.builtin
+  539, camss `4d29476d`, ov64b `ec5b799b` all 0-delta; ko
+  mtime `04:43:12` verified *after* the verdict (0050 race
+  lesson); md5 `e348b771`/`c6ca6d62`. Verdict: mode/init
+  tables + post-streaming delay are both closed sensor-side;
+  remaining un-varied axes: `imx615_power_on` regulator/
+  reset/inclk sequencing vs the vendor power spec, and
+  CSID4-side D-PHY config. Phone: accepted camss `2b6924d2`
+  + imx615 `50339275`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

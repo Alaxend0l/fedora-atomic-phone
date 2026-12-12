@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0051 A/B (2026-12-12, atl-oneplus12, sensor ko swap, no flash):
+# imx615.ko 50339275 (patch 434f142: 0050's vendor normal_video
+# 2-lane row with the single post-0x0100 stabilization delay
+# usleep_range(10000, 12000) -> (30000, 35000) in
+# imx615_start_streaming, occurrence count asserted 1) swapped
+# via swap-imx615-0051.sh on top of the C5-accepted
+# qcom-camss.ko 2b6924d2; rear-verify-sfmt.sh run 22.
+# Motivation: with the mode/init TABLE axis exhausted
+# (0024/0025/0026/0049/0050) and the CSIPHY register axis
+# closed (0035-0048), the next un-varied axis is sensor
+# timing. The 0x0112/0x0113 pair proved to be a constant 0x0A
+# in ALL 10 vendor tables (imx615-mtk.c :1001/1087/1172/1248/
+# 1334/1419/1494/1570/1674/1749) - no grounded alternative
+# value, so no arbitrary target; the grounded variable was
+# 0021's rationale (sensor ACKs 0x0100 over I2C but CSID4
+# rx=0: D-PHY may need >12 ms to leave Stop), which run 4
+# (0023) had only tested on the DaDDevil baseline row, never
+# combined with vendor frame/line timing (0x0340=0x0C1A,
+# 0x0346=0x0260).
+# Result run 22 (imx615 50339275, camss 2b6924d2):
+#   ov64b 6-0010: csid0 263742 -> 263753 (+11), raw 201098240 B
+#   lyt808 csid1 +1 0 frames; imx581 csid2 +1 0 frames;
+#   imx615 3-0010: csid4 34 -> 35 (+1), raw 0 bytes
+# Verdict: NEGATIVE - the post-streaming settle delay is not
+# the wall in either table variant. Sensor-side timing now
+# closed for mode/init tables + post-0x0100 delay; remaining
+# un-varied timing: imx615_power_on regulator/reset/inclk
+# sequencing (usleep_range(2000,3000)/12000-15000 vs vendor
+# power spec), and CSID4-side D-PHY config.
+# Gate: modules.builtin 539 (0-delta), qcom-camss 4d29476d
+# (0048-identical), ov64b ec5b799b (0-delta), imx615
+# 8bd576f8 -> 50339275 (the variable), ko mtime 04:43:12
+# verified post-verdict (0050 race lesson applied: gate only
+# after the waffle-wait notification). Build exit 0; both
+# repos md5 patch e348b771 / series c6ca6d62 pre-launch.
+# Phone runs ACCEPTED camss 2b6924d2 + imx615 50339275 (0051).
+
+== run 22 probe output (imx615 50339275, camss 2b6924d2) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 263742 -> 263753 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 27 -> 28 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 25 -> 26 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 34 -> 35 (delta 1), raw 0 bytes ==
