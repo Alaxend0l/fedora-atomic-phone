@@ -86,6 +86,14 @@ ext4 root labelled `fap-root` (Fedora 45 + Plasma Mobile, user `phone`).
   relocking and, without `ALLOW_SET_ACTIVE=1`, slot switches); don't work
   around it.
 - Never relock the bootloader. Never automate EDL writes.
+- **No physical teardown by agents.** The OnePlus 12 front camera sits
+  behind a BTB connector under the motherboard (service manual: unscrew
+  the board, lift bottom-to-top — display connector and strong adhesive
+  in the path); BTB latches and FPCs are easily damaged. Agents keep
+  the phone assembled: software probes, module hot-swaps and DT reads
+  only. Any disassembly (reseating the front FPC, connector inspection)
+  is an owner action, done only after every zero-touch software axis
+  is exhausted and with explicit owner sign-off.
 - Prefer `fastboot boot` (RAM only) over flashing. Before any write, have a
   verified backup and a tested restore command, and ask the user.
 - Only one actor talks to the phone at a time. If you delegate research to
