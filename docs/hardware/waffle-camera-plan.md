@@ -1580,4 +1580,17 @@ diff our DT against (endpoint lane positions, link-frequency value).
   ko `0b3ab0aa`. Next axis: sample `0x10B0` inside
   `csiphy_runtime_resume()` after each clk enable and after
   `regulator_bulk_enable` to name the exact non-MMIO setter.
+- **C5 re-confirmed (2026-12-12, `20261212-c5-recheck-2b6924d2.out`):
+  phone hot-swapped back to the accepted ko `2b6924d2` and
+  Kamoso re-measured on the owner's Wayland session.**
+  `timeout 32 kamoso` → `RC=124` (no crash), libcamera
+  `configuring streams: (0) 1280x720-ABGR8888/sRGB` on
+  `ov64b 6-0010`, `msm_csid0 +737/~32 s ≈ 23.0 fps` — same
+  signature and fps band as the pre-acceptance
+  `c5-kamoso-select-stream` run (`+700/~30 s`). Launch detail
+  pinned: Kamoso needs the owner's session env
+  (`WAYLAND_DISPLAY=wayland-1` — `wayland-0` does not exist;
+  bare `sudo ssh` launches Abort with `CSID0_DELTA=0`). The
+  0035–0044 chain changed nothing in the working pipeline.
+  Phone now runs the acceptance ko `2b6924d2`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# C5 acceptance re-measurement (2026-12-12, atl-oneplus12, no
+# flash): after the 0035-0044 diagnostic chain, the phone was
+# hot-swapped back to the C5-accepted qcom-camss.ko
+# 2b6924d2f6318808b246a52f928ac88488bf7ac426421c91d477941c58a55a8f
+# (/home/phone/qcom-camss-0028.ko, sha256 verified on-phone,
+# swap-camss-0028-back.sh C2 recipe) and re-measured.
+# Kamoso launch under the owner's KDE Wayland session
+# (kwin_wayland pid 1017 uid 1000; XDG_RUNTIME_DIR=/run/user/1000,
+# DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus,
+# WAYLAND_DISPLAY=wayland-1 - wayland-0 does not exist; kamoso
+# under wayland-0 or bare sudo ssh exits 1/Aborts):
+#   timeout 32 kamoso -> RC=124 (survived the full window, no crash)
+#   libcamera: 'Camera camera.cpp:1216 configuring streams:
+#     (0) 1280x720-ABGR8888/sRGB' on 'ov64b 6-0010'
+#   msm_csid0 260870 -> 261607: +737 in ~32 s ~= 23.0 fps
+# Same stream signature (1280x720 ABGR8888/sRGB) and same ~23 fps
+# band as the pre-acceptance c5-kamoso-select-stream run (+700 in
+# ~30 s); the owner-accepted +900/30 s figure was taken in the
+# GUI at a selected resolution. Non-fatal warnings reproduce
+# exactly as in the accepted run (no ov64b static properties,
+# lens init failed/lens disabled, ov64b.yaml IPA fallback).
+# OWNER VISUAL CONFIRMATION (2026-12-12, after this run): the owner
+# booted Kamoso on the phone GUI and SAW live output from the rear
+# camera ("even if it's very out of focus" - consistent with the
+# dim close-range scene and open-loop focus at these registers);
+# C5 is thus accepted on BOTH axes: instrumented 1280x720
+# ABGR8888/sRGB + csid0 ~23 fps, and human-visible viewfinder.
+# Verdict: C5 acceptance state RE-CONFIRMED on the clean ko -
+# the 0035-0044 diagnostics changed nothing in the working
+# ov64b pipeline (also visible in runs 4-14: 10 bufs
+# 201098240 B, csid0 +11 per arm/S_FMT probe).
+# Phone now runs ko 2b6924d2 (acceptance state); the 0045 front
+# axis (sample inside csiphy_runtime_resume) resumes from here.
+
+== kamoso re-run output (ko 2b6924d2) ==
+RC=124 CSID0=260870-261607 DELTA=737
+[14:37:02.664949378] [49650] ERROR CameraSensor camera_sensor_legacy.cpp:663 'ov64b 6-0010': Lens initialisation failed, lens disabled
+[14:37:02.664960056] [49650]  WARN CameraSensor camera_sensor_legacy.cpp:502 'ov64b 6-0010': No sensor delays found in static properties. Assuming unverified defaults.
+[14:37:04.856239547] [49694]  WARN CameraSensor camera_sensor_legacy.cpp:502 'ov64b 6-0010': No sensor delays found in static properties. Assuming unverified defaults.
+[14:37:05.117353540] [49705]  INFO Camera camera.cpp:1216 configuring streams: (0) 1280x720-ABGR8888/sRGB

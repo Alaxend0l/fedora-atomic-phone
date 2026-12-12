@@ -1257,6 +1257,15 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    clk_set_rate/enable_irq). Next: sample inside
    `csiphy_runtime_resume()`. Phone runs ko `0b3ab0aa`;
    C5 re-measurement on clean `2b6924d2` due soon.**
+   **C5 re-confirmed (`20261212-c5-recheck-2b6924d2.out`):
+   hot-swapped back to the accepted ko `2b6924d2`;
+   `timeout 32 kamoso` RC=124, libcamera `1280x720-
+   ABGR8888/sRGB` on ov64b, `msm_csid0 +737/~32 s ~23 fps`
+   - same signature/band as the accepted run. Kamoso needs
+   the owner session env (`WAYLAND_DISPLAY=wayland-1`).
+   Phone now runs the ACCEPTANCE ko `2b6924d2`; 0045
+   (sample inside `csiphy_runtime_resume`) resumes from
+   here.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
