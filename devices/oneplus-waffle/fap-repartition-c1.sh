@@ -6,12 +6,16 @@
 # re-formats both (f2fs cannot shrink; metadata encryption regenerates
 # keys on first Android boot - documented c1 cost: LineageOS /data wipe).
 #
-# Run from emergency.target (owner reboots into it): `systemctl start
-# emergency.target` from a console gives a root shell with ONLY the
-# root FS mounted - no /home, no /var/lib/flatpak bind, no user
-# sessions holding files open. The script REFUSES otherwise: sgdisk
-# -d 14 under a mounted /dev/sda14 (or a busy umount) is the classic
-# repartition-corruption trap.
+# Run with /home NOT mounted. Two ways:
+#   a) `systemctl mask home.mount var-lib-flatpak.mount && umount
+#      /var/lib/flatpak /home` from the running system (ssh stays
+#      up; the mask stops systemd remounting during the window;
+#      `unmask` afterwards) - PREFERRED, since emergency.target on
+#      a phone has no keyboard to answer the root-shell prompt; or
+#   b) emergency.target (only the root FS mounts).
+# The script REFUSES otherwise: sgdisk -d 14 under a mounted
+# /dev/sda14 (or a busy umount) is the classic repartition-
+# corruption trap.
 #
 # Prerequisites (all pinned before running):
 #   - M8 GPT backup: evidence/gpt/sda-gpt-{primary,secondary}.img
@@ -55,7 +59,7 @@ FH_START=$(( UM_END + 1 ))                # 64039788
 
 # Guard 0: never run with /home (or its bind) mounted - emergency.target.
 if findmnt /home >/dev/null || findmnt /var/lib/flatpak >/dev/null; then
-  echo "ABORT: /home or /var/lib/flatpak is mounted - run from emergency.target"
+  echo "ABORT: /home or /var/lib/flatpak is mounted - 'systemctl mask home.mount var-lib-flatpak.mount && umount /var/lib/flatpak /home' first"
   exit 1
 fi
 
