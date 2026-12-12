@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0060 v2 A/B (2026-12-12, atl-oneplus12, OWNER flash of
+# fap-boot_b.img 35396703 + reboot): DT data-lanes <1 2> on
+# the CORRECTED endpoint - &csiphy4_ep, the isp@acb6000
+# port@4 node camss actually parses (phandle 0x5e) - after
+# the v1 addendum proved the first flash only moved the
+# sensor endpoint (20261212-0060-dt-lanes-12-ab.out
+# addendum). RESULT: NEGATIVE on hypothesis (b) with BOTH
+# host-side predictions HIT - the parse model is now
+# confirmed end to end, and the front wall stands.
+# Prep recap (20261212-0060v2-flash-prepared.out): dtsi
+# md5 a2ea39d6 both sides pre-launch; patch 0060 a2f9cb43 /
+# series 0e4779c3 unchanged, no ko rebuild (imx615
+# 18856b36, camss 432602b7, ov64b ec5b799b 0-delta);
+# built-DTB gate decoded BOTH endpoints (isp <0x01 0x02>,
+# sensor <0x01 0x02>/455 MHz); snapshot
+# 20261212-0060v2-csiphy4-ep-lanes-12/ fap-boot_b.img
+# 35396703ae0a... (201326592 B) + install.dtb
+# f91c5c55dd97..., SHA256SUMS clean builder + workstation.
+# Cold boot 14:06:28 (C3): NO -22 transient as predicted
+# (sensor endpoint unchanged) - "Sony IMX615 sensor
+# identified successfully (id 0x0615, fab 0xb4)" and all
+# four entities 1 link (432 imx615/434 lyt808/438
+# imx581/442 ov64b) WITHOUT ov64b bind recovery; on-disk
+# kos 432602b7/18856b36/ec5b799b confirmed before probing
+# (rootfs /lib/modules persists across the flash, boot_b
+# carries no modules - v1 lesson re-validated).
+# rear-verify-sfmt.sh run 34 (/tmp/opencode/rear-verify-sfmt34.out):
+#   ov64b 6-0010: csid0 0 -> 11 (+11), raw 201098240 bytes
+#     (rear control PASS on the v2 DTB)
+#   imx615 3-0010: csid4 0 -> 1 (+1), raw 0 bytes (wall)
+# Front stream-on journal (14:08:33-14:08:48):
+#   enable settle: link_freq=455000000 settle_cnt=0x1e cphy=0
+#   CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0x94
+#     ctrl7=0x7a  -> PREDICTION HIT: isp-side <1 2> under
+#     lane_base=0 -> pos 1,2 -> 0x80|BIT(2)|BIT(4)=0x94.
+#     The runs 4-33 parse model (v1 addendum) is now
+#     CONFIRMED end to end: same ko 432602b7, same 0059
+#     clamp, only the isp endpoint cells moved - 0x85 ->
+#     0x94 exactly as the model predicts.
+#   streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+#   status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+#     -> THE (b) PROBE: NEGATIVE. Physical D-PHY data-lane
+#        receivers now sit on pos 1,2 (ctrl5=0x94) and
+#        STILL no LP-11/LP-01 edge on ANY lane block - the
+#        one-position FPC-offset story (hypothesis b) is
+#        falsified on the correct endpoint. All host-side
+#        DT mapping axes are now exhausted: <0 1> (runs
+#        4-23), <0 1 2 3> (runs 24-32), <1 2> sensor-only
+#        (run 33, VOID), <1 2> isp (run 34).
+#   status1: CLK=0x1 Ln0=0x0 Ln1=0x5 Ln2=0x5 Ln3=0x0
+#     -> PREDICTION HIT: enable-mask echo model re-
+#        confirmed - ctrl5=0x94 enables data-lane blocks
+#        1,2 -> per-lane 0xc4 instances 0x04c4/0x08c4 read
+#        0x5, 0x00c4/0x0cc4 read 0x0. Third independent
+#        fit (runs 32/33/34); the status1 word is an
+#        enable-configuration echo, never live input.
+#   New side observations pinned (unexplained, read-only):
+#     - power-up ladder (power-pm .. pre-enable2, 14:08:33):
+#       irq-status0 b0=0xff at EVERY pre-reset sample -
+#       all lane lines read HIGH (LP-11 idle level) while
+#       CSIPHY is unpowered/in-reset, then 0x0 from
+#       up-ctrl5 onward; 0xff is a floating/unpowered pin
+#       read, not lane activity.
+#     - enable cmn-status11-15: s11=0x94 mirrors ctrl5
+#       (another config-echo register); cmn-status0 s2=0x80
+#       s5=0x10 stable across enable/disable, s3 0x0 ->
+#       0x20 at disable; irq banks b2=0x80 b5=0x10 b10=0x4
+#       stable, b3 0x0 -> 0x20 and b6/b9 0x0 -> 0x4/0x40 at
+#       disable. None is the live status0 word.
+#     - 3ph-status0 Ln0-2 all 0x0 at enable AND disable.
+# Verdict: hypothesis (b) NEGATIVE on the correct
+# endpoint; remaining live axes from the 0058 list:
+#   (a) vendor-HAL/OTP MIPI Tx power-up ordering
+#       (sensor emits nothing until the vendor sequence
+#       runs - research lift on imx615mipiraw tables/OTP)
+#   (c) D-PHY vs C-PHY bus-type on this module
+#       (bus-type DT flash A/B)
+# Phone state: flashed DTB isp+sensor data-lanes <1 2> /
+# 455 MHz, on-disk+in-memory camss 432602b7, imx615
+# 18856b36, ov64b ec5b799b. Reversible without opening:
+# re-flash v1 fap-boot_b.img bda953f2 + reboot.

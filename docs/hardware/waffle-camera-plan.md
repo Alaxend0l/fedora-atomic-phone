@@ -2056,4 +2056,29 @@ diff our DT against (endpoint lane positions, link-frequency value).
   echo `Ln1=Ln2=0x5`; probe = any non-zero `status0
   Ln1/Ln2` LP bit → (b) confirmed, all-zero → (a)/(c).
   Reversible: re-flash v1 `bda953f2` + reboot.
+- **0060 v2 A/B (2026-12-12, `20261212-0060v2-csiphy4-ep-ab.out`,
+  owner flash `fap-boot_b.img 35396703` + reboot): DT
+  `data-lanes <1 2>` on the **corrected endpoint**
+  (`&csiphy4_ep`, isp `port@4`, phandle `0x5e`) — **both
+  host-side predictions HIT, hypothesis (b) NEGATIVE**:
+  `ctrl5=0x85 → 0x94` exactly as the runs 4–33 parse model
+  (v1 addendum, `lane_base=0`, pos 1,2) predicts, and
+  `status1 Ln1=Ln2=0x5` per the enable-mask echo — the
+  model is now confirmed end to end. But `status0`
+  `CLK=0x0 Ln0-3=0x0` again: physical receivers on pos
+  1,2, still zero LP edges — the FPC-offset story is
+  falsified on the right endpoint; all host-side DT
+  mapping axes exhausted (`<0 1>`, `<0 1 2 3>`,
+  sensor-only `<1 2>`, isp `<1 2>`). New pinned
+  side-observations: `status0 b0=0xff` at every pre-reset
+  power-up sample (floating/unpowered pins, not activity),
+  `cmn-status11 s11=0x94` = another ctrl5 echo, `s3/b3
+  0x0→0x20` and `b6/b9` transitions at disable — none is
+  the live word. Cold boot clean (no `-22`, all four
+  entities 1 link, no bind recovery); rear control PASS
+  `+11`/201 MB. Live axes now: (a) vendor-HAL/OTP Tx
+  power-up ordering, (c) `bus-type` C-PHY DT flash. Phone:
+  DTB isp+sensor `<1 2>`/455 MHz, camss `432602b7`,
+  imx615 `18856b36`, ov64b `ec5b799b`; v1 `bda953f2`
+  restorable by re-flash.
 - (append next findings here, newest last, with `file:line` or journal quotes)

@@ -1473,19 +1473,26 @@ DT labels it `csiphy4_ep` (waffle.dts :1519) -> override
 ctrl5=0x94, status1 Ln1=Ln2=0x5. status1 grounding stands
 (5 per-lane 0xc4 instances; Ln0 0x5->0x0 unexplained).
 Rear PASS +11/201 MB; cold-boot -22 pre-swap as
-predicted; status0 all-zero. NEXT: 0060 v2 PREPARED
-(`20261212-0060v2-flash-prepared.out`, snapshot
-20261212-0060v2-csiphy4-ep-lanes-12/: fap-boot_b.img
-`35396703` 201326592 B + install.dtb `f91c5c55`, pulled
-to the workstation, SHA256SUMS clean): dtsi adds
-&csiphy4_ep { data-lanes = <1 2>; } (isp endpoint camss
-parses, phandle 0x5e; built-DTB decoded <0x01 0x02>,
-sensor side 0-delta); patch/series/kos unchanged (no
-rebuild; rootfs ko already 18856b36). OWNER: fastboot
-flash boot_b + reboot (reversible via v1 bda953f2).
-Then agent: C3 1-link graph check + run 34 (rear
-+11/201 MB, front ctrl5=0x94 predicted, status1
-Ln1=Ln2=0x5, status0 Ln1/Ln2 = the (b) probe).**
+   **0060 v2 NEGATIVE on hypothesis (b) (`20261212-
+0060v2-csiphy4-ep-ab.out`, run 34): owner flash of
+fap-boot_b.img `35396703` (isp-side &csiphy4_ep
+data-lanes <1 2>) measured BOTH predictions HIT -
+ctrl5 0x85->0x94 (parse model confirmed end to end)
+and status1 Ln1=Ln2=0x5 (mask-echo) - yet status0
+stays CLK/Ln0-3 all-zero: the FPC-offset story is
+falsified on the CORRECT endpoint; all host-side DT
+lane-mapping axes are exhausted (<0 1>, <0 1 2 3>,
+sensor-only <1 2>, isp <1 2>). New pinned trivia:
+status0=0xff at pre-reset power-up samples =
+floating pins; cmn-status11 s11=0x94 = ctrl5 echo.
+Cold boot clean (no -22, four entities 1 link, no
+bind flake); rear control +11/201 MB. LIVE AXES now:
+(a) vendor-HAL/OTP MIPI Tx power-up ordering
+(research lift on imx615mipiraw tables/OTP) and
+(c) bus-type C-PHY DT flash A/B. Phone: DTB isp+
+sensor <1 2>/455 MHz, camss 432602b7, imx615
+18856b36, ov64b ec5b799b; v1 bda953f2 restorable
+by re-flash + reboot (no opening).**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
