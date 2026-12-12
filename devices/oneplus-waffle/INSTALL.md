@@ -182,7 +182,7 @@ style). **Rejected: not possible on this phone.**
 **(c) Others considered**
 | Option | Verdict |
 |---|---|
-| c1. Shrink `userdata` in LUN 0's GPT and add a `fap_root` partition at the end | Fallback if (b) gives < 8 GiB. Costs a **wipe of LineageOS's data** (userdata must be re-formatted; f2fs can't shrink, metadata encryption regenerates keys), and a GPT write on the LUN that also holds `persist`. Any size possible. Needs the LUN 0 GPT backed up (missing today: M8) |
+| c1. Shrink `userdata` in LUN 0's GPT and add a `fap_root` partition at the end | Fallback if (b) gives < 8 GiB. Costs a **wipe of LineageOS's data** (userdata must be re-formatted; f2fs can't shrink, metadata encryption regenerates keys), and a GPT write on the LUN that also holds `persist`. Any size possible. Needs the LUN 0 GPT backed up (**M8 done 2026-12-12**: `evidence/gpt/`, header CRC verified, 3 copies) |
 | c2. Unused slot partitions (`recovery_b` 100 MiB, `vm-bootsys_b` 537 MiB, `logdump` 512 MiB) | too small; `vm-bootsys` is firmware |
 | c3. USB-C SSD | tethered; not a phone |
 | c4. netroot / RAM | development only (what we have now) |
@@ -625,7 +625,7 @@ ones under `backup/`).
 | M5 | `adb shell 'ls /sys/fs/f2fs/; cat /sys/fs/f2fs/*/features'` | f2fs features (casefold, compression, encrypt, …) |
 | M6 | `adb shell 'snapshotctl dump'` and in fastbootd `fastboot getvar snapshot-update-status` | no pending VAB merge |
 | M7 | `adb shell 'ls -la /metadata/vold/metadata_encryption'` | key directory present (no contents copied) |
-| M8 | `adb exec-out 'dd if=/dev/block/sda bs=4096 count=6' > sda-gpt-primary.img`; last 5 sectors likewise (`skip=$(( size/4096 - 5 ))`); sha256 both sides | **LUN 0 GPT backup (missing today)** |
+| M8 | `dd if=/dev/sda bs=4096 count=6` (primary) + `skip=$(( size/4096 - 5 )) count=5` (secondary) **from Fedora** (`/dev/block/sda` absent on Fedora; `/dev/sda` = LUN 0, 507028439040 bytes / 4096 = 123786240 LBAs); images parsed: `EFI PART` + header CRC32 verified on both; sha256 pinned on phone (`/home/phone/gpt-backup`), repo (`evidence/gpt/` + `SHA256SUMS`) and mini-vm (`~/gpt-backup`) | **DONE 2026-12-12** (primary `b7a13740`, secondary `dac6ae36`) |
 | M9 | `adb exec-out 'dd if=/dev/block/by-name/super bs=4M' > super.img` + `adb shell sha256sum /dev/block/by-name/super` vs `shasum -a 256 super.img`; also the first 1 MiB as `super-lpmeta-1MiB.img` | super backup (only copy of LineageOS 20260625's system) |
 | M10 | bootloader: `fastboot getvar all` (current-slot, slot-retry-count/-successful/-unbootable for a and b, has-slot:boot, partition-size:boot_b) | slot state before any write |
 | M11 | right before W4/W5: `adb shell sha256sum /dev/block/by-name/{boot,init_boot,vendor_boot,dtbo,vbmeta,xbl,xbl_config,abl,tz,hyp,uefi,aop,devcfg}_{a,b}` vs `$B/SHA256SUMS` | nothing changed since the backup; gate still holds |

@@ -1,3 +1,4 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
 Dec 12 18:12:13 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
 Dec 12 18:14:08 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
 Dec 12 18:14:08 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00000000
