@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0053 flash batch prepared (2026-12-12, no flash yet - owner
+# action): vendor-native 4-lane DT endpoint for the front
+# IMX615, the only un-varied axis class after sensor-side
+# closure (tables 0024/0025/0026/0049/0050, settle 0023/0051,
+# power_on 0052) and CSIPHY closure (0035-0048).
+# Repo commit 48879c2: dtsi &imx615_ep data-lanes <0 1> ->
+# <0 1 2 3>, link-frequencies 373500000 -> 455000000 (base
+# dts :1704-1708 stage-1 cells) + patch 0053 driver constants
+# (IMX615_NUM_DATA_LANES 4, IMX615_LINK_FREQ 455000000,
+# probe :1119/:1134 force equality with the DT; mode row
+# 0x0303 0x02 -> 0x04 vendor-native per 0020 Sony mapping).
+# kernel --full build 1797069311 exit 0; gate: modules.builtin
+# 539 (0-delta), qcom-camss 4d29476d, ov64b ec5b799b
+# (0-delta), imx615 e594ad22 -> e8e9e553 (the variable), ko
+# mtime 04:55:32 post-verdict; both repos md5 patch f6fe4361 /
+# series 8f93713a pre-launch.
+# dtb+initramfs+images chain (fap-waffle-build.sh,
+# KERNEL_TREE=waffle): log /tmp/waffle-dtb-1797070712.log,
+# status exit 0; applied 0001-0028 + 0035-0053.
+# BUILT install DTB decoded (fdtget
+# stage/sm8650-oneplus-waffle-fap-install.dtb
+# .../camera@10/port/endpoint):
+#   data-lanes:       0 1 2 3       (was 0 1)
+#   link-frequencies: 0 455000000   (was 0 373500000)
+# Snapshot (Rule-6) ~/Develop/fap-build/snapshots/
+# 20261212-0053-4lane-455/, sha256sum -c SHA256SUMS clean:
+#   fap-boot_b.img 2754bc2cc620... (201326592 B = partition size)
+#   install.dtb    19840b1f6081...
+# Post-reboot ko staged on phone: /home/phone/imx615-0053.ko
+# e8e9e553 + swap-imx615-0053.sh (hot-swap recipe).
+# Process slips pinned this batch (both caught by the gate,
+# not by luck):
+# 1. STALE dtsi on the builder: the first chain (1797069458)
+#    produced a FRESH-timestamped install DTB still showing
+#    data-lanes 0 1 / 373500000 - the mini-vm checkout gets
+#    scp'd patches/series, but a dtsi-only change must scp
+#    the dtsi too. A sha256 gate alone would have passed the
+#    stale artifact (new bytes from other inputs); the fdtget
+#    CELL decode is what caught it. After scp (dtsi md5
+#    a3e5bbb1 both sides), re-run 1797070712 verified the
+#    cells.
+# 2. SHELL quoting: nohup bash -c '... $TS ...' inside outer
+#    double quotes left $TS empty in the inner shell -> log
+#    written to /tmp/waffle-dtb-.log, and waffle-wait polled
+#    a nonexistent path, returning its OWN 124 timeout verdict
+#    while the job exited 0. Escape inner expansion (\$TS in
+#    double-quoted bash -c "...").
+# OWNER ACTION NEXT: flash snapshots/20261212-0053-4lane-455/
+# fap-boot_b.img + reboot (agent never flashes), then
+# swap-imx615-0053.sh + rear-verify-sfmt.sh run 24.

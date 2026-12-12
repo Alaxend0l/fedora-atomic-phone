@@ -1787,4 +1787,28 @@ diff our DT against (endpoint lane positions, link-frequency value).
   need a flash (owner): DT endpoint 4-lane/455 MHz cells +
   CSID4 D-PHY config. Phone: accepted camss `2b6924d2` +
   imx615 `e594ad22`.
+- **0053 flash batch prepared (2026-12-12,
+  `20261212-0053-flash-prepared.out`): the vendor-native
+  4-lane DT endpoint is built, decoded and snapshotted —
+  awaiting the OWNER flash.** Last un-varied axis class
+  after sensor-side closure (tables 0024–0050, settle
+  0023/0051, power_on 0052) and CSIPHY closure (0035–0048):
+  `&imx615_ep` `data-lanes=<0 1 2 3>` +
+  `link-frequencies=455000000` (base dts `:1704-1708`) with
+  patch 0053 constants the probe *forces* to match
+  (`:1119/:1134`) and mode row `0x0303→0x04` (0020 Sony
+  mapping) — one coherent config, `48879c2`. Built install
+  DTB **decoded**: `fdtget … data-lanes = 0 1 2 3`,
+  `link-frequencies = 0 455000000`; snapshot
+  `fap-boot_b.img 2754bc2c…` + `install.dtb 19840b1f…`
+  (`SHA256SUMS -c` clean, `20261212-0053-4lane-455/`);
+  post-reboot `imx615.ko e8e9e553` staged on the phone.
+  Two slips pinned: (1) the first chain emitted a
+  fresh-timestamped DTB with the OLD cells — a dtsi-only
+  change must be scp'd to the builder too (sha gate alone
+  would pass it; the `fdtget` cell decode caught it);
+  (2) `$TS` inside inner single quotes expanded empty ->
+  `waffle-wait` polled a nonexistent path and returned its
+  own 124 while the job exited 0. Phone still runs accepted
+  camss `2b6924d2` + imx615 `e594ad22` until the flash.
 - (append next findings here, newest last, with `file:line` or journal quotes)

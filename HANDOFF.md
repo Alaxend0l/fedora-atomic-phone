@@ -1357,6 +1357,21 @@ no power C code to copy) is NEGATIVE: csid4 +1,
 0035-0048). Remaining axes are HOST-side and need a
 flash (owner action): DT endpoint 4-lane/455 MHz cells
 + CSID4 D-PHY config. camss stays accepted `2b6924d2`.**
+   **0053 flash batch PREPARED, awaiting OWNER flash
+   (`20261212-0053-flash-prepared.out`): vendor-native
+4-lane DT endpoint (`data-lanes=<0 1 2 3> @
+455000000` + patch 0053 probe-forced constants +
+0x0303=0x04, `48879c2`). Built install DTB DECODED
+with fdtget (cells confirmed); snapshot
+`fap-boot_b.img 2754bc2c…` + `install.dtb 19840b1f…`
+SHA256SUMS-clean (`snapshots/20261212-0053-4lane-455/`);
+`imx615-0053.ko e8e9e553` + swap script staged on
+phone. Slips pinned: dtsi-only change must be scp'd
+to the builder (fdtget decode caught the stale DTB;
+sha gate would not); inner `$TS` quoting made
+waffle-wait return its own 124 while the job exited
+0. Phone still accepted camss `2b6924d2` + imx615
+`e594ad22` until the flash.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
