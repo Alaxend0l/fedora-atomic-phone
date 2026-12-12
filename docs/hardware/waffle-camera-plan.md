@@ -1982,4 +1982,27 @@ diff our DT against (endpoint lane positions, link-frequency value).
   flash). Remaining reversible axes: DT `data-lanes`
   permutation flash (clock routing) or vendor-HAL/OTP Tx
   power-up ordering.
+- **0060 flash batch prepared (2026-12-12,
+  `20261212-0060-flash-prepared.out`, no flash yet — OWNER
+  action): the last host-side mapping axis — DT
+  `data-lanes <0 1 2 3> → <1 2>` on `&imx615_ep` (repo
+  `58d0228`) tests hypothesis (b) "FEEDCFG/lane-pin mapping
+  vs the FPC's physical lane pairing" after 0059's
+  `ctrl5=0x85` NEGATIVE. Single variable: patch 0060
+  (`a2f9cb43`) is only the probe-`:1154` equality mirror
+  (`IMX615_NUM_DATA_LANES 4→2`); link-frequencies 455 MHz,
+  camss `432602b7`, ov64b `ec5b799b` 0-delta;
+  `modules.builtin` 539. fdtget decode of the built
+  install DTB: `data-lanes = <0x01 0x02>`,
+  `remote-endpoint <0x5e>` (CSIPHY4) intact — the 0053
+  stale-dtsi guard (dtsi scp'd + md5 `36881839` both sides).
+  Snapshot `20261212-0060-dt-lanes-12/`: `fap-boot_b.img
+  bda953f2…` (201326592 B) + `install.dtb 097c864a…`,
+  SHA256SUMS clean; ko staged `imx615-0060.ko 18856b36` +
+  `swap-imx615-0060.sh`. Reversible without opening the
+  phone (re-flash + reboot). Predicted: `ctrl5=0x94`,
+  `status1` echo `Ln0=0 Ln1=5 Ln2=5 Ln3=0` (run-32 decode
+  re-check); the probe is any non-zero `status0 Ln1/Ln2` LP
+  bit → (b) confirmed, all-zero → leaves (a) Tx ordering /
+  (c) C-PHY.
 - (append next findings here, newest last, with `file:line` or journal quotes)

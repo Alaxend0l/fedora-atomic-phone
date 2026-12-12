@@ -1456,6 +1456,19 @@ flake hit + bind-recovered. Phone now on the 0059 camss
 (accepted 2b6924d2 ko restorable by file copy + reboot).
 Next reversible axes: DT data-lanes permutation flash
 (clock routing) or vendor-HAL/OTP Tx power-up ordering.**
+   **0060 flash batch PREPARED, awaiting OWNER flash
+(`20261212-0060-flash-prepared.out`, snapshot
+20261212-0060-dt-lanes-12/: fap-boot_b.img `bda953f2`
+201326592 B + install.dtb `097c864a`, SHA256SUMS clean):
+DT `data-lanes <0 1 2 3> -> <1 2>` on &imx615_ep tests
+hypothesis (b) FPC lane-pin offset; patch 0060 mirrors
+the probe constant (NUM_DATA_LANES 4->2); fdtget
+decoded <0x01 0x02>; ko staged `imx615-0060.ko
+18856b36` + swap-imx615-0060.sh. Owner: fastboot flash
+boot_b + reboot (reversible, no opening). Then agent:
+C3 1-link graph check, ko swap, run 33 (rear +11/201 MB
++ front ctrl5=0x94, status1 echo re-check, status0
+Ln1/Ln2 = the (b) probe).**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

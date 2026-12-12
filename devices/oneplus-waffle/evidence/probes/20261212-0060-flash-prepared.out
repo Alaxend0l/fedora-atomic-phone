@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0060 flash batch prepared (2026-12-12, no flash yet - OWNER
+# action): DT data-lanes permutation for the front IMX615 -
+# the last host-side mapping axis after 0059 measured the
+# ctrl5=0x85 2-lane clamp NEGATIVE with the module's
+# 0x0303=0x02 CCI read-back (run 32,
+# 20261212-0059-csiphy4-2-lane-mask-ab.out).
+# Hypothesis (b) from the live list
+# (20261212-0058-mode-0303-0x02-ab.out): "CSIPHY4
+# FEEDCFG/lane-pin mapping vs this module's physical lane
+# pairing on the FPC (host-side, still fully reversible via
+# DT or ko)". Factory DT said <0 1>
+# (20261212-imx615-dt-endpoint-audit.out), 0053 tested
+# <0 1 2 3>; 0060 tests <1 2> - a one-position FPC offset -
+# against the current stack. Reversible WITHOUT opening the
+# phone: flash the previous fap-boot_b.img again (+ reboot),
+# no disassembly.
+# Repo commit 58d0228: dtsi &imx615_ep data-lanes
+# <0 1 2 3> -> <1 2> (link-frequencies 455000000 kept -
+# single variable) + patch 0060 mechanical probe-:1154
+# equality mirror (IMX615_NUM_DATA_LANES 4 -> 2, exactly as
+# 0053 mirrored <0 1 2 3> with 4). Both repos md5 patch
+# a2f9cb43 / series 0e4779c3 / dtsi 36881839 (dtsi scp'd to
+# the builder - 0053 stale-dtsi lesson) pre-launch; git
+# apply --check FORWARD-CHECK-OK on the 0059 tree.
+# kernel --full build 1797078725 exit 0; gate: imx615.ko
+# 13b3a0a3 -> 18856b36 (the variable), qcom-camss.ko
+# 432602b7 0-delta (0059 clamp stays loaded), ov64b.ko
+# ec5b799b 0-delta, modules.builtin 539; ko sha identical
+# mini -> phone (/home/phone/imx615-0060.ko 18856b36a5d1).
+# dtb+initramfs+images chain (fap-waffle-build.sh helpers
+# dtb initramfs images, KERNEL_TREE=waffle): pid 3528667,
+# log /tmp/waffle-dtb-1797078829.log, applied 0001-0028 +
+# 0035-0060 (0060 at log :49).
+# Timestamp note (0053 slip-2 class re-check): chain artifacts
+# dated 07:34 LOCAL = 12:34 UTC in container listings -
+# consistent with this morning's launch (epoch 1797078829);
+# the phone journal runs a different clock (run 32 stamped
+# 13:19). NOT stale: the fresh-window find (-newermt) and the
+# fdtget cell decode both confirm the rebuild.
+# BUILT install DTB decoded (dtc -I dtb -O dts
+# stage/sm8650-oneplus-waffle-fap-install.dtb > /tmp/cam-0060.dts):
+#   sony,imx615 camera@10 port endpoint (:2096-2100):
+#     data-lanes:       0x01 0x02     (was 0x00 0x01 0x02 0x03)
+#     link-frequencies: 0x00 0x1b1ebfc0 = 455000000 (0-delta)
+#     remote-endpoint:  0x5e          (CSIPHY4 port@4, 0-delta)
+# Snapshot (Rule-6) ~/Develop/fap-build/snapshots/
+# 20261212-0060-dt-lanes-12/, sha256sum -c SHA256SUMS clean:
+#   fap-boot_b.img bda953f2c5da... (201326592 B = partition size)
+#   install.dtb    097c864a5769...
+# Post-reboot ko staged on phone: /home/phone/imx615-0060.ko
+# 18856b36 + /home/phone/swap-imx615-0060.sh (0058 recipe,
+# ko name only).
+# Predicted observables (pinned in the dtsi comment):
+#   CSIPHY4 enabled: ctrl5 = 0x80|BIT(1*2)|BIT(2*2) = 0x94
+#     (0059 clamp live: i<2 over pos <1 2>)
+#   CSIPHY4 status1 mask echo: CLK=0x1 Ln0=0x0 Ln1=0x5
+#     Ln2=0x5 Ln3=0x0 (free re-check of the run-32
+#     enable-mask decode correction)
+#   THE probe: ANY non-zero status0 Ln1/Ln2 LP bit =
+#     hypothesis (b) confirmed (data pairs offset by one);
+#     all-zero status0 again falsifies the offset story and
+#     leaves (a) vendor-HAL/OTP Tx power-up ordering or
+#     (c) D-PHY vs C-PHY bus-type.
+# Post-flash expectation note: between owner flash+reboot and
+# the ko swap, the on-disk imx615 (0058, NUM_DATA_LANES=4)
+# probe FAILS :1154 equality vs the new DT (num_data=2) -
+# imx615 absent from the graph until swap-imx615-0060.sh
+# (same transient as the 0053 batch, run 24 note).
+# OWNER ACTION NEXT (agent never flashes): fastboot flash
+# boot_b snapshots/20261212-0060-dt-lanes-12/fap-boot_b.img
+# + reboot; then agent: cold-boot 1-link graph check (C3;
+# ov64b bind recovery if flaked), swap-imx615-0060.sh,
+# rear-verify-sfmt.sh run 33 (rear +11/201 MB on the new
+# DTB) + front journal (ctrl5=0x94, status1 echo, status0
+# probe).
