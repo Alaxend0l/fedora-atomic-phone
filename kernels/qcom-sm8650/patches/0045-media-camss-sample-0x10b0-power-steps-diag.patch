@@ -1,0 +1,117 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: sample 0x10B0 after each power step (diagnostic 0045)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+The 0041-0044 bracket chain localized the front imx615
+named-bank bit2 (0x10B0 b0=0x4) set moment to between
+csiphy_reset() (0x0 at pre/assert/release,
+20261212-0043-csiphy-reset-ab.out) and the lanes_enable call
+(0x4 pre-enable, 20261212-0041-lanes-enable-bracket-ab.out),
+and 0044 proved base_clk_mux is NULL on SM8650 so that window
+contains ZERO MMIO writes
+(20261212-0044-base-clk-mux-bracket-ab.out). The remaining
+candidates are the non-MMIO steps of
+csiphy_set_power_legacy(on=1).
+
+0045 (read-only) samples CMN_CSI_COMMON_STATUSn(0) = 0x10B0
+after each step in source order: pm (pm_runtime_resume_and_get
+:218), regulators (regulator_bulk_enable :224), clk-rates
+(csiphy_set_clock_rates_legacy :231), clks (camss_enable_clocks
+:237), irq (enable_irq :245). The first sample showing 0x4 on
+CSIPHY4 names the setter; a clock/regulator step would confirm
+the 0042 clock-domain-dependence pattern.
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
+@@ -218,6 +218,18 @@
+ 		ret = pm_runtime_resume_and_get(dev);
+ 		if (ret < 0)
+ 			return ret;
++	/* FAP diagnostic 0045 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 after the
++	 * pm step of csiphy_set_power_legacy(on=1)
++	 * - 0041/0043/0044 left the front imx615 bit2
++	 * setter among these non-MMIO steps
++	 * (20261212-0044-base-clk-mux-bracket-ab.out);
++	 * which one brings the word to 0x4?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d power-pm irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 
+ 		ret = regulator_bulk_enable(csiphy->num_supplies,
+ 					    csiphy->supplies);
+@@ -225,6 +237,18 @@
+ 			pm_runtime_put_sync(dev);
+ 			return ret;
+ 		}
++	/* FAP diagnostic 0045 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 after the
++	 * regulators step of csiphy_set_power_legacy(on=1)
++	 * - 0041/0043/0044 left the front imx615 bit2
++	 * setter among these non-MMIO steps
++	 * (20261212-0044-base-clk-mux-bracket-ab.out);
++	 * which one brings the word to 0x4?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d power-regulators irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 
+ 		ret = csiphy_set_clock_rates_legacy(csiphy);
+ 		if (ret < 0) {
+@@ -233,6 +257,18 @@
+ 			pm_runtime_put_sync(dev);
+ 			return ret;
+ 		}
++	/* FAP diagnostic 0045 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 after the
++	 * clk-rates step of csiphy_set_power_legacy(on=1)
++	 * - 0041/0043/0044 left the front imx615 bit2
++	 * setter among these non-MMIO steps
++	 * (20261212-0044-base-clk-mux-bracket-ab.out);
++	 * which one brings the word to 0x4?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d power-clk-rates irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 
+ 		ret = camss_enable_clocks(csiphy->nclocks, csiphy->clock, dev);
+ 		if (ret < 0) {
+@@ -241,8 +277,32 @@
+ 			pm_runtime_put_sync(dev);
+ 			return ret;
+ 		}
++	/* FAP diagnostic 0045 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 after the
++	 * clks step of csiphy_set_power_legacy(on=1)
++	 * - 0041/0043/0044 left the front imx615 bit2
++	 * setter among these non-MMIO steps
++	 * (20261212-0044-base-clk-mux-bracket-ab.out);
++	 * which one brings the word to 0x4?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d power-clks irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 
+ 		enable_irq(csiphy->irq);
++	/* FAP diagnostic 0045 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 after the
++	 * irq step of csiphy_set_power_legacy(on=1)
++	 * - 0041/0043/0044 left the front imx615 bit2
++	 * setter among these non-MMIO steps
++	 * (20261212-0044-base-clk-mux-bracket-ab.out);
++	 * which one brings the word to 0x4?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d power-irq irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 
+ 		csiphy->res->hw_ops->reset(csiphy);
+ 
