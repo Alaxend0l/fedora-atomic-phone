@@ -14,3 +14,4 @@
 0035-media-camss-dump-cphy-status0-common-status-diag.patch
 0036-media-camss-dump-cphy-lane-status-diag.patch
 0037-media-camss-dump-common-status-6-15-diag.patch
+0038-media-camss-dump-irq-status-0x10b0-diag.patch

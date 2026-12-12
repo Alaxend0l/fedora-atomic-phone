@@ -1,0 +1,59 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: dump vendor interrupt status 0x10b0 (diagnostic 0038)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0035 pinned cmn-status0 (0xb0) at disable showing s1 bit5 + s4 bit2
+on the data-silent C-PHY rears (lyt808 csiphy1, imx581 csiphy2
+s1=0x20 s4=0x24) vs streaming ov64b csiphy0 (s1=0x0 s4=0x20); 0037
+added a third latch bit, s6 bit7 (s6=0x80 on the silent rears, 0x0
+on ov64b), while imx615 csiphy4 latches a distinct D-PHY set
+(s6=0x4 s8=0x82 s9=0x40). Neither tree names bits of the 0xb0 block.
+The vendor driver reads mipi_csiphy_interrupt_status0_addr = 0x10B0
+(cam_csiphy_2_3_0_hwreg.h:2174) as the CSI PHY error irq status
+word. This read-only pair dumps it at lanes_enable and
+lanes_disable next to the 0035/0036/0037 snapshots, to test whether
+0x10B0 NAMES the latched bits as a specific error (frame drop,
+clock-lane or settle error) and separates front from rear.
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1524,6 +1524,18 @@
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 14)),
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 15)));
+ 
++	/* FAP diagnostic 0038 (read-only): the vendor-named CSI
++	 * PHY interrupt status word mipi_csiphy_interrupt_status0
++	 * (0x10B0, cam_csiphy_2_3_0_hwreg.h:2174) at enable and
++	 * disable, to test whether it NAMES the latched bits from
++	 * 0035 (s1 bit5, s4 bit2) and 0037 (s6 bit7) on the
++	 * data-silent C-PHY rears as a specific error irq.
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable irq-status0: 0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
++
+ }
+ 
+ static void csiphy_lanes_disable(struct csiphy_device *csiphy,
+@@ -1606,6 +1618,18 @@
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 14)),
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 15)));
+ 
++	/* FAP diagnostic 0038 (read-only): the vendor-named CSI
++	 * PHY interrupt status word mipi_csiphy_interrupt_status0
++	 * (0x10B0, cam_csiphy_2_3_0_hwreg.h:2174) at enable and
++	 * disable, to test whether it NAMES the latched bits from
++	 * 0035 (s1 bit5, s4 bit2) and 0037 (s6 bit7) on the
++	 * data-silent C-PHY rears as a specific error irq.
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable irq-status0: 0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
++
+ 
+ 	writel_relaxed(0, csiphy->base +
+ 			  CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 5));
