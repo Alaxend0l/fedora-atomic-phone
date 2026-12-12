@@ -1,0 +1,78 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: dump common status n=6..15 (diagnostic 0037)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0035/0036 pinned the only C-PHY discriminator so far: cmn-status0
+(0xb0 block) at disable shows s1 bit5 + s4 bit2 on the silent rears
+(lyt808 csiphy1, imx581 csiphy2 s1=0x20 s4=0x24) vs the streaming
+ov64b csiphy0 (s1=0x0 s4=0x20), while the vendor-named cphy_lane_status
+words {0x0358,0x0758,0x0B58} read 0x0 everywhere (0036 NEGATIVE).
+Upstream composes a 32-bit value from CMN_CSI_COMMON_STATUSn n=12..15
+(camss-csiphy-3ph-1-0.c:935-944) but never dumps n=6..11. This
+read-only pair prints s6..s10 and s11..s15 at lanes_enable and
+lanes_disable next to the 0035/0036 snapshots, to test whether the
+s1/s4 latch correlates with the higher common-status words and
+whether imx615 csiphy4 shows the rear error signature or its own.
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1502,6 +1502,28 @@
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 256)),
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 512)));
+ 
++	/* FAP diagnostic 0037 (read-only): the full common status
++	 * block n=6..15 (common_status_offset 0xb0; upstream reads
++	 * n=12..15 to compose a 32-bit value, :935-944; 0035/0036
++	 * pinned s1 bit5 + s4 bit2 on silent rears at disable).
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable cmn-status6-15: s6=0x%x s7=0x%x s8=0x%x s9=0x%x s10=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 6)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 7)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 8)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 9)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 10)));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable cmn-status11-15: s11=0x%x s12=0x%x s13=0x%x s14=0x%x s15=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 11)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 12)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 13)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 14)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 15)));
++
+ }
+ 
+ static void csiphy_lanes_disable(struct csiphy_device *csiphy,
+@@ -1562,6 +1584,28 @@
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 256)),
+ 		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x358 - regs->offset, 512)));
+ 
++	/* FAP diagnostic 0037 (read-only): the full common status
++	 * block n=6..15 (common_status_offset 0xb0; upstream reads
++	 * n=12..15 to compose a 32-bit value, :935-944; 0035/0036
++	 * pinned s1 bit5 + s4 bit2 on silent rears at disable).
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable cmn-status6-15: s6=0x%x s7=0x%x s8=0x%x s9=0x%x s10=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 6)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 7)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 8)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 9)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 10)));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable cmn-status11-15: s11=0x%x s12=0x%x s13=0x%x s14=0x%x s15=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 11)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 12)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 13)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 14)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 15)));
++
+ 
+ 	writel_relaxed(0, csiphy->base +
+ 			  CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 5));

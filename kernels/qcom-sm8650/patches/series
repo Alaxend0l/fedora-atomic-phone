@@ -13,3 +13,4 @@
 0028-media-camss-ENUM_FMT-defaults-to-the-active-sensor-b.patch
 0035-media-camss-dump-cphy-status0-common-status-diag.patch
 0036-media-camss-dump-cphy-lane-status-diag.patch
+0037-media-camss-dump-common-status-6-15-diag.patch
