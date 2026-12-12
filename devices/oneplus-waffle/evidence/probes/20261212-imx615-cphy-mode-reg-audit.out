@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Hypothesis class (d) 'sensor-side C-PHY mode-row
+# registers the D-PHY-grounded table never programs'
+# AUDIT (2026-12-12, no flash, no A/B launched): the
+# decision-rule consequence of run 37
+# (20261212-0061v3-cphy-1050mhz-ab.out: (a) audit-closed
+# + (b) falsified run 34 + (c) falsified run 37 -> the
+# original three-branch list is EXHAUSTED). Owner picked
+# 'sensor-side PHY mode regs' as the next class; this
+# audit grounds whether a writable C-PHY mode variable
+# EXISTS on this module's vendor reference - the (a)-
+# style closure check before spending a flash batch.
+# Sources (pinned, md5-verified this session):
+#   MTK vendor reference /tmp/opencode/imx615-mtk.c
+#   (imx615mipiraw_Sensor.c, 3415 lines) md5
+#   8f020d7b26459cb851b33c5bfc546fd9 - SAME md5 as the
+#   copy pinned for the 0053/0058/OTP audits
+#   (20261212-imx615-otp-qsc-order-audit.out);
+#   our driver snapshot evidence/sources/
+#   imx615-DaDDevil-linux-waffle-9359fc748.c.
+# FINDING 1 - the vendor declares this sensor D-PHY:
+# MTK :218 `.mipi_sensor_type = MIPI_OPHY_NCSI2,
+# /*only concern if it's cphy*/` and :223
+# `.mipi_lane_num = SENSOR_MIPI_4_LANE`, exported to the
+# HAL at :2484 `sensor_info->MIPIsensorType =
+# imgsensor_info.mipi_sensor_type` and :2514
+# `SensorMIPILaneNumber`. The inline comment says the
+# type field only matters 'if it's cphy' - the vendor's
+# own driver for imx615 picks the D-PHY enum, i.e. the
+# stock model of THIS module family has no C-PHY mode to
+# program. This directly weakens (d) as a rescue for
+# (c): there is no hidden 'switch the sensor to C-PHY'
+# register in the vendor's own driver model.
+# FINDING 2 - full PHY-adjacent register surface: the
+# MTK mode tables' complete 0x01xx/0x03xx write set is
+# 0x0100 (standby), 0x0111-0x0114 (sw reset), 0x0301,
+# 0x0303, 0x0305-0x0307, 0x030b, 0x030d-0x030f, 0x0310,
+# 0x0340-0x0349 (timing) - NO C-PHY/PHY-select/lane-
+# enable register anywhere in the 3415-line reference
+# (grep cphy|phy_type|phymode hits ONLY :218). The only
+# PHY-configuration cell is 0x0303 (D-PHY lane count,
+# grounded by 0020; MTK tables pair it with
+# IMX615_LINK_FREQ-class rates per mode).
+# FINDING 3 - our ko writes a strict subset: snapshot
+# :434-442/:509-517 write 0x0301=0x05, 0x0303=0x04,
+# 0x0305=0x04, 0x0306=0x01, 0x0307=0x24, 0x030b=0x02,
+# 0x030d=0x06, 0x030e=0x01, 0x030f=0xc7 - every reg
+# exists in the MTK preview/normal rows (0x0303=0x04 at
+# MTK :1044/:1208/:1455/:1530/:1792, 0x0303=0x02 at
+# :1130/:1291/:1377/:1613/:1710); the ko has no
+# cphy/lane register the vendor omits. 0058 already
+# A/B'd the only candidate cell (0x0303 0x04 -> 0x02)
+# and it moved sensor-internal decodes, not the wall.
+# LIVE evidence the I2C path is real on run 37
+# (journal, imx615.dyndbg=+p): 16:07:02 'imx615 3-0010:
+# streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02
+# (ret 0)' - writes land and read back during stream-on
+# (0058/0052 instrumentation), so 'the table never
+# programmed it' cannot be dismissed as silent I2C
+# failure. i2c_qcom_geni.dyndbg produced no bus-level
+# lines this boot (only the cmdline echo), consistent
+# with prior runs.
+# VERDICT: class (d) CLOSED without an A/B - no grounded
+# sensor-side C-PHY mode register EXISTS to flip (the
+# vendor's own driver enum is MIPI_OPHY_NCSI2/D-PHY and
+# its register surface has no PHY-select cell), exactly
+# like the (a) audit closure (no grounded (a) A/B
+# possible). Spending a flash batch on 'program a
+# C-PHY mode row' would repeat the 0061 v1 lesson: a
+# variable invented from a guess, not from a reference.
+# HYPOTHESIS LEDGER after this audit:
+#   (a) host Tx ordering          - audit-closed (no
+#       grounded A/B; 20261212-imx615-otp-qsc-order)
+#   (b) CSIPHY4 lane-pin/FPC pair - FALSIFIED run 34
+#       (0060 v2: ctrl5=0x94, status0 Ln1/Ln2 LP bits
+#       all zero)
+#   (c) module speaks C-PHY       - FALSIFIED run 37
+#       (0061 v3: full cphy=1 enable, ctrl5=0x2a,
+#       cphy-lane-status Ln0-2=0x0, csid4 +1/0)
+#   (d) sensor-side C-PHY rows    - audit-closed HERE
+#       (vendor enum MIPI_OPHY_NCSI2, no PHY-select reg)
+# Remaining live classes for the imx615 0-frame wall,
+# cheapest-grounded first (decision pending with owner):
+#   (e) power/reset/XCLK sequencing of THIS FPC: the
+#       sensor answers I2C and reads back 0x0100=0x01
+#       (standby) - but analog/clock rails' ramp ORDER
+#       or XCLK frequency at stream-on are not
+#       A/B-grounded by any reference yet; a candidate
+#       would need grounding from the vendor power-up
+#       sequence (0053/0058 audits cover regulators on/
+#       off ORDER, not timings);
+#   (f) physical front-flex/connector failure (MIPI
+#       pairs dead while I2C survives on a different
+#       pair) - owner hardware action (open the phone,
+#       reseat/inspect the FPC), NOT agent-reversible,
+#       so it is the last software-cheap classes run
+#       out; the ledger's (b)+(c)+(d) closures + (a)
+#       audit increasingly point here: the host enable
+#       completes with correct cells on BOTH PHY
+#       interpretations and the wire is silent in both.
+# Phone state unchanged (run 37 live): DTB front
+# bus-type <1> + <0 1 2> + 1050000000, on-disk camss
+# 432602b7 + imx615 3a80f863 + ov64b ec5b799b, graph
+# 4x 1 link, rear C5 PASS. No flash, no ko built.

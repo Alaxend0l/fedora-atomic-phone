@@ -2267,12 +2267,37 @@ diff our DT against (endpoint lane positions, link-frequency value).
   CONSEQUENCE: (a) audit-closed + (b) falsified (run 34,
   `ctrl5=0x94`, status0 LP bits all zero) + (c)
   falsified here → the ORIGINAL 0-frame-wall hypothesis
-  list is exhausted; a NEW hypothesis class is needed
-  (sensor-side C-PHY mode-row programming the D-PHY-
-  grounded table never issues, FPC power/reset
-  sequencing, or a dead front flex) — next step picks
-  it. Phone: DTB `bus-type <1>` + `<0 1 2>` + 1050 MHz,
-  on-disk camss `432602b7` + imx615 `3a80f863` + ov64b
-  `ec5b799b`; graph 4× `1 link`; reversible via 0060 v2
-  `35396703`.
+  list is exhausted.
+- **Hypothesis class (d) 'sensor-side C-PHY mode rows'
+  AUDIT-CLOSED without an A/B (2026-12-12,
+  `20261212-imx615-cphy-mode-reg-audit.out`, no flash):
+  owner picked this class as the (c) rescue; the audit
+  shows no grounded variable exists to flip. MTK vendor
+  reference (`/tmp/opencode/imx615-mtk.c` md5
+  `8f020d7b`, re-verified) `:218` declares
+  `.mipi_sensor_type = MIPI_OPHY_NCSI2 /*only concern
+  if it's cphy*/` + `:223 SENSOR_MIPI_4_LANE` (exported
+  `:2484/:2514`) — the stock model of this module is
+  D-PHY; its full 0x01xx/0x03xx write surface
+  (`0x0100`, `0x0111-0x0114`, `0x0301-0x0349`) has NO
+  C-PHY/PHY-select register (grep `cphy|phy_type` hits
+  only `:218`); our ko (`:434-442/:509-517`) writes a
+  strict subset the MTK rows all contain, and 0058
+  already A/B'd the only PHY-adjacent cell (`0x0303`).
+  Live I2C proof on run 37: `16:07:02 'streamed:
+  readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)'`.
+  LEDGER: (a) audit-closed, (b) falsified run 34, (c)
+  falsified run 37, (d) audit-closed — remaining
+  classes: (e) power/reset/XCLK timing of this FPC
+  (needs vendor power-up-sequence grounding first;
+  0053/0058 covered regulator order, not timings) or
+  (f) physically dead front flex (OWNER hardware
+  action: open + reseat/inspect the FPC — the b/c/d
+  closures + a silent wire under BOTH PHY
+  interpretations increasingly point here). Decision on
+  (e)-grounding vs (f) pending with owner. Phone state
+  unchanged: DTB `bus-type <1>` + `<0 1 2>` + 1050 MHz,
+  camss `432602b7` + imx615 `3a80f863` + ov64b
+  `ec5b799b`, graph 4× `1 link`, rear C5 PASS;
+  reversible via 0060 v2 `35396703`.
 - (append next findings here, newest last, with `file:line` or journal quotes)
