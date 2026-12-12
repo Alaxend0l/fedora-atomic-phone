@@ -1197,6 +1197,20 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   `csiphy_settle_cnt_calc` pins the D-PHY settle reference for
   the front axis. Next: 0039a named-bank dump n=0..10; 0039b
   clear + re-enable csiphy4 to test bit2 re-latch.**
+  **0039 measured (`20261212-0039-named-irq-bank-clear-ab.out`, ko
+  `2c731c41`): the `0xb0` block and the `0x10B0+4n` bank are ONE
+  status file (disable mirrors: rears `b1=0x20 b4=0x24 b6=0x80
+  b7=0x64` vs ov64b `b1=0x0 b4=0x20 b6=0x0`), the 2.1.2
+  `csiphy_isr` clear recipe is a NEGATIVE on 2.3.0 (post-clear
+  identical, `b0=0x4→0x4`), and after a fresh modprobe the enable
+  dump already shows front `b0=0x4` — bit2 is set during
+  `lanes_enable`/settle. Front named-bank profile pinned; rear
+  `b7=0x64` vs front `b7=0x0` split reproduces. Next single
+  variable: 2.1.2 `csiphy_settle_cnt_calc` settle value vs the
+  imx615 driver's current settle. Phone runs ko `2c731c41`;
+  build slips pinned (assert `bare=0` on `csiphy->id`; re-scp to
+  the mini-vm repo BEFORE `waffle-build`, md5 `92c4f76e` both
+  sides).**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

@@ -1436,4 +1436,34 @@ diff our DT against (endpoint lane positions, link-frequency value).
   n=0..10 at enable/disable; 0039b clear csiphy4's latch per the
   recipe, re-enable, re-read `0x10B0` to test whether bit2
   re-latches during `lanes_enable`/settle.
+- **0039 A/B (2026-12-12, `20261212-0039-named-irq-bank-clear-ab.out`):
+  the `0xb0` block and the `0x10B0` bank are ONE status file; the
+  2.1.2 clear recipe does NOT clear 2.3.0 latches; front bit2 is
+  set during `lanes_enable`.** ko `2c731c41` hot-swapped, run 9.
+  At disable the named bank `CMN_CSI_COMMON_STATUSn = 0x10B0+4n`
+  mirrors 0035/0037's `0xb0` words word-for-word: ov64b csiphy0
+  `b1=0x0 b4=0x20 b6=0x0 b7=0x64` vs lyt808 csiphy1/imx581
+  csiphy2 `b1=0x20 b4=0x24 b6=0x80 b7=0x64` — one rear signature,
+  two generation-shifted addresses (`b2=0x19` on all three: not a
+  discriminator). **Clear-recipe NEGATIVE on 2.3.0**: the 2.1.2
+  `csiphy_isr` sequence (`STATUSn→CTRLn(n+22)`, pulse `0x1028`,
+  zero CTRL22..32) left every word identical post-clear
+  (`b0=0x4→0x4`) — these latches are not clearable that way on
+  this generation. **Front localization**: after a fresh
+  modprobe (PHY reset) the *enable* dump already shows csiphy4
+  `b0=0x4` — bit2 arrives with `lanes_enable`/settle; full named
+  bank profile enable `b0=0x4 b2=0x80 b5=0x10 b8=0x2 b10=0x4`,
+  disable adds `b1=0x1 b3=0x20 b6=0x4 b8=0x82 b9=0x40`; the
+  rear `b7=0x64` vs front `b7=0x0` split reproduces 0037's s7.
+  Run 9 behaviour identical to runs 4-8 — the disable-time writes
+  are benign for the working C-PHY pipeline. Build slips pinned:
+  (1) `grep -c 'csiphy->id,$'` hid one bare line — assert
+  `bare=0`; (2) `waffle-build` launched *before* re-scp'ing the
+  amended patch to the mini-vm repo — killed the doomed build,
+  re-scp, md5 `92c4f76e` both sides, relaunch, third build
+  exit 0. Gate: modules.builtin 539 0-delta, ov64b `ec5b799b`/
+  imx615 `61f099b8` unchanged. Phone runs ko `2c731c41`. Next
+  axis: front HS-entry/settle is localized to `lanes_enable` —
+  try the 2.1.2 `csiphy_settle_cnt_calc` value vs the imx615
+  driver's current settle as the next single variable.
 - (append next findings here, newest last, with `file:line` or journal quotes)

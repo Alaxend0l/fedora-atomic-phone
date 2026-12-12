@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0039 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 2c731c41 (0025-0028+0035+0036+0037+0038+0039)
+# swapped via swap-camss-0039.sh; rear-verify-sfmt.sh run 9. 0039
+# dumps the NAMED 2.x common/irq status bank
+# CMN_CSI_COMMON_STATUSn = 0x10B0 + 4n, n=0..10 (upstream
+# csiphy-2-1-2 map, 20261212-research-csiphy-2x-status-map.out)
+# at lanes_enable/lanes_disable, applies the 2.1.2 csiphy_isr
+# clear recipe at disable (write STATUSn(i) -> CTRLn(i+22) =
+# 0x1058+4n, pulse CTRLn(10) = 0x1028 1->0, zero CTRLn(22..32))
+# and re-reads the bank.
+# Values (run 9, journal 09:00-09:01):
+# 1. The 0xb0 block (0035/0037) and the 0x10B0 bank (0038/0039)
+#    are the SAME status file, generation-shifted: at disable
+#    ov64b csiphy0 b1=0x0 b4=0x20 b6=0x0 b7=0x64 vs lyt808
+#    csiphy1 / imx581 csiphy2 b1=0x20 b4=0x24 b6=0x80 b7=0x64 -
+#    word-for-word the 0035 s1-bit5/s4-bit2 and 0037 s6-bit7
+#    latches under the 2.x names (b2=0x19 on all three rears:
+#    not a discriminator). One signature, two addresses.
+# 2. Clear-recipe NEGATIVE on 2.3.0 hardware: post-clear equals
+#    pre-clear on every word of every PHY (csiphy4 b0=0x4 ->
+#    0x4; rears b1/b4/b6/b7 unchanged). The 2.1.2 csiphy_isr
+#    sequence (STATUSn -> CTRLn(n+22), 0x1028 pulse, zero
+#    CTRL22..32) does NOT clear these latches on the 2.3.0
+#    generation. (Clear semantics differ: try W1C-on-status or
+#    0-write-only next if the latch matters.)
+# 3. Front imx615 csiphy4 bit2 set during lanes_enable: with a
+#    fresh modprobe (PHY reset), enable dump already shows
+#    b0=0x4 - bit2 arrives with lane enable/settle, then
+#    persists through disable. Full named-bank front profile:
+#    enable b0=0x4 b2=0x80 b5=0x10 b8=0x2 b10=0x4; disable
+#    b0=0x4 b1=0x1 b2=0x80 b3=0x20 b5=0x10 b6=0x4 b8=0x82
+#    b9=0x40 b10=0x4. The rear b7=0x64 vs front b7=0x0 split
+#    reproduces (0037's s7 observation under the 2.x name).
+# Run 9 behaviour identical to runs 4-8: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN +1
+# - the 0039 disable-time writes are benign for the working
+# C-PHY pipeline.
+# Gate: modules.builtin 539 (0-delta), ov64b ec5b799b / imx615
+# 61f099b8 unchanged. Build slips pinned (plan section 7): (1)
+# 'grep -c csiphy->id,$' hid one bare line - assert bare=0;
+# (2) waffle-build launched BEFORE re-scp'ing the amended patch
+# to the mini-vm repo (builder reads its own checkout) - killed
+# the doomed build (pkill -P PID; kill PID), re-scp, md5
+# 92c4f76e both sides, relaunch; third build exit 0.
+# Phone runs ko 2c731c41 (NOT C5-accepted 2b6924d2).
+# Next axis: front HS-entry/settle timing is now localized to
+# lanes_enable (b0 bit2 at the first post-settle sample); try
+# the 2.1.2 csiphy_settle_cnt_calc value vs the imx615 driver's
+# current settle as a single-variable change.
+
+== run 9 probe output (ko 2c731c41) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260804 -> 260815 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 14 -> 15 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 12 -> 13 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 21 -> 22 (delta 1), raw 0 bytes ==
+
+== 0039 dump lines (journal 09:00-09:01) ==
+Dec 12 09:00:42 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 enable irq-bank0-4: b0=0x0 b1=0x0 b2=0x0 b3=0x0 b4=0x0
+Dec 12 09:00:42 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 enable irq-bank5-10: b5=0x0 b6=0x0 b7=0x0 b8=0x0 b9=0x0 b10=0x0
+Dec 12 09:00:43 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 disable irq-bank0-4: b0=0x0 b1=0x0 b2=0x19 b3=0x0 b4=0x20
+Dec 12 09:00:43 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 disable irq-bank5-10: b5=0x3 b6=0x0 b7=0x64 b8=0x0 b9=0x0 b10=0x0
+Dec 12 09:00:43 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 disable irq-bank-post-clear0-4: b0=0x0 b1=0x0 b2=0x19 b3=0x0 b4=0x20
+Dec 12 09:00:43 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 disable irq-bank-post-clear5-10: b5=0x3 b6=0x0 b7=0x64 b8=0x0 b9=0x0 b10=0x0
+Dec 12 09:00:44 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable irq-bank0-4: b0=0x0 b1=0x0 b2=0x0 b3=0x0 b4=0x0
+Dec 12 09:00:44 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable irq-bank5-10: b5=0x0 b6=0x0 b7=0x0 b8=0x0 b9=0x0 b10=0x0
+Dec 12 09:00:59 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 disable irq-bank0-4: b0=0x0 b1=0x20 b2=0x19 b3=0x0 b4=0x24
+Dec 12 09:00:59 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 disable irq-bank5-10: b5=0x3 b6=0x80 b7=0x64 b8=0x0 b9=0x0 b10=0x0
+Dec 12 09:00:59 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 disable irq-bank-post-clear0-4: b0=0x0 b1=0x20 b2=0x19 b3=0x0 b4=0x24
+Dec 12 09:00:59 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 disable irq-bank-post-clear5-10: b5=0x3 b6=0x80 b7=0x64 b8=0x0 b9=0x0 b10=0x0
+Dec 12 09:01:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 enable irq-bank0-4: b0=0x0 b1=0x0 b2=0x0 b3=0x0 b4=0x0
+Dec 12 09:01:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 enable irq-bank5-10: b5=0x0 b6=0x0 b7=0x0 b8=0x0 b9=0x0 b10=0x0
+Dec 12 09:01:16 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 disable irq-bank0-4: b0=0x0 b1=0x20 b2=0x19 b3=0x0 b4=0x24
+Dec 12 09:01:16 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 disable irq-bank5-10: b5=0x3 b6=0x80 b7=0x64 b8=0x0 b9=0x0 b10=0x0
+Dec 12 09:01:16 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 disable irq-bank-post-clear0-4: b0=0x0 b1=0x20 b2=0x19 b3=0x0 b4=0x24
+Dec 12 09:01:16 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 disable irq-bank-post-clear5-10: b5=0x3 b6=0x80 b7=0x64 b8=0x0 b9=0x0 b10=0x0
+Dec 12 09:01:17 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enable irq-bank0-4: b0=0x4 b1=0x0 b2=0x80 b3=0x0 b4=0x0
+Dec 12 09:01:17 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enable irq-bank5-10: b5=0x10 b6=0x0 b7=0x0 b8=0x2 b9=0x0 b10=0x4
+Dec 12 09:01:32 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 disable irq-bank0-4: b0=0x4 b1=0x1 b2=0x80 b3=0x20 b4=0x0
+Dec 12 09:01:32 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 disable irq-bank5-10: b5=0x10 b6=0x4 b7=0x0 b8=0x82 b9=0x40 b10=0x4
+Dec 12 09:01:32 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 disable irq-bank-post-clear0-4: b0=0x4 b1=0x1 b2=0x80 b3=0x20 b4=0x0
+Dec 12 09:01:32 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 disable irq-bank-post-clear5-10: b5=0x10 b6=0x4 b7=0x0 b8=0x82 b9=0x40 b10=0x4
