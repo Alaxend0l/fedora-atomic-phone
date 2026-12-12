@@ -2115,6 +2115,17 @@ EFS/IMEI copies and OEM firmware; never commit or upload):
    Still to merge: `oneplus12-hw` (speakers/sensors/cameras) and the branches into main.
 2. **Waydroid polish**: first-run checks, `fap-waydroid-init`, network (nftables NAT), GPU in the container.
 3. userdata alignment (mkfs warned 80 KiB offset): measure I/O; repartitioning only with a plan.
+3a. **Full live vendor-DT dump** (procedure pinned in
+    `devices/oneplus-waffle/evidence/dt/README.md`): ONE read-only
+    `adb exec-out tar` of `/sys/firmware/devicetree/base` (a few MB)
+    on the next slot-a boot, sha-pinned like `40c40614`, then mine
+    per subsystem — audio `qcom,wsa*`/q6 (TFA9874 TDMERR + 2x32
+    reset), `qcom,ssc*` + IMU cells (sensor-start resets), MXM1120
+    alert slider, q6-voice/VoLTE, IR-blaster GENI SE, rpmh regulator
+    phandles. **Sequence agreed 2026-12-12: only after the c1
+    split's `/home` restore is verified** (538,522-file count against
+    the manifest) — the same window that already flagged the
+    regulator/LED follow-up capture for C6.
 4. Plasma Wi‑Fi details page blank; lm_sensors.service fails (harmless).
 6. Fixed on the phone and in `oneplus12-dualboot` (installroot overlay):
    no sound card (soundwire-qcom + LPASS macros never loaded →
