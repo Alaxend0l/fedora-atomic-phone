@@ -1,0 +1,126 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: dump+clear named irq bank 0x10B0+4n (diagnostic 0039)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0038 read only word 0 (0x10B0) of what the upstream SM8550
+csiphy-2-1-2 driver names CMN_CSI_COMMON_STATUSn = 0x10B0 + 4n,
+n=0..11 (20261212-research-csiphy-2x-status-map.out): the vendor
+2.3.0 addresses all fit the map (clear0 0x1058 = CTRL22, glb_irq_cmd
+0x1028 = CTRL10, clear array 0x102c..0x1054 = CTRL11..21). imx615
+csiphy4 showed 0x4 at enable AND disable because nothing in the
+waffle 3ph-1-0 path runs the 2.1.2 csiphy_isr clear.
+
+0039 dumps the full named bank b0..b10 at lanes_enable and
+lanes_disable, then at disable applies the grounded clear recipe
+(write each STATUSn(i) read value back to CTRLn(i+22) = 0x1058+4n,
+pulse CTRLn(10) = 0x1028 1->0, zero CTRLn(22..32)) and re-reads the
+bank. Tests: is the front 0x4 latch clearable at disable
+(post-clear b0), and does bit2 re-latch by the next enable dump
+(localizing the set to lanes_enable/settle).
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1535,6 +1535,30 @@
+ 		 "CSIPHY%d enable irq-status0: 0x%x\n",
+ 		 csiphy->id,
+ 		 readl_relaxed(csiphy->base + 0x10B0));
++	/* FAP diagnostic 0039 (read-only): the NAMED 2.x
++	 * generation common/irq status bank
++	 * CMN_CSI_COMMON_STATUSn = 0x10B0 + 4n, n=0..10
++	 * (upstream csiphy-2-1-2 map,
++	 * 20261212-research-csiphy-2x-status-map.out); 0038
++	 * sampled only word 0. Dump at lanes_enable.
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable irq-bank0-4: b0=0x%x b1=0x%x b2=0x%x b3=0x%x b4=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 0),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 1),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 2),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 3),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 4));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable irq-bank5-10: b5=0x%x b6=0x%x b7=0x%x b8=0x%x b9=0x%x b10=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 5),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 6),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 7),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 8),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 9),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 10));
+ 
+ }
+ 
+@@ -1629,6 +1653,70 @@
+ 		 "CSIPHY%d disable irq-status0: 0x%x\n",
+ 		 csiphy->id,
+ 		 readl_relaxed(csiphy->base + 0x10B0));
++	/* FAP diagnostic 0039 (read-only): the NAMED 2.x
++	 * generation common/irq status bank
++	 * CMN_CSI_COMMON_STATUSn = 0x10B0 + 4n, n=0..10
++	 * (upstream csiphy-2-1-2 map,
++	 * 20261212-research-csiphy-2x-status-map.out); 0038
++	 * sampled only word 0. Dump at lanes_disable.
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable irq-bank0-4: b0=0x%x b1=0x%x b2=0x%x b3=0x%x b4=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 0),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 1),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 2),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 3),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 4));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable irq-bank5-10: b5=0x%x b6=0x%x b7=0x%x b8=0x%x b9=0x%x b10=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 5),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 6),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 7),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 8),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 9),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 10));
++
++	/* FAP diagnostic 0039 (write): the grounded 2.1.2
++	 * csiphy_isr clear recipe (research file): write each
++	 * STATUSn(i) read value back to CTRLn(i+22) =
++	 * 0x1058 + 4n, pulse CTRLn(10) = 0x1028 1->0, zero
++	 * CTRLn(22..32); then re-read the bank to test
++	 * whether the 0038 front csiphy4 0x4 latch is
++	 * clearable at disable (its re-latch during
++	 * lanes_enable shows at the next enable dump).
++	 */
++	{
++		u32 i;
++
++		for (i = 0; i < 11; i++) {
++			u32 val = readl_relaxed(csiphy->base + 0x10B0 + 4 * i);
++
++			writel_relaxed(val, csiphy->base + 0x1058 + 4 * i);
++		}
++		writel_relaxed(0x1, csiphy->base + 0x1028);
++		writel_relaxed(0x0, csiphy->base + 0x1028);
++		for (i = 22; i < 33; i++)
++			writel_relaxed(0x0, csiphy->base + 0x1000 + 4 * i);
++	}
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable irq-bank-post-clear0-4: b0=0x%x b1=0x%x b2=0x%x b3=0x%x b4=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 0),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 1),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 2),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 3),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 4));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable irq-bank-post-clear5-10: b5=0x%x b6=0x%x b7=0x%x b8=0x%x b9=0x%x b10=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 5),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 6),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 7),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 8),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 9),
++		 readl_relaxed(csiphy->base + 0x10B0 + 4 * 10));
+ 
+ 
+ 	writel_relaxed(0, csiphy->base +
