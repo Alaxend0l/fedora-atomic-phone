@@ -25,3 +25,4 @@
 0046-media-camss-sample-0x10b0-hwver-ctrl6-diag.patch
 0047-media-camss-second-pre-enable-0x10b0-diag.patch
 0048-media-camss-sample-0x10b0-all-mmio-sites-diag.patch
+0049-media-imx615-vendor-normal-video-mode-table-fix.patch

@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# imx615 mode-table audit (2026-12-12, workstation parse; no build):
+# after the 0035-0048 diagnostic axis closed 0x10B0 as a live
+# clock-lane input status (20261212-0048-all-mmio-sites-ab.out:
+# front clock lane LP-11 0x4 at stream-on, CSID4 0 frames), the
+# front wall reads "sensor awake + I2C-healthy + clock lane
+# driven, but no CSI-2 packets". This audit compares the BUILT
+# mode_3264x2448_regs (mini-vm tree, product of patch 0026)
+# against the vendor reference /tmp/opencode/imx615-mtk.c
+# (mt6893-development imx615mipiraw_Sensor.c, 3415 lines, the
+# table imx615.c:540-547 cites).
+# Method: python parse of both tables (mind formatting: MTK
+# arrays use '0x0112,0x0A' no space + uppercase hex; the first
+# pass silently dropped uppercase values - fixed regex).
+# BUILT table (patch 0026) == vendor imx615_preview_setting
+# verbatim (74 pairs incl. duplicate 0x0303/0x0306/0x030b/
+# 0x030f writes): frame length 0x0340/0x0341=0x0A52 (2642),
+# ROI/line-time 0x0346/0x0347=0x0000, max frame 0x034a/b=
+# 0x133F (4927).
+# Vendor imx615_normal_video_setting (72 pairs) vs built
+# preview row, value diffs (same 72 registers, same order):
+#   0x0202/0x0203 0x0a/0x22 vs 0x0b/0xea   (exposure default)
+#   0x0340/0x0341 0x0a/0x52 vs 0x0c/0x1a   (frame 2642 vs 3098)
+#   0x0346/0x0347 0x00/0x00 vs 0x02/0x60   (line time 0!)
+#   0x034a/0x034b 0x13/0x3f vs 0x10/0xdf   (max frame)
+#   0x034d/0x034e/0x034f 0xd0/0x09/0xa0 vs 0xc0/0x07/0x40
+#   0x0409 0x00 vs 0x08; 0x040e/0x040f 0x09/0x90 vs 0x07/0x40
+#   + preview's duplicate 0x0303/0x0306/0x030b/0x030f writes,
+#     0x0307 0xf9 vs 0x24, 0x030d 0x13 vs 0x06, 0x030e 0x04 vs
+#     0x01; 0x0305/0x0310 absent.
+# KEY FINDING: the mode slot has only ever carried the
+# DaDDevil baseline row (runs 1-4, pinned source 9359fc748:
+# also 0x0346/0x0347=0x00) or the vendor PREVIEW row (0025/
+# 0026). The vendor NORMAL_VIDEO row - the exact table the
+# driver comment cites as reference - has never been A/B'd in
+# the mode slot: run 5 (0024) replaced only the init block and
+# says so ("mode tables + link_freq[] stay at the baseline
+# normal_video row", 20261211-c2a5-vendor-normal-setting-stream
+# .out). The built preview row's frame length 2642 is BELOW
+# the driver's own .vblank_min metadata (3098-2448+2448) and
+# its 0x0346/0x0347=0 line time is physically impossible -
+# either can stall the sensor VCM so it drives the clock lane
+# (0x4, 0048) but emits no SOF packet (CSID4 +1, 0 frames).
+# Action: 0049 = vendor imx615_normal_video_setting verbatim
+# into mode_3264x2448_regs (one table variable, same style as
+# 0024/0025/0026; init table, link_freq 455 MHz and DTB
+# endpoint unchanged).
+# Parsing gotcha pinned: two regex passes initially reported
+# 32 vendor pairs (uppercase hex) and 0 preview pairs (no
+# space after comma) - always assert pair counts against the
+# array's line count before trusting a diff.
+
+== raw diff output (built tree table vs vendor normal_video_setting) ==
+== mode_3264x2448_regs tree pairs 74 vendor normal_video pairs 72
+0x0202 tree=0x0a         ven=0x0b         
+0x0203 tree=0x22         ven=0xea         
+0x0303 tree=0x04,0x02    ven=0x04         DUP
+0x0305 tree=MISSING      ven=0x04         
+0x0306 tree=0x01,0x00    ven=0x01         DUP
+0x0307 tree=0xf9         ven=0x24         
+0x030b tree=0x02,0x01    ven=0x02         DUP
+0x030d tree=0x13         ven=0x06         
+0x030e tree=0x04         ven=0x01         
+0x030f tree=0xc7,0x63    ven=0xc7         DUP
+0x0310 tree=MISSING      ven=0x01         
+0x0340 tree=0x0a         ven=0x0c         
+0x0341 tree=0x52         ven=0x1a         
+0x0346 tree=0x00         ven=0x02         
+0x0347 tree=0x00         ven=0x60         
+0x034a tree=0x13         ven=0x10         
+0x034b tree=0x3f         ven=0xdf         
+0x034d tree=0xd0         ven=0xc0         
+0x034e tree=0x09         ven=0x07         
+0x034f tree=0xa0         ven=0x40         
+0x0409 tree=0x00         ven=0x08         
+0x040e tree=0x09         ven=0x07         
+0x040f tree=0x90         ven=0x40         
+== mode_3264x1856_regs tree pairs 74 vendor normal_video pairs 72
+0x0303 tree=0x04,0x02    ven=0x04         DUP
+0x0305 tree=MISSING      ven=0x04         
+0x0306 tree=0x01,0x00    ven=0x01         DUP
+0x0307 tree=0xf9         ven=0x24         
+0x030b tree=0x02,0x01    ven=0x02         DUP
+0x030d tree=0x13         ven=0x06         
+0x030e tree=0x04         ven=0x01         
+0x030f tree=0xc7,0x63    ven=0xc7         DUP
+0x0310 tree=MISSING      ven=0x01         

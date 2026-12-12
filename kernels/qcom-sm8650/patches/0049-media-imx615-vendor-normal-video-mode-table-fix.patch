@@ -1,0 +1,113 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: vendor normal_video_setting in the mode slot (fix A/B 0049)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Front C4 wall restated by the closed 0035-0048 diagnostic axis
+(20261212-0048-all-mmio-sites-ab.out): CSIPHY4 drives/sees the
+sensor clock lane (0x10B0 bit2=0x4 at stream-on) while CSID4
+receives zero CSI-2 packets (0 frames, +1 irq). The CSIPHY
+power/reset/settle path is exonerated (0040/0043-0046).
+
+Mode-table audit (20261212-imx615-mode-table-audit.out): the
+built mode_3264x2448_regs is the vendor imx615_preview_setting
+row verbatim (patch 0026) - frame length 0x0A52 (2642, BELOW
+the driver's own vblank_min metadata total 3098) with line
+time 0x0346/0x0347=0x0000 (physically impossible), either of
+which can stall the sensor VCM into clock-lane-alive/no-SOF.
+The vendor imx615_normal_video_setting - the exact table the
+driver comment (imx615.c:540-547) cites as the reference -
+has NEVER been A/B'd in the mode slot: run 5 (0024) replaced
+only the init block ("mode tables + link_freq[] stay at the
+baseline normal_video row",
+20261211-c2a5-vendor-normal-setting-stream.out), and runs
+1-4 used the DaDDevil baseline (also 0x0346/0x0347=0).
+
+0049 replaces mode_3264x2448_regs with the 72-pair vendor
+normal_video block verbatim (mechanical conversion from
+imx615-mtk.c, count-asserted 74 -> 72): frame length 0x0C1A
+(3098), line time 0x0260, max frame 0x10DF, 0x0409=0x08.
+One table variable; init regs, fab2 block, link_freq[] 455
+MHz, mode metadata and DTB endpoint unchanged.
+
+diff -u snapshot delta on the 0026-state tree, reverse
+dry-run verified.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -401,16 +401,16 @@
+ 	{ 0x0114, 0x03 },
+ 	{ 0x0342, 0x0e },
+ 	{ 0x0343, 0xb8 },
+-	{ 0x0340, 0x0a },
+-	{ 0x0341, 0x52 },
++	{ 0x0340, 0x0c },
++	{ 0x0341, 0x1a },
+ 	{ 0x0344, 0x00 },
+ 	{ 0x0345, 0x00 },
+-	{ 0x0346, 0x00 },
+-	{ 0x0347, 0x00 },
++	{ 0x0346, 0x02 },
++	{ 0x0347, 0x60 },
+ 	{ 0x0348, 0x19 },
+ 	{ 0x0349, 0x9f },
+-	{ 0x034a, 0x13 },
+-	{ 0x034b, 0x3f },
++	{ 0x034a, 0x10 },
++	{ 0x034b, 0xdf },
+ 	{ 0x0900, 0x01 },
+ 	{ 0x0901, 0x22 },
+ 	{ 0x0902, 0x08 },
+@@ -420,29 +420,27 @@
+ 	{ 0x0404, 0x00 },
+ 	{ 0x0405, 0x10 },
+ 	{ 0x0408, 0x00 },
+-	{ 0x0409, 0x00 },
++	{ 0x0409, 0x08 },
+ 	{ 0x040a, 0x00 },
+ 	{ 0x040b, 0x00 },
+ 	{ 0x040c, 0x0c },
+ 	{ 0x040d, 0xc0 },
+-	{ 0x040e, 0x09 },
+-	{ 0x040f, 0x90 },
++	{ 0x040e, 0x07 },
++	{ 0x040f, 0x40 },
+ 	{ 0x034c, 0x0c },
+-	{ 0x034d, 0xd0 },
+-	{ 0x034e, 0x09 },
+-	{ 0x034f, 0xa0 },
++	{ 0x034d, 0xc0 },
++	{ 0x034e, 0x07 },
++	{ 0x034f, 0x40 },
+ 	{ 0x0301, 0x05 },
+ 	{ 0x0303, 0x04 },
+-	{ 0x0303, 0x02 },
++	{ 0x0305, 0x04 },
+ 	{ 0x0306, 0x01 },
+-	{ 0x0306, 0x00 },
+-	{ 0x0307, 0xf9 },
++	{ 0x0307, 0x24 },
+ 	{ 0x030b, 0x02 },
+-	{ 0x030b, 0x01 },
+-	{ 0x030d, 0x13 },
+-	{ 0x030e, 0x04 },
++	{ 0x030d, 0x06 },
++	{ 0x030e, 0x01 },
+ 	{ 0x030f, 0xc7 },
+-	{ 0x030f, 0x63 },
++	{ 0x0310, 0x01 },
+ 	{ 0x3620, 0x00 },
+ 	{ 0x3621, 0x00 },
+ 	{ 0x3c12, 0x56 },
+@@ -458,8 +456,8 @@
+ 	{ 0x3ffd, 0x1e },
+ 	{ 0x3ffe, 0x00 },
+ 	{ 0x3fff, 0xdc },
+-	{ 0x0202, 0x0a },
+-	{ 0x0203, 0x22 },
++	{ 0x0202, 0x0b },
++	{ 0x0203, 0xea },
+ 	{ 0x0204, 0x00 },
+ 	{ 0x0205, 0x70 },
+ 	{ 0x020e, 0x01 },
