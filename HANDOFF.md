@@ -1372,6 +1372,20 @@ sha gate would not); inner `$TS` quoting made
 waffle-wait return its own 124 while the job exited
 0. Phone still accepted camss `2b6924d2` + imx615
 `e594ad22` until the flash.**
+   **0053 measured (`20261212-0053-4lane-455-ab.out`,
+OWNER flash + reboot, imx615 `e8e9e553`): the
+vendor-native 4-lane/455 MHz DT endpoint is
+NEGATIVE - csid4 +1, 0 frames, identical to runs
+4-23; rear +11/201 MB intact on the new DTB. Boot
+proved the coupling (old rootfs ko probe -22 vs
+4-lane DT until swap). Cold-boot ov64b -110
+recovered by i2c re-bind (first probe VOID,
+0-link graph). Slip pinned: NEVER rmmod
+qcom_camss on the phone (panic boot under
+panic=5); re-bind sensors instead. Full A/B
+matrix exhausted; next: CSID4 internal D-PHY
+config, physical layer, CCI init extras.
+camss stays accepted `2b6924d2`.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

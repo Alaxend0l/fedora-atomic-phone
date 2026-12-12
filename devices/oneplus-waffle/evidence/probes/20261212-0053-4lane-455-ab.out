@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0053 A/B (2026-12-12, atl-oneplus12, OWNER flash + reboot):
+# the vendor-NATIVE 4-lane configuration is NEGATIVE -
+# rear-verify-sfmt.sh run 24 shows ov64b csid0 +11/201098240 B
+# (C5 intact on the new DTB) and imx615 csid4 +1, 0 frames,
+# identical to runs 4-23.
+# Flash: snapshots/20261212-0053-4lane-455/fap-boot_b.img
+# 2754bc2c... (install DTB 19840b1f..., dtsi 48879c2
+# data-lanes=<0 1 2 3> + link-frequencies=455000000; live
+# /proc/device-tree verified after boot: data-lanes
+# 00000000 01000000 02000000 03000000, link-frequencies
+# 00000000 c0bf1e1b = 0x1b1ebfc0 = 455000000). Post-reboot
+# sensor ko swap: imx615.ko e8e9e553 (patch 0053:
+# IMX615_NUM_DATA_LANES 4, IMX615_LINK_FREQ 455000000, mode
+# row 0x0303=0x04). camss 2b6924d2, ov64b ec5b799b unchanged.
+# Boot-time coupling PROVEN (expected, pinned): first boot
+# with the new 4-lane DT ran the PRE-swap rootfs imx615.ko
+# (0052, IMX615_NUM_DATA_LANES=2):
+#   11:21:43 imx615 3-0010: number of CSI2 data lanes 4 is not supported
+#   11:21:43 imx615 3-0010: probe with driver imx615 failed with error -22
+# - the probe :1119 check the constants were paired with.
+# After swap-imx615-0053.sh: 11:24:41 "Sony IMX615 sensor
+# identified successfully (id 0x0615, fab 0xb4)".
+# Rear cold-boot slip: same boot also shows
+#   11:21:44 ov64b 6-0010: Error reading reg 0x300b: -110 (failed to find sensor)
+# - the known cold-boot I2C flakiness class (C3 item 1);
+# recovery: echo 6-0010 > /sys/bus/i2c/drivers/ov64b/bind ->
+# 11:30:35 "OmniVision OV64B identified (id 0x6442)". lyt808/
+# imx581 likewise re-bound. First probe attempt on that boot
+# was VOID (graph entities 0 links, STREAMON -1 Broken pipe,
+# media-ctl "Unable to parse link: Invalid argument (22)" on
+# all 4 sensors) because sensors had not bound; re-run 24
+# after binding all four is the valid measurement.
+# Process slip pinned: rmmod qcom_camss during recovery hung
+# the session and the phone ended in a ~1 s panic boot
+# (journalctl --list-boots: boot -1 Nov 05 01:00:00 ->
+# 01:00:01) under panic=5 - do NOT rmmod qcom_camss on the
+# phone; recover the graph by i2c re-bind of the sensor
+# devices instead (camss registers csiphy/csid/vfe at probe;
+# late sensor binds attach links, verified: all four entities
+# then show 1 link).
+# Front stream-on journal (run 24 window):
+#   11:31:34 CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+#   11:31:49 CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+#   11:31:49 CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
+# CSID4 irq +1, 0 frames - the same "no CSI-2 packets at
+# stream-on" signature as runs 4-23, now under the fully
+# vendor-native 4-lane/455 MHz stack (DT + constants +
+# 0x0303 + normal_video row).
+# Verdict: NEGATIVE. The host-side DT lane-count/link-frequency
+# axis is exhausted at the vendor-native setting; the complete
+# A/B matrix (sensor tables x2, settle, power_on, DT 2-lane/
+# 455 variants, CSIPHY registers) all converge on the same
+# wall. Remaining un-explored: CSID4 D-PHY internal config
+# (lane assignment/CC flag in camss-csid for this SoC), and
+# physical layer (FPC/connector) or vendor CCI init extras.
+# Phone state after run 24: accepted camss 2b6924d2 +
+# imx615 e8e9e553 (0053) + ov64b ec5b799b on the NEW 4-lane
+# DTB; rear C5 output verified 201 MB per stream.

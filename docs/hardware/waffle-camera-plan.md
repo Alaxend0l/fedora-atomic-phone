@@ -1811,4 +1811,25 @@ diff our DT against (endpoint lane positions, link-frequency value).
   `waffle-wait` polled a nonexistent path and returned its
   own 124 while the job exited 0. Phone still runs accepted
   camss `2b6924d2` + imx615 `e594ad22` until the flash.
+- **0053 A/B (2026-12-12, `20261212-0053-4lane-455-ab.out`,
+  OWNER flash + reboot): the vendor-native 4-lane/455 MHz
+  DT configuration is NEGATIVE — `csid4 +1, 0 frames`,
+  identical to runs 4–23, while the rear stays `+11`/201 MB
+  on the new DTB.** Live DT verified post-boot
+  (`<0 1 2 3>`, `0x1b1ebfc0`). Boot pinned the predicted
+  coupling: the pre-swap rootfs ko (0052, `NUM_DATA_LANES=2`)
+  failed probe `-22` (“number of CSI2 data lanes 4 is not
+  supported”) until `imx615-0053.ko e8e9e553` was swapped
+  (“identified 0x0615”). Rear cold-boot `ov64b -110` (known
+  flakiness class) recovered by i2c re-bind — the first
+  probe attempt was VOID (0-link graph, `Unable to parse
+  link`); run 24 after binding all four sensors is valid.
+  Slip pinned: **never `rmmod qcom_camss` on the phone** —
+  the attempt ended in a ~1 s panic boot (`panic=5`);
+  recover by re-binding sensor devices instead. With this,
+  the whole A/B matrix (sensor tables ×2, settle, power_on,
+  DT 2-/4-lane, CSIPHY registers) converges on the same
+  wall; un-explored: CSID4 internal D-PHY config, physical
+  layer, vendor CCI init extras. Phone: accepted camss
+  `2b6924d2` + imx615 `e8e9e553` + `ov64b ec5b799b`.
 - (append next findings here, newest last, with `file:line` or journal quotes)
