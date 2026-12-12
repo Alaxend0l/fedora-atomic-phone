@@ -32,3 +32,5 @@
 0053-media-imx615-vendor-native-4-lane-constants-A-B.patch
 0054-media-imx615-init-disable-embedded-line-A-B.patch
 0055-media-imx615-drop-ungrounded-fab2-delta-A-B.patch
+0056-media-imx615-drop-vendor-absent-0xe186-A-B.patch
+0057-media-imx615-streaming-readback-diagnostic.patch

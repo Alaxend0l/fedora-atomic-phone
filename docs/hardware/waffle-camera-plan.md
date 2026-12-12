@@ -1913,4 +1913,27 @@ diff our DT against (endpoint lane positions, link-frequency value).
   disassembly is owner-only after all zero-touch axes are
   exhausted. Phone: camss `2b6924d2` + imx615 `df9c6b84` +
   `ov64b ec5b799b` on the 0053 DTB.
+- **0057 DIAGNOSTIC (2026-12-12, `20261212-0057-streaming-readback-diagnostic.out`,
+  module-only, NO flash): zero-variable CCI read-back after
+  stream-on — `0x0100=0x01 (ret 0)` proves the sensor DID
+  latch streaming (no auto-standby), but `0x0303=0x02 (ret 0)`
+  — the sensor reports **2 data lanes** while our 0053 mode
+  row writes `0x0303=0x04` and the host DT drives 4
+  (`<0 1 2 3>`). The wall direction flips: sensor-2-vs-host-4
+  lane mismatch, not "sensor never starts".** Ordering proof
+  pinned: the readback lands between `.s_stream` and the
+  CSIPHY4 `enabled` line (12:51:08), so it is the sensor's
+  own view at stream time. `0x0303` is the Sony standard
+  lane-count register; all 10 vendor MTK rows write `0x04`
+  (0020), yet this module's silicon says `0x02` — consistent
+  with `status0 CLK=0` + `csid4 +1, 0 frames`. Gate: build
+  `1797076174` exit 0, camss `4d29476d`/ov64b `ec5b799b`
+  0-delta, `modules.builtin` 539, `imx615.ko df9c6b84 →
+  8f532651`; ko sha identical mini → phone. Process slip
+  pinned: first generation ate the C string's `\n` into a
+  real newline (invalid C) — caught by diff review pre-build.
+  Next reversible axis: 0058 write `0x0303=0x02` in the mode
+  rows (module-only; a DT `data-lanes = <0 1>` flash would
+  also stay reversible without opening the phone). Phone:
+  camss `2b6924d2` + imx615 `8f532651` + `ov64b ec5b799b`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

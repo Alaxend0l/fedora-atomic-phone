@@ -1423,6 +1423,15 @@ software register axis remains; remote-endpoint <0x5e>
 Physical-layer hypothesis stands but owner directive
 codified (AGENTS.md 18de763): NO teardown by agents -
 BTB under motherboard, disassembly owner-only.**
+   **0057 DIAGNOSTIC (`20261212-0057-streaming-readback-diagnostic.out`,
+imx615 `8f532651`, no flash): zero-variable CCI read-back after
+stream-on - `0x0100=0x01 (ret 0)` sensor IS streaming, but
+`0x0303=0x02 (ret 0)` - sensor reports 2 data lanes while our
+mode row writes 0x0303=0x04 and the host DT drives 4. Wall
+direction FLIPS: sensor-2-vs-host-4 lane mismatch, consistent
+with status0 CLK=0 + csid4 +1/0 frames. Next: 0058 write
+0x0303=0x02 (module-only, reversible; DT data-lanes <0 1>
+flash would also stay reversible without opening the phone).**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

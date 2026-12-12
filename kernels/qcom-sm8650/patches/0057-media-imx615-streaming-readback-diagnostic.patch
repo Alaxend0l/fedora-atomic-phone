@@ -1,0 +1,47 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: read back 0x0100/0x0303 after stream-on (diagnostic 0057)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+Zero new variables: after the 0x0100=0x01 streaming write and the
+30 ms settle delay in imx615_start_streaming, read 0x0100 and 0x0303
+back over CCI and dev_info both values with their return codes.
+This asks the sensor directly whether it latched streaming (and did
+not auto-return to standby) and sees the 4-lane config - the
+discriminator between "sensor never starts MIPI" and "sensor
+streams but the host receives nothing", which no CSIPHY status
+word has answered across runs 4-27. CCI ACK was previously proven
+only by silence (no failed-to-set dev_err). Read-only add-on to
+the 0056 state (full audit-measured register surface).
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -963,6 +963,26 @@
+ 	/* Sensor stabilization delay */
+ 	usleep_range(30000, 35000); /* A/B 0051: 0021 value on the 0050 vendor row */
+ 
++	/* FAP 0057 diagnostic (read-only, no variable): read back
++	 * 0x0100/0x0303 AFTER the streaming write and the settle
++	 * delay to prove the sensor latched streaming (and kept
++	 * it - not auto-returned to standby) and sees the 4-lane
++	 * config. Discriminates "sensor never streams" from
++	 * "streams but host receives nothing" with zero new
++	 * variables (audit 20261212-imx615-init-block-audit.out;
++	 * CCI ACK was previously proven only by absence of
++	 * dev_err).
++	 */
++	{
++		u32 rb_mode = 0xdead, rb_lanes = 0xdead;
++		int rb1 = imx615_read_reg(imx615, IMX615_REG_MODE_SELECT, 1, &rb_mode);
++		int rb2 = imx615_read_reg(imx615, 0x0303, 1, &rb_lanes);
++
++		dev_info(imx615->dev,
++			 "streamed: readback 0x0100=0x%02x (ret %d) 0x0303=0x%02x (ret %d)\n",
++			 rb_mode, rb1, rb_lanes, rb2);
++	}
++
+ 	return 0;
+ }
+ 
+
