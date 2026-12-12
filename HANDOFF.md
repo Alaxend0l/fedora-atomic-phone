@@ -1655,7 +1655,8 @@ snapshot + reboot.**
   exact `rgltr-load-current` per rail. Follow-up capture flagged:
   rpmh regulator + LED device nodes sit outside the archived
   subtrees (cheap second adb dump when slot a is next up).
-- **50/50 c1 split window - final step in progress (2026-12-12):**
+- **50/50 c1 split window CLOSED (2026-12-12, `evidence/
+  20261212-c1-split-execution.md`):**
   owner switched to slot b (`qbootctl -s a` earlier; the agent's
   `fastboot --set-active=b` job timed out waiting because the
   owner had already flipped it - no agent flash/erase in the
@@ -1667,14 +1668,19 @@ snapshot + reboot.**
   `card1-DSI-1: connected` confirmed healthy). Caveats pinned:
   `partprobe` absent on the phone; `fap_home` start 64039788 is
   81920 B off a 256-LBA boundary (mkfs.ext4 warning), differing
-  from the dry-run's predicted alignment. Restore pass 1
-  (phone-user rsync) hit `Permission denied` on top-level
-  `/home` dirs + a mid-run broken pipe (30,880/538,522 files);
-  pass 2 re-running with the documented root wrapper
-  `--rsync-path=/home/phone/sudo-rsync.sh` (sudo -A + askpass,
-  per the manifest's pass-3 methodology — the manifest's restore
-  snippet at :25 omitted it) is in flight; verify 538,522 files
-  before declaring the split milestone closed.
+  from the dry-run's predicted alignment (stays with Next-steps
+  item 3); `fap_root` still exactly 8 GiB (resize follow-up
+  open). Restore: pass 1 (phone-user) 30,880 files + 11
+  top-level `Permission denied` + broken pipe (255); pass 2 with
+  the documented root wrapper `--rsync-path=/home/phone/
+  sudo-rsync.sh` 538,518; pass 3 fixed the 4 mode-0200
+  (no-read-bit) `atl-root/etc/{shadow,shadow-,gshadow,gshadow-}`
+  copies — final `find /home -type f` = **538,522, exact
+  manifest match** (hashes `ecb9096f`/`088746e4`/`9941f7ff`/
+  `d8ceecf1` match the backup), 63 G used / 150 G free (30 %),
+  `is-system-running` = running. Consequence: Next-steps 3a
+  (full live vendor-DT tree dump) unblocked for the next
+  slot-a boot.
 
 - Build note (reproducible, not a rule): `atl-mini-vm:~/Develop/fedora-atomic-phone`
   is a **plain copy, not a git checkout**, so a workstation edit only reaches
@@ -2122,10 +2128,10 @@ EFS/IMEI copies and OEM firmware; never commit or upload):
     per subsystem — audio `qcom,wsa*`/q6 (TFA9874 TDMERR + 2x32
     reset), `qcom,ssc*` + IMU cells (sensor-start resets), MXM1120
     alert slider, q6-voice/VoLTE, IR-blaster GENI SE, rpmh regulator
-    phandles. **Sequence agreed 2026-12-12: only after the c1
-    split's `/home` restore is verified** (538,522-file count against
-    the manifest) — the same window that already flagged the
-    regulator/LED follow-up capture for C6.
+    phandles. **Gate cleared 2026-12-12:** the c1 `/home` restore
+    verified at exactly 538,522 files (`evidence/
+    20261212-c1-split-execution.md`) — capture on the next
+    slot-a boot (same window as the C6 regulator/LED follow-up).
 4. Plasma Wi‑Fi details page blank; lm_sensors.service fails (harmless).
 6. Fixed on the phone and in `oneplus12-dualboot` (installroot overlay):
    no sound card (soundwire-qcom + LPASS macros never loaded →
