@@ -1114,6 +1114,24 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   requires quoted `"entity":pad` names even without spaces (unquoted ->
   `Invalid argument (22)`); `--stream-to` paths containing `$1` with a
   space must be quoted/sanitized.
+- **Rear/front walls collapsed to one signature (2026-12-12,
+  `atl-oneplus12` + `atl-mini-vm`, no flash): the retracted rear-triple
+  measurement's two -EPIPE sites are BOTH probe-side.** `rear-verify-sfmt.sh`
+  runs 2-4 (`20261212-rear-sfmt-separate-epipe-sites.out`): with an explicit
+  `--set-fmt-video` (split `WxH` on `x`, not `/` — run 1's `4624x4624` bug is
+  pinned via dev_dbg `trying (4624x4624 pGAA)`) `video_check_format` matches
+  and `lyt808`/`imx615` STREAMON succeeds; the media-core `-32` for `imx581`
+  decodes (dyndbg `v4l2-subdev.c +p`) to `source 4000x3000 SRGGB10_1X10` vs
+  `sink 1920x1080 UYVY8_1X16` — in-tree `imx581.c supported_modes[]`
+  (`:395-399`) is `SRGGB10_1X10/4000x3000` only, so the probe's old arm
+  string was rejected by the driver. Run 4: ov64b green (10 bufs, csid0 +11),
+  all three Sony sensors pass validation + check_format + STREAMON and then
+  yield 0 frames (csidN +1) — the single remaining wall for rears AND front
+  is the clock-lane/HS-entry signature. The existing 2ph disable dump prints
+  `CSIPHY0 status0/status1 all 0x0` even for the streaming ov64b, confirming
+  the 3-phase block (0x0340+lane*0x400) is the right readout for C-PHY —
+  patch 0035 built (`qcom-camss.ko bca49f21…`, rule-2 gate: modules.builtin
+  539, ov64b/imx615 ko unchanged) and awaits the ko hot-swap A/B.
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

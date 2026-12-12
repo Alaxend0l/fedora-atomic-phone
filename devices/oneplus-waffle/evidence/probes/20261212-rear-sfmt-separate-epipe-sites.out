@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Rear axis (2026-12-12): separating the two -EPIPE sites on the installed
+# 0028 acceptance build (ov64b.ko ec5b799b). rear-verify-sfmt.sh runs:
+# run 2 (06:58) = +S_FMT only; run 3 (07:02) = +S_FMT +csiphy pad
+# --set-format; run 4 (07:0x) = run 3 with imx581 arm code/size fixed.
+# dyndbg v4l2-subdev.c +p decodes the -32 fields. Findings:
+# (a) stale-active_fmt site eliminated: dev_dbg shows check_format
+#     matching (format is 4624x3472 pGAA, trying 4624x3472 pGAA;
+#     4096x3072 pRAA == 4096x3072 pRAA) and no STREAMON -1 for
+#     lyt808/imx615; the 20261212-rear-verify-A-B.out lyt808/imx581
+#     -1 lines were the probe artifact. Intermediate run 1 (06:55)
+#     pinned the shell bug: height split on "/" gave S_FMT
+#     4624x4624/4096x4096 (dev_dbg "trying (4624x4624 pGAA)"); the
+#     original rear-verify.sh then failed ov64b too (trying
+#     3264x3264 pRAA left by run 1) - active_fmt persists across
+#     close and poisons the next probe.
+# (b) imx581 -32 root cause: in-tree imx581.c supported_modes[]
+#     (:395-399) is SRGGB10_1X10/4000x3000 ONLY, so the old arm
+#     string UYVY8_1X16/1920x1080 was rejected by the driver:
+#     v4l2_subdev_link_validate_default prints source 4000x3000
+#     code 0x300f=SRGGB10_1X10 (media-bus-format.h:147) vs sink
+#     1920x1080 code 0x200f=UYVY8_1X16 (:103) - at
+#     csiphy2:1->csid2:0 (run 2, csiphy pads untouched) or at
+#     imx581:0->csiphy2:0 (run 3, csiphy2:0 forced). With the
+#     correct SRGGB10_1X10/4000x3000 arm (run 4) the -32 is gone.
+# Run 4 verdict (same boot, same ko): ov64b streams (10 bufs,
+# csid0 +11, 201098240 bytes) as positive control; lyt808 (csid1
+# +1), imx581 (csid2 +1) and imx615 (csid4 +1) all pass link
+# validation + video_check_format and STREAMON, then yield 0
+# frames - the single remaining rear/front wall is the
+# clock-lane/HS-entry signature (0035 ko bca49f21 will dump the
+# 3-phase status0 block next). Existing 2ph disable dump shows
+# CSIPHY0 (working ov64b) status0/status1 all 0x0 too - the
+# 2-phase block is the wrong readout for C-PHY links.
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260727 -> 260738 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 7 -> 8 (delta 1), raw 0 bytes ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== imx581 4-001a: csid2 irq 5 -> 6 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 14 -> 15 (delta 1), raw 0 bytes ==
+
+== run 3 (+csiphy pad set-format; -32 moved to sensor link) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260738 -> 260749 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 8 -> 9 (delta 1), raw 0 bytes ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== imx581 4-001a: csid2 irq 6 -> 7 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 15 -> 16 (delta 1), raw 0 bytes ==
+
+== run 4 (imx581 arm SRGGB10_1X10/4000x3000) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260749 -> 260760 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 9 -> 10 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 7 -> 8 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 16 -> 17 (delta 1), raw 0 bytes ==

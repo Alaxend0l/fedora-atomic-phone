@@ -1261,4 +1261,52 @@ diff our DT against (endpoint lane positions, link-frequency value).
   from (b). Verdict so far: the switching MACHINERY works (re-arm +
   pipeline alloc + stream on ov64b), "cannot switch to the Sony rears"
   is unproven at site (a) and still stands at site (b) for imx581.
+- **Rear-axis probe bug + re-run plan (2026-12-12): the S_FMT variant
+  first reported ALL FOUR sensors `STREAMON -1` because of a shell
+  split bug, not a kernel change.** `rear-verify-sfmt.sh` derived
+  width/height from the bus-code string `WxH` with `${wh%%/*}`/
+  `${wh##*/}` (no `/` left after `${4#*/}`), so `S_FMT` set
+  `4624x4624`/`4096x4096`/`3264x3264` and `video_check_format` failed
+  vs the armed pads — journal `dev_dbg` nails each attempt
+  (`format is (4624x3472 pGAA), trying (4624x4624 pGAA)`). The
+  same-boot re-run of the ORIGINAL `rear-verify.sh` then also failed
+  `ov64b` because the buggy probes left `active_fmt=3264x3264 pRAA`
+  (`trying (3264x3264 pRAA)` at 06:55:18) — a live demonstration that
+  `active_fmt` persists across closes and poisons the next probe. Fix:
+  split on `x` (`${wh%%x*}`/`${wh##*x}`); expected clean separation on
+  the same 0028 modules: ov64b green (positive control), lyt808/imx615
+  STREAMON-ok + 0 frames (clock-lane wall), imx581 site (b) -32.
+  Also enabled dyndbg `v4l2-subdev.c +p` so `mc-entity.c:866`'s -32
+  prints the exact mismatching field (`v4l2-subdev.c:1332-1376`).
+- **Rear/front walls collapsed to ONE signature (2026-12-12 run 4,
+  `20261212-rear-sfmt-separate-epipe-sites.out`): both -EPIPE sites are
+  probe-side, and switching to the Sony rears works at the media level.**
+  On the same 0028 boot (ov64b.ko `ec5b799b`): (a) correct
+  `--set-fmt-video` makes `video_check_format` match (dev_dbg
+  `format is 4624x3472 pGAA, trying 4624x3472 pGAA`) — the
+  20261212-rear-verify-A-B.out `lyt808/imx581 STREAMON -1` lines were
+  the stale-`active_fmt` artifact; run 1 also pinned a shell bug
+  (height split on `/` → S_FMT `4624x4624`, dev_dbg `trying
+  (4624x4624 pGAA)`) and demonstrated `active_fmt` poisoning the next
+  probe (`trying 3264x3264 pRAA`). (b) The `failed validation: -32`
+  root-caused via dyndbg `v4l2-subdev.c +p`: `source 4000x3000 code
+  0x300f (SRGGB10_1X10, media-bus-format.h:147) vs sink 1920x1080
+  code 0x200f (UYVY8_1X16, :103)` — in-tree `imx581.c
+  supported_modes[]` (`:395-399`) is `SRGGB10_1X10/4000x3000` ONLY, so
+  the probe's `UYVY8_1X16/1920x1080` arm string was rejected by the
+  sensor driver and the mismatch moved link-to-link depending on
+  which pads were forced; with the correct arm code/size (run 4) the
+  -32 disappears. Run 4: ov64b positive control green (10 bufs,
+  csid0 +11, 201098240 B), while `lyt808` (csid1 +1), `imx581`
+  (csid2 +1) and `imx615` (csid4 +1) all pass validation +
+  check_format + STREAMON and then yield 0 frames — the single
+  remaining wall for ALL THREE Sony sensors is the clock-lane/HS-entry
+  signature. Also pinned: the existing 2ph disable dump prints
+  `CSIPHY0 status0/status1: all 0x0` even for the streaming ov64b —
+  the 2-phase block is the wrong readout for C-PHY links, exactly the
+  0035 premise. 0035 build done on mini-vm: `qcom-camss.ko bca49f21`,
+  ov64b/imx615 ko hashes unchanged, `modules.builtin` 539 (rule-2
+  0-delta); next: hot-swap the new ko and compare the 3ph
+  `status0` (0x0340+lane*0x400) dump, csiphy0 (frames) vs
+  csiphy1/2/4 (silent).
 - (append next findings here, newest last, with `file:line` or journal quotes)
