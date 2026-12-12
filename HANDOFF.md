@@ -1601,7 +1601,81 @@ snapshot + reboot.**
   property (`orientation` in the camera configuration) or Kamoso/GST
   rotation on the portrait display - triage against the ov64b DT
   `rotation` property when picked up. Not a C5 gate; open alongside
-  the IPA mid-stream exposure follow-up.
+  the IPA mid-stream exposure follow-up. The run-41 DT dump
+  supplies the grounded value for it: `sensor-position-yaw =
+  <0xb4>` (180°) / `roll = <0x5a>` (90°) on every module
+  (`evidence/dt/20261212-vendor-dt-rear-features.md`, C6 item 4).
+- **Run 41 (f) FALSIFIED + live vendor DT dump (2026-12-12, adb on
+  slot a, read-only):** owner booted slot a after the c1 split +
+  recovery factory reset; `ro.build.date Thu Jun 25 06:15:37 UTC
+  2026` proves option A held (nothing flashed `super`, `fap_root`
+  intact). Front camera evidence, not just the owner's word:
+  vendor cold-boot `Probe success for imx615 slot:3
+  slave_addr:0x20` (after one -fail retry) and `06-25 08:16:41
+  CAM_ACQUIRE_DEV Success for imx615` while
+  `org.lineageos.aperture` held sessions (`probes/
+  20261212-front-slotA-stock-hal-ab.out`). With (a)-(g) closed,
+  (f) was the last open crossbar candidate: flex/connector/sensor/
+  vendor-PHY all good. Follow-up: 37 live-DT subtrees archived via
+  `adb exec-out tar` (after owner enabled LineageOS `Root access →
+  Apps and ADB`) into `evidence/dt/20261212-vendor-dt-slotA.tar.gz`
+  (sha `40c40614`), decompiled with upstream `dgibson/dtc` 1.8.1
+  (`~/Develop/tools/dtc`, built on the workstation — Fedora's
+  `device-tree-compiler` 1.8.1 predates `dtdiff`).
+- **DT analysis - CSID4 = the vendor's real `csid-lite1`, and the
+  rx-clock family points at the FULL CSIDs (2026-12-12, offline,
+  `evidence/dt/20261212-vendor-dt-slotA.md`):** the vendor DT has
+  exactly five physical CSIDs (csid0/1/2@acb7-9-bb000 +
+  csid-lite0/1@accb000/acd0000; `csid3/4` in cam-cpas
+  client-names is a static name table). Our `isp@acb6000`
+  reg-names map mainline `csid_res_sm8650[4]` → `csid_lite1` =
+  0xacd0000 IRQ 376 byte-identical — not a phantom, consistent
+  with run 40's `top=0x00000001`. But `camcc-sm8650.c` shows the
+  FULL csid0/1/2 `csiphy_rx_clk` = CAM_CC_CSID_CSIPHY_RX_CLK (52,
+  0x34) under `cphy_rx_clk_src`, while the lite blocks use
+  `CAM_CC_IFE_LITE_CPHY_RX_CLK` (83, 0x53/0x54) — and our DT's
+  single `csiphy_rx` cell is 0x2c=52 for EVERY instance including
+  csid4. New top candidate: CSIPHY4's digit lives in the full-
+  CSID rx-clock family; a 0064-style ko snapshotting top/irq
+  counters of all five instances during a front attempt is the
+  one-variable test. bus-type side-check closed:
+  `v4l2-fwnode.h` `V4L2_FWNODE_BUS_TYPE_CSI2_CPHY = 1` confirms
+  0061 v2's `bus-type = <1>` (the dtsi's older "rear is D-PHY"
+  comment is the stale mislabel).
+- **C6 opened - rear quality/behavior features from the dump
+  (2026-12-12, plan §5 C6 + `evidence/dt/
+  20261212-vendor-dt-rear-features.md`):** the vendor rear stack
+  is far richer than our graph — three rear modules (main cell 0
+  →CSIPHY1, ultrawide 1→CSIPHY2, tele 2→CSIPHY0/cci1), per-module
+  `qcom,actuator*` VCMs (cam_vaf 2.8-3.0 V → our fixed-focus
+  gap), `qcom,eeprom*` factory calibration (:540/:632/:362 →
+  nothing consumed today), `qcom,camera-flash1/2/3`
+  (flash/torch-source phandles → no torch/strobe),
+  `sensor-position-yaw 0xb4/roll 0x5a` orientation metadata, and
+  exact `rgltr-load-current` per rail. Follow-up capture flagged:
+  rpmh regulator + LED device nodes sit outside the archived
+  subtrees (cheap second adb dump when slot a is next up).
+- **50/50 c1 split window - final step in progress (2026-12-12):**
+  owner switched to slot b (`qbootctl -s a` earlier; the agent's
+  `fastboot --set-active=b` job timed out waiting because the
+  owner had already flipped it - no agent flash/erase in the
+  window); Fedora booted with new `fap_home` (sda15 ext4
+  LABEL=fap-home, `home.mount`/`var-lib-flatpak.mount` unmasked). Black screen
+  root cause: fresh `fap_home` lacked `/home/phone`, so
+  `sddm-helper` died on chdir — `mkdir -p /home/phone && chown
+  1000:1000` + sddm restart restored the greeter (DSI
+  `card1-DSI-1: connected` confirmed healthy). Caveats pinned:
+  `partprobe` absent on the phone; `fap_home` start 64039788 is
+  81920 B off a 256-LBA boundary (mkfs.ext4 warning), differing
+  from the dry-run's predicted alignment. Restore pass 1
+  (phone-user rsync) hit `Permission denied` on top-level
+  `/home` dirs + a mid-run broken pipe (30,880/538,522 files);
+  pass 2 re-running with the documented root wrapper
+  `--rsync-path=/home/phone/sudo-rsync.sh` (sudo -A + askpass,
+  per the manifest's pass-3 methodology — the manifest's restore
+  snippet at :25 omitted it) is in flight; verify 538,522 files
+  before declaring the split milestone closed.
+
 - Build note (reproducible, not a rule): `atl-mini-vm:~/Develop/fedora-atomic-phone`
   is a **plain copy, not a git checkout**, so a workstation edit only reaches
   the build after `scp`ing the file; `cmd_dtb` writes `stage/<name>.dtb` in the

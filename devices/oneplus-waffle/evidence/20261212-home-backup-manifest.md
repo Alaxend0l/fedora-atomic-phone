@@ -22,5 +22,9 @@ Pass history (methodology for the next backup):
     stays the ssh socket. Incremental over pass 1's tree.
 
 Restore into the new fap_home after the c1 repartition:
-  rsync -aHAX --numeric-ids ~/Develop/fap-backups/20261212-phone-home/
-         atl-oneplus12:/home/
+  rsync -aHAX --numeric-ids --rsync-path=/home/phone/sudo-rsync.sh \
+      ~/Develop/fap-backups/20261212-phone-home/ atl-oneplus12:/home/
+  (the --rsync-path root wrapper is REQUIRED, same as pass 3 above:
+  a plain phone-user restore cannot mkdir /home/atl-root,
+  /home/.waydroid-images or /home/.var-lib-flatpak/* - 11
+  'Permission denied' + skipped dirs on the 2026-12-12 pass 1.)

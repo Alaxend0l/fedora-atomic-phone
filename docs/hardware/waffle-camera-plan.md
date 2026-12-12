@@ -256,6 +256,62 @@ still streams (default/software IPA), but expect uncorrected exposure/white-
 balance until a tuning file exists; budget for that gap before
 Open-Camera-under-ATL is declared working.
 
+### C6 — Rear periphery & image quality (opened 2026-12-12, from the live vendor DT dump)
+
+C5 declared the rear `ov64b` streaming path PASS; the run-41 follow-up
+dump of the live vendor devicetree (`evidence/dt/
+20261212-vendor-dt-slotA.tar.gz`, sha `40c40614`, analysis in
+`evidence/dt/20261212-vendor-dt-rear-features.md`) shows the vendor
+drives a much richer rear stack than our graph. These are the
+grounded, per-parameter roadmap items — each is a separate
+stage-sized task, none started:
+
+1. **Autofocus VCMs** — `qcom,actuator0/1/2` on `cci0@ac15000`/
+   `cci1@ac16000` (phandle-resolved `eeprom-src`/`actuator-src`
+   rows, decompiled lines :570/:676/:390), rails `cam_vio` 1.8 V
+   + `cam_vaf` 2.8–3.0 V (`rgltr-min/max = <0x1b7740 0x2dc6c0>`).
+   Our media graph has no actuator subdev → the rear is
+   fixed-focus; a mainline `dw9714`/`dw9763`-class driver bind +
+   `V4L2_CID_FOCUS_ABSOLUTE` control is the AF gap.
+2. **Factory EEPROM calibration** — `qcom,eeprom0/1/2` per module
+   (:540/:632/:362) hold lens-shading/AWB/white-level blobs the
+   vendor HAL loads at probe. We bind `eeprom@54` to `at24` but
+   consume nothing → the color/shading-accuracy delta flagged in
+   C5's tuning-file note; nvmem-cell plumbing + libcamera
+   `sensor-scalar`-style calibration import is the quality gap.
+3. **LED flash/torch** — `qcom,camera-flash1/2/3`
+   (`flash-source = <0x5f6 0x5f7>`, `torch-source = <0x5fa
+   0x5fb>`, `switch-source = <0x600>`; sensors ref them via
+   `led-flash-src`). No flash subdev → no torch/strobe/HDR-flash
+   behavior. The LED-class devices sit behind phandles outside the
+   archived subtrees — a second read-only `adb` dump of
+   `soc/regulators` + `soc/i2c@*` LED nodes (while slot `a` is
+   booted) resolves their I2C addresses first.
+4. **Orientation metadata** — `sensor-position-yaw = <0xb4>`
+   (180°), `roll = <0x5a>` (90°), `pitch = <0x00>` on ALL four
+   modules: the vendor's authoritative per-module mounting angles;
+   our stack hardcodes rotation. Transcribe as DT properties and
+   feed the libcamera/EXIF orientation path.
+5. **Exact rail loads** — `rgltr-load-current` per rail (main
+   module: `cam_vana` 0x493e0=300 mA, `cam_vdig` 0x124f80=1.2 A,
+   `cam_vio` 0x927c0=600 mA; actuator `cam_vaf` 300 mA) at
+   min==max fixed volts — mirror in our regulator constraints for
+   brown-out-free simultaneous ramps.
+6. **Three rear modules, not one** — the map: `cam-sensor0`
+   (main → CSIPHY1), `cam-sensor1` (ultrawide → CSIPHY2),
+   `cam-sensor2` (tele → CSIPHY0, `cci1`); we bring up exactly
+   one. Each additional module is one more DT endpoint +
+   mainline-probed sensor driver (`ov64b` family/`imx` tele) on an
+   existing CCI bus — mostly transcription, no new crossbar
+   unknowns (CSID routing for CSIPHY0/1/2 is the same full-CSID
+   family the PASSing rear already uses).
+
+Ordering note: items 1–2 (AF + calibration) move the needle on
+"how the rear *looks and behaves*" the most and are the natural
+follow-ups once Open-Camera-under-ATL exercises the C5 path;
+item 3's follow-up dump is cheap whenever slot `a` is next
+booted.
+
 ## 6. How other projects stand (external prior art, searched 2026-12-02, updated 2026-12-11)
 
 | Project | Device/SoC | Camera state | Relevance |
