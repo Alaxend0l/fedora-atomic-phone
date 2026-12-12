@@ -75,8 +75,21 @@
  * (the 2-lane subset on the other physical pins; count 2 and the
  * 373500000 rate stay, so patch 0025 + imx615.ko 820cc756... are
  * unchanged - DT-only flash).
+ * 0053 flash batch (2026-12-12): all sensor-side axes are now
+ * closed (tables 0024/0025/0026/0049/0050, post-0x0100 settle
+ * 0023/0051, power_on 0052; CSIPHY registers 0035-0048) and the
+ * 0049 negative was confounded by a cross-artifact lane mismatch
+ * (vendor row 0x0303=0x04 vs live data-lanes=<0 1>, audit
+ * probes/20261212-imx615-dt-endpoint-audit.out). This batch
+ * tests the one coherent vendor-NATIVE 4-lane configuration:
+ * data-lanes <0 1 2 3> + link-frequencies 455000000 (the base
+ * dts :1704-1708 cells, 0020-grounded Sony 0x0303=0x04 mapping)
+ * with driver constants (patch 0053) and the mode row's 0x0303
+ * following the same lane count - the probe (:1119/:1134)
+ * forces constants == DT, and 0020 grounds 0x0303 == lanes,
+ * so all three move as ONE config, not three variables.
  */
 &imx615_ep {
-	data-lanes = <0 1>;
-	link-frequencies = /bits/ 64 <373500000>;
+	data-lanes = <0 1 2 3>;
+	link-frequencies = /bits/ 64 <455000000>;
 };

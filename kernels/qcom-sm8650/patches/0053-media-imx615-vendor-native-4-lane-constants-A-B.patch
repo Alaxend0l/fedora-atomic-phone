@@ -1,0 +1,55 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: vendor-native 4-lane constants for the 0053 DT flash (A/B 0053)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+With every sensor-side axis closed (tables 0024/0025/0026/
+0049/0050, post-0x0100 settle 0023/0051, power_on 0052) and
+the CSIPHY register axis closed (0035-0048), the only
+un-varied axes are HOST-side DT cells. The 0049 negative was
+confounded by a cross-artifact lane mismatch (vendor row
+0x0303=0x04 vs live data-lanes=<0 1>, audit
+20261212-imx615-dt-endpoint-audit.out). This A/B tests the
+one coherent vendor-NATIVE 4-lane configuration; the dtsi
+(0053, repo commit) sets data-lanes=<0 1 2 3> +
+link-frequencies=455000000 (base dts :1704-1708).
+
+Driver-side pieces forced by that DT, all ONE config:
+- IMX615_NUM_DATA_LANES 2 -> 4 (probe :1119 rejects
+  num_data_lanes != constant, so it MUST equal the DT),
+- IMX615_LINK_FREQ 373500000 -> 455000000 (probe :1134
+  requires the constant in the endpoint list),
+- mode_3264x2448_regs { 0x0303, 0x02 } -> { 0x0303, 0x04 }
+  (0050's flip was for the 2-lane DT; 0020-grounded Sony
+  mapping 0x0303 = data lanes restores the vendor row's
+  native value under the 4-lane DT).
+Occurrence counts asserted 1/1/1; 2 hunks. Rear ov64b DT and
+qcom-camss are untouched. Requires owner flash/reboot (DTB
+change); the ko is swapped via the usual recipe after boot.
+
+diff -u snapshot delta on the 0052-state tree, reverse
+dry-run verified.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -67,8 +67,8 @@
+ #define IMX615_INCLK_RATE		24000000
+ 
+ /* CSI2 HW configuration */
+-#define IMX615_LINK_FREQ		373500000LL /* A/B 2026-12-11 C3: vendor preview_setting: pclk 24MHz*0xF9/(0x0301=5*0x0305=4)=298.8 MHz, x10/8 = 373500000 */
+-#define IMX615_NUM_DATA_LANES		2
++#define IMX615_LINK_FREQ		455000000LL /* A/B 0053 flash: vendor-native 4-lane config; base dts :1704-1708 cell 0x1b1ebfc0 = 455000000 (stage-1 original) */
++#define IMX615_NUM_DATA_LANES		4 /* A/B 0053 flash: DT data-lanes=<0 1 2 3>; probe :1119 enforces equality */
+ 
+ #define IMX615_PIXEL_ARRAY_WIDTH		6560
+ #define IMX615_PIXEL_ARRAY_HEIGHT		4928
+@@ -432,7 +432,7 @@
+ 	{ 0x034e, 0x07 },
+ 	{ 0x034f, 0x40 },
+ 	{ 0x0301, 0x05 },
+-	{ 0x0303, 0x02 }, /* A/B 0050: match live DT data-lanes=<0 1> (0049 row wrote 0x04) */
++	{ 0x0303, 0x04 }, /* A/B 0053: vendor-native 4 lanes, matching the 4-lane DT (0050 flipped for 2-lane DT) */
+ 	{ 0x0305, 0x04 },
+ 	{ 0x0306, 0x01 },
+ 	{ 0x0307, 0x24 },

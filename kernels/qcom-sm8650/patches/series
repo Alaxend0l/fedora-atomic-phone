@@ -29,3 +29,4 @@
 0050-media-imx615-normal-video-0x0303-2-lane-A-B.patch
 0051-media-imx615-30ms-settle-vendor-row-A-B.patch
 0052-media-imx615-datasheet-minimal-power-on-delays-A-B.patch
+0053-media-imx615-vendor-native-4-lane-constants-A-B.patch
