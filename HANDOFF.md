@@ -1248,6 +1248,15 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    setup in probe/runtime_resume). Next: sample after each
    clk enable. Phone runs ko `db6bd36a`; C5 re-measurement
    on clean `2b6924d2` due soon.**
+   **0044 measured (`20261212-0044-base-clk-mux-bracket-ab.out`,
+   ko `0b3ab0aa`): NEGATIVE - `base_clk_mux` is NULL on
+   SM8650 (`camss-csiphy.c:754-764`), so the reset->
+   `lanes_enable` window has ZERO MMIO writes; front
+   bit2 is set by a non-MMIO step in
+   `csiphy_set_power_legacy` (runtime_resume/regulator/
+   clk_set_rate/enable_irq). Next: sample inside
+   `csiphy_runtime_resume()`. Phone runs ko `0b3ab0aa`;
+   C5 re-measurement on clean `2b6924d2` due soon.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

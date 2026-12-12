@@ -1559,4 +1559,25 @@ diff our DT against (endpoint lane positions, link-frequency value).
   sample `0x10B0` in `csiphy_runtime_resume()`/probe after each
   clk enable; the C5 re-measurement on clean `2b6924d2` is due
   soon (0035–0043 never changed run behaviour).
+- **0044 A/B (2026-12-12, `20261212-0044-base-clk-mux-bracket-ab.out`):
+  NEGATIVE — `base_clk_mux` is NULL on SM8650, so the reset→
+  `lanes_enable` window contains ZERO MMIO writes.** ko
+  `0b3ab0aa` hot-swapped, run 14. `mux-pre`/`mux-post` `0x10B0`
+  samples never appear in the journal for any PHY: `camss-csiphy.c:754-764`
+  maps `base_clk_mux` only for `CAMSS_8x16/8x39/8x53/8x96` and
+  sets it `NULL` otherwise, so `if (csiphy->base_clk_mux)`
+  never runs on SM8650. Combined with 0043 (`reset` all `0x0`)
+  and 0041 (pre-enable `0x4`), the front bit2 set moment must
+  be a **non-MMIO** step in `csiphy_set_power_legacy(on=1)`:
+  `pm_runtime_resume_and_get` (:218), `regulator_bulk_enable`
+  (:224), `clk_set_rate` (:231), `camss_enable_clocks` (:237)
+  or `enable_irq` (:245) — a clock-domain/regulator state
+  change, consistent with 0042's rear `0xff` (clock-gated
+  read) vs `0x0` pattern. Run 14 behaviour identical to runs
+  4–13. Gate: modules.builtin 539 0-delta, ov64b `ec5b799b`/
+  imx615 `61f099b8` unchanged; build exit 0 first try, both
+  repos md5 `325cb994`/series `8a1dcab3` pre-build. Phone runs
+  ko `0b3ab0aa`. Next axis: sample `0x10B0` inside
+  `csiphy_runtime_resume()` after each clk enable and after
+  `regulator_bulk_enable` to name the exact non-MMIO setter.
 - (append next findings here, newest last, with `file:line` or journal quotes)

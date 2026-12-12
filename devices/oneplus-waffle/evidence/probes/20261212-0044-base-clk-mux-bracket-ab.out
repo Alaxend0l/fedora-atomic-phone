@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0044 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 0b3ab0aa (0025-0028+0035-0044) swapped via
+# swap-camss-0044.sh; rear-verify-sfmt.sh run 14. 0044 bracketed
+# the base_clk_mux read-modify-write in csiphy_stream_on_legacy
+# with named CMN_CSI_COMMON_STATUSn(0) = 0x10B0 samples
+# (mux-pre before 'if (csiphy->base_clk_mux)', mux-post after
+# the writel), testing whether the clk-mux write is the front
+# imx615 bit2 set moment between csiphy_reset() (0043: all 0x0)
+# and lanes_enable (0041: 0x4).
+# Values (run 14): NO mux-pre/mux-post journal lines AT ALL -
+# for any PHY. Structural finding (camss-csiphy.c:754-764):
+#   if (version == CAMSS_8x16 || 8x39 || 8x53 || 8x96)
+#           base_clk_mux = ioremap(res->reg[1]);
+#   else    base_clk_mux = NULL;
+# SM8650 takes the NULL branch, so 'if (csiphy->base_clk_mux)'
+# never runs and the write is skipped on this platform.
+# Verdict: NEGATIVE for the clk-mux hypothesis, plus a
+# structural narrowing: with base_clk_mux NULL, the entire
+# csiphy_reset() -> lanes_enable window (0043 0x0x3 -> 0041
+# pre-enable 0x4) contains ZERO MMIO writes in the waffle
+# 3ph-1-0/legacy path. The front bit2 set moment
+# must be one of the non-MMIO steps in
+# csiphy_set_power_legacy(on=1):
+#   pm_runtime_resume_and_get (:218, runtime_resume clk gets/
+#     enables),
+#   regulator_bulk_enable (:224),
+#   csiphy_set_clock_rates_legacy (:231, clk_set_rate),
+#   camss_enable_clocks (:237, clk_prepare_enable of
+#     csiphy->clock[]),
+#   enable_irq (:245),
+#   hw_ops->reset (0x0 at all points, 0043).
+# That is: a clock-domain/regulator state change - consistent
+# with 0042's rear 0xff (clock-gated read) vs 0x0 pattern.
+# Run 14 behaviour identical to runs 4-13: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN
+# +1. Gate: modules.builtin 539 (0-delta), ov64b ec5b799b /
+# imx615 61f099b8 unchanged. Build clean first try (exit 0);
+# both repos md5 325cb994 / series 8a1dcab3 pre-build.
+# Phone runs ko 0b3ab0aa (NOT C5-accepted 2b6924d2).
+# Next axis: sample 0x10B0 inside csiphy_runtime_resume()
+# (after each camss_enable_clocks of csiphy->clock[]) and
+# after regulator_bulk_enable to name the exact non-MMIO step
+# that brings the front D-PHY status word to 0x4.
+
+== run 14 probe output (ko 0b3ab0aa) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260859 -> 260870 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 19 -> 20 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 17 -> 18 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 26 -> 27 (delta 1), raw 0 bytes ==
+
+== 0044 mux bracket lines: none (journal 15 min window, no mux-pre/mux-post for any PHY) ==
