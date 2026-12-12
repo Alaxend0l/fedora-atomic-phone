@@ -1956,4 +1956,27 @@ diff our DT against (endpoint lane positions, link-frequency value).
   mapping (host DT/ko), (c) D-PHY vs C-PHY `bus-type`
   (DT-flash reversible). Phone: camss `2b6924d2` + imx615
   `13b3a0a3` + `ov64b ec5b799b`.
+- **0059 A/B (2026-12-12, `20261212-0059-csiphy4-2-lane-mask-ab.out`,
+  camss ko swap, NO flash): clamping the D-PHY `ctrl5`
+  data-lane loop to 2 lanes for CSIPHY4 (`id==4` guard,
+  expected `0xd5→0x81`, matching the module's `0x0303=0x02`
+  read-back) is **VOID — two process slips pinned**: (1) v1
+  clamped `csiphy_get_lane_mask`, which the D-PHY path
+  recomputes locally at `:1874` and only C-PHY consumes
+  (v1 build also exit 2 until the 2ph ops impl was
+  signature-synced); (2) **`modprobe qcom_camss` on the
+  already-loaded module is a silent no-op** — the swap never
+  `rmmod`s camss (run-24 panic rule), so runs 30 *and* 31
+  served `ctrl5=0xd5` from the OLD in-memory driver despite
+  on-disk `7c719108`/`432602b7`. A ko code change to a
+  never-rmmod'able module needs a module reload = **owner
+  reboot** (still reversible without opening the phone; the
+  accepted camss can be restored by file copy). Gate: v2
+  build `1797077460` exit 0, camss `4d29476d → 432602b7`,
+  ov64b `ec5b799b` 0-delta, 539; rear `+11`/201 MB intact
+  both runs; tree v1-apply residue reverse-patched
+  (`git apply -R` from kept `/tmp/on-mini-*` baselines)
+  before FORWARD-CHECK-OK. Phone: on-disk camss `432602b7`
+  (not loaded), in-memory = accepted lineage, imx615
+  `13b3a0a3`, ov64b `ec5b799b`.
 - (append next findings here, newest last, with `file:line` or journal quotes)

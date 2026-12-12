@@ -1,0 +1,42 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss-csiphy: clamp CSIPHY4 D-PHY ctrl5 to 2 lanes (A/B 0059)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+The imx615 module's own CCI read-back says 0x0303=0x02 (0057:
+ret 0 despite the vendor-standard 0x04 write; 0058 confirmed the
+write path lands), while the flashed DT drives CSIPHY4 with
+data-lanes = <0 1 2 3> (0053): ctrl5=0xd5 enables 4 D-PHY
+data-lane receivers for a 2-lane emitter. 0059 clamps the
+ctrl5 enable loop in csiphy_lanes_enable to 2 lanes for
+CSIPHY4 only (id==4 guard -> 0x80|BIT(0)|BIT(2)=0x81); the
+C5-accepted rear CSIPHY0 keeps 0xd5. ko-only, NO flash, one
+variable on top of 0058. v1 note pinned: clamping
+csiphy_get_lane_mask instead was the WRONG site - the D-PHY
+path recomputes ctrl5 locally (:1874) and get_lane_mask is
+only consumed for C-PHY (run 30 showed ctrl5=0xd5 with v1).
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1872,7 +1872,19 @@
+ 	}
+ 
+ 	val = CSIPHY_3PH_CMN_CSI_COMMON_CTRL5_CLK_ENABLE;
+-	for (i = 0; i < c->num_data; i++)
++	/* FAP 0059 v2 (ko-only, NO flash): the imx615 module's
++	 * own CCI read-back says 0x0303=0x02 (0057: ret 0
++	 * despite the vendor-standard 0x04 write; 0058 proved
++	 * the write path), while the flashed DT drives
++	 * data-lanes <0 1 2 3> (0053). Clamp the D-PHY ctrl5
++	 * data-lane enable loop to 2 lanes for CSIPHY4 ONLY
++	 * (id==4 guard): 0x80|BIT(0)|BIT(2) = 0x81, was 0xd5.
++	 * The rear CSIPHY0 (C5-accepted, ctrl5=0xd5) is
++	 * untouched. v1 clamped csiphy_get_lane_mask instead,
++	 * which the D-PHY path recomputes locally and only
++	 * C-PHY consumes (run 30: ctrl5 still 0xd5) - pinned.
++	 */
++	for (i = 0; i < c->num_data && (csiphy->id != 4 || i < 2); i++)
+ 		val |= BIT(c->data[i].pos * 2);
+ 	if (c->is_cphy)
+ 		val = lane_mask;

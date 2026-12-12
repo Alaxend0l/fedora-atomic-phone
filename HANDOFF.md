@@ -1442,6 +1442,16 @@ CSIPHY4 lane-pin mapping (DT/ko), D-PHY vs C-PHY
 bus-type (DT flash). Audit addendum: 1856 row has
 duplicate last-write-wins pairs (another DaDDevil
 artifact).**
+   **0059 VOID (`20261212-0059-csiphy4-2-lane-mask-ab.out`,
+on-disk camss `432602b7`): CSIPHY4 ctrl5 clamp to 2 lanes
+(0xd5->0x81 expected) never executed - `modprobe
+qcom_camss` on a loaded module is a silent no-op (never
+rmmod rule), so runs 30/31 ran the OLD in-memory camss
+(journal ctrl5=0xd5 both). v1 wrong-site slip also
+pinned (get_lane_mask vs lanes_enable :1874). Next:
+OWNER reboot (reversible, no opening) to load the
+on-disk ko, then re-verify 1-link graph + rear +11 +
+front ctrl5=0x81.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0059 A/B (2026-12-12, atl-oneplus12, camss ko hot-swap,
+# NO flash): clamp the D-PHY ctrl5 data-lane enable loop in
+# csiphy_lanes_enable to 2 lanes for CSIPHY4 only (id==4
+# guard), matching the imx615 module's CCI read-back
+# 0x0303=0x02 (0057). RESULT: VOID - the new camss.ko never
+# entered memory (see modprobe no-op below); rear control
+# intact throughout.
+# Patch 0059 v2 (md5 daaa273b, series d4a35b03 both repos):
+# one hunk in camss-csiphy-3ph-1-0.c:
+#   for (i = 0; i < c->num_data && (csiphy->id != 4 || i < 2); i++)
+#       val |= BIT(c->data[i].pos * 2);
+# Expected on the front: ctrl5 0xd5 -> 0x81 (0x80|BIT(0)|BIT(2));
+# rear CSIPHY0 stays 0xd5. Single variable on top of 0058
+# (imx615 13b3a0a3: 0xBCF1 in, fab2 dropped, 0x0303=0x02).
+# TWO process slips pinned (both valuable):
+# (1) v1 clamped the WRONG function: csiphy_get_lane_mask
+#     (:1798) computes lane_mask but the D-PHY path of
+#     csiphy_lanes_enable recomputes ctrl5 locally (:1874,
+#     BIT(pos*2) => 0x80|0x01|0x04|0x10|0x40=0xd5) and only
+#     the C-PHY branch consumes lane_mask. Build v1
+#     (1797077151) first failed exit 2 (camss-csiphy-2ph-1-0.c
+#     :189 incompatible-pointer - the ops prototype change
+#     missed the 2ph impl), fixed to a 4-file patch, then run
+#     30 exposed the wrong-site choice. v2 abandons the
+#     prototype change entirely (csiphy already in scope).
+# (2) modprobe no-op: swap-camss-0059.sh unbinds the four
+#     sensor i2c devices and installs the new ko, but NEVER
+#     rmmod's qcom_camss (the run-24 panic rule) - so
+#     'modprobe qcom_camss' on the already-loaded module is a
+#     silent no-op and the OLD in-memory driver (accepted
+#     2b6924d2 lineage) kept serving CSIPHY4: run 30 (ko
+#     7c719108 on disk) AND run 31 (ko 432602b7 on disk) both
+#     logged 'CSIPHY4 enabled: ctrl5=0xd5' with the v2 clamp
+#     in the on-disk ko. The camss-side variable was never
+#     executing: VOID, not NEGATIVE. A ko code change to a
+#     never-rmmod'able module needs a module reload - which
+#     on this phone means an OWNER reboot (reversible, no
+#     phone opening), not a file swap.
+# Gate (v2, after build): build 1797077460 exit 0;
+# qcom-camss.ko 4d29476d -> 432602b7 (the variable),
+# ov64b.ko ec5b799b 0-delta, modules.builtin 539, imx615.ko
+# 13b3a0a3 0-delta; ko sha identical mini -> phone.
+# Tree-state handling: the failed v1 build (exit 2) left
+# 0059-v1 applied in the mini-vm tree; reconstructed the v1
+# body from the kept /tmp/on-mini-* baselines and
+# 'git apply -R' restored the 0058 state before the v2
+# FORWARD-CHECK-OK (md5 28299c40 v1 -> daaa273b v2).
+# rear-verify-sfmt.sh runs 30/31 (/tmp/opencode/rear-verify-sfmt30.out,
+# rear-verify-sfmt31.out):
+#   ov64b 6-0010: csid0 +11, raw 201098240 bytes (rear never broke:
+#     the old in-memory driver kept the C5-accepted behavior)
+#   imx615 3-0010: csid4 +1, raw 0 bytes (unchanged wall)
+#   media-ctl -p: all four sensors 1 link after both swaps
+#   (21 entities '1 link' checked pre-run-31; the script's
+#   'grep -c "link \["' printed 0 = wrong grep pattern, pinned)
+# Journal (run 31, 13:12:03-13:13:07):
+#   CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+#   (0xd5 = the OLD in-memory driver, NOT the on-disk v2 0x81)
+#   streamed: readback 0x0100=0x01 0x0303=0x02
+#   status0 CLK=0x0 Ln=0x0 / status1 CLK=0x1 Ln=0x5
+# Next step needs an OWNER action that is still fully
+# reversible WITHOUT opening the phone: a reboot so the
+# on-disk qcom-camss-0059.ko (432602b7) actually loads
+# (agents never reboot the phone). After boot: verify all
+# four entities show 1 link (cold-boot C3 rule) before
+# probing; rear must re-pass +11/201 MB on the new camss,
+# then read ctrl5 on the front. If reboot is unwanted,
+# restore the accepted on-disk camss by re-copying the
+# 4d29476d/2b6924d2 ko (file copy, no flash).
+# Phone state: on-disk camss 432602b7 (0059-v2, NOT loaded),
+# in-memory camss = pre-0059 (accepted lineage), imx615
+# 13b3a0a3 (0058, loaded), ov64b ec5b799b.
