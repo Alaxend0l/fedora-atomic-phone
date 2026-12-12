@@ -1088,9 +1088,14 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   (ov64b.ko `ec5b799b…`, `qcom-camss` kept `2b6924d2…`): Kamoso
   `configuring streams: (0) 1280x720-ABGR8888/sRGB`, **`msm_csid0` +900 in
   30 s = 30.0 fps**, `c5-acc-shot.png` viewfinder mean 22.8/255 = visible
-  (dim-room) content, not flat grey. Remaining human step: owner red-dot
-  confirmation. Open follow-up (not a C5 gate): IPA mid-stream exposure
-  changes never reach the ov64b pixel array. Patch-file gotcha hit 3x this
+  (dim-room) content, not flat grey. **Owner acceptance check done
+  (2026-12-12, hands on the phone): the live viewfinder tracks physical
+  movement and shows what is BEHIND the phone — correct for the rear
+  `ov64b`; the front `imx615` remains the gated C4 axis, which is why
+  Kamoso (a webcam app) has no rear/front switch and this is not a
+  defect.** C5 acceptance: PASS. Open follow-up (not a C5 gate): IPA
+  mid-stream exposure changes never reach the ov64b pixel array.
+  Patch-file gotcha hit 3x this
   session: hand-written `@@ -L,N` counts must match context+additions
   exactly — dry-run `patch -p1` AND `git apply --check` against a
   `git reset --hard <base> + series` tree before starting `kernel --full`.

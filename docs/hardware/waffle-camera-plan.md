@@ -1142,8 +1142,10 @@ diff our DT against (endpoint lane positions, link-frequency value).
   (`deviceObjectId=ov64b` in `~/.config/kamosorc`): `configuring streams:
   (0) 1280x720-ABGR8888/sRGB`, **`msm_csid0` +900 in 30 s = 30.0 fps**,
   screenshot `c5-acc-shot.png` center mean 22.8/255 (visible content in the
-  dim room, not flat grey). Owner red-dot eyeball remains the last human
-  step. Hand-written `.patch` hunk-count gotcha hit 3x (0034): `@@ -L,N`
+  dim room, not flat grey). **Owner physical check (2026-12-12): moving the
+  phone, the viewfinder tracks the scene BEHIND it — correct rear-camera
+  behavior for `ov64b` (front `imx615` is still gated at C4, and Kamoso as
+  a webcam app has no rear/front toggle). C5 acceptance: PASS.** Hand-written `.patch` hunk-count gotcha hit 3x (0034): `@@ -L,N`
   counts must match context+del/add exactly — always `patch -p1 --dry-run`
   AND `git apply --check` against a `git reset --hard <base> + series` tree
   before `kernel --full` (line anchors 3438/3465 verified against the
