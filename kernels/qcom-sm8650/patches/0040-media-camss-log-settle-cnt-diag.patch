@@ -1,0 +1,40 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: log link_freq/timer_clk/settle_cnt (diagnostic 0040)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0039 localized the front imx615 wall to lanes_enable/settle
+(20261212-0039-named-irq-bank-clear-ab.out: fresh modprobe,
+enable dump already shows named bank b0=0x4). The 2.1.2 research
+map (20261212-research-csiphy-2x-status-map.out) supplies the
+D-PHY settle reference: ui = 1e12/link_freq/2; t_hs_settle =
+85000 + 6*ui; settle_cnt = t_hs_settle/timer_period - 6 - but
+neither tree logs the values this driver actually computes.
+
+0040 is read-only: at csiphy_lanes_enable, log link_freq,
+timer_clk_rate, the computed settle_cnt and cphy flag for every
+PHY, grounding the 0041 single-variable change (force the front
+imx615 settle to the formula value vs the driver default).
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1392,6 +1392,18 @@
+ 	int i;
+ 
+ 	settle_cnt = csiphy_settle_cnt_calc(link_freq, csiphy->timer_clk_rate);
++	/* FAP diagnostic 0040 (read-only): log the inputs and the
++	 * computed D-PHY settle_cnt of the 2.1.2
++	 * csiphy_settle_cnt_calc formula (ui=1e12/link_freq/2,
++	 * t_hs_settle=85000+6*ui, settle=t_hs_settle/timer_period-6)
++	 * for every PHY at lanes_enable, before 0041 changes the
++	 * front imx615 value as a single variable
++	 * (20261212-research-csiphy-2x-status-map.out).
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable settle: link_freq=%lld timer_clk=%u settle_cnt=0x%x cphy=%d\n",
++		 csiphy->id, (long long)link_freq, csiphy->timer_clk_rate,
++		 settle_cnt, c->is_cphy);
+ 	if (c->is_cphy) {
+ 		if (link_freq <= 1200000000ULL)
+ 			settle_cnt = 0x35;
