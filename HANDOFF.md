@@ -1239,6 +1239,15 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    pin the word as reset/idle-state dependent. Next: sample
    inside `csiphy_reset()`. Phone runs ko `3862352f`; C5
    re-measurement on clean `2b6924d2` still pending.**
+   **0043 measured (`20261212-0043-csiphy-reset-ab.out`, ko
+   `db6bd36a`): `0x10B0` is `0x0` at all three
+   `csiphy_reset()` points on every PHY - DOUBLE NEGATIVE:
+   front bit2 is neither a power-on default nor set by
+   reset; with 0041 the set moment is between
+   `csiphy_reset()` and `lanes_enable` (clock/power-domain
+   setup in probe/runtime_resume). Next: sample after each
+   clk enable. Phone runs ko `db6bd36a`; C5 re-measurement
+   on clean `2b6924d2` due soon.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
