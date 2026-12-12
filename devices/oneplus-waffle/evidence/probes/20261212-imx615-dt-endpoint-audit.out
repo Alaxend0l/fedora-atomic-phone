@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# imx615 DT endpoint audit (2026-12-12, zero-build: live
+# /proc/device-tree + decoded snapshot + repo parse):
+# after 0049 (vendor normal_video mode row, NEGATIVE,
+# 20261212-0049-vendor-normal-video-ab.out), axis 1 asked
+# whether the DT endpoint cells (link-frequency/lane count)
+# mismatch the sensor tables.
+# LIVE ground truth (phone, ko state run 20):
+#   /proc/device-tree/soc@0/geniqup@8c0000/i2c@884000/camera@10/port/endpoint
+#   data-lanes:        00000000 01000000   -> <0 1> (2 lanes)
+#   link-frequencies:  60284316           -> 0x16432860 = 373,500,000
+# Decoded flashed snapshot
+# (fap-build/snapshots/20261211-c4-full-preview-row/
+#  sm8650-oneplus-waffle-fap-install.dtb, dtc rc=0):
+#   endpoint { data-lanes = <0x00 0x01>;
+#              link-frequencies = <0x00 0x16432860>; }  (:2097-2098)
+#   - matches live; the C3-era a25d067 dtsi override is what
+#   is flashed (repo &imx615_ep block, dtsi :79-82).
+# Driver constants (built tree imx615.c):
+#   :70 #define IMX615_LINK_FREQ 373500000LL (C3 comment)
+#   :71 #define IMX615_NUM_DATA_LANES 2
+#   :1119 probe REJECTS num_data_lanes != 2, :1134 requires
+#   373500000 in the endpoint list -> probe succeeds, so live
+#   DT + driver agree at 2 lanes / 373.5 MHz.
+# Sensor-side lane register (patch 0020 grounding: Sony docs
+# map 0x0303 = number of data lanes; 0020's own A/B tried
+# lanes-1=0x03 for 4 lanes):
+#   built preview row (0026): { 0x0303, 0x04 }, { 0x0303, 0x02 }
+#     -> final on-wire value 0x02 (matches the 2-lane DT)
+#   0049 vendor normal_video row: { 0x0303, 0x04 } (single
+#     write) -> sensor drives 4 data lanes while CSIPHY4 is
+#     configured for 2 (<0 1>).
+# FINDING: the 0049 negative is confounded by a lane-count
+# mismatch ACROSS artifacts (sensor 0x0303=0x04 vs DT
+# data-lanes=<0 1>), the exact class of mismatch a
+# one-anchor-per-build CSIPHY ladder structurally cannot see
+# (AGENTS.md 'audit-before-the-next-A/B build', 1bd0920).
+# Neither vendor mode row was ever written with 0x0303=0x02
+# against this DT. Action: 0050 = 0049's normal_video row with
+# the single 0x0303 value 0x04 -> 0x02 (sensor ko swap only,
+# no flash/reboot; accepted camss 2b6924d2 stays).
+# Repo-drift note: the working dtsi (a25d067, C3 run 2) IS
+# the flashed state - but future checks must still read the
+# live cells + decoded snapshot, not trust either side alone.
+
+== live /proc/device-tree cells (od -An -tx4) ==
+data-lanes:
+ 00000000 01000000
+link-frequencies:
+ 00000000 60284316
+
+== decoded flashed snapshot (cam-c4.dts :2096-2099) ==
+						endpoint {
+							data-lanes = <0x00 0x01>;
+							link-frequencies = <0x00 0x16432860>;
+							remote-endpoint = <0x5e>;

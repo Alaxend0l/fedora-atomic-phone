@@ -1,0 +1,41 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: normal_video row with 0x0303=0x02 for the live 2-lane DT (fix A/B 0050)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+DT endpoint audit (20261212-imx615-dt-endpoint-audit.out,
+zero-build: live /proc/device-tree + decoded snapshot
+20261211-c4-full-preview-row): the flashed + live endpoint is
+data-lanes = <0 1> (2 lanes) at link-frequencies 0x16432860
+(373,500,000), and the driver's own constants agree
+(imx615.c:70-71 IMX615_LINK_FREQ 373500000 /
+IMX615_NUM_DATA_LANES 2; probe :1119/:1134 enforces both).
+The 0049 vendor normal_video row writes sensor 0x0303 = 0x04
+(4 data lanes per the 0020-grounded Sony mapping) while
+CSIPHY4 is configured for 2 - a cross-artifact lane mismatch
+the CSIPHY anchor ladder could not see. The 0026 preview row
+'s last 0x0303 write is 0x02, matching the DT; 0049's single
+write is 0x04.
+
+0050 changes exactly ONE value in mode_3264x2448_regs:
+{ 0x0303, 0x04 } -> { 0x0303, 0x02 } (occurrence count
+asserted 1 inside the 2448 table). Everything else stays the
+0049 normal_video block (frame 0x0C1A=3098, line time 0x0260)
+and the accepted qcom-camss.ko 2b6924d2; sensor ko swap only,
+no flash/reboot.
+
+diff -u snapshot delta on the 0049-state tree (1 hunk),
+reverse dry-run verified.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -432,7 +432,7 @@
+ 	{ 0x034e, 0x07 },
+ 	{ 0x034f, 0x40 },
+ 	{ 0x0301, 0x05 },
+-	{ 0x0303, 0x04 },
++	{ 0x0303, 0x02 }, /* A/B 0050: match live DT data-lanes=<0 1> (0049 row wrote 0x04) */
+ 	{ 0x0305, 0x04 },
+ 	{ 0x0306, 0x01 },
+ 	{ 0x0307, 0x24 },
