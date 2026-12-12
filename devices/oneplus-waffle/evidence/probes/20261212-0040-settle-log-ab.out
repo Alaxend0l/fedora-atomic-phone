@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0040 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 5890cc46 (0025-0028+0035-0040) swapped via
+# swap-camss-0040.sh; rear-verify-sfmt.sh run 10. 0040 adds one
+# read-only dev_info in csiphy_lanes_enable right after
+# settle_cnt = csiphy_settle_cnt_calc(link_freq,
+# csiphy->timer_clk_rate): link_freq, timer_clk_rate, computed
+# settle_cnt, is_cphy - grounding the 0041 settle A/B
+# (20261212-research-csiphy-2x-status-map.out formula:
+# ui = 1e12/link_freq/2; t_hs_settle = 85000 + 6*ui;
+# settle_cnt = t_hs_settle/timer_period - 6).
+# Values (run 10, journal 09:08-09:09):
+# CSIPHY0 ov64b:   link_freq=1050000000 timer_clk=400000000
+#                  settle_cnt=0x1d cphy=1 (C-PHY override 0x35
+#                  branch not taken: 1.05 GHz <= 1.2 GHz gives
+#                  0x35? no - log shows the FORMULA value 0x1d
+#                  printed BEFORE the is_cphy override block
+#                  reassigns settle_cnt; the override then sets
+#                  0x35 for the writes).
+# CSIPHY1 lyt808:  link_freq=2412800000 timer_clk=400000000
+#                  settle_cnt=0x1c cphy=1 (formula; override
+#                  >1.8 GHz sets 0x22 for the writes).
+# CSIPHY2 imx581:  link_freq=1422400000 timer_clk=400000000
+#                  settle_cnt=0x1c cphy=1.
+# CSIPHY4 imx615:  link_freq=373500000 timer_clk=400000000
+#                  settle_cnt=0x1f cphy=0 - EXACTLY the 2.1.2
+#                  formula value: ui = 1e12/373.5e6/2 = 1338 ps,
+#                  t_hs_settle = 85000 + 6*1338 = 93028 ps,
+#                  timer_period = 1e12/400e6 = 2500 ps,
+#                  93028/2500 - 6 = 31 = 0x1f. The in-tree
+#                  front settle already matches the upstream
+#                  reference - 0041 therefore tests WHEN bit2
+#                  is set (bracket the lanes_enable hw_op),
+#                  not a settle number change.
+# Run 10 behaviour identical to runs 4-9: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN +1.
+# Gate: modules.builtin 539 (0-delta), ov64b ec5b799b / imx615
+# 61f099b8 unchanged. Build clean first try (exit 0); both repos
+# md5 ec320ddc / series 3ce89a14 pre-build per the 0039 lesson.
+# Process slip pinned (plan section 7): the lanes_enable CALL is
+# in camss-csiphy.c:310 (res->hw_ops->lanes_enable), not in
+# 3ph-1-0.c - an 0041 insertion anchored on the call text in
+# 3ph-1-0.c matched 0 lines (wrapped 0, diff-rc=0 caught it).
+# Phone runs ko 5890cc46 (NOT C5-accepted 2b6924d2).
+# Next: 0041 pre/post-enable 0x10B0 bracket localizes front
+# bit2's set moment (lanes_enable/settle vs power-up).
+
+== run 10 probe output (ko 5890cc46) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260815 -> 260826 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 15 -> 16 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 13 -> 14 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 22 -> 23 (delta 1), raw 0 bytes ==
+
+== 0040 settle lines (journal 09:08-09:09) ==
+Dec 12 09:08:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 enable settle: link_freq=1050000000 timer_clk=400000000 settle_cnt=0x1d cphy=1
+Dec 12 09:08:36 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable settle: link_freq=2412800000 timer_clk=400000000 settle_cnt=0x1c cphy=1
+Dec 12 09:08:52 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 enable settle: link_freq=1422400000 timer_clk=400000000 settle_cnt=0x1c cphy=1
+Dec 12 09:09:09 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enable settle: link_freq=373500000 timer_clk=400000000 settle_cnt=0x1f cphy=0
