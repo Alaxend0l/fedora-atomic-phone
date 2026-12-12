@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0054 A/B (2026-12-12, atl-oneplus12, module-only hot-swap,
+# NO flash - the 0053 4-lane/455 MHz DTB stays):
+# writing the vendor's missing 0xBCF1,0x00 "disable embedded
+# line" init pair is NEGATIVE - csid4 +1, 0 frames, the same
+# wall; rear control intact.
+# Patch 0054 (md5 52502e1d, series bb7155da both repos):
+# appends { 0xBCF1, 0x00 } as the LAST imx615_init_regs pair,
+# matching the vendor position (imx615-mtk.c:996-997, the
+# only occurrence in the file) per the count-verified audit
+# 20261212-imx615-init-block-audit.out. Single variable:
+# mode tables, constants, fab2 delta, DT stay at 0053.
+# Gate (after verdict, per 0050 lesson): build 1797074695
+# exit 0; qcom-camss.ko 4d29476d (0-delta vs 0053 build),
+# ov64b.ko ec5b799b (0-delta), modules.builtin 539,
+# imx615.ko e8e9e553 -> 4c76e65a (the variable); ko md5
+# a62f7809 verified on both hops (mini -> workstation ->
+# phone /home/phone/imx615-0054.ko).
+# Pre-build patch checks: git apply --check FORWARD-CHECK-OK
+# against the built 0053 tree (byte-identical snapshot md5
+# 43ae1084); the -R reverse dry-run correctly failed on the
+# pre-0054 tree (nothing to reverse yet) - forward is the
+# valid pre-build orientation, reverse applies post-build.
+# Swap: swap-imx615-0054.sh (guarded unbind from run 24's
+# fix) -> 12:26:09 "Sony IMX615 sensor identified
+# successfully (id 0x0615, fab 0xb4)", 3-0010 bound, on-disk
+# ko 4c76e65a.
+# rear-verify-sfmt.sh run 25 (/tmp/opencode/rear-verify-sfmt25.out):
+#   ov64b 6-0010: csid0 12 -> 23 (+11), raw 201098240 bytes (C5 control)
+#   lyt808 5-001a: csid1 +1, 0 bytes; imx581 4-001a: csid2 +1, 0 bytes
+#   imx615 3-0010: csid4 2 -> 3 (+1), raw 0 bytes
+# Front stream-on journal (12:26:59-12:27:14 window):
+#   CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0xd5 ctrl7=0x7a
+#   CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+#   CSIPHY4 status1: CLK=0x1 Ln0=0x1 Ln1=0x5 Ln2=0x5 Ln3=0x5
+# Note pinned: status1 Ln0 reads 0x1 here vs 0x5 in run 24 -
+# a per-run state-sample difference on the data-lane status
+# word, verdict unchanged (irq +1, 0 frames).
+# Verdict: NEGATIVE. The embedded-line hypothesis is dead as
+# a sole cause: with 0xBCF1=0x00 written at the vendor
+# position, frames still never reach the RDI0 filter. Next
+# audit-identified variable: 0055 drop the ungrounded
+# fab-0xb4-only delta {0x574B,1},{0x5765,33}
+# (imx615.c:381/:923, absent from the vendor file entirely).
+# Phone state: accepted camss 2b6924d2 + imx615 4c76e65a
+# (0054) + ov64b ec5b799b on the 0053 4-lane DTB.

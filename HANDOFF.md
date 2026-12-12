@@ -1395,6 +1395,15 @@ fab-0xb4-only delta {0x574B,1},{0x5765,33}
 CSID lane_cnt audited clean. Next: 0054 add 0xBCF1,
 0055 drop fab2 - both module-only, NO owner flash
 needed.**
+   **0054 measured (`20261212-0054-bcf1-embedded-line-ab.out`,
+imx615 `4c76e65a`, no flash): the vendor `0xBCF1,0x00`
+"disable embedded line" pair at its vendor position is
+NEGATIVE - csid4 +1, 0 frames, rear +11/201 MB intact.
+Embedded-line-as-sole-cause hypothesis dead (status1
+Ln0 sample 0x1 vs 0x5 pinned as noise). Next: 0055
+drop the ungrounded fab-0xb4 delta {0x574B,1},
+{0x5765,33} - the only remaining audit-identified
+sensor-side deviation.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

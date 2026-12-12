@@ -1,0 +1,34 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: write vendor 0xBCF1,0x00 "disable embedded line" init pair (A/B 0054)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+The count-verified init-block audit (20261212-imx615-init-block-audit.out)
+shows the vendor imx615_init_setting (imx615-mtk.c:751-997) ends with the
+pair 0xBCF1,0x00 commented "//disable embedded line" (:996-997), written
+exactly ONCE in the whole vendor file, while our imx615_init_regs (238
+pairs) lacks it - 0024's "238-pair verbatim" extraction missed it too, so
+no run ever disabled the embedded-data line. An enabled embedded line is
+the strongest mechanistic fit for the wall: lanes electrically alive
+(CSIPHY4 status0/1 transitions), csid4 irq +1, 0 frames through the RDI0
+VC/DT filter. Single variable: append the one pair at the vendor position
+(last, after 0xEA4E); mode tables, constants, fab2 delta and DT stay at
+the 0053 state (4-lane/455 MHz).
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -375,6 +375,12 @@
+ 	{ 0xEA4C, 0x00 },
+ 	{ 0xEA4D, 0x00 },
+ 	{ 0xEA4E, 0x00 },
++	/* FAP 0054: vendor imx615-mtk.c:996-997 last init pair
++	 * "//disable embedded line". Absent from every prior run
++	 * (0024's 238-pair extraction missed it too); an enabled
++	 * embedded-data line fits the csid4 +1 / 0-frame wall.
++	 */
++	{ 0xBCF1, 0x00 },
+ };
+ 
+ /* Fab2-specific settings, applied after the common initialization table. */
+

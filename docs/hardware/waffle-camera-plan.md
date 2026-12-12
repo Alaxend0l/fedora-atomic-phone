@@ -1851,4 +1851,22 @@ diff our DT against (endpoint lane positions, link-frequency value).
   match → `lane_regs_sm8650`, CSID gen2 auto lane_cnt
   (`camss-csid-4-7.c:97`). Next: 0054 add `0xBCF1,0x00`,
   0055 drop the fab2 delta — both module-only, no flash.**
+- **0054 A/B (2026-12-12, `20261212-0054-bcf1-embedded-line-ab.out`,
+  module-only, NO flash): writing the vendor's missing
+  `0xBCF1,0x00` "disable embedded line" pair at the vendor
+  position (last, `imx615-mtk.c:996-997`) is NEGATIVE —
+  `csid4 +1, 0 frames`; rear `+11`/201 MB control intact.**
+  Gate after verdict: build `1797074695` exit 0, camss
+  `4d29476d`/ov64b `ec5b799b` 0-delta, `modules.builtin` 539,
+  `imx615.ko e8e9e553 → 4c76e65a` (the variable), ko md5
+  `a62f7809` verified on both hops. Pre-build `git apply
+  --check` forward OK on the byte-identical 0053 tree (the
+  `-R` reverse dry-run correctly fails pre-build — nothing to
+  reverse; forward is the valid pre-build orientation).
+  Journal nuance pinned: `status1 Ln0=0x1` this run vs `0x5`
+  at run 24 — per-run sample difference, verdict unchanged.
+  The embedded-line hypothesis is dead as a sole cause; next
+  audit axis: 0055 drop the ungrounded fab-0xb4 delta
+  `{0x574B,1},{0x5765,33}`. Phone: camss `2b6924d2` +
+  imx615 `4c76e65a` + `ov64b ec5b799b` on the 0053 DTB.
 - (append next findings here, newest last, with `file:line` or journal quotes)
