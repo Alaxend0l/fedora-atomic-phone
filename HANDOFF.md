@@ -1706,6 +1706,28 @@ snapshot + reboot.**
   cells byte-identical; caveat pinned that the ko tables assume
   24 MHz, so a positive CSID activity signal makes the
   consistent 19.2+840 MHz re-grounding (0068) the follow-up.
+- **Run 45 measured - 0067 XCLK 19.2 MHz, VOID via a new probe-time
+  gate (2026-12-12, `probes/20261212-0067-mclk19p2-ab.out`, OWNER
+  flash `1b4a5e94…` + reboot):** the flashed DTB proved its cell
+  (`dmesg: inclk frequency mismatch: expected 24000000, got
+  19200000`) but imx615.c :67 `IMX615_INCLK_RATE 24000000` +
+  :1096-1099 `rate != IMX615_INCLK_RATE -> -EINVAL` rejects at
+  PROBE (mechanical equality gate, same class as the :1154 lane
+  and :1168 link_freq mirrors) - the sensor never binds, so NO
+  CSID observable ran: the 19.2 MHz hypothesis is NOT yet tested.
+  Next: 0068 ko mirror (INCLK_RATE 24000000 -> 19200000) + ko
+  swap + owner reboot; DTB `ef2c5c91` stays. **Black-screen
+  incident on this boot (fixed, unrelated to 0067):** fap-home
+  ext4 `EFSBADCRC` on inode 14417975
+  (`/phone/.cache/mesa_shader_cache/84`; superblock first error
+  Nov 05, last 21:01 - ~40 min BEFORE the flash) -> fsck exit 4
+  -> home.mount dead -> sddm `exit code 127` loop. Fix without
+  reboot: mask the respawning `systemd-fsck@` unit (it kept
+  re-taking /dev/sda15, 3x 'is in use'), offline `e2fsck -f -y`
+  (corrupt dir salvaged, 3 cache inodes -> /lost+found), mount
+  + `systemctl restart sddm` -> kwin_wayland live. c1
+  partition-alignment caveat stays open as a corruption-risk
+  candidate.
   Flash artifact pinned: the boot_b image is the **uniLoader**
   (header v4, kernel-only; `cmd_images`), which does NOT carry
   the board DTB - the flashed DTB is the separately staged

@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+================================================================================
+0067 A/B run 45 (2026-12-12, atl-oneplus12, OWNER flash boot_b + reboot):
+front imx615 XCLK 19.2 MHz -> ko IMX615_INCLK_RATE equality gate rejects
+at PROBE: VOID for the streaming question, new -22 signature pinned
+================================================================================
+Flash gate executed by owner: fap-boot_b.img sha256
+1b4a5e942d170c1ec66a374c7acf1cd0e25070c40e93a715e2957845d8a77432
+(snapshot 20261212-0067-mclk19p2, embeds install.dtb ef2c5c91e6bd5389...)
++ reboot to slot b. bootargs 'fap.slot=b'; kos byte-identical to run 40
+(qcom-camss 4899826b, imx615 fc08601e, ov64b ec5b799b - sha256sum on the
+boot).
+
+== DT cell landed (the one variable) ==
+dmesg:
+  [    6.211772] imx615 3-0010: inclk frequency mismatch: expected 24000000, got 19200000
+  [    6.212990] imx615 3-0010: HW configuration is not supported: -22
+  [    6.214296] imx615 3-0010: probe with driver imx615 failed with error -22
+'got 19200000' is direct proof the flashed fap-install DTB carries
+assigned-clock-rates = <19200000> on camera@10 (fdtget pre-flash: 124f800).
+
+== New rejection point pinned (not the known link_freq -22) ==
+imx615.c :67 #define IMX615_INCLK_RATE 24000000; :1096-1099
+  rate = clk_get_rate(imx615->inclk);
+  if (rate != IMX615_INCLK_RATE) { dev_err(...); return -EINVAL; }
+A mechanical probe-time equality on the XCLK, same class as the :1154
+lane-count and :1168-1174 link_freq membership gates (0053/0060
+mirrors). The sensor never binds -> no media entity, no STREAMON, so
+NONE of the CSID observables (0063-v2 settle ladder, 0064 five-CSID
+counters, raw bytes) ran. Run 45 is VOID for the streaming question:
+the 19.2 MHz hypothesis is NOT tested, only the DT plumbing proved.
+Distinct from the known cold-boot transient 'probe -22 when ko
+link_freq != DT cell': the dev_err string names inclk.
+
+== Black-screen incident on this boot (fixed, unrelated to 0067) ==
+Screen stayed black after the reboot; kernel was healthy
+(is-system-running 'running', DSI-1 connected, 0 failed units). Chain:
+  systemd-fsck@fap-home: 'fap-home: UNEXPECTED INCONSISTENCY' exit 4
+  -> home.mount inactive (dead) -> sddm session 'exit code 127' loop
+  -> black screen (startplasmamobile unreachable at session start).
+Superblock error record: inode 14417975 __ext4_find_entry:1626
+EFSBADCRC, FIRST error Nov 05 01:00:04 (RTC epoch, an earlier boot),
+LAST error Dec 12 21:01:24 - ~40 min BEFORE this flash (21:42), so the
+0067 flash did not cause it. debugfs ncheck: 14417975 =
+/phone/.cache/mesa_shader_cache/84 (disposable GPU shader cache).
+Fix (agent, no reboot/flash): mask the respawning systemd-fsck@ unit
+(it kept re-taking /dev/sda15: 'is in use' x3), e2fsck -f -y offline:
+corrupt directory salvaged, 3 inodes (14419896-98) reconnected to
+/lost+found, ref counts fixed, Pass 5 clean; unmask, mount /home,
+systemctl restart sddm -> kwin_wayland live on seat0 (session 110).
+Loss surface: mesa_shader_cache entries only. Known c1 alignment
+caveat (fap_home start 64039788, 81,920 B off a 256-LBA boundary,
+next-steps item 3) stays open as a corruption-risk candidate.
+
+== Verdict + next ==
+0067 DTB alone: VOID (probe gate). The streaming A/B needs the ko
+mirror first: patch 0068 = IMX615_INCLK_RATE 24000000 -> 19200000
+(same mechanical equality-mirror pattern as 0053 lane count / 0060),
+ko swap + OWNER reboot (kos carry no srcversion), DTB stays ef2c5c91.
+Caveat re-pinned: mode tables stay byte-identical (grounded on
+24 MHz), so a positive run measures 19.2 MHz XCLK with the 24 MHz-
+scaled rows; the consistent (19.2, 840 MHz cell) re-grounding remains
+the PASS-spelling follow-up.
