@@ -1,0 +1,50 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: second pre-enable 0x10B0 read (diagnostic 0047)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0046 exhausted the MMIO-write hypothesis: every writel from
+probe to lanes_enable is bracketed at 0x10B0 = 0x0 (0042 x4,
+0043 x3, 0044 NULL, 0045 x5, 0046 x2), yet 0041's single
+pre-enable sample at the lanes_enable call reads 0x4
+(20261212-0041-lanes-enable-bracket-ab.out). Code inspection
+shows the hwver-post (:249) -> pre-enable (:310) gap holds
+only pure local computation (get_lane_mask,
+camss_get_link_freq) - same thread, no sleep, no I2C, no
+MMIO - so microsecond async settling cannot explain 0x0 ->
+0x4 either. The remaining variable is the read site itself.
+
+0047 (read-only, 1 hunk) adds a SECOND read of
+CMN_CSI_COMMON_STATUSn(0) = 0x10B0 (pre-enable2) immediately
+before res->hw_ops->lanes_enable, microseconds after 0041's
+pre-enable. Decision: pre-enable 0x0 + pre-enable2 0x4 -> the
+first read itself changes the word (read-to-clear/set
+side-effect); both 0x4 -> 0046's hwver-post and 0041 disagree,
+re-examine call ordering; both 0x0 -> 0041's 0x4 was a
+one-off, re-check 0041 evidence.
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
+@@ -408,6 +408,21 @@
+ 		 "CSIPHY%d pre-enable irq-status0: b0=0x%x\n",
+ 		 csiphy->id,
+ 		 readl_relaxed(csiphy->base + 0x10B0));
++	/* FAP diagnostic 0047 (read-only): SECOND read of
++	 * named CMN_CSI_COMMON_STATUSn(0) = 0x10B0 at the
++	 * pre-enable point, right before
++	 * res->hw_ops->lanes_enable - 0046 showed 0x0 at
++	 * hwver-post (end of set_power,
++	 * 20261212-0046-hwver-ctrl6-ab.out) and 0041
++	 * showed 0x4 at the single pre-enable sample
++	 * (20261212-0041-lanes-enable-bracket-ab.out);
++	 * same thread, zero MMIO between. Does a second
++	 * read reproduce 0x4?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d pre-enable2 irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 	csiphy->res->hw_ops->lanes_enable(csiphy, cfg, link_freq, lane_mask);
+ 	/* FAP diagnostic 0041 (read-only): same word
+ 	 * immediately after the lanes_enable hw_op returns.
