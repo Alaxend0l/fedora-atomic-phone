@@ -135,6 +135,23 @@ ext4 root labelled `fap-root` (Fedora 45 + Plasma Mobile, user `phone`).
   Ground truth for DT questions is the *live* cells
   (`/proc/device-tree/...`) and the decoded flashed snapshot, not
   the repo dtsi alone (the working tree can lag the last flash).
+- **The DaDDevil `waffle` tree is a convenient base, not ground
+  truth.** Treat its driver content as unverified third-party
+  porting: audit claims against the vendor reference (count-verified
+  table/set diffs, grep for constructs the vendor lacks) before
+  trusting them or A/B'ing on top of them. Measured 2026-12-12
+  (`20261212-imx615-init-block-audit.out`): `imx615_init_regs`
+  (`9359fc748:139`) differs from the vendor `imx615_init_setting`
+  in 4 values (`0x3C7E/F=0x01/0x01` where the vendor comments
+  "register version" `0x02/0x09`; `0x3C17=1` vs `0`; `0x9004`
+  `0x1F` vs `0x15`), *omits* the vendor's final `0xBCF1,0x00`
+  "//disable embedded line" pair, *adds* `0xE186` (0 occurrences
+  in the whole vendor file), and invents a `fab_id==0xb4` branch
+  (`:923`) writing `0x574B/0x5765` the vendor file never mentions
+  — three of those deviations individually A/B-tested NEGATIVE
+  (0054/0055/0056). Same-tree artifacts with independent evidence
+  (the C5-accepted `ov64b`, the booting base kernel) stay
+  accepted: the rule is audit-before-trust, not rejection.
 
 ## Build environment (verified 2026-11-20)
 - macOS on Apple Silicon; `podman machine` (arm64, libkrun, 6 CPU, 2 GiB,
