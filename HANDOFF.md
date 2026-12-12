@@ -1507,10 +1507,27 @@ notifier) until swap + echo 6-0010 > .../ov64b/bind
 (16:06:13) recovery - no reboot. Rear control PASS
 +11/201098240 B; CSIPHY1/2 settle cphy=1 (0x1c).
 CONSEQUENCE: (a) audit-closed + (b) falsified (run 34)
-+ (c) falsified here -> NEW hypothesis class needed
-(sensor-side C-PHY mode rows the D-PHY table never
-programs, FPC power/reset sequencing, or a dead front
-flex) - pick it next. Phone: DTB bus-type <1> + <0 1
++ (c) falsified here -> list EXHAUSTED. Class (d)
+'sensor-side C-PHY mode rows' then AUDIT-CLOSED
+without an A/B (20261212-imx615-cphy-mode-reg-audit.
+out, no flash, owner-picked): MTK reference :218
+.mipi_sensor_type = MIPI_OPHY_NCSI2 (/*only concern
+if it is cphy*/) + :223 SENSOR_MIPI_4_LANE - the
+vendor stock model is D-PHY; its 0x01xx/0x03xx
+surface (0x0100, 0x0111-0x0114, 0x0301-0x0349) has
+NO C-PHY/PHY-select reg (cphy|phy_type grep hits
+only :218); our ko :434-442/:509-517 writes a subset
+the MTK rows contain; 0058 already A/B-ed 0x0303.
+Live I2C proof: 16:07:02 readback 0x0100=0x01 (ret 0)
+0x0303=0x02 (ret 0). LEDGER: a closed, b falsified
+34, c falsified 37, d closed -> remaining: (e)
+power/reset/XCLK TIMING of this FPC (needs vendor
+power-up grounding first; 0053/0058 covered order,
+not timings) or (f) dead front flex (OWNER hardware:
+open + reseat - b/c/d closures + silent wire under
+BOTH PHYs increasingly point here). (e)-grounding vs
+(f) decision pending with owner. Phone: DTB bus-type
+<1> + <0 1
 2> + 1050 MHz, on-disk camss 432602b7 + imx615
 3a80f863 + ov64b ec5b799b, graph 4x 1 link;
 reversible via 0060 v2 fap-boot_b.img 35396703.**
