@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+================================================================================
+0064 (five-CSID /proc/interrupts snapshot) - NEGATIVE for the
+"front digit arrives at a FULL CSID" candidate; run 42, 2026-12-12
+================================================================================
+
+Candidate under test (from the live vendor DT, evidence/dt/
+20261212-vendor-dt-slotA.md): the FULL csid0/1/2 `csiphy_rx_clk` =
+CAM_CC_CSID_CSIPHY_RX_CLK (52) shares CSIPHY4's `cam_cc_cphy_rx_clk_src`
+family while mainline drives CSID4 = `csid_lite1` (0xacd0000,
+CAM_CC_IFE_LITE_CPHY_RX_CLK 83) - so maybe the CSIPHY4 digit lives on
+a full CSID's rx and we watch the idle lite1.
+
+Zero-rebuild A/B (script /home/phone/0064-front-five-csid.sh, md5
+24b0ba6dfe246796fb6ebe2c4a0e993f both sides): same cold boot,
+kos byte-identical to run 40 (qcom-camss 4899826b 0063 v2, imx615
+fc08601e, ov64b ec5b799b - sha256 verified on this boot, no swap,
+no rebuild, no reboot, no flash), run-37 DTB. The ONLY variable is
+the observation: all five named `msm_csid0..4` /proc/interrupts
+counters around ONE imx615 stream attempt (imx615-sfmt.sh sequence
+verbatim). The ko-MMIO all-instance variant was NOT taken: readl of
+a CSID block whose cam_cc GDSC is unpowered risks an unreturnable
+bus hang (the phone must not hard-reset); /proc/interrupts needs no
+MMIO. This boot's IRQ mapping (names stable, numbers vary per boot):
+csid0=633 csid1=635 csid2=463 csid3=637 csid4=408.
+
+REAR CONTROL (rear-verify-sfmt.sh, same boot):
+  ov64b 6-0010: csid0 11 -> 22 (delta 11), raw 201098240 bytes PASS
+  lyt808 csid1 1 -> 2; imx581 csid2 1 -> 2; imx615 csid4 1 -> 2
+
+FRONT ATTEMPT (0064):
+  BEFORE: csid0=22 csid1=2 csid2=2 csid3=0 csid4=2
+  AFTER:  csid0=22 csid1=2 csid2=2 csid3=0 csid4=3
+  DELTAS: csid0=0 csid1=0 csid2=0 csid3=0 csid4=1, raw 0 bytes
+
+JOURNAL (0063 v2 dev_info, same boot) - the CSID-side ladder,
+front vs rear side by side:
+  CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1
+      lanes=3 assign=0x210 phy=4          <- bit24 C-PHY SELECTED
+      (0x01000000) + phy-num-sel (4+1)<<20 (0x00500000): the g1
+      'CSID decodes C-PHY as D-PHY' sub-cell stays CLOSED.
+  CSID4 stream=1 rdi0 cfg0=0x802b2140 (EN set) rx-mask=0x00000000
+      buf-mask=0x00000002                 <- g2 'frame-complete
+      masked' sub-cell stays CLOSED (BUF_DONE bit1 unmasked).
+  CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 +
+      rdi0-status=0x00000000              <- ONLY RESET_DONE.
+  CSID0 rear control (contrast): mid-stream ISR words
+      top=0x00002000 rx=0x00400077 buf_done=0x00004000
+      rdi0-status=0x00e11ff8 - the same ko reads REAL packet
+      events from a full CSID when one streams.
+
+VERDICT (NEGATIVE, with the honesty caveat pinned):
+- No UNDRIVEN instance (csid0/1/2/3, all idle) self-fires a single
+  packet IRQ while CSIPHY4+CSID4 are armed for the front: the
+  'digit secretly lands on another, already-powered CSID' shape of
+  the rx-clock-family candidate is dead as a PASSIVE effect.
+- Caveat: the idle full CSIDs' own GDSCs are off in this attempt,
+  so they COULD not count even if wired. The candidate's active
+  shape ('front should be ROUTED to a full CSID') is therefore NOT
+  falsified by this negative - it needs an enable A/B (media-ctl
+  csiphy4->csid0 link + stream csid0 with the front sensor: 0065).
+
+NEXT (0065, the active shape): one media-ctl routing change -
+front imx615 through FULL csid0 (csiphy-sd-index stays 4; our DT's
+csid0 csiphy_rx cell = 0x2c=52 per the vendor family) and read the
+same 0063 counters on csid0. Prediction: BUF_DONE/RX words on
+csid0 (like the rear's 0x4000/0x400077) => mainline's
+front-on-lite1 mapping is the bug; all-zero like csid4 => the
+digit never reaches ANY CSID rx and the fault is sensor/wire-side
+within our bring-up (re-opens the (f)-vs-driver delta).
