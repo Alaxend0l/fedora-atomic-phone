@@ -1442,16 +1442,20 @@ CSIPHY4 lane-pin mapping (DT/ko), D-PHY vs C-PHY
 bus-type (DT flash). Audit addendum: 1856 row has
 duplicate last-write-wins pairs (another DaDDevil
 artifact).**
-   **0059 VOID (`20261212-0059-csiphy4-2-lane-mask-ab.out`,
-on-disk camss `432602b7`): CSIPHY4 ctrl5 clamp to 2 lanes
-(0xd5->0x81 expected) never executed - `modprobe
-qcom_camss` on a loaded module is a silent no-op (never
-rmmod rule), so runs 30/31 ran the OLD in-memory camss
-(journal ctrl5=0xd5 both). v1 wrong-site slip also
-pinned (get_lane_mask vs lanes_enable :1874). Next:
-OWNER reboot (reversible, no opening) to load the
-on-disk ko, then re-verify 1-link graph + rear +11 +
-front ctrl5=0x81.**
+   **0059 NEGATIVE after owner reboot (`20261212-0059-
+csiphy4-2-lane-mask-ab.out`, camss `432602b7` now loaded):
+CSIPHY4 `ctrl5=0x85` clamp live (`0x80|BIT(0)|BIT(2)`;
+comment said 0x81 - arithmetic slip, code fine) and
+`status1 Ln2/Ln3 0x5->0x0` = FIRST A/B to move a status
+word, proving status1 Ln is the ENABLE-MASK ECHO, not
+lane activity (retrospective fix for runs 4-31). status0
+CLK=0x0 + csid4 +1/0 frames stand; rear re-PASS +11/201 MB
+on the new camss (id==4 guard held); runs 30/31 stay VOID
+(modprobe no-op on loaded module). Cold-boot ov64b unbind
+flake hit + bind-recovered. Phone now on the 0059 camss
+(accepted 2b6924d2 ko restorable by file copy + reboot).
+Next reversible axes: DT data-lanes permutation flash
+(clock routing) or vendor-HAL/OTP Tx power-up ordering.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

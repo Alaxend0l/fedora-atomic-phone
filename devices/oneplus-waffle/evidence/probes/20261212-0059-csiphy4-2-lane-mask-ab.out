@@ -71,3 +71,57 @@
 # Phone state: on-disk camss 432602b7 (0059-v2, NOT loaded),
 # in-memory camss = pre-0059 (accepted lineage), imx615
 # 13b3a0a3 (0058, loaded), ov64b ec5b799b.
+
+# ---- Run 32 (2026-12-12 13:15-13:19): REAL verdict after
+# owner reboot loads the on-disk qcom-camss-0059.ko
+# (432602b7 on disk = in memory now; kernel
+# 7.4.0-rc3-fap-waffle+).
+# Cold-boot C3 flake hit as expected: ov64b 6-0010 absent
+# from /sys/bus/i2c/drivers/ov64b/ at boot (imx615/lyt808/
+# imx581 bound but 0-link - the async master cannot complete
+# while one subdev is missing). Recovery: echo 6-0010 >
+# /sys/bus/i2c/drivers/ov64b/bind -> all four entities
+# 1 link, then probe.
+# rear-verify-sfmt.sh run 32 (/tmp/opencode/rear-verify-sfmt32.out):
+#   ov64b 6-0010: csid0 0 -> 11 (+11), raw 201098240 bytes
+#     (rear PASS on the NEW camss 432602b7: the id==4 guard
+#     kept CSIPHY0 at ctrl5=0xd5; boot-reset irq counters
+#     start at 0)
+#   imx615 3-0010: csid4 0 -> 1 (+1), raw 0 bytes
+# Front stream-on journal (13:19:36-13:19:51, 0048 sites on):
+#   enable settle: link_freq=455000000 settle_cnt=0x1e cphy=0
+#   CSIPHY4 enabled: settle_cnt=30 ctrl0=0x2 ctrl5=0x85 ctrl7=0x7a
+#     -> THE CLAMP IS LIVE: ctrl5 0x85 = 0x80|BIT(0*2)|BIT(1*2)
+#        (the patch comment's "=0x81" was a comment-only
+#        arithmetic slip: the D-PHY loop uses BIT(pos*2), so
+#        2 lanes = 0x80|0x01|0x04 = 0x85; code correct)
+#   streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+#   status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+#   status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x0 Ln3=0x0
+#     -> FIRST A/B to observably change a CSIPHY4 status word:
+#        Ln2/Ln3 0x5 -> 0x0 tracks ctrl5=0x85. Retrospective
+#        decode correction: 'status1 Ln=0x5' in runs 4-31 was
+#        the DATA-LANE ENABLE MASK echoed (0xd5 -> Ln0-3=0x5;
+#        0x85 -> Ln0-1=0x5, Ln2-3=0x0), NOT per-lane HS
+#        activity. The only live-input word remains
+#        status0 (CLK + Ln LP state), still all 0.
+# Verdict: NEGATIVE (first real measurement of this axis -
+# runs 30/31 stay VOID). Host CSIPHY4 now listens on exactly
+# 2 data lanes matching the sensor's 0x0303=0x02, enable
+# mask visible in status1, streaming latched (0x0100=1),
+# rear untouched - yet status0 CLK=0x0: the CSIPHY4 clock
+# lane pair still sees nothing electrical. With sensor
+# registers (0054-0058) and host lane count (0059) both
+# matched and varied, the clock-lane silence points at:
+# (a) the physical clock pair routing for this FPC (lane
+#     permutation incl. clock - only a DT data-lanes
+#     permutation flash or FEEDCFG-class remap could probe
+#     it, both reversible), or
+# (b) sensor MIPI Tx not actually driving pads despite
+#     0x0100=1 (vendor-HAL/OTP-gated Tx power sequence
+#     outside the MTK C file).
+# Phone state: in-memory camss 432602b7 (0059-v2, loaded at
+# reboot - NOT the 2b6924d2 accepted lineage; rear re-PASS
+# +11/201 MB on it), imx615 13b3a0a3 (0058), ov64b
+# ec5b799b, 4-lane/455 MHz DTB. Accepted camss restorable
+# by file copy + reboot (no flash).
