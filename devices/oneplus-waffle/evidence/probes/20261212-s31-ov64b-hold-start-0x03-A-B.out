@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 31: 0031 A/B - ov64b group-hold start 0x03 while streaming
+# Kernel: 7.4.0-rc3-fap-waffle+, ov64b.ko f8a1fcc2d3dab246d372b04d80ee18d1
+# 581bf70b48ac7f35097f1f08088dfd1d (built 2026-12-12, mini-vm, applied:
+# 0031), qcom-camss.ko 2b6924d2... (0028, unchanged). Swap:
+# /home/phone/swap-0031.sh; ladder /home/phone/s31-ladder.sh (same 2f
+# protocol, raw prefix s31-).
+
+== 0031 mid-stream ladder (set at ~0.4 s, buf5 pre / buf25 post) ==
+cmd e=16 g=256
+exposure: 16
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.17 (max 67 min 62)
+buf25 mean=64.17 (max 67 min 62)
+cmd e=128 g=256
+exposure: 128
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.19 (max 67 min 63)
+buf25 mean=64.17 (max 67 min 62)
+cmd e=512 g=256
+exposure: 512
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.17 (max 67 min 63)
+buf25 mean=64.20 (max 67 min 63)
+cmd e=1608 g=256
+exposure: 1608
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.18 (max 68 min 63)
+buf25 mean=64.15 (max 67 min 62)
+cmd e=3760 g=256
+exposure: 3760
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.19 (max 67 min 63)
+buf25 mean=64.18 (max 69 min 63)
+cmd e=1608 g=256
+exposure: 1608
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.19 (max 67 min 62)
+buf25 mean=64.18 (max 67 min 63)
+cmd e=1608 g=1024
+exposure: 1608
+analogue_gain: 1024
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.23 (max 75 min 59)
+buf25 mean=64.24 (max 74 min 57)
+cmd e=1608 g=4095
+exposure: 1608
+analogue_gain: 4095
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.32 (max 102 min 44)
+buf25 mean=64.36 (max 101 min 38)
+
+== verdict ==
+0031 (start 0x03 while streaming, 0x01 stopped; commit 0x11/0xa1):
+NEGATIVE.
+1. IN-SESSION effect = ZERO: buf5 vs buf25 in all 8 runs |delta| <=
+   0.03, e 16->3760 and g 256->4095 move nothing mid-stream.
+2. CROSS-SESSION also stays at noise level (e-ladder buf5 flat
+   64.17-64.19; g4095 buf5 64.32) - 0x03 does not arm the 0x11/0xa1
+   latch either.
+Full measured 0x3208 matrix on ov64b (set_ctrl path):
+  0027: 0x01 ... 0x11,0xa1 -> latch at next STREAMON (2f monotonic)
+  0029: 0x00 ... 0x11,0xa1 -> no latch (cross-session lost)
+  0030: 0x01 ... 0x10,0xa0 -> ~no latch (noise)
+  0031: 0x03 ... 0x11,0xa1 -> no latch (noise)
+No tested start/commit combination updates a RUNNING stream; only
+the mode tables' exact bracket commits, and only at stream start.
+The 0x3208 protocol axis is CLOSED as the in-session lever; next
+axis: whether mid-stream CCI writes physically reach the bus
+(ov64b_write_reg/regmap-cci tracing during a stream). 0031 removed
+from series (file kept as A/B record).

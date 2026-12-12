@@ -1,0 +1,65 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: ov64b: skip 0x3208 group hold while streaming (A/B)
+
+Upstream-Status: Inappropriate [A/B experiment, not for submission]
+
+The 0x3208 bracket matrix is fully measured (0027/0029/0030/0031):
+start 0x00/0x01/0x03 x commit 0x10/0xa0 vs 0x11/0xa1 - only the mode
+tables' 0x01 ... 0x11/0xa1 latches controls, and only at the next
+STREAMON (2f monotonic ladder). 0033 closed the remaining doubt about
+the call path: its WARN fired mid-stream ('set_ctrl id=9963793
+val=3760 while streaming'), proving s_ctrl DOES run while
+ov64b->streaming; the zero in-session effect of the earlier ladders
+was serialization - ov64b_set_stream holds ov64b->mutex across a
+~3.4 s init+mode rewrite, so a -c at stream+0.4 s lands post-EOF on a
+30-buf (~1.0 s) stream and only the next STREAMON applies it
+(probes/20261212-s33-ov64b-ctrl-state.out).
+
+0034 A/B single variable: while ov64b->streaming, skip the 0x3208
+writes entirely (start AND commit) - 0x3500 (exposure CIT), 0x3508
+(again) and 0x380E (LPFR) auto-latch at the next frame end on
+OmniVision parts without group hold. Stopped path stays bit-for-bit
+0027 (0x01 ... 0x11/0xa1), preserving the 2f cross-session latch.
+ret = 0 in the streaming branch keeps the shared 'if (ret) goto
+out_pm' a no-op; release_ret = 0 keeps 'if (!ret) ret = release_ret'
+harmless. A/B: same ladder on a longer stream; success = buf25
+separates from buf5 in-session; cross-session must stay monotonic.
+
+diff --git a/drivers/media/i2c/ov64b.c b/drivers/media/i2c/ov64b.c
+--- a/drivers/media/i2c/ov64b.c
++++ b/drivers/media/i2c/ov64b.c
+@@ -3438,8 +3438,18 @@ static int ov64b_set_ctrl(struct v4l2_ctrl *ctrl)
+ 	if (ret <= 0)
+ 		return ret;
+ 
+-	/* Frame length, exposure and gain must take effect in the same frame. */
+-	ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x01);
++	/* Frame length, exposure and gain must take effect in the same frame.
++	 * 0034 A/B: the 0x01 ... 0x11/0xa1 bracket latches only at the next
++	 * STREAMON (2f + 0029/0030/0031 matrix), while 0033's WARN proves
++	 * s_ctrl does run in-session (probes/20261212-s33-ov64b-ctrl-
++	 * state.out). While streaming skip 0x3208: 0x3500/0x3508/0x380E
++	 * auto-latch at frame end on OmniVision parts. ret = 0 keeps the
++	 * shared if (ret) goto out_pm below a no-op. Stopped = exact
++	 * 0027 path for the 2f cross-session latch. */
++	if (ov64b->streaming)
++		ret = 0;
++	else
++		ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x01);
+ 	if (ret)
+ 		goto out_pm;
+ 
+@@ -3465,5 +3465,9 @@ static int ov64b_set_ctrl(struct v4l2_ctrl *ctrl)
+-	release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x11);
+-	if (!release_ret)
+-		release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0xa1);
++	if (!ov64b->streaming) {
++		release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x11);
++		if (!release_ret)
++			release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0xa1);
++	} else {
++		release_ret = 0;
++	}
+ 	if (!ret)
+ 		ret = release_ret;

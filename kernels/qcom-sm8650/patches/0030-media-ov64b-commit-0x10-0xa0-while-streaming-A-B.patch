@@ -1,0 +1,50 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: ov64b: commit 0x10/0xa0 while streaming (A/B)
+
+Upstream-Status: Inappropriate [A/B experiment, not for submission]
+
+2f pinned the remaining control bug half (probes/20261211-s2f-
+ov64b-ladder.out:43-48): with 0027's bracket 0x3208=0x01 ...
+0x3208=0x11, 0x3208=0xa1, exposure/gain writes latch MONOTONICALLY
+across sessions (at the next STREAMON) but change nothing inside a
+running stream - Kamoso's live AE renders a dark-grey viewfinder.
+0029 then ruled out the start value (probes/20261212-s29-ov64b-hold-
+start-A-B.out): start 0x00 while streaming gave zero in-session
+effect AND lost the cross-session latch (g4095 buf5 64.35 vs 2f's
+78.85) - the 0x01 start is REQUIRED for the 0x11/0xa1 commit path,
+mirroring the mode tables (ov64b.c:2943/3136/3137).
+
+Remaining single variable: the COMMIT values. The mode lists end
+with 0x11/0xa1 ("sticky": applied at the next stream start -
+exactly 2f's observed behavior), while every sibling driver that
+runs live AE in this tree ends the hold with 0x10/0xa0
+(ov2740.c:68-69 GROUP_HOLD_END/LAUNCH, same in ov9734.c, ov5675.c).
+Keep 0027's 0x01 start unconditionally; use 0x10/0xa0 only while
+ov64b->streaming, 0x11/0xa1 while stopped, preserving the 2f cross-
+session path bit-for-bit. No other register, range or path changes.
+
+A/B: same 2f/s29 ladder; success = buf25 mean separates from buf5
+within the stream (e16->3760 and g256->4095 move the current
+stream's level); cross-session latch must stay monotonic.
+
+diff --git a/drivers/media/i2c/ov64b.c b/drivers/media/i2c/ov64b.c
+--- a/drivers/media/i2c/ov64b.c
++++ b/drivers/media/i2c/ov64b.c
+@@ -3462,9 +3462,14 @@
+ 		break;
+ 	}
+ 
+-	release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x11);
++	/* 0030 A/B: 0x11/0xa1 latches at next STREAMON (2f); siblings
++	 * (ov2740.c:68) end the hold with 0x10/0xa0 for live updates.
++	 * Streaming -> 0x10/0xa0, stopped -> 0x11/0xa1 (0027 kept). */
++	release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1,
++				       ov64b->streaming ? 0x10 : 0x11);
+ 	if (!release_ret)
+-		release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0xa1);
++		release_ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1,
++				       ov64b->streaming ? 0xa0 : 0xa1);
+ 	if (!ret)
+ 		ret = release_ret;
+ out_pm:

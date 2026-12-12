@@ -1069,6 +1069,31 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    flat dark grey in an unlit room — the same darkness appears in
    `jpegenc` files, exonerating the Qt GL viewfinder. Next C5 axis:
    in-session control commit for ov64b (0027 follow-up).
+- **C5 progress 3 (2026-12-12, runner `atl-mini-vm`, ov64b-only
+  hot-swaps, no flash): in-session A/B series 0029-0034 CLOSED, viewfinder
+  live at 30 fps on the clean build.** The 0x3208 bracket matrix on ov64b
+  is fully measured: `0027` start `0x01` + commit `0x11/0xa1` is the only
+  working bracket, committing at the NEXT STREAMON — `0029` (`0x00` start),
+  `0030` (`0x10/0xa0`), `0031` (`0x03`) and `0034` (no bracket at all) are
+  all NEGATIVE (probes `20261212-s29/s30/s31/s34-*.out`: `buf5==buf25` or
+  `buf10==buf90` in every run, cross-session latches regressed to noise).
+  The diagnostics explain why: `0033` (`20261212-s33-ov64b-ctrl-state.out`)
+  caught the WARN `set_ctrl id=9963793 val=3760 while streaming` — `s_ctrl`
+  DOES run in-session, but `ov64b_set_stream` holds `ov64b->mutex` across a
+  ~3.4 s init+mode rewrite (2800 CCI writes), serializing any `-c` to
+  ~3.45 s; with the full bracket the sensor still defers to the next
+  STREAMON. The fork's ov64b driver simply has no live-AE sequence. For C5
+  this is benign: libcamera sets controls pre-configure and they latch at
+  STREAMON (2f monotonic). Acceptance re-run on a clean `0027+0028` rebuild
+  (ov64b.ko `ec5b799b…`, `qcom-camss` kept `2b6924d2…`): Kamoso
+  `configuring streams: (0) 1280x720-ABGR8888/sRGB`, **`msm_csid0` +900 in
+  30 s = 30.0 fps**, `c5-acc-shot.png` viewfinder mean 22.8/255 = visible
+  (dim-room) content, not flat grey. Remaining human step: owner red-dot
+  confirmation. Open follow-up (not a C5 gate): IPA mid-stream exposure
+  changes never reach the ov64b pixel array. Patch-file gotcha hit 3x this
+  session: hand-written `@@ -L,N` counts must match context+additions
+  exactly — dry-run `patch -p1` AND `git apply --check` against a
+  `git reset --hard <base> + series` tree before starting `kernel --full`.
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

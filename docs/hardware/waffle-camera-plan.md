@@ -212,6 +212,13 @@ boot, every result pinned (negatives too), mirroring the USB-C matrix:
 Gate each rebuilt tree with rule 2 (`modules.builtin fd87ccfa…` 539, 0-delta
 vs the installed root, only `imx615.ko` differing in the handoff).
 
+Hand-written `.patch` files (the A/B style used since 0025): the `@@ -L,N`
+old-line count is easy to miscount, and `fap-waffle-build.sh`'s `apply_patches`
+only fails at build time. Verify every new patch against the tree it applies
+to — `scp` it to mini-vm and `patch -p1 --dry-run` inside
+`.../volumes/waffle-build/_data/linux-waffle` (the post-previous-patch state)
+before starting `kernel --full` (caught twice on 0029/0030).
+
 ### C3 — DTB/bootargs changes (needs rule-4 gate + rule-6 snapshot + owner flash)
 
 Only if C1/C2 point at the DT: bootargs `imx615.dyndbg=+p i2c_qcom.dyndbg=+p`
@@ -1102,4 +1109,43 @@ diff our DT against (endpoint lane positions, link-frequency value).
   the Qt GL viewfinder is exonerated. Next C5 axis: in-session
   control commit for ov64b (0027 follow-up), then re-check the
   red-dot/live-image acceptance.
+- **0029-0034 in-session A/B series CLOSED (2026-12-12, runner `atl-mini-vm`,
+  ov64b-only hot-swaps, no flash):** the 0x3208 bracket matrix is fully
+  measured on ov64b — `0027 (0x01...0x11/0xa1)` is the ONLY working bracket
+  and it commits at the NEXT STREAMON; `0029` start `0x00`
+  (`probes/20261212-s29-ov64b-hold-start-A-B.out`, NEGATIVE both axes),
+  `0030` commit `0x10/0xa0` (`20261212-s30-ov64b-commit-A-B.out`, NEGATIVE),
+  `0031` start `0x03` (`20261212-s31-ov64b-hold-start-0x03-A-B.out`,
+  NEGATIVE) and `0034` no-hold bare writes
+  (`20261212-s34-ov64b-skip-hold-A-B.out`, NEGATIVE both axes: buf10==buf90
+  in all 8 100-buf runs and cross-session flat) all fail. The diagnostics
+  relocate the mechanism: `0032` (`20261212-s32-ov64b-in-session-warn.out`)
+  showed no WARN/no `i2c_write`, but `0033`
+  (`20261212-s33-ov64b-ctrl-state.out`) proves `s_ctrl` DOES run in-session
+  (`set_ctrl id=9963793 val=3760 while streaming` WARN fired) — the earlier
+  zero-effect ladders were **mutex serialization**: `ov64b_set_stream` holds
+  `ov64b->mutex` across a ~3.4 s init+mode rewrite (2800 CCI writes at
+  ~1.1 ms), so a `-c` at stream+0.4 s executes at ~3.45 s, inside the
+  100-buf ladder's window (buf10 ~3.7 s) yet still changes nothing: the
+  STREAMON dump `exp val=256 is_new=0 has_changed=0` +
+  `[32-08-01],[35-00-00-01-00],[35-08-01-00],[32-08-11],[32-08-a1]` matches
+  the 2f latch model exactly. **Conclusion: the fork's ov64b driver has no
+  live-AE register sequence — every update needs `0x01...0x11/0xa1`, which
+  commits at stream start.** For C5 that is fine (libcamera sets controls
+  pre-configure; they latch at STREAMON, 2f-verified); IPA mid-stream AE
+  changes never reaching the pixel array stays an open follow-up.
+- **C5 final acceptance (2026-12-12, clean `0027+0028` build):** series
+  restored to `0027,0028`; rebuilt ov64b.ko `ec5b799b8b93858ec544affbe9e16a8d
+  a68411057ae339a8c4d57096aac9a24a` (non-deterministic rebuild sha),
+  hot-swapped via `/home/phone/swap-acc.sh` (qcom-camss stays `2b6924d2…`,
+  no flash, `fap-build/snapshots/*/SHA256SUMS` untouched). Kamoso
+  (`deviceObjectId=ov64b` in `~/.config/kamosorc`): `configuring streams:
+  (0) 1280x720-ABGR8888/sRGB`, **`msm_csid0` +900 in 30 s = 30.0 fps**,
+  screenshot `c5-acc-shot.png` center mean 22.8/255 (visible content in the
+  dim room, not flat grey). Owner red-dot eyeball remains the last human
+  step. Hand-written `.patch` hunk-count gotcha hit 3x (0034): `@@ -L,N`
+  counts must match context+del/add exactly — always `patch -p1 --dry-run`
+  AND `git apply --check` against a `git reset --hard <base> + series` tree
+  before `kernel --full` (line anchors 3438/3465 verified against the
+  0027+0028 tree).
 - (append next findings here, newest last, with `file:line` or journal quotes)

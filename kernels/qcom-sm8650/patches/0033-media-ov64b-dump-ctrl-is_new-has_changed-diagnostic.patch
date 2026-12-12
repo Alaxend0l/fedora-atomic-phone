@@ -1,0 +1,43 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: ov64b: dump ctrl is_new/has_changed (diagnostic)
+
+Upstream-Status: Inappropriate [A/B diagnostic, not for submission]
+
+0032 closed the "did the write reach the bus" question negatively:
+with i2c tracepoints armed (adapter 6 = ac16000.cci, a=0x10), the
+mid-stream `v4l2-ctl -c exposure=3760,analogue_gain=4095` after a
+pre-stream `-c exposure=256` produced NO i2c_write rows from the
+mid-set process and NO WARN from ov64b_set_ctrl (set-rc=0, 3038
+trace rows overall, journal clean) - see probes/20261212-s32-
+ov64b-in-session-warn.out. So s_ctrl is NOT invoked for a value
+change mid-stream on this tree: the 0029/0030/0031 bracket matrix
+tested register values that never get written in-session, and 2f's
+cross-session latch came from the pre-stream/suspend path.
+
+Diagnostic only - no functional change: at STREAMON
+(__v4l2_ctrl_handler_setup, ov64b.c:3652) print each cluster
+control's cur.val, is_new and has_changed, pinning the handler
+state the next s_ctrl sees: if is_new=0 mid-stream, the framework
+dedup path (v4l2_ctrl_set_ctrl: !is_new -> s_ctrl skipped) is the
+in-session root cause at the framework boundary; if is_new=1, s_ctrl
+runs but the pm gate (get_if_in_use) blocks it, and the WARN not
+firing must be re-explained. Either way the bug moves off the
+sensor register protocol.
+
+diff --git a/drivers/media/i2c/ov64b.c b/drivers/media/i2c/ov64b.c
+--- a/drivers/media/i2c/ov64b.c
++++ b/drivers/media/i2c/ov64b.c
+@@ -3650,5 +3650,12 @@ static int ov64b_start_streaming(struct ov64b *ov64b)
+ 
+ 	/* Set V4L2 controls */
++	/* 0033 diagnostic: pin handler state at the STREAMON boundary.
++	 * No functional change. */
++	dev_info(ov64b->dev, "set_ctrl state: exp val=%d is_new=%d has_changed=%d again val=%d is_new=%d has_changed=%d\n",
++		 ov64b->exp_ctrl->cur.val, ov64b->exp_ctrl->is_new,
++		 ov64b->exp_ctrl->has_changed,
++		 ov64b->again_ctrl->cur.val, ov64b->again_ctrl->is_new,
++		 ov64b->again_ctrl->has_changed);
+ 	ret = __v4l2_ctrl_handler_setup(&ov64b->ctrl_handler);
+ 	if (ret)
+ 		return ret;

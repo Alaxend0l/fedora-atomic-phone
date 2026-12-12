@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 32: 0032 diagnostic - does a mid-stream set_ctrl reach the I2C bus?
+# Kernel: 7.4.0-rc3-fap-waffle+, ov64b.ko 4afb0a939d12afc1e8c5933e49b316fd
+# 7e641978dd5311a5891b124f863ecdc2 (applied: 0032 - WARN in ov64b_set_ctrl
+# when ov64b->streaming). qcom-camss.ko 2b6924d2... (0028, unchanged).
+# Script /home/phone/s32-probe.sh (run under sudo): pre-stream -c
+# exposure=256,gain=256, 30-buf stream, trace_marker MIDSET at 0.4 s,
+# mid-stream -c exposure=3760,gain=4095 (set-rc=0), i2c tracepoints
+# (i2c_write/i2c_reply) armed on all adapters (6 = ac16000.cci, a=0x010
+# = ov64b).
+
+set-rc=0
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+== trace lines: i2c_write interleaved with the MIDSET marker ==
+13:        v4l2-ctl-33087   [006] ..... 29278.472326: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [01-03-01]
+14:        v4l2-ctl-33087   [006] ..... 29278.473355: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [01-02-01]
+15:        v4l2-ctl-33087   [006] ..... 29278.474203: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [01-02-01]
+16:        v4l2-ctl-33087   [006] ..... 29278.475063: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-01-48]
+17:        v4l2-ctl-33087   [006] ..... 29278.475954: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-03-02]
+18:        v4l2-ctl-33087   [006] ..... 29278.476883: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-04-01]
+19:        v4l2-ctl-33087   [006] ..... 29278.477795: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-05-8c]
+20:        v4l2-ctl-33087   [006] ..... 29278.478382: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-06-03]
+21:        v4l2-ctl-33087   [006] ..... 29278.478581: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-07-00]
+22:        v4l2-ctl-33087   [006] ..... 29278.479236: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-09-50]
+23:        v4l2-ctl-33087   [006] ..... 29278.480305: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-16-7f]
+24:        v4l2-ctl-33087   [006] ..... 29278.481228: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-20-02]
+25:        v4l2-ctl-33087   [006] ..... 29278.482095: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-21-03]
+26:        v4l2-ctl-33087   [006] ..... 29278.482936: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-23-02]
+27:        v4l2-ctl-33087   [006] ..... 29278.483643: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-24-01]
+28:        v4l2-ctl-33087   [006] ..... 29278.484655: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-25-80]
+29:        v4l2-ctl-33087   [006] ..... 29278.485256: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-26-c3]
+30:        v4l2-ctl-33087   [006] ..... 29278.486023: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-27-03]
+31:        v4l2-ctl-33087   [006] ..... 29278.487100: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-29-00]
+32:        v4l2-ctl-33087   [006] ..... 29278.488060: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-2c-00]
+33:        v4l2-ctl-33087   [006] ..... 29278.488998: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-2d-01]
+34:        v4l2-ctl-33087   [006] ..... 29278.490047: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-2e-06]
+35:        v4l2-ctl-33087   [006] ..... 29278.490997: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-2f-a1]
+36:        v4l2-ctl-33087   [006] ..... 29278.491859: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-43-02]
+37:        v4l2-ctl-33087   [006] ..... 29278.492393: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-44-01]
+38:        v4l2-ctl-33087   [006] ..... 29278.492544: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-45-09]
+39:        v4l2-ctl-33087   [006] ..... 29278.492682: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-50-00]
+40:        v4l2-ctl-33087   [006] ..... 29278.493353: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-60-01]
+41:        v4l2-ctl-33087   [006] ..... 29278.494359: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [03-61-00]
+42:        v4l2-ctl-33087   [006] ..... 29278.494786: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [30-02-00]
+43:        v4l2-ctl-33087   [006] ..... 29278.495495: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [30-08-00]
+44:        v4l2-ctl-33087   [006] ..... 29278.496450: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [30-12-31]
+45:        v4l2-ctl-33087   [006] ..... 29278.497343: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [30-15-00]
+46:        v4l2-ctl-33087   [006] ..... 29278.498260: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [30-1a-b0]
+47:        v4l2-ctl-33087   [002] ..... 29278.499416: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [30-1e-88]
+48:        v4l2-ctl-33087   [002] ..... 29278.500341: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [30-25-89]
+49:        v4l2-ctl-33087   [002] ..... 29278.501283: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [32-18-a1]
+50:        v4l2-ctl-33087   [002] ..... 29278.502212: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [32-20-12]
+51:        v4l2-ctl-33087   [002] ..... 29278.503143: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [32-21-28]
+52:        v4l2-ctl-33087   [002] ..... 29278.504055: i2c_write: i2c-6 #0 a=010 f=0000 l=3 [34-00-04]
+== total i2c_write rows in trace ==
+3038
+== journal WARN ==
+
+# journal re-check (sudo, 30 min window): only qcom-camss dyndbg walk
+# lines mention ov64b - NO 'set_ctrl id=' WARN anywhere in the journal:
+# sudo journalctl -k | grep -c 'set_ctrl id=' -> 0 (zero WARN fired)
+
+== verdict ==
+0032 diagnostic: a mid-stream 'v4l2-ctl -c exposure=3760,
+analogue_gain=4095' (set-rc=0, handler readback OK) produced:
+1. ZERO i2c_write rows attributable to the mid-set process after the
+   MIDSET marker - the trace shows only the pre-stream -c burst
+   (adapter 6, a=0x010: [01-03-01] reset, [03-xx-yy] mode rows,
+   [32-18-a1]/[34-00-04] style commits) before streaming started.
+2. NO WARN('set_ctrl id=...') in the kernel journal (grep -c = 0)
+   even though ov64b->streaming was 1 (30-buf stream running).
+=> ov64b_set_ctrl is NOT called at all for a value change issued
+mid-stream on this tree (v4l2_ctrl_set_ctrl skips s_ctrl when the
+handler sees no change in its internal state, or the call path
+never reaches s_ctrl). The 0029/0030/0031 register-bracket A/Bs
+therefore tested writes that never occur in-session, and 2f's
+cross-session latch came from the pre-stream path (suspended ->
+pm early-return stored only the handler value, then STREAMON's
+__v4l2_ctrl_handler_setup wrote it with the mode tables).
+The in-session bug is at the v4l2 control-handler boundary, not the
+sensor's 0x3208 protocol. 0033 dumps exp_ctrl/again_ctrl cur.val, is_new,
+is_new and needs_write at the STREAMON boundary to pin which flag
+path the framework takes.

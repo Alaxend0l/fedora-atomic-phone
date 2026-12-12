@@ -1,0 +1,39 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: ov64b: WARN on in-session set_ctrl (diagnostic)
+
+Upstream-Status: Inappropriate [A/B diagnostic, not for submission]
+
+The 0x3208 bracket matrix is closed (probes/20261212-s31-ov64b-hold-
+start-0x03-A-B.out): start 0x00/0x01/0x03 x commit 0x10/0xa0 vs
+0x11/0xa1 - only the mode tables' 0x01 ... 0x11/0xa1 latches, only
+at next STREAMON (2f); NO combination updates a running stream.
+Meanwhile the parent CCI host reports runtime_status: suspended
+(/sys/bus/platform/devices/ac16000.cci/power) even while ov64b
+streams and ov64b_set_ctrl passes pm_runtime_get_if_in_use(): the
+zero in-session effect may be I2C writes never reaching a suspended
+cci parent (regmap-cci queuing), not a sensor latch rule.
+
+Diagnostic only - no functional change: emit a stack trace from
+ov64b_set_ctrl when called with ov64b->streaming set, to prove in
+journal which path real-world clients (cam/Kamoso IPA) take and
+with which ctrl->id, then pair with a cci regmap debugfs count of
+bus transfers during the same stream. If WARN fires but the bus
+count stays flat, the in-session bug moves from ov64b.c to the
+regmap-cci/parent pm boundary.
+
+diff --git a/drivers/media/i2c/ov64b.c b/drivers/media/i2c/ov64b.c
+--- a/drivers/media/i2c/ov64b.c
++++ b/drivers/media/i2c/ov64b.c
+@@ -3426,6 +3426,11 @@ static int ov64b_set_ctrl(struct v4l2_ctrl *ctrl)
+ 	u32 lpfr = ov64b->cur_mode->height + ov64b->vblank_ctrl->val;
+ 	int ret, release_ret;
+ 
++	/* 0032 diagnostic: prove in journal that set_ctrl runs while
++	 * streaming (and with which ctrl id). No functional change. */
++	if (ov64b->streaming)
++		WARN(1, "ov64b: set_ctrl id=%u val=%d while streaming\n",
++		     ctrl->id, ctrl->val);
+ 	if (ctrl->id == V4L2_CID_VBLANK) {
+ 		ret = __v4l2_ctrl_modify_range(ov64b->exp_ctrl,
+ 				OV64B_EXPOSURE_MIN, lpfr - OV64B_EXPOSURE_OFFSET,

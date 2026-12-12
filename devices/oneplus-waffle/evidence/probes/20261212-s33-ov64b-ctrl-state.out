@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 33: 0033 diagnostic - v4l2 ctrl handler state at STREAMON +
+# 0032 WARN re-check. Kernel 7.4.0-rc3-fap-waffle+, ov64b.ko
+# 068cc8a2d64d2368345034d5190fc31f0365f00e5fb068982fe604b4fbdf0c5a
+# (applied: 0032 + 0033), qcom-camss.ko 2b6924d2... (0028, unchanged).
+# Swap /home/phone/swap-0033.sh; probe /home/phone/s32-probe.sh.
+
+== journal (sudo journalctl -k --since '3 min ago') ==
+Dec 12 03:33:21 waffle kernel: ov64b 6-0010: set_ctrl state: exp val=256 is_new=0 has_changed=0 again val=256 is_new=1 has_changed=0
+Dec 12 03:33:21 waffle kernel: ov64b: set_ctrl id=9963793 val=3760 while streaming
+Dec 12 03:33:21 waffle kernel: ov64b: set_ctrl id=9963793 val=3760 while streaming
+
+== i2c trace timeline (same run, /sys/kernel/debug/tracing/trace) ==
+30915.391187  bash: ---MIDSET--- marker
+30915.391298  v4l2-ctl(stream pid): [38-01-00], then ~2800 [37-xx]/init+mode
+              table writes until ~30918.6 (~1.1 ms/write = 3.4 s of CCI
+              traffic under ov64b->mutex inside ov64b_set_stream)
+30918.820024  [32-08-11] [32-08-a1]  (commit of the mode-table writes)
+30918.822054  [32-08-01] 0x3500=0x00000100(256) 0x3508=0x0100(256)
+30918.824556  [32-08-11] [32-08-a1]  (__v4l2_ctrl_handler_setup bracket,
+              0027 values - the 2f cross-session latch point)
+30918.827227  [38-0e-0e-e0] = 0x380E LPFR 3808; trace window (3038 rows)
+              ends 30918.831 - BEFORE the mid-set process' own writes.
+
+== verdict ==
+0033 (0032 WARN + cur.val/is_new/has_changed dump): the STREAMON dump
+shows 'exp val=256 is_new=0 has_changed=0' - the pre-stream -c stored
+only the handler value (suspended -> pm_runtime_get_if_in_use() early
+return), then start_streaming's __v4l2_ctrl_handler_setup wrote it with
+the 0x01 ... 0x11/0xa1 bracket (matches 2f's latch model exactly).
+The 0032 WARN DID fire in this run: 'set_ctrl id=9963793
+(V4L2_CID_EXPOSURE) val=3760 while streaming' x2, WARNING at
+ov64b.c:3431, PID v4l2-ctl/34197. This CORRECTS 0032's 's_ctrl is not
+called at all in-session' conclusion: it is timing-dependent.
+ov64b_set_stream holds ov64b->mutex across a ~3.4 s init+mode rewrite,
+so a -c issued at stream+0.4 s blocks in the v4l2 core until
+s_stream() returns (t+3.4 s) - after which ov64b->streaming==1 and
+set_ctrl DOES run, but on a 30-buf (~1.0 s) ladder the stream has
+ALREADY ended by then: the in-session write lands post-EOF in every
+0029/0030/0031 ladder, so those A/Bs measured post-stream writes that
+the next STREAMON latched (cross-session) - never mid-frame updates.
+Next single variable 0034: on a LONG stream, do the 0x3500/0x3508
+writes WITHOUT the 0x3208 bracket while streaming (OmniVision
+auto-latch at frame end); stopped path stays bit-for-bit 0027.

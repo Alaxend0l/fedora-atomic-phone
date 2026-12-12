@@ -1,0 +1,51 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: ov64b: hold start 0x00 while streaming (A/B)
+
+Upstream-Status: Inappropriate [A/B experiment, not for submission]
+
+0027 closed the cross-session half of the control bug but pinned the
+remaining half (probes/20261211-s2f-ov64b-ladder.out:43-48): with the
+group-hold bracket 0x3208=0x01 ... 0x3208=0x11, 0x3208=0xa1, exposure
+and gain writes reach the register bank (MONOTONIC across sessions,
+latching at the next STREAMON) yet change nothing inside a running
+stream - "MID-STREAM in-session effect = ZERO" (line 25). Kamoso's
+live AE (0028 viewfinder, csid0 ~23 fps) therefore renders a flat
+dark-grey image: IPA exposure/gain updates never reach the pixels.
+
+Single-variable A/B on the start value. The mode tables bracket with
+start 0x01 (ov64b.c:2943) - consistent with 2f's "applies at next
+STREAMON" - while every sibling OmniVision group-access driver in this
+tree starts the hold with 0 while streaming and updates AE live:
+ov2740.c:67, ov9734.c:67, ov5675.c:68 (GROUP_HOLD_START=0x0). 0027
+mirrored the mode-list start 0x01 into set_ctrl because the pre-0027
+0x00 start never latched cross-session; but that older failure was
+measured with the 0x10/0xa0 commit, which 0027 also replaced. With
+0027's proven 0x11/0xa1 commit kept fixed, test the start value alone:
+0x00 while ov64b->streaming, 0x01 while stopped (preserves the 2f
+cross-session result bit-for-bit). No other register, value or path
+changes.
+
+A/B: re-run the 2f mid-stream ladder on the same mode; success =
+per-buffer means move at the set point within the same stream
+(exposure 16 -> 3760 raises the mean in-stream); cross-session
+latch must stay monotonic.
+
+diff --git a/drivers/media/i2c/ov64b.c b/drivers/media/i2c/ov64b.c
+--- a/drivers/media/i2c/ov64b.c
++++ b/drivers/media/i2c/ov64b.c
+@@ -3438,8 +3438,12 @@ static int ov64b_set_ctrl(struct v4l2_ctrl *ctrl)
+ 	if (ret <= 0)
+ 		return ret;
+ 
+-	/* Frame length, exposure and gain must take effect in the same frame. */
+-	ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x01);
++	/* Frame length, exposure and gain must take effect in the same frame.
++	 * 0029 A/B: 0x01 start latches at next STREAMON (2f); siblings
++	 * (ov2740.c:67) start with 0 for live updates. Streaming -> 0x00,
++	 * stopped -> 0x01 keeps the 2f cross-session path unchanged. */
++	ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1,
++			       ov64b->streaming ? 0x00 : 0x01);
+ 	if (ret)
+ 		goto out_pm;
+ 

@@ -1,0 +1,52 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: ov64b: hold start 0x03 while streaming (A/B)
+
+Upstream-Status: Inappropriate [A/B experiment, not for submission]
+
+The 0x3208 bracket is now fully mapped on ov64b:
+- 2f (0027: 0x01 ... 0x11/0xa1): cross-session MONOTONIC, latching
+  at the next STREAMON; in-session ZERO
+  (probes/20261211-s2f-ov64b-ladder.out:43-48).
+- 0029 (0x00 ... 0x11/0xa1): ZERO in-session AND cross-session lost
+  (g4095 buf5 64.35 vs 2f 78.85) - 0x00 cannot arm the 0x11/0xa1
+  commit path (probes/20261212-s29-ov64b-hold-start-A-B.out).
+- 0030 (0x01 ... 0x10/0xa0): in-session still ZERO (buf5==buf25 in
+  all 8 runs, |delta| <= 0.08) and cross-session degraded to noise
+  (e-ladder buf5 64.15-64.19 vs 0027's 66.40) - 0x10/0xa0 is not
+  the commit either (probes/20261212-s30-ov64b-commit-A-B.out).
+The negative control (pre-stream -c while suspended: pm_runtime_
+get_if_in_use()==0 early-return, stream at baseline 64.19) proves
+reads/writes gated by pm usage, and ov64b_set_stream holds
+pm_runtime_resume_and_get for the whole stream, so mid-stream s_ctrl
+DOES reach the I2C bus. Semantics that fit all data: 0x01 = "apply
+group hold at NEXT STREAM START" (2f's latch point), 0x00 = no hold.
+The missing live-AE value is the frame-boundary start: OmniVision
+group-access tables show start N / commit N|0x10 pairs (os05b10.c
+0x06/0x16, 0x07/0x17 ...), so 0x03 is the pinned candidate for
+"apply at the next frame" (0x13/0xa3 untested).
+
+Single variable: start value while ov64b->streaming only - 0x03
+while streaming, 0x01 while stopped (2f cross-session path kept
+bit-for-bit); commit stays 0x11/0xa1 (the only proven latch, 0029/
+0030 evidence). A/B: same 2f ladder; success = buf25 separates from
+buf5 in-stream; cross-session must stay monotonic.
+
+diff --git a/drivers/media/i2c/ov64b.c b/drivers/media/i2c/ov64b.c
+--- a/drivers/media/i2c/ov64b.c
++++ b/drivers/media/i2c/ov64b.c
+@@ -3438,8 +3438,12 @@ static int ov64b_set_ctrl(struct v4l2_ctrl *ctrl)
+ 	if (ret <= 0)
+ 		return ret;
+ 
+-	/* Frame length, exposure and gain must take effect in the same frame. */
+-	ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1, 0x01);
++	/* Frame length, exposure and gain must take effect in the same frame.
++	 * 0031 A/B: 0x01 arming latches at next STREAMON (2f), 0x00 never
++	 * arms (0029); start 0x03 while streaming = candidate "apply at
++	 * next frame" (os05b10 N/N|0x10 pairing). Stopped -> 0x01 as 0027. */
++	ret = ov64b_write_reg(ov64b, OV64B_REG_HOLD, 1,
++			       ov64b->streaming ? 0x03 : 0x01);
+ 	if (ret)
+ 		goto out_pm;
+ 

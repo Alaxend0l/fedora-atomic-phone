@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 34: 0034 A/B - ov64b skip 0x3208 group hold while streaming
+# Kernel: 7.4.0-rc3-fap-waffle+, ov64b.ko 5aeacd880006ddeb8e4af2e8ce9b7a9f
+# 08a2a24a2adf7e654b455198cb388862 (built 2026-12-12, mini-vm, applied:
+# 0034 only - 0032/0033 diagnostics dropped from series), qcom-camss.ko
+# 2b6924d2... (0028, unchanged - single variable). Swap:
+# /home/phone/swap-0034.sh. Ladder /home/phone/s34-ladder.sh: like
+# s29/s30/s31 (2f protocol, raw prefix s34-) but 100 buffers
+# (~3.3 s @30 fps) and buf10/buf90 samples, because 0033 showed
+# s_stream holds ov64b->mutex across a ~3.4 s init+mode rewrite,
+# so a -c at stream+0.4 s executes at ~3.45 s - inside a 100-buf
+# stream (buf10 ~3.7 s post s_stream, buf90 ~6.4 s).
+
+== 0034 mid-stream ladder (set at ~0.4 s, buf10 pre / buf90 post) ==
+cmd e=16 g=256
+exposure: 16
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.04 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.03 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.02 fps
+<<<<<<<<
+buf10 mean=64.18 (max 67 min 62)
+buf90 mean=64.18 (max 66 min 62)
+cmd e=128 g=256
+exposure: 128
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.04 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 29.99 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.02 fps
+<<<<<<<<
+buf10 mean=64.19 (max 66 min 61)
+buf90 mean=64.18 (max 67 min 62)
+cmd e=512 g=256
+exposure: 512
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<
+buf10 mean=64.19 (max 67 min 62)
+buf90 mean=64.20 (max 67 min 63)
+cmd e=1608 g=256
+exposure: 1608
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.00 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<
+buf10 mean=64.19 (max 67 min 62)
+buf90 mean=64.20 (max 67 min 63)
+cmd e=3760 g=256
+exposure: 3760
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<
+buf10 mean=64.17 (max 71 min 63)
+buf90 mean=64.17 (max 71 min 63)
+cmd e=1608 g=256
+exposure: 1608
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<
+buf10 mean=64.19 (max 68 min 63)
+buf90 mean=64.18 (max 67 min 62)
+cmd e=1608 g=1024
+exposure: 1608
+analogue_gain: 1024
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 29.95 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<
+buf10 mean=64.27 (max 78 min 57)
+buf90 mean=64.28 (max 80 min 56)
+cmd e=1608 g=4095
+exposure: 1608
+analogue_gain: 4095
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.00 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< 30.01 fps
+<<<<<<<<
+buf10 mean=64.33 (max 105 min 41)
+buf90 mean=64.35 (max 103 min 39)
+
+== verdict ==
+0034 (while streaming: NO 0x3208 writes at all, bare 0x3500/0x3508;
+stopped path bit-for-bit 0027): NEGATIVE on BOTH axes.
+1. IN-SESSION: buf10 vs buf90 in all 8 runs |delta| <= 0.02 despite
+   mid-stream -c readback rc=0 at ~3.45 s (before buf10 ~3.7 s) -
+   0x3500/0x3508 do NOT auto-latch at frame end without the 0x3208
+   bracket on this sensor/driver combination.
+2. CROSS-SESSION degraded: e-ladder buf10 flat 64.17-64.19 (2f:
+   64.19->66.40); g4095 buf10 64.33-64.35 (2f: 78.85) - the
+   uncommitted in-stream writes leave the bank state worse than
+   0027's full bracket.
+Complete measured 0x3208 matrix (set_ctrl path, ov64b):
+  0027: 0x01 ... 0x11,0xa1 -> the ONLY working bracket; latches at
+        the NEXT STREAMON (2f monotonic), zero mid-frame effect
+  0029: 0x00 ... 0x11,0xa1 -> no latch
+  0030: 0x01 ... 0x10,0xa0 -> ~no latch
+  0031: 0x03 ... 0x11,0xa1 -> no latch
+  0034: (none)... (none)   -> no update at all, and cross-session
+        regression
+The fork's ov64b driver exposes no live-AE (in-session) register
+sequence: every control update needs the 0x01 ... 0x11/0xa1 bracket
+and that bracket commits at stream start. For C5 this means the
+Kamoso/libcamera path is fine (controls set pre-configure latch at
+STREAMON, 2f-verified) but IPA mid-stream AE changes never reach the
+pixel array - tracked as an open follow-up, not a C5 gate (frames
+stream at 23-27 fps with the configure-time exposure).
+0034 removed from series (file kept as A/B record); the phone is
+re-swapped to a clean 0027+0028 build for C5 acceptance.

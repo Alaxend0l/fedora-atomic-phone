@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 30: 0030 A/B - ov64b group-hold COMMIT values while streaming
+# Kernel: 7.4.0-rc3-fap-waffle+, ov64b.ko c856e26e24e829b97876f5139fd46e41
+# 9ab975203e8238f34897f04c5f1c479c (built 2026-12-12, mini-vm, applied: 0030),
+# qcom-camss.ko 2b6924d2f6318808b246a52f928ac88488bf7ac426421c91d477941c
+# 58a55a8f (0028, unchanged - single variable). Swap via
+# /home/phone/swap-0030.sh (ov64b-only hot-swap + graph re-arm).
+# Protocol: /home/phone/s30-ladder.sh (s29-ladder.sh, raw prefix s30-):
+# 30 bufs ~1.0 s @30.06 fps, one -c on /dev/v4l-subdev30 (ov64b 6-0010
+# by sysfs name) at sleep 0.4, -C readback rc=0, stride-aware means
+# at buf5 (pre-set) / buf25 (post-set).
+
+== 0029 mid-stream ladder (set at ~0.4 s, buf5 pre / buf25 post) ==
+cmd e=16 g=256
+exposure: 16
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.19 (max 69 min 63)
+buf25 mean=64.19 (max 67 min 61)
+cmd e=128 g=256
+exposure: 128
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.18 (max 67 min 61)
+buf25 mean=64.19 (max 67 min 62)
+cmd e=512 g=256
+exposure: 512
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.18 (max 67 min 62)
+buf25 mean=64.18 (max 67 min 62)
+cmd e=1608 g=256
+exposure: 1608
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.17 (max 67 min 59)
+buf25 mean=64.16 (max 67 min 59)
+cmd e=3760 g=256
+exposure: 3760
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.15 (max 67 min 62)
+buf25 mean=64.15 (max 69 min 63)
+cmd e=1608 g=256
+exposure: 1608
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.17 (max 67 min 63)
+buf25 mean=64.17 (max 67 min 62)
+cmd e=1608 g=1024
+exposure: 1608
+analogue_gain: 1024
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.27 (max 75 min 57)
+buf25 mean=64.27 (max 73 min 56)
+cmd e=1608 g=4095
+exposure: 1608
+analogue_gain: 4095
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.29 (max 105 min 47)
+buf25 mean=64.37 (max 100 min 44)
+
+== negative control: pre-stream set while suspended ==
+v4l2-ctl -c exposure=3760,analogue_gain=256 (stream off), then 30-buf
+stream: buf5=64.19 buf25=64.19 - identical to the e=16 baseline.
+ov64b_set_ctrl's pm_runtime_get_if_in_use() early-return (ret<=0)
+skips the I2C write when the device is suspended, so a pre-stream
+-c stores only the v4l2 handler value. Conversely
+ov64b_set_stream():3688 pm_runtime_resume_and_get() holds usage=1
+for the whole stream, so the mid-stream -c DOES reach the bus
+(2f's cross-session latch confirms the bank update).
+
+== verdict ==
+0030 (start 0x01 unconditional per 0027, commit 0x10/0xa0 while
+streaming, 0x11/0xa1 stopped): NEGATIVE.
+1. IN-SESSION effect = ZERO: buf5 vs buf25 in all 8 runs |delta| <=
+   0.08 (noise) despite -c readback rc=0 mid-stream.
+2. CROSS-SESSION degraded vs 2f: e-ladder buf5 flat 64.15-64.19
+   (2f: 64.19->66.40); g-ladder 64.17->64.27->64.37 (2f:
+   65.13->67.98->78.85) - 0x10/0xa0 barely reaches the bank.
+Combined 0027/0029/0030 matrix for the 0x3208 bracket:
+  start 0x01 + commit 0x11/0xa1 = the ONLY latch (2f, at STREAMON)
+  start 0x00 + 0x11/0xa1        = no latch (0029)
+  start 0x01 + 0x10/0xa0        = ~no latch (0030)
+Semantics consistent with all three: 0x01 arms "apply hold at next
+STREAM START" (2f's latch point); 0x00 arms nothing. Missing value
+hypothesis for live AE: a frame-boundary start (os05b10.c tables
+pair start N with commit N|0x10: 0x06/0x16, 0x07/0x17 - so 0x03/
+0x13 is the pinned next candidate). 0030 removed from series
+(file kept); 0031 = start 0x03 while streaming.

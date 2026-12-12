@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# stage 29: 0029 A/B - ov64b group-hold START value while streaming
+# Kernel: 7.4.0-rc3-fap-waffle+, ov64b.ko 98345b8e6f73f749cab9e0144a54dc2c
+# b431a2c975a63ca1eddd96fba6b6f619 (built 2026-12-12, mini-vm), qcom-camss.ko
+# 2b6924d2f6318808b246a52f928ac88488bf7ac426421c91d477941c58a55a8f (0028,
+# unchanged - single variable). Graph re-armed via /home/phone/swap-0029.sh
+# (swap-0028.sh pattern, ov64b-only rmmod/install/depmod/modprobe).
+# Protocol: s29-ladder.sh = 2f's pinned flow (30 bufs ~1.0 s @30.06 fps,
+# one -c exposure,gain at sleep 0.4 on /dev/v4l-subdev30 (ov64b 6-0010,
+# resolved by sysfs name), -C readback rc=0 mid-stream, stride-aware
+# SGBRG10_1X10 means (stride=size/(3472*30)) at buf5 (pre-set) / buf25
+# (post-set). No pre-stream set: a duplicate -c before streaming would
+# dedup into a v4l2 no-op and fake 'zero in-session effect'.
+
+== 0029 mid-stream ladder (set at ~0.4 s, buf5 pre / buf25 post) ==
+cmd e=16 g=256
+exposure: 16
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.18 (max 69 min 62)
+buf25 mean=64.19 (max 67 min 63)
+cmd e=128 g=256
+exposure: 128
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.19 (max 67 min 62)
+buf25 mean=64.18 (max 67 min 62)
+cmd e=512 g=256
+exposure: 512
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.19 (max 66 min 62)
+buf25 mean=64.16 (max 67 min 63)
+cmd e=1608 g=256
+exposure: 1608
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.18 (max 68 min 62)
+buf25 mean=64.18 (max 67 min 62)
+cmd e=3760 g=256
+exposure: 3760
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.18 (max 68 min 63)
+buf25 mean=64.18 (max 69 min 62)
+cmd e=1608 g=256
+exposure: 1608
+analogue_gain: 256
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.18 (max 66 min 62)
+buf25 mean=64.17 (max 68 min 59)
+cmd e=1608 g=1024
+exposure: 1608
+analogue_gain: 1024
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.26 (max 73 min 59)
+buf25 mean=64.26 (max 79 min 58)
+cmd e=1608 g=4095
+exposure: 1608
+analogue_gain: 4095
+  set rc=0 mid-stream
+<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+buf5 mean=64.35 (max 105 min 44)
+buf25 mean=64.35 (max 104 min 41)
+
+== verdict ==
+0029 (start 0x00 while streaming, commit unchanged 0x11/0xa1): NEGATIVE.
+1. IN-SESSION effect = ZERO: buf5 vs buf25 identical in all 8 runs
+   (|delta| <= 0.05, at noise), despite -c readback rc=0 mid-stream.
+   The sibling drivers' start value (ov2740.c:67 GROUP_HOLD_START=0x0)
+   is NOT the in-session lever for ov64b.
+2. CROSS-SESSION REGRESSION vs 2f: e 16->3760 final buf5 stays 64.18
+   (2f: 64.19->66.40); g 256->4095 buf5 64.26->64.35 (2f: 65.13->
+   78.85). With start 0x00, the 0x11/0xa1 commit no longer reaches
+   the register bank at all - matching the pre-0027 failure (start
+   0x00 + 0x10/0xa0 never latched). The mode tables' 0x01 start is
+   REQUIRED for the 0x11/0xa1 commit path on this part.
+Position: 0027 stays (unconditional 0x01 start + 0x11/0xa1 commit);
+0029 removed from series (file kept as the A/B record). Next single
+variable: keep start 0x01, test COMMIT values during streaming
+(0x10/0xa0 sibling END/LAUNCH vs 0x11/0xa1) - 0030.
