@@ -1473,9 +1473,19 @@ DT labels it `csiphy4_ep` (waffle.dts :1519) -> override
 ctrl5=0x94, status1 Ln1=Ln2=0x5. status1 grounding stands
 (5 per-lane 0xc4 instances; Ln0 0x5->0x0 unexplained).
 Rear PASS +11/201 MB; cold-boot -22 pre-swap as
-predicted; status0 all-zero. NEXT: 0060 v2 dtsi
-&csiphy4_ep + build + owner re-flash (reversible, no
-opening).**
+predicted; status0 all-zero. NEXT: 0060 v2 PREPARED
+(`20261212-0060v2-flash-prepared.out`, snapshot
+20261212-0060v2-csiphy4-ep-lanes-12/: fap-boot_b.img
+`35396703` 201326592 B + install.dtb `f91c5c55`, pulled
+to the workstation, SHA256SUMS clean): dtsi adds
+&csiphy4_ep { data-lanes = <1 2>; } (isp endpoint camss
+parses, phandle 0x5e; built-DTB decoded <0x01 0x02>,
+sensor side 0-delta); patch/series/kos unchanged (no
+rebuild; rootfs ko already 18856b36). OWNER: fastboot
+flash boot_b + reboot (reversible via v1 bda953f2).
+Then agent: C3 1-link graph check + run 34 (rear
++11/201 MB, front ctrl5=0x94 predicted, status1
+Ln1=Ln2=0x5, status0 Ln1/Ln2 = the (b) probe).**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

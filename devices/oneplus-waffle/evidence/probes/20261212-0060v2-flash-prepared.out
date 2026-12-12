@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0060 v2 flash batch prepared (2026-12-12, no flash yet -
+# OWNER action): the CORRECTED hypothesis (b) probe - DT
+# data-lanes <1 2> on the CSIPHY-SIDE endpoint the camss
+# driver actually parses, after the v1 addendum showed the
+# first flash only moved the sensor endpoint (FULL VOID,
+# 20261212-0060-dt-lanes-12-ab.out same-day addendum:
+# isp@acb6000 port@4 phandle 0x5e still <0 1 2 3> in the
+# flashed dtb).
+# Repo dtsi: NEW override &csiphy4_ep { data-lanes = <1 2>; }
+# (base board DT label, sm8650-oneplus-waffle.dts :1519)
+# beside the unchanged &imx615_ep <1 2> +
+# link-frequencies 455000000; dtsi md5 a2ea39d63590...
+# (full) scp'd to the builder and md5-identical both sides
+# BEFORE launch (0053 stale-dtsi lesson). Patch 0060
+# (a2f9cb43) and series (0e4779c3) UNCHANGED from v1 - no
+# kernel rebuild: out-waffle-full imx615.ko still
+# 18856b36a5d1, qcom-camss 432602b7, ov64b ec5b799b (all
+# 0-delta; the phone already holds imx615-0060.ko
+# 18856b36 + swap-imx615-0060.sh, no re-stage needed).
+# Chain: fap-waffle-build.sh helpers dtb initramfs images,
+# KERNEL_TREE=waffle, pid 3533135, log
+# /tmp/waffle-dtb-1797080558.log (chain epoch 1797080558;
+# artifact listings 13:03 UTC = fresh window), applied
+# 0001-0028 + 0035-0060 (0060 at log :49), bootargs decoded
+# for all 4 dtbs (log :52-58).
+# BUILT install DTB gate (dtc -I dtb -O dts
+# stage/sm8650-oneplus-waffle-fap-install.dtb >
+# /tmp/cam-0060v2.dts) - BOTH endpoints decoded, the v1
+# miss was gating only the sensor side:
+#   isp@acb6000 port@4 endpoint (THE variable):
+#     data-lanes:       0x01 0x02    (was 0x00 0x01 0x02 0x03)
+#     remote-endpoint:  0x10e        (sensor ep, 0-delta)
+#     phandle:          0x5e         (0-delta)
+#   sony,imx615 camera@10 port endpoint (0-delta vs run 33):
+#     data-lanes:       0x01 0x02
+#     link-frequencies: 0x00 0x1b1ebfc0 = 455000000
+#     remote-endpoint:  0x5e
+# Rule-6 snapshot ~/Develop/fap-build/snapshots/
+# 20261212-0060v2-csiphy4-ep-lanes-12/, sha256sum -c clean
+# on mini-vm AND after scp to the workstation (owner
+# flashes from the workstation path - v1 lesson: the
+# snapshot lives on the builder first):
+#   fap-boot_b.img 35396703ae0a... (201326592 B)
+#   install.dtb    f91c5c55dd97... (151581 B)
+# Predicted observables (single variable = isp endpoint):
+#   CSIPHY4 ctrl5 = 0x80|BIT(1*2)|BIT(2*2) = 0x94 under the
+#     0059 clamp (i<2 over pos <1 2>, lane_base=0 - the
+#     v1 addendum's consistent runs 4-33 model)
+#   CSIPHY4 status1 mask echo: CLK=0x1 Ln0=0x0 Ln1=0x5
+#     Ln2=0x5 Ln3=0x0 (per-lane 0xc4 instances)
+#   THE probe: ANY non-zero status0 Ln1/Ln2 LP bit =
+#     hypothesis (b) confirmed (data pairs offset by one);
+#     all-zero again falsifies the offset story and leaves
+#     (a) vendor-HAL/OTP Tx power-up ordering or
+#     (c) D-PHY vs C-PHY bus-type.
+# Post-flash expectations: sensor-side endpoint unchanged,
+# so NO cold-boot -22 :1154 transient this time (on-disk
+# 0058-era ko replaced by 0060 NUM=2 already matches
+# <1 2>); after reboot the on-disk ko remains 18856b36 -
+# boot_b carries kernel+initramfs+dtb only, the rootfs
+# /lib/modules keeps run 33's swap-imx615-0060.sh install
+# (v1 proof: on-disk was still 0058 13b3a0a3 after the
+# flash until the swap wrote it); in-memory camss from the
+# new image = 432602b7 (patch unchanged) - no swap script
+# run needed, but re-verify all four entities 1 link (C3;
+# ov64b bind recovery if flaked).
+# OWNER ACTION NEXT (agent never flashes): fastboot flash
+# boot_b ~/Develop/fap-build/snapshots/
+# 20261212-0060v2-csiphy4-ep-lanes-12/fap-boot_b.img +
+# reboot; fully reversible without opening the phone (the
+# v1 snapshot fap-boot_b.img bda953f2 restores the
+# previous state by re-flash + reboot).

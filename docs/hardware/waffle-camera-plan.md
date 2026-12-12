@@ -2032,4 +2032,28 @@ diff our DT against (endpoint lane positions, link-frequency value).
   sensor `<1 2>`/isp `<0 1 2 3>`, camss `432602b7`, imx615
   `18856b36`, ov64b `ec5b799b`; previous image restorable
   by re-flash.
+- **0060 v2 flash batch prepared (2026-12-12,
+  `20261212-0060v2-flash-prepared.out`, no flash yet —
+  OWNER action): the CORRECTED (b) probe —
+  `&csiphy4_ep { data-lanes = <1 2>; }` (base DT label
+  `sm8650-oneplus-waffle.dts :1519`), the endpoint camss
+  actually parses, after the v1 addendum proved the first
+  flash only moved the sensor endpoint. dtsi md5 `a2ea39d6`
+  md5-identical both sides pre-launch; patch `0060`
+  `a2f9cb43`/series `0e4779c3` unchanged — no ko rebuild
+  (`imx615 18856b36`, camss `432602b7`, ov64b `ec5b799b`
+  0-delta; phone already staged). Chain pid 3533135, log
+  `/tmp/waffle-dtb-1797080558.log`, 0060 applied :49.
+  Built-DTB gate decodes BOTH endpoints: isp `port@4`
+  (`0x5e`) `data-lanes <0x01 0x02>` (the variable), sensor
+  (`0x10e`) `<0x01 0x02>`/455 MHz 0-delta. Snapshot
+  `20261212-0060v2-csiphy4-ep-lanes-12/`: `fap-boot_b.img
+  35396703…` (201326592 B) + `install.dtb f91c5c55…`,
+  SHA256SUMS clean on builder AND workstation (owner
+  flashes local). No cold-boot `-22` expected this time
+  (sensor endpoint unchanged, rootfs ko already `18856b36`
+  from run 33's swap). Predicted: `ctrl5=0x94`, `status1`
+  echo `Ln1=Ln2=0x5`; probe = any non-zero `status0
+  Ln1/Ln2` LP bit → (b) confirmed, all-zero → (a)/(c).
+  Reversible: re-flash v1 `bda953f2` + reboot.
 - (append next findings here, newest last, with `file:line` or journal quotes)

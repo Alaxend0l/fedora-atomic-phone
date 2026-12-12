@@ -114,3 +114,29 @@
 	data-lanes = <1 2>;
 	link-frequencies = /bits/ 64 <455000000>;
 };
+
+/*
+ * 0060 v2 flash A/B (2026-12-12): the same-day addendum to
+ * probes/20261212-0060-dt-lanes-12-ab.out showed v1 was a
+ * FULL VOID on hypothesis (b): &imx615_ep is the SENSOR
+ * side only (phandle 0x10e); camss_parse_data_lanes reads
+ * the CSIPHY-side endpoint - isp@acb6000 port@4, labeled
+ * csiphy4_ep in the base board DT (:1519), phandle 0x5e -
+ * which the v1 flash left at <0 1 2 3>. That is why run 33
+ * measured ctrl5=0x85 (pos 0,1 under the 0059 clamp,
+ * lane_base=0): the intended one-position FPC offset was
+ * never on the wire. v2 moves THAT endpoint's data-lanes
+ * to <1 2>: pos 1,2 -> predicted ctrl5 =
+ * 0x80|BIT(2)|BIT(4) = 0x94 under the 0059 clamp, status1
+ * mask-echo Ln1=Ln2=0x5 Ln0=Ln3=0x0, and the actual probe
+ * unchanged: ANY non-zero status0 Ln1/Ln2 LP bit confirms
+ * (b). Single variable: sensor-side <1 2> count (ko
+ * IMX615_NUM_DATA_LANES=2 :1154 equality mirror, patch
+ * 0060 md5 a2f9cb43, series 0e4779c3 UNCHANGED - no ko
+ * rebuild), link-frequencies 455000000 byte-identical,
+ * camss ko 432602b7 stays loaded. Reversible without
+ * opening the phone: re-flash the prior fap-boot_b.img.
+ */
+&csiphy4_ep {
+	data-lanes = <1 2>;
+};
