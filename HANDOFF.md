@@ -1706,6 +1706,12 @@ snapshot + reboot.**
   cells byte-identical; caveat pinned that the ko tables assume
   24 MHz, so a positive CSID activity signal makes the
   consistent 19.2+840 MHz re-grounding (0068) the follow-up.
+  Flash artifact pinned: the boot_b image is the **uniLoader**
+  (header v4, kernel-only; `cmd_images`), which does NOT carry
+  the board DTB - the flashed DTB is the separately staged
+  `stage/sm8650-oneplus-waffle-fap-install.dtb` `ef2c5c91…`
+  (images/parts/), exactly the pair the 0053 batch flashed
+  (`install.dtb 19840b1f…`).
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
