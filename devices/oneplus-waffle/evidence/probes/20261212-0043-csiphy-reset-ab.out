@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0043 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko db6bd36a (0025-0028+0035-0043) swapped via
+# swap-camss-0043.sh; rear-verify-sfmt.sh run 13. 0043 samples
+# the named CMN_CSI_COMMON_STATUSn(0) = 0x10B0 word inside
+# csiphy_reset() - before the CTRLn(0) pair (reset-pre), after
+# the 0x1 assert (reset-assert), after the 0x0 release
+# (reset-release) - testing whether reset sets the front
+# imx615 bit2 that 0041/0042 showed predates every
+# lanes_enable write (20261212-0041-lanes-enable-bracket-ab.out,
+# 20261212-0042-powerup-steps-ab.out).
+# Values (run 13, journal 09:26):
+# CSIPHY0 ov64b:  pre 0x0  assert 0x0  release 0x0
+# CSIPHY1 lyt808: pre 0x0  assert 0x0  release 0x0
+# CSIPHY2 imx581: pre 0x0  assert 0x0  release 0x0
+# CSIPHY4 imx615: pre 0x0  assert 0x0  release 0x0
+# Verdict: DOUBLE NEGATIVE - bit2 is NOT a power-on/probe
+# default (reset-pre = 0x0 on a fresh modprobe, before any
+# lanes_enable write) and NOT set by the reset pair
+# (assert/release stay 0x0). The 0041 pre-enable sample
+# (camss-csiphy.c:310 bracket) showed 0x4, so the set moment
+# is BETWEEN csiphy_reset() and the lanes_enable call: the
+# remaining code in csiphy_probe()/csiphy_runtime_resume() -
+# clock/power domain setup (camif_top/cxrcl1/phy_timer clk
+# enables, regulator, base_clk_mux writes). The 0042 rears'
+# 0xff (pre-CLK_ENABLE, likely clock-gated read) vs 0x0 (post)
+# supports the word being clock-domain dependent: the front
+# D-PHY latches bit2 once its clock domain is live, before
+# lane enable.
+# Run 13 behaviour identical to runs 4-12: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN
+# +1. Gate: modules.builtin 539 (0-delta), ov64b ec5b799b /
+# imx615 61f099b8 unchanged. Build slips pinned: (1) inserting
+# the reset-pre block right after the FIRST line of the
+# two-line 'writel_relaxed(0x1, csiphy->base +' statement
+# split it ('void value not ignored'/'expected )' exit 2) -
+# anchor on split-statement starts must insert BEFORE the
+# first line, not after it; fixed and amended (4b6ae0b7 both
+# repos pre-launch).
+# Phone runs ko db6bd36a (NOT C5-accepted 2b6924d2).
+# Next axis: sample 0x10B0 in csiphy_runtime_resume()/probe
+# after each clk enable (camif_top, cxrcl1, phy_timer) to
+# pinpoint the front bit2 latch; note this diagnostic chain
+# (0035-0043) has never changed run behaviour - the C5
+# re-measurement on clean 2b6924d2 is due soon.
+
+== run 13 probe output (ko db6bd36a) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260848 -> 260859 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 18 -> 19 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 16 -> 17 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 25 -> 26 (delta 1), raw 0 bytes ==
+
+== 0043 reset lines (journal 09:26) ==
+Dec 12 09:26:04 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 reset-pre irq-status0: b0=0x0
+Dec 12 09:26:04 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 reset-assert irq-status0: b0=0x0
+Dec 12 09:26:04 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 reset-release irq-status0: b0=0x0
+Dec 12 09:26:10 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 reset-pre irq-status0: b0=0x0
+Dec 12 09:26:10 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 reset-assert irq-status0: b0=0x0
+Dec 12 09:26:10 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 reset-release irq-status0: b0=0x0
+Dec 12 09:26:26 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 reset-pre irq-status0: b0=0x0
+Dec 12 09:26:26 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 reset-assert irq-status0: b0=0x0
+Dec 12 09:26:26 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 reset-release irq-status0: b0=0x0
+Dec 12 09:26:43 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 reset-pre irq-status0: b0=0x0
+Dec 12 09:26:43 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 reset-assert irq-status0: b0=0x0
+Dec 12 09:26:43 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 reset-release irq-status0: b0=0x0

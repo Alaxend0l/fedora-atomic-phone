@@ -1536,4 +1536,27 @@ diff our DT against (endpoint lane positions, link-frequency value).
   `3862352f`. Next axis: sample `0x10B0` inside `csiphy_reset()`
   (before/after the `CTRLn(0)` `0x01→0x00` pair) and at probe
   to separate "reset latches bit2" from "power-on default".
+- **0043 A/B (2026-12-12, `20261212-0043-csiphy-reset-ab.out`):
+  DOUBLE NEGATIVE — `0x10B0` is `0x0` at all three `csiphy_reset()`
+  points on every PHY: bit2 is neither a power-on default nor
+  set by reset.** ko `db6bd36a` hot-swapped, run 13. Samples
+  inside `csiphy_reset()` (pre / after `CTRLn(0)=0x1` assert /
+  after `CTRLn(0)=0x0` release): all four PHYs `0x0 0x0 0x0`.
+  Combined with 0041's pre-enable `0x4` (`camss-csiphy.c:310`
+  bracket), the front bit2 set moment is now between
+  `csiphy_reset()` and `lanes_enable` — the clock/power-domain
+  setup in `csiphy_probe()`/`csiphy_runtime_resume()`
+  (`camif_top`/`cxrcl1`/`phy_timer` clks, regulator). The 0042
+  rears' `0xff` (pre-`CLK_ENABLE`, clock-gated read) vs `0x0`
+  pattern supports the word being clock-domain dependent. Run
+  13 behaviour identical to runs 4–12. Gate: modules.builtin
+  539 0-delta, ov64b `ec5b799b`/imx615 `61f099b8` unchanged.
+  Build slip pinned: inserting the block after the *first* line
+  of the two-line `writel_relaxed(0x1, csiphy->base +` statement
+  split it (`void value not ignored`, exit 2) — split-statement
+  anchors must insert *before* the first line; amended `4b6ae0b7`
+  both repos pre-launch. Phone runs ko `db6bd36a`. Next axis:
+  sample `0x10B0` in `csiphy_runtime_resume()`/probe after each
+  clk enable; the C5 re-measurement on clean `2b6924d2` is due
+  soon (0035–0043 never changed run behaviour).
 - (append next findings here, newest last, with `file:line` or journal quotes)
