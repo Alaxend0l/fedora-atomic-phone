@@ -1173,6 +1173,17 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   `fca5fce`, status-file verdict, exit 0/124/126). Phone runs ko
   `33bd398a`; next: dump vendor interrupt status 0x10b0
   (`cam_csiphy_2_3_0_hwreg.h:2171`) to try to NAME the latch bits.**
+  **0038 measured (`20261212-0038-irq-status-0x10b0-ab.out`, ko
+  `307e244c`): all three C-PHY PHYs read 0x10B0 `0x0` at enable AND
+  disable — it does NOT name the rear s1-bit5/s4-bit2/s6-bit7
+  latches (NEGATIVE) — but front imx615 csiphy4 latches `0x4`
+  (bit2) at BOTH sample points: the first observable separating the
+  front PHY from every rear PHY at a vendor-NAMED register
+  (`cam_csiphy_2_3_0_hwreg.h:2174`; bit names absent in both
+  trees). Next single variable: sample 0x10B0 before `lanes_enable`
+  on csiphy4 to localize when bit2 latches. Phone runs ko
+  `307e244c`; build clean first try under `atlh waffle-build`
+  (both repos md5 `b3d8d8a5` pre-build per the 0037 lesson).**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

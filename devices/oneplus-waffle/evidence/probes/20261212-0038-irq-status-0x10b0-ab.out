@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0038 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 307e244c (0025-0028+0035+0036+0037+0038) swapped via
+# swap-camss-0038.sh; rear-verify-sfmt.sh run 8. 0038 dumps the
+# vendor-named CSI PHY interrupt status word
+# mipi_csiphy_interrupt_status0_addr = 0x10B0
+# (cam_csiphy_2_3_0_hwreg.h:2174) at lanes_enable/lanes_disable,
+# to test whether it NAMES the 0035 latch bits (s1 bit5, s4 bit2)
+# or the 0037 latch bit (s6 bit7) as a specific error irq.
+# Values (run 8, journal 08:39-08:40):
+# Rear C-PHY (NEGATIVE for the naming hypothesis):
+#   CSIPHY0 (ov64b, streaming, 10 bufs): enable 0x0, disable 0x0
+#   CSIPHY1 (lyt808, 0 frames):          enable 0x0, disable 0x0
+#   CSIPHY2 (imx581, 0 frames):          enable 0x0, disable 0x0
+# -> the data-silent rears raise NO named PHY interrupt at any
+#    sample point: 0x10B0 does not name the s1-bit5/s4-bit2 (0035)
+#    or s6-bit7 (0037) latches. The rear wall stays an unlatched,
+#    unnamed 0xb0-block state.
+# Front D-PHY imx615 (POSITIVE, new front-only observable):
+#   CSIPHY4: enable 0x4, disable 0x4 (bit2 latched, both points)
+# -> the FIRST value that separates the front PHY from all three
+#    rear PHYs at a vendor-NAMED register: bit2 of 0x10B0 is set
+#    already at the enable dump (post lanes_enable/settle) and
+#    stays 0x4 at disable; no C-PHY PHY ever shows nonzero here.
+#    Neither tree names 0x10B0 bits (vendor irq handler just
+#    dumps the common status block, cam_csiphy_core.c:1085-1092;
+#    clear regs 0x102c..0x1048 in csiphy_irq_reg_2_3_0 :47-55),
+#    so bit2 is pinned as raw latched state, set during lane
+#    enable on the front link.
+# Next single variable: sample 0x10B0 BEFORE lanes_enable (at
+# phy init/power-up) on csiphy4 to localize when bit2 latches,
+# and/or write the vendor clear word (mipi_csiphy_interrupt_clear0
+# 0x1058) then re-enable to test latch semantics on the front.
+# Run 8 behaviour identical to runs 4/5/6/7: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN +1.
+# Gate: modules.builtin 539 (0-delta), ov64b ec5b799b / imx615
+# 61f099b8 unchanged. Build clean first try (exit 0 via atlh
+# waffle-build status file, log /tmp/waffle-kernel-1797061124.log;
+# both repos md5 b3d8d8a5 pre-build per the 0037 lesson).
+# Phone runs ko 307e244c (NOT C5-accepted 2b6924d2).
+
+== run 8 probe output (ko 307e244c) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260793 -> 260804 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 13 -> 14 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 11 -> 12 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 20 -> 21 (delta 1), raw 0 bytes ==
+
+== 0038 dump lines (journal 08:39-08:40) ==
+Dec 12 08:39:50 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 enable irq-status0: 0x0
+Dec 12 08:39:56 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 disable irq-status0: 0x0
+Dec 12 08:39:57 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable irq-status0: 0x0
+Dec 12 08:40:12 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 disable irq-status0: 0x0
+Dec 12 08:40:13 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 enable irq-status0: 0x0
+Dec 12 08:40:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 disable irq-status0: 0x0
+Dec 12 08:40:30 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enable irq-status0: 0x4
+Dec 12 08:40:44 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 disable irq-status0: 0x4

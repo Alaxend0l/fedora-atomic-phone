@@ -1388,4 +1388,28 @@ diff our DT against (endpoint lane positions, link-frequency value).
   `cam_csiphy_2_3_0_hwreg.h:2171`) at disable to test whether it
   NAMES the s6-bit7/s1-bit5/s4-bit2 latches as a specific CSI PHY
   error irq.
+- **0038 A/B (2026-12-12, `20261212-0038-irq-status-0x10b0-ab.out`):
+  rears name nothing; front `csiphy4` latches a NEW named-register
+  bit `0x4`.** ko `307e244c` hot-swapped, run 8. Vendor
+  `mipi_csiphy_interrupt_status0_addr` 0x10B0
+  (`cam_csiphy_2_3_0_hwreg.h:2174`): all three C-PHY PHYs read
+  `0x0` at BOTH enable and disable — including the silent rears
+  carrying the 0035 s1-bit5/s4-bit2 and 0037 s6-bit7 latches — so
+  0x10B0 does NOT name the rear latch bits; the rear wall remains
+  an unnamed 0xb0-block state (NEGATIVE for the naming
+  hypothesis). Front imx615 csiphy4: `enable 0x4, disable 0x4` —
+  bit2 set already at the post-`lanes_enable` sample and still
+  latched at disable; no C-PHY PHY ever shows nonzero here. That
+  is the first observable separating the front PHY from every
+  rear PHY at a vendor-NAMED register; neither tree names the
+  0x10B0 bits (vendor irq handler only dumps the common-status
+  block, `cam_csiphy_core.c:1085-1092`), so bit2 is pinned as raw
+  latched state set during lane enable. Next single variable:
+  sample 0x10B0 BEFORE `lanes_enable` on csiphy4 to localize when
+  bit2 latches (and/or write vendor clear word 0x1058 then
+  re-enable to test latch semantics). Gate: modules.builtin 539
+  0-delta, ov64b `ec5b799b`/imx615 `61f099b8` unchanged; build
+  clean first try (exit 0 via `atlh waffle-build` status file,
+  both repos md5 `b3d8d8a5` pre-build per the 0037 lesson). Phone
+  runs ko `307e244c`.
 - (append next findings here, newest last, with `file:line` or journal quotes)
