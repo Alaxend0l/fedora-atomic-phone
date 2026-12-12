@@ -1,0 +1,94 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: dump C-PHY status0 + common status at enable/disable (diagnostic 0035)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+The s2b1/2c1/2c3 "status0/status1 all 0x0" reads came from the EXISTING
+gen2 disable dump (camss-csiphy-3ph-1-0.c:1476-1491), which decodes
+ONLY the 2-phase layout: status0 base 0x00C0, lanes at +0x400, clock
+lane at 0x0EC0 = lane3 + stride/2 - exactly the vendor 2ph mapping
+(cam_csiphy_2_3_0_hwreg.h:20,2177, cam_csiphy_core.c:391-410). But all
+four waffle sensors ride csiphy_ops_3ph_1_0 (camss.c:3321-3425) and
+the three rears are C-PHY (DT bus-type=<1>): for them the vendor
+status0 base is 0x0340 with the same 0x400 lane stride
+(cam_csiphy_2_3_0_hwreg.h:19,22 = csiphy_3ph_status0_offset,
+csiphy_3ph_status_size = 24), and the BIST "detect sensor related
+communication" read is 0x0340 + lane*0x400 (cam_csiphy_core.c:1976-1982,
+:2156). So the all-0x0 readings for lyt808/imx581 were the WRONG
+register block for a C-PHY link; the 3-phase block has never been
+dumped, and for D-PHY imx615 the existing dump is right but only at
+disable.
+
+Add read-only dev_info snapshots of the 3-phase status0 block
+(0x0340 + lane*0x400, reg 0) and the common-status block
+(regs->common_status_offset = 0xb0, :1515, regs 0..5) at BOTH
+lanes_enable (post-settle, before any frame can arrive) and
+lanes_disable (post-stream). Single module-level variable: the same
+ko serves the ov64b positive control (frames flow, csiphy0) and the
+silent lyt808/imx581/imx615 probes (csiphy1/2/4). No control-flow
+change; A/B = same ko both sides, compare the dump lines.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+index 602636f6a..21c7cf38d 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1465,6 +1465,31 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		writel_relaxed(0, csiphy->base +
+ 			       CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, i));
+ 	}
++	/* FAP diagnostic 0035 (read-only): vendor 3-phase status0 block
++	 * base 0x0340, size_offset_betn_lanes 0x400
++	 * (cam_csiphy_2_3_0_hwreg.h:19-22,2177; BIST read
++	 * cam_csiphy_core.c:1976-1982). STATUSn(offset, common, n) =
++	 * offset + common + 4n, so lane L reg R =
++	 * STATUSn(regs->offset, 0x340 - regs->offset, L*256 + R).
++	 * Also snapshot the common status block (common_status_offset
++	 * 0xb0, :1515) regs 0..5.
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable 3ph-status0: Ln0=0x%x Ln1=0x%x Ln2=0x%x (r0)\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x340 - regs->offset, 0)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x340 - regs->offset, 256)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x340 - regs->offset, 512)));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable cmn-status0: s0=0x%x s1=0x%x s2=0x%x s3=0x%x s4=0x%x s5=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 0)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 1)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 2)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 3)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 4)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 5)));
++
+ }
+ 
+ static void csiphy_lanes_disable(struct csiphy_device *csiphy,
+@@ -1493,6 +1518,26 @@ static void csiphy_lanes_disable(struct csiphy_device *csiphy,
+ 			       CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 0));
+ 		usleep_range(1000, 1200);
+ 	}
++	/* FAP diagnostic 0035 (read-only): same 3-phase status0 +
++	 * common-status snapshot at stream-off (vendor BIST comparison
++	 * point, cam_csiphy_core.c:1976-1982).
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable 3ph-status0: Ln0=0x%x Ln1=0x%x Ln2=0x%x (r0)\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x340 - regs->offset, 0)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x340 - regs->offset, 256)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, 0x340 - regs->offset, 512)));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d disable cmn-status0: s0=0x%x s1=0x%x s2=0x%x s3=0x%x s4=0x%x s5=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 0)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 1)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 2)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 3)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 4)),
++		 readl_relaxed(csiphy->base + CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(regs->offset, regs->common_status_offset, 5)));
++
+ 
+ 	writel_relaxed(0, csiphy->base +
+ 			  CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 5));

@@ -1218,4 +1218,47 @@ diff our DT against (endpoint lane positions, link-frequency value).
   `lane3_offset + size_offset_betn_lanes/2`, `cam_csiphy_core.c:391-410`)
   right after `s_stream` settle: lane IRQ/ULPI bits separate "sensor never
   drives clock lane" from "PHY misses HS entry".
+- **Rear-switching mechanism pinned (2026-12-12, research during 0035
+  build): the switch works, but the Sony-rear "cannot switch" verdict is
+  confounded by the stale-`active_fmt` artifact.** How a switch happens,
+  from the fork tree: (1) DT fixes the PHY mapping —
+  `sm8650-oneplus-waffle.dts:1489-1523` binds `ov64b`↔`csiphy0`,
+  `lyt808`↔`csiphy1`, `imx581`↔`csiphy2` (all C-PHY `bus-type=<1>`,
+  `data-lanes=<0 1 2>`) and `imx615`↔`csiphy4` (D-PHY, 4 lanes); the
+  sensor→csiphy link is `[ENABLED,IMMUTABLE]`, so there is NO crossbar
+  below the PHY — switching happens only at the mutable
+  `csidN:1->msm_vfe0_rdi0:0` routing above it (all four sensors funnel
+  into one Titan RDI0 → one `/dev/video0`). (2) The sequence is the one
+  already scripted in `swap-acc.sh`/`rear-verify.sh`: STREAMOFF (vb2
+  `video_stop_streaming` `camss-video.c:316` → subdev `s_stream 0`
+  `:338`), disable `csid:1->vfe:0` then `csiphy:1->csid:0` (skip the
+  immutable sensor link), enable the new chain, `--set-format` pads,
+  S_FMT the video node, STREAMON →
+  `video_device_pipeline_alloc_start` (`v4l2-dev.c:1211` →
+  `media_pipeline_alloc_start`, fork-instrumented walk `mc-entity.c:634`)
+  validating every enabled link via `.link_validate =
+  v4l2_subdev_link_validate` (`camss-csid.c:1340`, `camss-csiphy.c:924`).
+  (3) Two INDEPENDENT -EPIPE sites were conflated in `rear-verify.sh`
+  (it never S_FMTs): (a) `video_check_format` `camss-video.c:209/:232`
+  comparing the node's `active_fmt` — which persists across close and
+  is only updated by S_FMT `:674` — proven as the imx615 cause via
+  `dev_dbg` (`20261212-imx615-stale-active-fmt-epipe.out`), so the
+  lyt808/imx581 `STREAMON -1 (Broken pipe)` in
+  `20261212-rear-verify-A-B.out` is NOT yet proof of a sensor-side
+  failure at that site; (b) the media-core
+  `Link 'msm_csiphy2':1 -> 'msm_csid2':0 failed validation: -32`
+  (`mc-entity.c:866`) from `v4l2_subdev_link_validate_default`
+  mbus/width/height compare (`v4l2-subdev.c:1324-1340`) — pinned for
+  imx581 only; the lyt808 journal pin
+  (`20261212-lyt808-streamon-journal.out`) shows the walk but NO
+  validation line, and the end-to-end `--get-format` pad dump was run
+  for imx615 only (`20261212-imx615-pad-formats.out`). Zero-flash next
+  probes (rear axis): dyndbg `v4l2-subdev.c +p` — the helper prints the
+  exact failing field (`width does not match (source X, sink Y)`
+  `:1332-1336`, same for code/height) on the -32 link — plus the
+  `--get-format` chain dump for lyt808/imx581, and re-run
+  `rear-verify.sh` with `--set-fmt-video` per sensor to separate (a)
+  from (b). Verdict so far: the switching MACHINERY works (re-arm +
+  pipeline alloc + stream on ov64b), "cannot switch to the Sony rears"
+  is unproven at site (a) and still stands at site (b) for imx581.
 - (append next findings here, newest last, with `file:line` or journal quotes)
