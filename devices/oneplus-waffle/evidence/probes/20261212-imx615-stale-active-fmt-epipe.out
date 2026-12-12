@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Front imx615 axis (2026-12-12): imx615-epipe.sh with dyndbg camss-video.c +p.
+# dev_dbg video_check_format:221 line shows the -EPIPE root cause: the
+# video node active_fmt is STALE from the previous ov64b session
+# (trying 4624x3472 pGAA) while the armed pipeline is ACTIVE 3264x1856
+# pRAA. v4l2-ctl without S_FMT keeps the default; libcamera always
+# S_FMTs first, which is why C5 never hit this. With explicit
+# --set-fmt-video=pRAA STREAMON succeeds (no more -1 Broken pipe) but
+# 10 bufs/15s yields 0 bytes and csid4 irq delta 1 - the underlying
+# clock-lane-silent wall remains (s2b1 signature).
+ioctl: VIDIOC_ENUM_FMT
+	Type: Video Capture Multiplanar
+
+	[0]: 'pRAA' (10-bit Bayer RGRG/GBGB Packed)
+	[1]: 'UYVY' (UYVY 4:2:2)
+	[2]: 'VYUY' (VYUY 4:2:2)
+	[3]: 'YUYV' (YUYV 4:2:2)
+	[4]: 'YVYU' (YVYU 4:2:2)
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== dev_dbg compare ==
+Dec 12 06:30:00 waffle kernel: qcom-camss acb6000.isp: msm_vfe0_video0: format is (3264x1856 pRAA little-endian (0x41415270)/1p field:1), trying (4624x3472 pGAA little-endian (0x41414770)/1p field:1)
+Dec 12 06:30:12 waffle kernel: qcom-camss acb6000.isp: msm_vfe0_video0: format is (3264x1856 pRAA little-endian (0x41415270)/1p field:1), trying (4624x3472 pGAA little-endian (0x41414770)/1p field:1)
+
+== S_FMT re-run (imx615-sfmt.sh) ==
+csid4 irq 11 -> 12 (delta 1), raw 0 bytes

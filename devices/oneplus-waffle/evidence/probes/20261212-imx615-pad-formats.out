@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Front imx615 axis, step 1 (2026-12-12): where the -32 link-validate comes from.
+# After arming each graph (sensor set-format first), --get-format on every
+# pad. All pads agree per sensor (imx615: SRGGB10_1X10/3264x1856 end-to-end),
+# so the generic v4l2_subdev_link_validate format compare is NOT the -32
+# source; the gate remains sensor-side lane activity. Kernel 7.4.0-rc3-fap-waffle+.
+kernel 7.4.0-rc3-fap-waffle+
+== ov64b 6-0010 ==
+  sensor: 		[stream:0 fmt:SGBRG10_1X10/4624x3472 field:none colorspace:raw xfer:none 		 crop.bounds:(0,0)/9248x6944 		 crop:(0,0)/9248x6944] 
+  csiphy: 		[stream:0 fmt:SGBRG10_1X10/4624x3472 field:none colorspace:srgb xfer:none] 
+  csid:   		[stream:0 fmt:SGBRG10_1X10/4624x3472 field:none colorspace:srgb] 
+  vfe:    		[stream:0 fmt:SRGGB10_1X10/3264x1856 field:none colorspace:srgb] 
+== imx615 3-0010 ==
+  sensor: 		[stream:0 fmt:SRGGB10_1X10/3264x1856 field:none colorspace:raw xfer:none 		 crop.bounds:(0,0)/6560x4928 		 crop:(16,608)/6528x3712] 
+  csiphy: 		[stream:0 fmt:SRGGB10_1X10/3264x1856 field:none colorspace:srgb xfer:none] 
+  csid:   		[stream:0 fmt:SRGGB10_1X10/3264x1856 field:none colorspace:srgb] 
+  vfe:    		[stream:0 fmt:SRGGB10_1X10/3264x1856 field:none colorspace:srgb] 
+== lyt808 5-001a ==
+  sensor: 		[stream:0 fmt:SRGGB10_1X10/4096x3072 field:none colorspace:raw xfer:none 		 crop.bounds:(0,0)/8192x6144 		 crop:(0,0)/8192x6144] 
+  csiphy: 		[stream:0 fmt:SRGGB10_1X10/4096x3072 field:none colorspace:srgb xfer:none] 
+  csid:   		[stream:0 fmt:SRGGB10_1X10/4096x3072 field:none colorspace:srgb] 
+  vfe:    		[stream:0 fmt:SRGGB10_1X10/3264x1856 field:none colorspace:srgb] 

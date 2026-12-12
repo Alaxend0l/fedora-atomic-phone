@@ -1172,4 +1172,50 @@ diff our DT against (endpoint lane positions, link-frequency value).
   parse link: Invalid argument (22)`); `--stream-to=/path/rv-$1.raw` with
   `$1` containing a space word-splits and v4l2-ctl dumps usage — quote or
   sanitize (`${1// /_}`).
+- **Front `imx615` axis reopened (2026-12-12, owner-chosen): the raw-probe
+  `-EPIPE` was stale `active_fmt`, the sensor wall remains.** Journal
+  `dev_dbg video_check_format:221` (`20261212-imx615-stale-active-fmt-epipe.out`):
+  the video node's `active_fmt` kept the previous ov64b session's
+  `4624x3472 pGAA` while the armed pipeline ACTIVE is `3264x1856 pRAA` ->
+  `video_check_format` -EPIPE (a probe artifact: `v4l2-ctl` without
+  `S_FMT`; libcamera always S_FMTs, so C5 never hit it). With explicit
+  `--set-fmt-video=width=3264,height=1856,pixelformat=pRAA` STREAMON
+  succeeds, yet 10 bufs/15 s yields 0 bytes, `msm_csid4` irq delta 1 —
+  the s2b1 clock-lane-silent signature. Prior art pinned from the cloned
+  vendor techpack (`cam_csiphy_core.c:375-414`,
+  `cam_csiphy_2_3_0_hwreg.h:19-21`): SM8650 = `ctrl_reg_2_3_0`; 3-phase
+  (C-PHY) `status0` at `0x0340`, **2-phase (D-PHY) `status0` at `0x00C0`
+  with the CLOCK lane status at the non-obvious offset
+  `lane3_offset + size_offset_betn_lanes/2`** (lanes 0..3 at +n*stride).
+  `imx615` DT endpoint has **no `bus-type`** (D-PHY default, 4 data lanes)
+  vs rear `bus-type=<1>` C-PHY. Next diagnostic: instrument mainline
+  `camss-csiphy.c` s_stream to dump the 2ph status regs for csiphy4
+  post-settle and compare vs the working C-PHY csiphy0.
+- **imx615 research pass (2026-12-12): no remaining DT/frequency mismatch
+  lead; wall is HS-entry detection.** Checks run against the pinned sources
+  (`imx615-DaDDevil-linux-waffle-9359fc748.c`, `/tmp/opencode/imx615-mtk.c`):
+  (a) community init matches the vendor on the streaming-gating addrs
+  (`0x0111=0x02` CSI-2 mode `:144`, `0x0112/0x0113=0x0A`, `0x0114=0x03`
+  `:399-401`, `0x0136=0x18` 24 MHz `:140`, `0x0104` hold window used in
+  `set_ctrl` `:712/:735`, `0x0100=0x01` last `:942`); power-on respects
+  Sony t0/t4 (`reset=1 -> MCLK -> 2-3 us -> reset=0 -> 12-15 ms`);
+  (b) OPF math: pclk = 24 MHz x `0x0306<<8|0x0307` / (`0x0301=5` x
+  `0x0305=4`), link = pclk x 10/8 — current 0025 row `0x01/0xF9` ->
+  298.8 MHz pclk -> **373.5 MHz**, matching the C3-flashed DTB cell and
+  passing the probe check `:1136` (id `0x0615` seen); no MTK table hits
+  455 MHz exactly (`0x0124`->438M, `0x012F`->454.5M), so the old 455M cell
+  was an approximation, not a missed vendor row;
+  (c) `csiphy_res_sm8650[]` (`camss.c:3321-3425`) gives **all six csiphy
+  nodes `csiphy_ops_3ph_1_0`**, with D-PHY selected *inside* the module via
+  `cfg.csi2->lane_cfg.is_cphy` (`3ph-1-0.c:1434` writes `0x02` D-PHY vs
+  `0x0e` C-PHY) — so csiphy4 is NOT stuck in C-PHY mode; the async
+  notifier binds the sensor endpoint's parsed `csi2` cfg
+  (`camss.c:5208 csiphy->cfg.csi2 = &csd->interface.csi2`).
+  Sharpened diagnostic (patch 0035 candidate): dump `msm_csiphy4`
+  **interrupt** status regs — `CAMSS_CSI_PHY_INTERRUPT_STATUSn(n) =
+  0x18c + 4*n` (`camss-csiphy-2ph-1-0.c:24`, read at `:171`) — plus the
+  vendor-mapped 2ph `status0` block (`0x00C0`, clock lane at
+  `lane3_offset + size_offset_betn_lanes/2`, `cam_csiphy_core.c:391-410`)
+  right after `s_stream` settle: lane IRQ/ULPI bits separate "sensor never
+  drives clock lane" from "PHY misses HS entry".
 - (append next findings here, newest last, with `file:line` or journal quotes)
