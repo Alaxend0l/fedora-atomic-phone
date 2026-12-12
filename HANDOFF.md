@@ -1642,6 +1642,46 @@ snapshot + reboot.**
   `v4l2-fwnode.h` `V4L2_FWNODE_BUS_TYPE_CSI2_CPHY = 1` confirms
   0061 v2's `bus-type = <1>` (the dtsi's older "rear is D-PHY"
   comment is the stale mislabel).
+- **Run 42 - 0064 five-CSID snapshot, NEGATIVE for the PASSIVE
+  shape (2026-12-12, zero-rebuild, `probes/
+  20261212-0064-five-csid-snapshot-negative.out`):** same cold
+  boot as the rear +11/201098240 B PASS, kos byte-identical to
+  run 40 (qcom-camss 4899826b/imx615 fc08601e/ov64b ec5b799b
+  sha-verified), run-37 DTB, no swap/rebuild/reboot/flash - only
+  the observation changed to all five named `msm_csid0..4`
+  /proc/interrupts counters around one front attempt: deltas
+  csid0..3=0, csid4=1, raw 0 B. No idle instance self-fires; the
+  ko-MMIO all-instance variant was deliberately skipped (readl of
+  an unpowered-GDSC CSID risks an unreturnable bus hang).
+- **Run 43 - 0065 front routed through FULL csid0, the rx-clock-
+  family candidate CLOSED (both shapes):** the media-ctl graph
+  already exposes the csiphyN->csid0..4 mesh, so this was a
+  userspace link flip (`msm_csiphy4:1->msm_csid0:0[1]`, same
+  kos/DTB, `probes/20261212-0065-front-full-csid0-negative.out`):
+  the 0063 journal shows CSID0 configured exactly right for the
+  front (`cfg0=0x01502102` bit24 C-PHY + phy-sel 5<<20,
+  stream=1 EN, buf-mask=0x4000 unmasked) yet ISR
+  `top=0x00000001 rx=0 buf_done=0 rdi0-status=0` - identical to
+  csid4, while the same boot's rear CSID0 mid-stream shows
+  `rx=0x00400077 buf_done=0x00004000`. The CSID-instance axis is
+  dead; the fault is upstream of every CSID (CSIPHY4's digital
+  output or the sensor's stream state under our ko).
+- **Run 44 - 0066 csiphyN clock NAMES-vs-CELLS audit, candidate
+  CLOSED without a flash (2026-12-12, `probes/
+  20261212-0066-camss-csiphy-clock-pairing.md`):** an interim
+  "34 names vs 33 &camcc cells = shift" reading was a parsing
+  artifact (missed `<&gcc GCC_CAMERA_HF_AXI_CLK>` at idx21). With
+  all phandles parsed, the mainline `isp@acb6000` pairing
+  (csiphy4=0x2a=42 phytimer, csiphy4_timer=0x39=57 phy clk) is
+  BYTE-IDENTICAL to the live vendor's isp node, and the vendor's
+  standalone `qcom,csiphy4@acec000` confirms the header ids
+  (`csiphy4_clk`=0x39=57) - no grounded mis-pairing exists, so
+  the drafted `&camss { clocks = ... }` override was reverted
+  (no flash; run-37 DTB stays). Gotcha pinned: the flashed dtb
+  is the **fap-install** variant - `fap-cameras.dtsi` is only
+  included by `sm8650-oneplus-waffle-fap-install.dts` (:20), so
+  dumping stage/`sm8650-oneplus-waffle-fap.dtb` misleadingly
+  shows unoverridden cells.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack

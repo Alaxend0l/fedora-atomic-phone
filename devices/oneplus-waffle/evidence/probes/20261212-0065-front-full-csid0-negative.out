@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+================================================================================
+0065 (front routed through FULL csid0) - the rx-clock-family candidate
+is CLOSED, both shapes; run 43, 2026-12-12
+================================================================================
+
+The ACTIVE shape of the candidate from evidence/dt/
+20261212-vendor-dt-slotA.md ('CSIPHY4's rx-clock family points at the
+full csid0/1/2; mainline drives the front on csid4=csid_lite1').
+The media-ctl graph already exposes the full csiphyN->csid0..4 mesh
+(`media-ctl -p`: 'msm_csiphy4':1 -> 'msm_csid0':0 present), so this
+is a userspace link flip: NO ko swap, no rebuild, no reboot, no
+flash. kos byte-identical to runs 40/42 (qcom-camss 4899826b
+0063 v2, imx615 fc08601e), run-37 DTB; script md5 1c919205... both
+sides. The single variable: `msm_csiphy4:1->msm_csid0:0[1]` +
+`msm_csid0:1->msm_vfe0_rdi0:0[1]` instead of the csid4 pair.
+
+RESULT (same boot as run 42's rear PASS +11/201098240 B):
+  BEFORE: csid0=22 csid1=2 csid2=2 csid3=0 csid4=3
+  AFTER:  csid0=23 csid1=2 csid2=2 csid3=0 csid4=3
+  DELTAS: csid0=1 (only RESET_DONE) csid1..4=0, raw 0 bytes
+
+JOURNAL (0063 v2) - the full CSID is configured CORRECTLY for the
+front sensor and still sees nothing:
+  CSID0 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1
+      lanes=3 assign=0x210 phy=4
+      <- phy_num_sel=(4+1)<<20 (0x500000): CSID0 is switched to
+      CSIPHY4's digit, bit24 C-PHY set, identical cfg0 to CSID4's
+      front attempt (0x01502102) - and identical to the rear's
+      0x01102102 family with phy=0.
+  CSID0 stream=1 rdi0 cfg0=0x802b2140 (EN) rx-mask=0x00000000
+      buf-mask=0x00004000 (full-CSID BUF_DONE bit14 unmasked)
+  CSID0 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000
+      rdi0-status=0x00000000 - exactly the CSID4 signature.
+  (Contrast, same boot, rear ov64b on CSID0: mid-stream
+      top=0x00002000 rx=0x00400077 buf_done=0x00004000
+      rdi0-status=0x00e11ff8.)
+
+VERDICT: the 'wrong CSID instance' hypothesis is CLOSED - both
+shapes. 0064 showed no idle instance self-fires; 0065 shows the
+FULL csid0, actively routed to CSIPHY4's digit with the correct
+C-PHY cells and an unmasked frame-complete path, sees ZERO packet
+events - identical to csid4. So the front fault is NOT on the
+CSID-selection axis at all: with (a)-(g) closed and (f) falsified
+(stock HAL streams the same wire fine), the remaining delta is
+upstream of every CSID - CSIPHY4's lane/clock output into the
+digital front-end, or the sensor's streaming state as driven by
+our imx615 ko.
+
+NEXT candidates (ranked against the run-40 CSIPHY signature
+settle_cnt=0x1d cphy=1 ctrl5=0x2a @1050 MHz):
+1. CSIPHY4 lane-enable/clock-lane cell delta vs the vendor: our
+   0059 2-lane mask experiment vs the DT's 3-lane C-PHY (data0/1/2
+   trio) - audit the exact ctrl5/lane-mask bits against the live
+   vendor CSIPHY4 cells (now in the full DT dump: compare
+   qcom,csiphy4 reg cells we never transcribed).
+2. imx615 streaming-mode register ladder: 0057/0058 readback said
+   the mode row matches; re-diff the FULL vendor sensor cell list
+   (eeprom-src, aon-camera-id, gpio-req-tbl) against our ko's
+   power/stream sequence for a missed GPIO/rail ordering cell.
+3. CSIPHY power/clock sequence: our pre-stream on/off order vs the
+   vendor's cphy_rx_clk (52) enable timing before sensor stream-on.
