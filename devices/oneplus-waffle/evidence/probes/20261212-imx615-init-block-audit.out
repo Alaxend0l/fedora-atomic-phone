@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# imx615 INIT-BLOCK AUDIT (2026-12-12, zero-build, post-0053):
+# the count-verified init-table diff mandated by the AGENTS.md
+# audit rule finds 7 concrete deviations between our
+# imx615_init_regs and the vendor imx615_init_setting, and an
+# undocumented fab-0xb4-only delta table - NONE of which any
+# A/B so far has varied. The 0053 entry's "whole matrix
+# exhausted" conclusion is corrected: grounded sensor-side
+# axes remain, and no owner flash is needed for them.
+#
+# Method: scp the built waffle driver
+# (linux-waffle/drivers/media/i2c/imx615.c -> local copy),
+# python-parse both arrays to (reg,val) pair lists, mechanical
+# set-diff + value-diff (the 0049-proven pattern; the prior
+# 0024 audit eyeballed values, never the pair SET).
+#
+# Counts: ours imx615_init_regs (waffle :139) = 238 pairs;
+# vendor imx615_init_setting (imx615-mtk.c :751-997) = 239
+# pairs. (0024's entry claimed ":751-997, 238 pairs" verbatim
+# - its extraction also missed a pair; see gaps below.)
+#
+# Deviations (each a single-variable A/B candidate):
+# 1. MISSING 0x0100,0x00 at the vendor's head (:752, stream
+#    stop before mode programming) - our driver writes
+#    REG_MODE_SELECT elsewhere (define :26), benign.
+# 2. MISSING 0xBCF1,0x00 - the vendor's LAST init pair
+#    (:996-997), commented "//disable embedded line", written
+#    exactly once in the whole vendor file. STRONGEST
+#    mechanistic candidate for the wall: with the embedded
+#    line left at its default, the sensor streams embedded
+#    data lines that camss-csid's RDI0 VC/DT filter does not
+#    count as frames - "lanes alive + CSID irq +1, 0 frames"
+#    fits without needing a no-HS explanation. Never written
+#    by ANY run (0024's 238-pair table lacked it too).
+# 3. EXTRA 0xE186,0x36 (DaDDevil source :321) - register
+#    appears 0x times in the whole MTK file.
+# 4. Value mismatches vs vendor: 0x3C17 1 vs 0, 0x3C7E 1 vs
+#    2, 0x3C7F 1 vs 9, 0x9004 0x1F vs 0x15 (vendor comments
+#    0x3C7E/F as "register version"; 0024's verbatim run did
+#    cover these values, so this axis alone is indeed closed
+#    - it is listed for completeness of the diff).
+# 5. imx615_fab2_init_regs (waffle :381, DaDDevil :382-383):
+#    {0x574B,0x01},{0x5765,0x33} written ADDITIONALLY only
+#    when fab_id == IMX615_FAB_ID_2 (:45 = 0xb4) - our exact
+#    chip ("identified ... fab 0xb4"). grep 'fab' in the MTK
+#    file returns ZERO hits: the vendor has no fab branching
+#    and writes 0x574B/0x5765 nowhere in its file. An
+#    ungrounded port-specific delta applied to every run on
+#    this silicon.
+#
+# Cross-checks done during the audit (all CLEAN):
+# - Power rails: DTB phandles avdd=<0x5b> dvdd=<0x5c>
+#   dovdd=<0x5d> resolve to PM8010 (rsc@17a00000/
+#   regulators-7) ldo4=0x2ab980 (2.8 V), ldo2=0x0101d00..
+#   0x010c8e0 (~1.05-1.1 V), ldo3=0x1b7740 (1.8 V) - the
+#   Sony-spec AVDD/DVDD/DOVDD trio; the working rear ov64b
+#   shares the same 0x5b/0x5d phandles. Power-rail axis
+#   closed without a build.
+# - DT endpoint bus-type: imx615_ep omits bus-type;
+#   v4l2-fwnode defaults to D-PHY (same effective value as
+#   the rear's explicit <1>). Not a variable.
+# - SoC match: flashed DT isp@acb6000 compatible
+#   "qcom,sm8650-camss" -> camss.c :5831 sm8650_resources ->
+#   lane_regs_sm8650 (csiphy-3ph-1-0.c :713). Correct.
+# - CSID gen2 (camss-csid-4-7.c :97) derives lane_cnt-1 from
+#   the fwnode endpoint automatically - no manual CSID lane
+#   word to mistranslate; the 0053 entry's "CSID4 internal
+#   D-PHY config" suspect needs no separate audit.
+#
+# Next single-variable A/Bs (module-only hot-swap, NO flash):
+# 0054: add 0xBCF1,0x00 to imx615_init_regs (vendor :996).
+# 0055: drop the fab2 delta for fab 0xb4 (vendor absence).
+# One per build, gate as usual, rear control +11/201 MB.

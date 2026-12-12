@@ -1832,4 +1832,23 @@ diff our DT against (endpoint lane positions, link-frequency value).
   wall; un-explored: CSID4 internal D-PHY config, physical
   layer, vendor CCI init extras. Phone: accepted camss
   `2b6924d2` + imx615 `e8e9e553` + `ov64b ec5b799b`.
+- **2026-12-12 init-block audit (`20261212-imx615-init-block-audit.out`,
+  zero-build) CORRECTS the 0053 "matrix exhausted" claim: the
+  count-verified diff of our `imx615_init_regs` (238 pairs) vs
+  vendor `imx615_init_setting` (`imx615-mtk.c:751-997`, 239
+  pairs) shows `0xBCF1,0x00` — the vendor's last pair, `:996`
+  "//disable embedded line", written exactly once in the
+  file — was never written by ANY run (0024's "238-pair
+  verbatim" extraction missed it too), plus an undocumented
+  fab-0xb4-only delta `{0x574B,1},{0x5765,33}` (`imx615.c:381
+  /:923`, DaDDevil `:382-383`) that the vendor file never
+  mentions (grep `fab` = 0 hits), and an extra `0xE186`.
+  Embedded-line ON fits the wall mechanistically (lanes alive
+  + `csid4 +1` + 0 frames through the RDI0 VC/DT filter).
+  Also closed for free: PM8010 rails decode (`avdd ldo4`
+  = 2.8 V, `dovdd ldo3` = 1.8 V, shared with the working
+  rear), `bus-type` default D-PHY, `qcom,sm8650-camss` SoC
+  match → `lane_regs_sm8650`, CSID gen2 auto lane_cnt
+  (`camss-csid-4-7.c:97`). Next: 0054 add `0xBCF1,0x00`,
+  0055 drop the fab2 delta — both module-only, no flash.**
 - (append next findings here, newest last, with `file:line` or journal quotes)

@@ -1386,6 +1386,15 @@ panic=5); re-bind sensors instead. Full A/B
 matrix exhausted; next: CSID4 internal D-PHY
 config, physical layer, CCI init extras.
 camss stays accepted `2b6924d2`.**
+   **Init-block audit (`20261212-imx615-init-block-audit.out`)
+corrects that: count-verified diff shows `0xBCF1,0x00`
+(vendor :996 "disable embedded line") never written by
+ANY run (0024 missed it too), plus an ungrounded
+fab-0xb4-only delta {0x574B,1},{0x5765,33}
+(imx615.c:381/:923) and extra 0xE186; rails/SoC-match/
+CSID lane_cnt audited clean. Next: 0054 add 0xBCF1,
+0055 drop fab2 - both module-only, NO owner flash
+needed.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:
