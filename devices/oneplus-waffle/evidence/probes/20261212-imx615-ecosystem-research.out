@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# External research sweep (2026-12-12, web, no flash, no
+# build) after run 38 closed class (e) - owner asked
+# whether more documentation (postmarketOS, Sony/chipset
+# docs) could change the plan. Scope note: the D20
+# no-upstream rule belongs to the ATL fork; for THIS
+camera project upstream Linux/postmarketOS are
+legitimate references (the enum fix already used this
+tree's v4l2-fwnode.h, and the DT bindings were used
+from the start).
+# FINDING 1 - there is NO mainline Linux imx615 driver:
+# lore.kernel.org/linux-media (fetched 2026-12-12) shows
+# the closest Sony sensor work is IMX681 ([PATCH v9
+# 0/3] 2026-11-06, lsa.uz/Andre Gilerson) and other new
+# sensor drivers (os05b10 2025-12, S5K3T2, OV32C4);
+# 'imx615' has no submission. Consequence: the ONLY two
+# open implementations of this sensor remain our ko
+# (DaDDevil-port lineage, snapshot
+# evidence/sources/imx615-DaDDevil-linux-waffle-9359fc748.c)
+# and the MTK HAL reference (/tmp/opencode/imx615-mtk.c
+# md5 8f020d7b) - there is no third independent mode
+# table or power sequence to diff, which caps what
+# 'more documentation' can deliver on the sensor side
+# (this is why (d)/(e) closed with two references
+# agreeing, and why no upstream row can re-ground the
+# D-PHY-anchored mode table).
+# FINDING 2 - the OFFICIAL SM8650 binding independently
+# confirms the 0061 enum correction:
+# Documentation/devicetree/bindings/media/
+# qcom,sm8650-camss.yaml (torvalds/master, fetched via
+# raw.githubusercontent) endpoint `bus-type: enum:
+# [1 # MEDIA_BUS_TYPE_CSI2_CPHY, 4 #
+# MEDIA_BUS_TYPE_CSI2_DPHY]` - matching the
+# 20261212-0061-cphy-bus-type-ab.out retrospective
+# correction (this tree's v4l2-fwnode.h enum CSI2_CPHY
+# = 1) and our 0061 v2+ v3 cells; data-lanes maxItems 4.
+# No link-frequency RANGE is stated in the binding (the
+# (1.0,1.5]/(1.8,2.5] GHz windows are driver-internal,
+# camss-csiphy.c :421-424, as pinned by run 36).
+# FINDING 3 - CSIPHY4's host PHY rails are shared with
+# the WORKING rear CSIPHY2: the binding defines
+# `vdd-csiphy24-0p9-supply`/`vdd-csiphy24-1p2-supply`
+# ('Phandle to a 0.9V/1.2V regulator supply to CSIPHY2
+# AND CSIPHY4 IP blocks') and the base dts
+# sm8650-oneplus-waffle.dts :1475-1478 provides exactly
+# those (vreg_l2i_0p88 / vreg_l3i_1p2). Since rear
+# CSIPHY2 'enable settle ... cphy=1' streams frames in
+# every run, the CSIPHY24 rail pair is proven good on
+# the same boot - an external-document grounding that
+# rules out 'CSIPHY4 missing its PHY supplies' as a
+# hypothesis without any A/B.
+# FINDING 4 - no public Sony IMX615 datasheet: the only
+# spec-database hit (iansweb.org/sensors/IMX615,
+# Online-Camera-Intrinsics project) gives optics only -
+# Sony IMX615, 1/2.74", 32 MP, 0.8 um pixel - matching
+# the ko's 6560x4928 array; no PHY/timing tables. The
+# grounded t0/t4 numbers therefore remain the driver
+# comment minima (>=0.5us/>=10ms) probed both ways
+# (0052/0062); no datasheet surface exists to mine
+# further timing cells. (deviceinfohw.ru corroborates
+# the waffle sensor stack string 'ov64b40_tele lyt808
+# imx581 imx615'.)
+# FINDING 5 - SM8650 CAMSS front-camera streaming IS
+# achievable in mainline-style stacks, but not for this
+# sensor model: the Caihong (OnePlus Pad Pro, SM8650)
+# Arch/mainline port (github.com/Osilvfe/caihong-linux-
+# rootfs README, fetched) reports 'Front and rear
+# full-resolution NV12 capture runs through the SM8650
+# Camera ICP/BPS hardware ISP... Front 3264x2448 ...
+# 80-frame sequence at about 24 fps' - on sc1320cs
+# (rear)/sc820cs (front) SmartSens sensors (the
+# opd2403 port README lists them). The older fajita
+# (OnePlus 6) known-issues doc shows the opposite
+# failure class ('sensors probe fine... libcamera
+# detects... but [unusable]') - a userspace/libcamera
+# gap, NOT our kernel-level csid4 +1/0-frames wall.
+# Interpretation: the SM8650 CAMSS host + ICP pipeline
+# is not inherently broken for front sensors; the
+# imx615-specific wall (silent lanes under both PHY
+# models, correct host config) has no external
+# worked-example to copy because no other Linux project
+# runs imx615 on CAMSS.
+# FINDING 6 (access note) - the postmarketOS wiki page
+# for this device (wiki.postmarketos.org/wiki/
+# OnePlus_12_(oneplus-waffle)) is behind Anubis
+# anti-scraping (proof-of-work JS challenge; plain
+# fetch + action=raw both blocked 2026-12-12) - the
+# community device-notes page could not be read in this
+# session; if the owner browses it in a real browser,
+# the 'Camera' row + any linked issue notes would be
+# worth pinning as a quote.
+# NET EFFECT ON THE LEDGER: nothing falsified or
+# revived. Research CONFIRMS the groundings already
+# used (bus-type enum, two-implementation limit, t0/t4
+# as the only timing cells, CSIPHY4 rail sharing with
+# the working CSIPHY2 - a new free exclusion) and shows
+# no external imx615-on-CAMSS precedent to borrow from.
+# Next grounded step is unchanged: (g) CSID4-side
+# status/irq-ladder instrumentation (ko swap, no flash)
+# to localize the silence to wire vs CSID config.
+# No repo artifacts changed; phone state as per run 38
+# (imx615 fc08601e on-disk, DTB 1050 MHz, graph
+# healthy, rear C5 PASS).
