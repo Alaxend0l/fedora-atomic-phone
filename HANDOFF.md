@@ -1131,7 +1131,23 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   `CSIPHY0 status0/status1 all 0x0` even for the streaming ov64b, confirming
   the 3-phase block (0x0340+lane*0x400) is the right readout for C-PHY —
   patch 0035 built (`qcom-camss.ko bca49f21…`, rule-2 gate: modules.builtin
-  539, ov64b/imx615 ko unchanged) and awaits the ko hot-swap A/B.
+  539, ov64b/imx615 ko unchanged) and the ko hot-swap A/B is now
+  **measured** (`20261212-0035-cphy-status-dump-ab.out`): the diagnostic ko
+  was swapped on the C2 recipe (unbind→rmmod→install→depmod→modprobe) and
+  run 5 replayed. `cmn-status0` (0xb0) at disable separates working vs
+  silent C-PHY — ov64b csiphy0 `s1=0x0 s4=0x20` vs lyt808 csiphy1 and
+  imx581 csiphy2 `s1=0x20 s4=0x24` (two extra bits only on the
+  data-silent sensors, identical rear profiles). `3ph-status0` r0
+  (0x0340+lane*0x400) reads 0x0 even on streaming csiphy0, so the next
+  read must target the vendor-named `cphy_lane_status` {0x0358, 0x0758,
+  0x0B58} (`cam_csiphy_2_3_0_hwreg.h:18-23`). Front imx615 csiphy4: enable
+  `s0=0x4 s2=0x80 s5=0x10`, disable `s0=0x4 s1=0x1 s2=0x80 s3=0x20
+  s5=0x10`, and the existing 2ph dump prints `CSIPHY4 status1: CLK=0x1
+  Ln0..3=0x5` — the first nonzero D-PHY clock-lane readout (earlier
+  probes `CLK=0x0`), weighing toward 'HS-entry/settle timing' over
+  'sensor never drives the clock lane'. Phone currently runs the
+  diagnostic ko `bca49f21`, not the C5-accepted `2b6924d2`; the C5
+  acceptance re-measurement on the clean ko stands.
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

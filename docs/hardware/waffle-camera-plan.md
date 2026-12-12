@@ -1309,4 +1309,30 @@ diff our DT against (endpoint lane positions, link-frequency value).
   0-delta); next: hot-swap the new ko and compare the 3ph
   `status0` (0x0340+lane*0x400) dump, csiphy0 (frames) vs
   csiphy1/2/4 (silent).
+- **0035 dump A/B measured (2026-12-12, `20261212-0035-cphy-status-dump-ab.out`):
+  the silent C-PHY rears carry two extra common-status bits, and
+  imx615's D-PHY clock lane DOES move.** ko hot-swapped to `bca49f21`
+  (C2 recipe: `unbind acb6000.isp` → `rmmod` → install → `depmod` →
+  `modprobe`), run 5 replayed. (1) `3ph-status0` r0 (`offset+0x0340+
+  lane*0x400`, reg 0) reads 0x0 on ALL four PHYs incl. streaming
+  csiphy0 — r0 alone is not a discriminator; vendor `status_regs_2_3_0`
+  (`cam_csiphy_2_3_0_hwreg.h:18-23`) names `cphy_lane_status =
+  {0x0358, 0x0758, 0x0B58}` (= 0x0340+0x18+lane*0x400, stride :2174) —
+  the next diagnostic reads those words. (2) `cmn-status0` (0xb0
+  block, `camss-csiphy-3ph-1-0.c:49-50,:1560`) at disable separates
+  working vs silent: ov64b csiphy0 `s1=0x0 s4=0x20` vs lyt808 csiphy1
+  AND imx581 csiphy2 `s1=0x20 s4=0x24` — s1 bit5 + s4 bit2 appear
+  only on the sensors that never deliver data (identical rear
+  profiles); enable-time all-zero on all three. (3) front imx615
+  csiphy4 (D-PHY): enable `s0=0x4 s2=0x80 s5=0x10`, disable `s0=0x4
+  s1=0x1 s2=0x80 s3=0x20 s5=0x10`, and the existing 2ph dump prints
+  `CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5` — the
+  first nonzero clock-lane readout for imx615 (earlier probes:
+  `CLK=0x0`), weighing against 'sensor never drives the clock lane'
+  and toward 'HS-entry detection/settle timing'. (4) rears' 2ph
+  status0/1 stay 0x0 even for streaming csiphy0 — the 0x00C0 block is
+  the wrong readout for C-PHY (0035 premise confirmed). Run 5
+  behaviour identical to run 4. Phone now runs diagnostic ko
+  `bca49f21` (NOT C5-accepted `2b6924d2`); C5 acceptance re-measure
+  on the clean ko stands.
 - (append next findings here, newest last, with `file:line` or journal quotes)

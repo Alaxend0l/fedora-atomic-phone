@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0035 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko swapped to the 0035 diagnostic build (bca49f21...)
+# via swap-camss-0035.sh (unbind acb6000.isp -> rmmod -> install ->
+# depmod -> modprobe) and rear-verify-sfmt.sh run 5 replayed on the
+# same boot sequence (ov64b.ko stays ec5b799b). Read-only dev_info:
+#   enable  = end of csiphy_lanes_enable (post-settle, pre-frame)
+#   disable = at lanes_disable (post-stream-off)
+#   3ph-status0 = regs->offset + 0x0340 + lane*0x400, reg r0
+#   cmn-status0 = CSIPHY_3PH_CMN_CSI_COMMON_STATUSn(offset,
+#                 common_status_offset=0xb0, n=0..5) (:49-50, :1560)
+# Verdicts:
+# - 3ph-status0 r0 = 0x0 on ALL four PHYs at enable AND disable,
+#   including the streaming ov64b csiphy0 (10 bufs, csid0 +11):
+#   r0 alone carries no discriminating bits. Vendor status_regs_2_3_0
+#   (cam_csiphy_2_3_0_hwreg.h:18-23) names the C-PHY lane-status regs
+#   cphy_lane_status = {0x0358, 0x0758, 0x0B58} = 0x0340 + 0x18 +
+#   lane*0x400 (size_offset_betn_lanes 0x400, :2174) - the next
+#   diagnostic must read those words, not r0.
+# - cmn-status0 (0xb0 block; csiphy_num_common_status_regs = 20,
+#   :2188) separates working vs silent C-PHY at disable:
+#     ov64b  csiphy0 s0=0x0 s1=0x0  s2=0x19 s3=0x0 s4=0x20 s5=0x3  (frames)
+#     lyt808 csiphy1 s0=0x0 s1=0x20 s2=0x19 s3=0x0 s4=0x24 s5=0x3  (0 frames)
+#     imx581 csiphy2 s0=0x0 s1=0x20 s2=0x19 s3=0x0 s4=0x24 s5=0x3  (0 frames)
+#   s1 bit5 and s4 bit2 appear ONLY on the sensors that never deliver
+#   data (identical profiles for both rears); at enable all three
+#   read all-zero. Neither tree names bits of these raw regs, so the
+#   values are pinned as-is.
+# - front imx615 csiphy4 (D-PHY) has its own profile: enable
+#   s0=0x4 s2=0x80 s5=0x10; disable s0=0x4 s1=0x1 s2=0x80 s3=0x20
+#   s5=0x10; and the EXISTING 2-phase disable dump prints
+#   'CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5'
+#   (07:11; the 07:06 run-4 sample shows Ln1=0x0 - per-session
+#   values, both pinned). This is the first nonzero clock-lane
+#   readout for imx615 (earlier s2b1/2c1 probes printed CLK=0x0):
+#   the D-PHY clock lane DOES reach a measurable state at stream-off,
+#   which weighs against 'sensor never drives the clock lane' and
+#   toward 'HS-entry detection / settle timing'.
+# - The rears' EXISTING 2ph dump (CSIPHY0/1/2 status0/status1 all
+#   0x0) stays zero even for the streaming ov64b: confirms the
+#   2-phase block (0x00C0, hwreg.h:20) is the wrong readout for
+#   C-PHY links - the 0035 premise.
+# Run 5 behaviour identical to run 4 on 0028: ov64b 201098240 B;
+# lyt808/imx581/imx615 0 frames, csidN +1. NOTE: the phone now runs
+# the diagnostic ko bca49f21, NOT the C5-accepted 2b6924d2; the C5
+# acceptance re-measurement on the clean ko stands as committed.
+
+== run 5 probe output (ko bca49f21) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260760 -> 260771 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 10 -> 11 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 8 -> 9 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 17 -> 18 (delta 1), raw 0 bytes ==
+
+== new 0035 dump lines (journal 07:10-07:11) ==
+Dec 12 07:10:12 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 enable 3ph-status0: Ln0=0x0 Ln1=0x0 Ln2=0x0 (r0)
+Dec 12 07:10:12 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 enable cmn-status0: s0=0x0 s1=0x0 s2=0x0 s3=0x0 s4=0x0 s5=0x0
+Dec 12 07:10:17 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 disable 3ph-status0: Ln0=0x0 Ln1=0x0 Ln2=0x0 (r0)
+Dec 12 07:10:17 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 disable cmn-status0: s0=0x0 s1=0x0 s2=0x19 s3=0x0 s4=0x20 s5=0x3
+Dec 12 07:10:19 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable 3ph-status0: Ln0=0x0 Ln1=0x0 Ln2=0x0 (r0)
+Dec 12 07:10:19 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable cmn-status0: s0=0x0 s1=0x0 s2=0x0 s3=0x0 s4=0x0 s5=0x0
+Dec 12 07:10:34 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 disable 3ph-status0: Ln0=0x0 Ln1=0x0 Ln2=0x0 (r0)
+Dec 12 07:10:34 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 disable cmn-status0: s0=0x0 s1=0x20 s2=0x19 s3=0x0 s4=0x24 s5=0x3
+Dec 12 07:10:35 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 enable 3ph-status0: Ln0=0x0 Ln1=0x0 Ln2=0x0 (r0)
+Dec 12 07:10:35 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 enable cmn-status0: s0=0x0 s1=0x0 s2=0x0 s3=0x0 s4=0x0 s5=0x0
+Dec 12 07:10:50 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 disable 3ph-status0: Ln0=0x0 Ln1=0x0 Ln2=0x0 (r0)
+Dec 12 07:10:50 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 disable cmn-status0: s0=0x0 s1=0x20 s2=0x19 s3=0x0 s4=0x24 s5=0x3
+Dec 12 07:10:51 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enable 3ph-status0: Ln0=0x0 Ln1=0x0 Ln2=0x0 (r0)
+Dec 12 07:10:51 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enable cmn-status0: s0=0x4 s1=0x0 s2=0x80 s3=0x0 s4=0x0 s5=0x10
+Dec 12 07:11:06 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 disable 3ph-status0: Ln0=0x0 Ln1=0x0 Ln2=0x0 (r0)
+Dec 12 07:11:06 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 disable cmn-status0: s0=0x4 s1=0x1 s2=0x80 s3=0x20 s4=0x0 s5=0x10
+
+== existing 2ph dump lines, same window ==
+Dec 12 07:10:17 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 12 07:10:17 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 status1: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 12 07:10:34 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 12 07:10:34 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 status1: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 12 07:10:50 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 12 07:10:50 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 status1: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 12 07:11:06 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status0: CLK=0x0 Ln0=0x0 Ln1=0x0 Ln2=0x0 Ln3=0x0
+Dec 12 07:11:06 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 status1: CLK=0x1 Ln0=0x5 Ln1=0x5 Ln2=0x5 Ln3=0x5
