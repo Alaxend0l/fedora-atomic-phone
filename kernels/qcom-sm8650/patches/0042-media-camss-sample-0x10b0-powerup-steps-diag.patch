@@ -1,0 +1,96 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: sample 0x10B0 at power-up steps (diagnostic 0042)
+
+Upstream-Status: Inappropriate [diagnostic, not for submission]
+
+0041 proved the front imx615 named-bank bit2 (0x10B0 b0=0x4) is
+set BEFORE the res->hw_ops->lanes_enable call returns - it is
+already 0x4 at the pre-enable sample on a fresh modprobe
+(20261212-0041-lanes-enable-bracket-ab.out), so the set moment
+is inside the lanes_enable power-up sequence, not at settle.
+
+0042 (read-only) samples CMN_CSI_COMMON_STATUSn(0) = 0x10B0 at
+four steps of csiphy_lanes_enable: after the first CTRL5
+CLK_ENABLE write (up-ctrl5), after the Gen2 CTRL0=0x01 reset
+entry (up-reset-entry), after CTRL6=0x01 PWRDN_B (up-pwrdn),
+and after csiphy_gen2_config_lanes (up-lane-cfg) - localizing
+which write latches the front bit2 and comparing against the
+rears (0041 saw rears pre-enable 0xff/0x0 -> post 0x0).
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1421,11 +1421,35 @@
+ 
+ 	writel_relaxed(val, csiphy->base +
+ 		       CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 5));
++	/* FAP diagnostic 0042 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 at the
++	 * ctrl5 step of the lanes_enable power-up
++	 * sequence - 0041 showed front imx615 b0=0x4
++	 * already before the hw_op call
++	 * (20261212-0041-lanes-enable-bracket-ab.out);
++	 * which write latches it?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d up-ctrl5 irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 
+ 	if (csiphy_is_gen2(csiphy->camss->res->version)) {
+ 		/* CSIPHY Gen2 reset enter */
+ 		writel_relaxed(0x01, csiphy->base +
+ 			       CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 0));
++	/* FAP diagnostic 0042 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 at the
++	 * reset-entry step of the lanes_enable power-up
++	 * sequence - 0041 showed front imx615 b0=0x4
++	 * already before the hw_op call
++	 * (20261212-0041-lanes-enable-bracket-ab.out);
++	 * which write latches it?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d up-reset-entry irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 		usleep_range(1000, 1200);
+ 
+ 		/* Common settings: 0x101C = 0x7A, 0x1018 = 0x01, 0x1084 = 0, 0x108C = 0 */
+@@ -1433,6 +1457,18 @@
+ 			       CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 7));
+ 		writel_relaxed(0x01, csiphy->base +
+ 			       CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 6));
++	/* FAP diagnostic 0042 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 at the
++	 * pwrdn step of the lanes_enable power-up
++	 * sequence - 0041 showed front imx615 b0=0x4
++	 * already before the hw_op call
++	 * (20261212-0041-lanes-enable-bracket-ab.out);
++	 * which write latches it?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d up-pwrdn irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 		writel_relaxed(val, csiphy->base +
+ 			       CSIPHY_3PH_CMN_CSI_COMMON_CTRLn(regs->offset, 5));
+ 		writel_relaxed(0x00, csiphy->base + regs->offset + 0x84);
+@@ -1441,6 +1477,18 @@
+ 
+ 		/* Program lane registers */
+ 		csiphy_gen2_config_lanes(csiphy, settle_cnt, link_freq);
++	/* FAP diagnostic 0042 (read-only): named
++	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0 at the
++	 * lane-cfg step of the lanes_enable power-up
++	 * sequence - 0041 showed front imx615 b0=0x4
++	 * already before the hw_op call
++	 * (20261212-0041-lanes-enable-bracket-ab.out);
++	 * which write latches it?
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d up-lane-cfg irq-status0: b0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x10B0));
+ 
+ 		/* Select the receiver signaling mode before releasing reset. */
+ 		writel_relaxed(c->is_cphy ? 0x0e : 0x02, csiphy->base +
