@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Research pass (2026-12-12, web, no build): names the 0x10B0 block
+# and supplies a grounded clear recipe + settle formula, replacing
+# further guess-region dumps.
+#
+# Source: upstream patch "[PATCH v2 3/8] media: qcom: camss: Add new
+# csiphy driver 2-1-2" (Yongsheng Li <quic_yon@quicinc.com>,
+# Co-developed-by Depeng Shao, SM8550 generation), posted 2024-03-20,
+# lkml.indiana.edu/2403.2/04011.html (fetched 2026-12-12):
+#   #define CSIPHY_CMN_CSI_COMMON_CTRLn(n)   (0x1000 + 0x4 * (n))
+#   #define CSIPHY_CMN_CSI_COMMON_STATUSn(n) (0x10B0 + 0x4 * (n))
+#   #define CSIPHY_CMN_CSI_COMMON_CTRL0_PHY_SW_RESET        BIT(0)
+#   #define CSIPHY_CMN_CSI_COMMON_CTRL5_CLK_ENABLE          BIT(7)
+#   #define CSIPHY_CMN_CSI_COMMON_CTRL6_COMMON_PWRDN_B      BIT(0)
+#   #define CSIPHY_CMN_CSI_COMMON_CTRL6_SHOW_REV_ID         BIT(1)
+#   #define CSIPHY_CMN_CSI_COMMON_CTRL7_CONTROL             0x7A
+#   #define CSIPHY_CMN_CSI_COMMON_CTRL0_SWI_ENABLE_LANESYNC BIT(1)
+#
+# Cross-checks against the on-phone 2.3.0 vendor header
+# (cam_csiphy_2_3_0_hwreg.h) and our 0035-0038 measurements:
+# - mipi_csiphy_interrupt_clear0_addr 0x1058 = CTRLn(22);
+#   mipi_csiphy_glbl_irq_cmd_addr 0x1028 = CTRLn(10);
+#   csiphy_irq_reg_2_3_0 clear array 0x102c..0x1054 = CTRLn(11..21)
+#   (hwreg.h:48-58) - all fit CTRLn(n)=0x1000+4n. So
+#   mipi_csiphy_interrupt_status0_addr 0x10B0 (hwreg.h:2174) is
+#   STATUSn(0) of a named 11-word common/irq status bank
+#   0x10B0..0x10D8 (n=0..10). 0038 read only word 0.
+# - csiphy_isr (2.1.2): for i in 0..10 { val = STATUSn(i); write
+#   val to CTRLn(i+22) }; write 1 then 0 to CTRLn(10); write 0 to
+#   CTRLn(22..32). That is the GROUNDED CLEAR RECIPE for the front
+#   imx615 csiphy4 0x10B0=0x4 latch: nothing in the upstream
+#   3ph-1-0 waffle path ever clears it, which explains 0038 seeing
+#   0x4 at enable AND disable.
+# - csiphy_hw_version_read composes STATUSn(12..15) into 32 bits -
+#   identical to 3ph-1-0 :935-944; 0037 measured those words 0 on
+#   every PHY.
+# - csiphy_settle_cnt_calc (D-PHY T_hs_settle reference for the
+#   front axis): ui = 1e12/link_freq/2 (ps); t_hs_prepare_max =
+#   85000 + 6*ui; settle_cnt = t_hs_prepare_max/timer_period - 6.
+# - Vendor 2.3.0 global writes for context: {0x1000, 0x0E, mask
+#   0xBE8, CSIPHY_3PH_REGS} (hwreg.h:44), {0x101C, 0x7A} (:33),
+#   {0x1018, 0x01} (:34), 0x1084/0x108C (:31-32).
+#
+# Note: this is phone-side Qualcomm/CAF research (allowed; D20
+# restricts ATL upstream only). No code taken into the tree - cited
+# values pin the next single-variable diagnostics:
+# 0039a: dump the NAMED bank 0x10B0+4n n=0..10 at enable/disable
+#        (grounded by the 2.1.2 STATUSn map, not a guess region).
+# 0039b: apply the grounded clear (write read-value to 0x1058,
+#        pulse 0x1028 1->0) on csiphy4, then re-enable and re-read
+#        0x10B0 - tests whether the 0x4 bit re-latches during
+#        lanes_enable/settle (front wall localization).

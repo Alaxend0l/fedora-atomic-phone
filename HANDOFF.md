@@ -1184,6 +1184,19 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   on csiphy4 to localize when bit2 latches. Phone runs ko
   `307e244c`; build clean first try under `atlh waffle-build`
   (both repos md5 `b3d8d8a5` pre-build per the 0037 lesson).**
+  **Research pass (`20261212-research-csiphy-2x-status-map.out`,
+  no build): the 0x10B0 word is now NAMED — upstream SM8550
+  csiphy-2-1-2 patch (`lkml.indiana.edu/2403.2/04011.html`)
+  defines `CMN_CSI_COMMON_STATUSn(n) = 0x10B0+4n` /
+  `CTRLn(n) = 0x1000+4n`, and every 2.3.0 vendor address fits
+  (`clear0` 0x1058 = CTRL22, `glb_irq_cmd` 0x1028 = CTRL10) —
+  so 0038 read word 0 of a named 11-word bank, and the 2.1.2
+  `csiphy_isr` supplies the grounded clear recipe (write
+  STATUSn(i)→CTRLn(i+22), pulse 0x1028 1→0) that the waffle
+  path never runs, explaining the `0x4` at both sample points.
+  `csiphy_settle_cnt_calc` pins the D-PHY settle reference for
+  the front axis. Next: 0039a named-bank dump n=0..10; 0039b
+  clear + re-enable csiphy4 to test bit2 re-latch.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

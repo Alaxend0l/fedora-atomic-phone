@@ -1412,4 +1412,28 @@ diff our DT against (endpoint lane positions, link-frequency value).
   clean first try (exit 0 via `atlh waffle-build` status file,
   both repos md5 `b3d8d8a5` pre-build per the 0037 lesson). Phone
   runs ko `307e244c`.
+- **Research pass (2026-12-12, `20261212-research-csiphy-2x-status-map.out`,
+  no build): the 0x10B0 block is now NAMED and the front latch has a
+  grounded clear recipe — guessing stops here.** Upstream SM8550
+  "[PATCH v2 3/8] media: qcom: camss: Add new csiphy driver 2-1-2"
+  (Yongsheng Li/Depeng Shao, `lkml.indiana.edu/2403.2/04011.html`)
+  defines `CSIPHY_CMN_CSI_COMMON_CTRLn(n) = 0x1000+4n` and
+  `CSIPHY_CMN_CSI_COMMON_STATUSn(n) = 0x10B0+4n`; every 2.3.0
+  vendor address fits that map (`interrupt_clear0` 0x1058 =
+  CTRL22, `glb_irq_cmd` 0x1028 = CTRL10, clear array
+  `0x102c..0x1054` = CTRL11..21, `hwreg.h:48-58`), so
+  `interrupt_status0` 0x10B0 is `STATUSn(0)` of a named 11-word
+  bank `0x10B0..0x10D8` — 0038 read only word 0. The 2.1.2
+  `csiphy_isr` gives the grounded clear: write each `STATUSn(i)`
+  back to `CTRLn(i+22)` (0x1058+4n), pulse `CTRLn(10)` (0x1028)
+  1→0, zero CTRL22..32 — nothing in the waffle 3ph-1-0 path ever
+  clears it, explaining 0038's `0x4` at enable AND disable.
+  `csiphy_settle_cnt_calc` supplies the D-PHY settle reference for
+  the front axis (`ui=1e12/link_freq/2; settle=(85000+6*ui)/
+  timer_period-6`). Phone-side Qualcomm/CAF research is allowed
+  (D20 covers ATL upstream only); no code taken, only cited
+  values. Next single variables: 0039a dump the named bank
+  n=0..10 at enable/disable; 0039b clear csiphy4's latch per the
+  recipe, re-enable, re-read `0x10B0` to test whether bit2
+  re-latches during `lanes_enable`/settle.
 - (append next findings here, newest last, with `file:line` or journal quotes)
