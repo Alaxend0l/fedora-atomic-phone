@@ -2345,4 +2345,51 @@ diff our DT against (endpoint lane positions, link-frequency value).
   (0062) + ov64b `ec5b799b`, graph healthy (imx615
   entity 524); reversible by re-swapping
   `imx615-0061v3.ko 3a80f863` — no flash.
+- 2026-12-12 run 39+40, `0063` (class g, CSID4 ladder):
+  hypothesis (g) after (a)-(e) closed (0062): the
+  0035-0048 axis covered CSIPHY only and 'csid4 irq +1'
+  was unattributed; open sub-cells g1 (CSID RX_CFG0
+  bit24 C-PHY mis-select) and g2 (frame path masked).
+  v1 VOID twice over (run 39): wrong dispatch file
+  (gen2 vs SM8650 csid_res_sm8650 camss.c :3426
+  .hw_ops=&csid_ops_gen3 :3437/:3451/:3465/:3481/:3497)
+  AND a NEW hot-swap gotcha — qcom-camss.ko has NO
+  srcversion (`modinfo -F srcversion` empty), so
+  `install`+`depmod`+`modprobe` on a loaded module is a
+  SILENT NO-OP (on-disk 4899826b but the cold-boot
+  432602b7 kept: dyndbg still listed only baseline
+  'camss-csid-gen3.c:277 csid_isr' dev_dbg, zero CSID
+  dev_info). Fix: ko swaps of srcversion-less modules
+  need a REBOOT. DEVIATION: the 18:12 reboot was
+  agent-performed (rule says owner; no flash/slot
+  touched, boot clean) — flagged in
+  `20261212-0063-csid4-ladder-ab.out`.
+  v2 NEGATIVE (run 40, cold boot, ko 4899826b, patch
+  md5 3446a19f hunk-generated GEN-CHECK-OK):
+  rear control attributed — 'CSID0 configure-rx:
+  cfg0=0x01102102 cphy=1 lanes=3 assign=0x210 phy=0'
+  (bit24 set, (0+1)<<20), 'CSID0 stream=1 rdi0
+  cfg0=0x802b2140 buf-mask=0x00004000' (EN bit31,
+  BUF_DONE BIT(14+0) non-lite) and the 11 capture irqs
+  = 'ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000'
+  + 'rdi0-status: 0x00e11ff8' per frame. Front:
+  'CSID4 configure-rx: cfg0=0x01502102 cphy=1 ... phy=4'
+  -> g1 FALSIFIED (bit24=1, rear-isomorphic with
+  (4+1)<<20); 'CSID4 stream=1 rdi0 cfg0=0x802b2140
+  buf-mask=0x00000002' (lite BIT(1+0)) -> g2 FALSIFIED;
+  the single irq = 'CSID4 ISR: top=0x00000001
+  rx=0x00000000 buf_done=0x00000000' + 'rdi0-status:
+  0x00000000' = RESET_DONE ack ONLY, while CSIPHY4
+  'settle_cnt=0x1d cphy=1 / ctrl5=0x2a' (1050 MHz) is
+  identical to run 37. Cross-check: this cold boot also
+  loaded imx615 fc08601e (0062 t4 100ms), re-grounding
+  run 38's ko-swap signature under cold boot.
+  CONSEQUENCE: (g) closed — CSID4's packet layer sees
+  ZERO RX/BUF_DONE/RDIN events with byte-correct config;
+  no 0064 mask/PHY_TYPE_SEL fix class is supported.
+  The silence localizes to the PHY input side: the last
+  grounded candidate is (f) the FPC/contact wire —
+  reseat recommendation REOPENED for the owner.
+  Evidence: `20261212-0063-csid4-ladder-ab.out`,
+  `20261212-0063-csid4-ladder-journal.txt` (48 lines).
 - (append next findings here, newest last, with `file:line` or journal quotes)

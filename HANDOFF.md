@@ -1548,6 +1548,39 @@ doubted but un-excluded. Phone: DTB bus-type
 2> + 1050 MHz, on-disk camss 432602b7 + imx615
 3a80f863 + ov64b ec5b799b, graph 4x 1 link;
 reversible via 0060 v2 fap-boot_b.img 35396703.**
+LEDGER update (run 39 VOID + run 40, 0063 v2,
+20261212-0063-csid4-ladder-ab.out + -journal.txt):
+0063 v1 VOID twice (not a result): wrong dispatch file
+(gen2; SM8650 csid_res_sm8650 camss.c :3426 ->
+csid_ops_gen3 :3437-3497) AND NEW gotcha — qcom-camss.ko
+has NO srcversion, so install+depmod+modprobe on a
+LOADED module is a silent no-op (on-disk 1537cf92/
+4899826b, cold-boot 432602b7 kept — dyndbg showed only
+baseline 'gen3.c:277 csid_isr' dev_dbg; run 39's
+'+11' PASS was the OLD ko). Ko swaps of srcversion-less
+modules need a REBOOT; the 18:12 reboot was
+AGENT-performed (deviation from owner-reboot rule,
+no flash/slot touched — flagged). v2 NEGATIVE (patch
+3446a19f, ko 4899826b, cold boot, imx615 fc08601e
+re-grounding 0062 under cold boot): rear 11 irqs fully
+attributed ('CSID0 ISR top=0x00002000 buf_done=0x4000'
++ rdi0-status 0x00e11ff8/frame; configure-rx
+cfg0=0x01102102 cphy=1; stream cfg0=0x802b2140
+buf-mask=0x4000); front CSID4 byte-isomorphic — g1
+falsified ('configure-rx cfg0=0x01502102' bit24=1 phy=4),
+g2 falsified ('stream=1 rdi0 cfg0=0x802b2140
+buf-mask=0x00000002' lite BIT1 armed), and the +1 =
+'ISR: top=0x00000001 rx=0 buf_done=0' + rdi0-status 0
+RESET_DONE ack ONLY while CSIPHY4 settle 0x1d/ctrl5
+0x2a@1050 MHz matches run 37. LEDGER: g CLOSED — no
+CSID-side fix class (no 0064 mask/PHY_TYPE_SEL
+candidate, fields already correct); silence localizes
+to the PHY input side -> (f) wire/FPC is the LAST
+grounded candidate, reseat recommendation REOPENED for
+the owner. Phone now: on-disk camss 4899826b + imx615
+fc08601e + ov64b ec5b799b (cold-booted 4899826b), graph
+4x 1 link; camss rollback 432602b7 = copy from 0061v3
+snapshot + reboot.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

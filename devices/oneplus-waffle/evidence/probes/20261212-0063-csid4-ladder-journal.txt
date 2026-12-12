@@ -1,0 +1,48 @@
+Dec 12 18:12:13 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+Dec 12 18:14:08 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 12 18:14:08 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00000000
+Dec 12 18:14:08 waffle kernel: qcom-camss acb6000.isp: CSID0 configure-rx: cfg0=0x01102102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=0
+Dec 12 18:14:08 waffle kernel: qcom-camss acb6000.isp: CSID0 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00004000
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00e11ff8
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00000ee8
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00e11ff8
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00e11ff8
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00e11ff8
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:12 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00e11ff8
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00e11ff8
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00e11ff8
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00e11ff8
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 isr rdi0-status: 0x00e11ff8
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 configure-rx: cfg0=0x01102102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=0
+Dec 12 18:14:13 waffle kernel: qcom-camss acb6000.isp: CSID0 stream=0 rdi0 cfg0=0x002b2140 rx-mask=0x00000000 buf-mask=0x00004000
+Dec 12 18:14:14 waffle kernel: qcom-camss acb6000.isp: CSID1 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 12 18:14:14 waffle kernel: qcom-camss acb6000.isp: CSID1 isr rdi0-status: 0x00000000
+Dec 12 18:14:14 waffle kernel: qcom-camss acb6000.isp: CSID1 configure-rx: cfg0=0x01202102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=1
+Dec 12 18:14:14 waffle kernel: qcom-camss acb6000.isp: CSID1 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00004000
+Dec 12 18:14:29 waffle kernel: qcom-camss acb6000.isp: CSID1 configure-rx: cfg0=0x01202102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=1
+Dec 12 18:14:29 waffle kernel: qcom-camss acb6000.isp: CSID1 stream=0 rdi0 cfg0=0x002b2140 rx-mask=0x00000000 buf-mask=0x00004000
+Dec 12 18:14:30 waffle kernel: qcom-camss acb6000.isp: CSID2 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 12 18:14:30 waffle kernel: qcom-camss acb6000.isp: CSID2 isr rdi0-status: 0x00000000
+Dec 12 18:14:30 waffle kernel: qcom-camss acb6000.isp: CSID2 configure-rx: cfg0=0x01302102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=2
+Dec 12 18:14:30 waffle kernel: qcom-camss acb6000.isp: CSID2 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00004000
+Dec 12 18:14:45 waffle kernel: qcom-camss acb6000.isp: CSID2 configure-rx: cfg0=0x01302102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=2
+Dec 12 18:14:45 waffle kernel: qcom-camss acb6000.isp: CSID2 stream=0 rdi0 cfg0=0x002b2140 rx-mask=0x00000000 buf-mask=0x00004000
+Dec 12 18:14:47 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 12 18:14:47 waffle kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 12 18:14:47 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+Dec 12 18:14:47 waffle kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002
+Dec 12 18:14:47 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enable settle: link_freq=1050000000 timer_clk=400000000 settle_cnt=0x1d cphy=1
+Dec 12 18:14:47 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a ctrl7=0x7a
+Dec 12 18:14:47 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+Dec 12 18:15:02 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+Dec 12 18:15:02 waffle kernel: qcom-camss acb6000.isp: CSID4 stream=0 rdi0 cfg0=0x002b2140 rx-mask=0x00000000 buf-mask=0x00000002

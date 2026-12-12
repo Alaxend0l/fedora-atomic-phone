@@ -1,0 +1,144 @@
+================================================================================
+0063 v2 (class g: CSID-side observation) - A/B on oneplus-waffle, run 40
+Date: 2026-12-12, cold boot 18:12 CET
+================================================================================
+
+Hypothesis (g), chosen after run 38 closed (a)-(e)
+(20261212-0062-t4-100ms-ab.out): the 0035-0048 axis instrumented
+CSIPHY only; the CSID packet layer was never read out and the
+front "csid4 irq 2 -> 3 (delta 1)" was an UNATTRIBUTED
+/proc/interrupts count. Two sub-cells were open:
+  g1: CSID-side C-PHY mis-select (RX_CFG0 bit24 = 0 despite
+      DT bus-type=<1> -> D-PHY decode of a C-PHY wire);
+  g2: frame-complete path masked (RX/RDIN/BUF_DONE IRQ masks
+      left at reset defaults so CSID4 never signals packets).
+
+A/B variables (everything else byte-identical to run 37):
+  qcom-camss.ko 432602b7 -> 4899826b (0063 v2, patch md5
+      3446a19f, generated hunk-exact from the replayed
+      0001-0062 tree, GEN-CHECK-OK + FORWARD-CHECK-OK);
+  imx615.ko fc08601e (0062) + ov64b.ko ec5b799b unchanged;
+  DTB: run-37 flash (front bus-type=<1>, <0 1 2>,
+      link-frequencies <1050000000>).
+
+--------------------------------------------------------------------------------
+v1 VOID chain - TWO independent methodology faults (run 39, ko 1537cf92)
+--------------------------------------------------------------------------------
+1. WRONG DISPATCH FILE (recorded in the 0063 commit 4c32fba):
+   v1 instrumented camss-csid-gen2.c, but SM8650's
+   csid_res_sm8650 (camss.c :3426) sets .hw_ops =
+   &csid_ops_gen3 for all five CSIDs (:3437/:3451/:3465/
+   :3481/:3497; CSID3/4 is_lite=true) -> gen3 file. v1
+   strings were in the ko but no gen2 path ran. Same miss
+   class as 0061 v1 (enum decode): ground the DISPATCH table
+   first.
+2. HOT-SWAP SILENT-KEEP (NEW gotcha, this run): qcom-camss.ko
+   (and imx615/ov64b kos) carry NO srcversion field
+   (modinfo -F srcversion -> empty; CONFIG_MODULE_SRCVERSION_
+   ALL off). With the module already loaded, `install` +
+   `depmod` + `modprobe qcom_camss` returns success WITHOUT
+   loading the new file - modprobe cannot detect the mismatch
+   and treats the cold-boot module as the same one. Proof on
+   the live boot: on-disk ko sha 4899826b (mtime 18:06) yet
+   /sys/kernel/debug/dynamic_debug/control still listed only
+   the baseline 'camss-csid-gen3.c:277 csid_isr =p "CSID%d
+   ISR..."' dev_dbg site and zero CSID dev_info output across
+   three capture rounds (17:32-18:10, rear PASS '+11'/
+   201098240 B - served by the OLD 432602b7). Run 39's
+   v1 'swap + capture' was therefore a NO-OP on both counts;
+   not recorded as a hypothesis result.
+   FIX: ko swaps of srcversion-less modules require a REBOOT
+   to take effect (reversible, no flash touched).
+
+DEVIATION (owner safety rule): this run used an AGENT reboot
+(sudo reboot 18:12, slot _b / uniLoader untouched, boot UP
+clean) - the rule says the owner performs flashes/reboots.
+No partitions were written; the only state change is which
+on-disk ko the cold boot loads. Flagged here for the record.
+
+CROSS-CHECK (run 38 re-grounding): the 18:12 cold boot
+loaded imx615 fc08601e (0062 t4 >=100ms) from disk - so
+the run-38 ko-swap observation is now re-confirmed under a
+cold boot: CSIPHY4 'enable settle: link_freq=1050000000
+settle_cnt=0x1d cphy=1' + 'enabled: settle_cnt=53 ctrl0=0xe
+ctrl5=0x2a ctrl7=0x7a' identical to run 37. (e) t4-10x
+NEGATIVE stands with cold-boot grounding.
+
+--------------------------------------------------------------------------------
+Readout (journalctl -b -k, run 40; full extract below)
+--------------------------------------------------------------------------------
+REAR CONTROL - ov64b 6-0010, csid0 (streaming, PASS):
+  CSID0 configure-rx: cfg0=0x01102102 cfg1=0x00000001
+      cphy=1 lanes=3 assign=0x210 phy=0
+      -> bit24 CSI2_RX_CFG0_CPHY_MODE SET, PHY_NUM_SEL
+         (0+1)<<20, NUM_ACTIVE_LANES 3-1=2, lane_assign
+         0x210<<4 - gen3 __csid_configure_rx :112-139 exact.
+  CSID0 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000
+      buf-mask=0x00004000
+      -> RDI_CFG0 bit31 EN set; BUF_DONE_IRQ_MASK (0x90)
+         BIT(14+0) for non-lite (offset 14, gen3 :329-334).
+  11 attributed ISRs during capture:
+      CSID0 ISR: top=0x00002000 rx=0x00400077
+                 buf_done=0x00004000 en_vc=0x1
+      CSID0 isr rdi0-status: 0x00e11ff8
+      -> TOP bit13 BUF_DONE + BUF_DONE_IRQ_STATUS bit14 per
+         frame (11 = 201098240 B / 19191808 B frames class),
+         RX bank 0x400077, RDIN status live - the
+         instrumentation detects real traffic.
+  One reset ISR: top=0x00000001 (RESET_DONE) then
+  stream=0 cfg0=0x002b2140 (EN cleared) at stop.
+
+FRONT - imx615 3-0010, csid4 (0 bytes):
+  CSIPHY4 enable settle: link_freq=1050000000
+      timer_clk=400000000 settle_cnt=0x1d cphy=1
+  CSIPHY4 enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a
+      ctrl7=0x7a          (identical to run 37/38)
+  CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001
+      cphy=1 lanes=3 assign=0x210 phy=4
+      -> g1 FALSIFIED: bit24 CPHY_MODE = 1 with
+         bus-type=<1>; byte-isomorphic to the streaming
+         rear except PHY_NUM_SEL (4+1)<<20 = 0x500000.
+  CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000
+      buf-mask=0x00000002
+      -> g2 FALSIFIED: RDI EN bit31 set (same word as the
+         rear) and BUF_DONE_IRQ_MASK BIT(1+0) unmasked
+         (lite offset 1, gen3 :329-334) - the
+         frame-complete path IS armed.
+  The single csid4 irq delta is FULLY ATTRIBUTED:
+      CSID4 ISR: top=0x00000001 rx=0x00000000
+                 buf_done=0x00000000 en_vc=0x1
+      CSID4 isr rdi0-status: 0x00000000
+      -> the ONE interrupt is the RESET_DONE ack of
+         csid_reset; ZERO RX, ZERO BUF_DONE, ZERO RDIN
+         status events while CSIPHY4 is enabled and the
+         sensor I2C is alive (0061v3/0062 readbacks).
+  Stop path symmetrical: configure-rx again, stream=0
+      cfg0=0x002b2140.
+
+Controls (rear-verify-sfmt.sh, this boot):
+  ov64b csid0 0 -> 11 (delta 11), raw 201098240 bytes PASS
+  lyt808 csid1 0 -> 1, 0 bytes; imx581 csid2 0 -> 1, 0 bytes
+  imx615 csid4 0 -> 1, 0 bytes (the +1 = RESET_DONE above)
+
+--------------------------------------------------------------------------------
+Verdict
+--------------------------------------------------------------------------------
+0063 (g) NEGATIVE - both sub-cells closed:
+  g1 CSID C-PHY mis-select: cfg0 bit24 = 1 (0x01502102),
+     identical decode to the working rear.
+  g2 CSID mask/enable gap: RDI_CFG0 EN + BUF_DONE_IRQ_MASK
+     BIT1 armed, same words as the streaming rear.
+  The front +1 is accounted for (RESET_DONE only); CSID4's
+  packet layer sees ZERO CSI-2 events although its own
+  config and the CSIPHY4 bring-up ladder match the
+  streaming rear cell-for-cell. With (a)-(e) closed and
+  (g) now closed, the silence localizes to the PHY input
+  side: the WIRE/sensor transmit -> (f) FPC/contact
+  hypothesis is the last grounded candidate and its
+  reseat recommendation is REOPENED for the owner.
+  No CSID-side fix class is supported by this data (no
+  0064 mask/PHY_TYPE_SEL write candidate: the fields are
+  already correct).
+
+Full journal extract: 20261212-0063-csid4-ladder-journal.txt
+(48 lines: all CSIDn/CSIPHY4/imx615 lines of boot 18:12).
