@@ -1211,6 +1211,25 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
   build slips pinned (assert `bare=0` on `csiphy->id`; re-scp to
   the mini-vm repo BEFORE `waffle-build`, md5 `92c4f76e` both
   sides).**
+  **0040 measured (`20261212-0040-settle-log-ab.out`, ko
+  `5890cc46`): the front settle NUMBER is grounded-correct —
+  imx615 `link_freq=373500000 timer_clk=400000000
+  settle_cnt=0x1f` equals the 2.1.2 formula (93028/2500−6=31)
+  exactly; rears 0x1d/0x1c. Settle-value A/B is off the table;
+  the front question is now WHEN bit2 latches. Slip pinned: the
+  `lanes_enable` call is in `camss-csiphy.c:310` (hw_op), not
+  `3ph-1-0.c`. Next: 0041 pre/post-enable `0x10B0` bracket.
+  Phone runs ko `5890cc46`; C5 re-measurement on clean
+  `2b6924d2` still pending.**
+   **0041 measured (`20261212-0041-lanes-enable-bracket-ab.out`,
+   ko `2ff615a1`): front `CSIPHY4 pre-enable b0=0x4
+   post-enable b0=0x4` — bit2 is set BEFORE `lanes_enable`
+   (PHY power-up/init path); NEGATIVE for the settle-moment
+   hypothesis. Rears pre `0xff`/`0x0` -> post `0x0` show the
+   pre-enable word is not a reset artifact. Front axis moves
+   earlier: sample `0x10B0` inside `csiphy_enable()` power-up
+   steps next. Phone runs ko `2ff615a1`; C5 re-measurement on
+   clean `2b6924d2` still pending.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

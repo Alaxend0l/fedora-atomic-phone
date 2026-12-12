@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0041 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 2ff615a1 (0025-0028+0035-0041) swapped via
+# swap-camss-0041.sh; rear-verify-sfmt.sh run 11. 0041 brackets
+# res->hw_ops->lanes_enable (camss-csiphy.c:310) with read-only
+# samples of the named CMN_CSI_COMMON_STATUSn(0) = 0x10B0 word
+# (20261212-research-csiphy-2x-status-map.out map), testing
+# whether the front imx615 bit2 (0x4) is set during
+# lanes_enable/settle (0039's first post-enable sample showed
+# 0x4 after a fresh modprobe).
+# Values (run 11, journal 09:13-09:14):
+# CSIPHY0 ov64b:  pre-enable b0=0xff  post-enable b0=0x0
+# CSIPHY1 lyt808: pre-enable b0=0xff  post-enable b0=0x0
+# CSIPHY2 imx581: pre-enable b0=0x0   post-enable b0=0x0
+# CSIPHY4 imx615: pre-enable b0=0x4   post-enable b0=0x4
+# Verdict: NEGATIVE for "set during lanes_enable" - front bit2
+# is ALREADY 0x4 BEFORE the hw_op runs (fresh modprobe: after
+# power-up/PHY-init/clk-mux writes, before lanes_enable), and
+# unchanged after. The set moment is earlier: PHY power-up/init
+# path (CSIPHY_3PH_CMN_CSI_COMMON_CTRLn power-down/clock-enable
+# sequence in csiphy_enable()). 0039's enable-dump 0x4 was the
+# first sample point, not the set point.
+# Context: pre-enable 0xff on csiphy0/1 (rear C-PHY PHYs at
+# this sample point: the 0xff read precedes their enable-dump
+# b0=0x0 at 0039's in-lanes_enable sample point; csiphy2 0x0)
+# - the pre-enable word is not a stable 'reset' value across
+# PHYs, so the front 0x4 is not explained by an unclocked-read
+# pattern; the D-PHY front latches 0x4 earliest.
+# Run 11 behaviour identical to runs 4-10: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN +1.
+# Gate: modules.builtin 539 (0-delta), ov64b ec5b799b / imx615
+# 61f099b8 unchanged. Build clean first try (exit 0); both
+# repos md5 47800f66 / series ddcf023d pre-build. Process note
+# pinned: the lanes_enable CALL is in camss-csiphy.c:310 (the
+# 0040 slip: anchoring on the call text inside 3ph-1-0.c
+# matched 0 lines, wrapped 0 + diff-rc=0 caught it pre-build).
+# Phone runs ko 2ff615a1 (NOT C5-accepted 2b6924d2).
+# Next axis: sample 0x10B0 earlier on csiphy4 - at
+# csiphy_enable() power-up steps (after PHY reset/CTRL0, after
+# CTRL6 PWRDN_B, after CTRL5 CLK_ENABLE) to localize which
+# write latches bit2; compare against the rears' 0xff/0x0
+# pre-enable pattern.
+
+== run 11 probe output (ko 2ff615a1) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 260826 -> 260837 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 16 -> 17 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 14 -> 15 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 23 -> 24 (delta 1), raw 0 bytes ==
+
+== 0041 bracket lines (journal 09:13-09:14) ==
+Dec 12 09:13:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 pre-enable irq-status0: b0=0xff
+Dec 12 09:13:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 post-enable irq-status0: b0=0x0
+Dec 12 09:13:38 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 pre-enable irq-status0: b0=0xff
+Dec 12 09:13:38 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 post-enable irq-status0: b0=0x0
+Dec 12 09:13:54 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 pre-enable irq-status0: b0=0x0
+Dec 12 09:13:54 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 post-enable irq-status0: b0=0x0
+Dec 12 09:14:10 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 pre-enable irq-status0: b0=0x4
+Dec 12 09:14:10 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 post-enable irq-status0: b0=0x4

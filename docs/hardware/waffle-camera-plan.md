@@ -1466,4 +1466,49 @@ diff our DT against (endpoint lane positions, link-frequency value).
   axis: front HS-entry/settle is localized to `lanes_enable` —
   try the 2.1.2 `csiphy_settle_cnt_calc` value vs the imx615
   driver's current settle as the next single variable.
+- **0040 A/B (2026-12-12, `20261212-0040-settle-log-ab.out`): the
+  in-tree front settle is NOT the suspect — `imx615`
+  `settle_cnt=0x1f` already equals the 2.1.2 formula exactly.**
+  ko `5890cc46` hot-swapped, run 10. One read-only `dev_info`
+  after `settle_cnt = csiphy_settle_cnt_calc(...)` logs per PHY:
+  ov64b `link_freq=1050000000 settle=0x1d`, lyt808 `2412800000
+  0x1c`, imx581 `1422400000 0x1c`, imx615 `373500000
+  timer_clk=400000000 settle=0x1f cphy=0` — the reference math
+  checks out (`ui=1338ps; t_hs_settle=85000+6·1338=93028ps;
+  timer_period=2500ps; 93028/2500−6=31`). The log prints the
+  formula value *before* the `is_cphy` override block reassigns
+  `0x35`/`0x22` for C-PHY writes. So the settle NUMBER is
+  grounded-correct and the remaining front question is WHEN
+  bit2 latches. Run 10 behaviour identical to runs 4–9. Gate:
+  modules.builtin 539 0-delta, ov64b `ec5b799b`/imx615
+  `61f099b8` unchanged; build exit 0 first try, both repos md5
+  `ec320ddc`/series `3ce89a14` pre-build. Slip pinned: the
+  `lanes_enable` CALL lives in `camss-csiphy.c:310`
+  (`res->hw_ops->lanes_enable`), not in `3ph-1-0.c` — an 0041
+  anchor on the call text in `3ph-1-0.c` matched 0 lines
+  (`wrapped 0`, `diff-rc=0` caught it pre-build). Phone runs ko
+  `5890cc46`. Next single variable: 0041 brackets the hw_op call
+  with `0x10B0` samples — pre-enable `0x0` + post-enable `0x4`
+  localizes the latch to `lanes_enable`/settle; pre-enable `0x4`
+  moves it to power-up/PHY init.
+- **0041 A/B (2026-12-12, `20261212-0041-lanes-enable-bracket-ab.out`):
+  NEGATIVE for "set during `lanes_enable`" — the front bit2 is
+  already `0x4` BEFORE the hw_op.** ko `2ff615a1` hot-swapped,
+  run 11. Read-only samples of the named `CMN_CSI_COMMON_STATUSn(0)
+  = 0x10B0` word around `res->hw_ops->lanes_enable`
+  (`camss-csiphy.c:310`): front `CSIPHY4 pre-enable b0=0x4
+  post-enable b0=0x4` — bit2 arrives earlier, in the PHY
+  power-up/init path (`csiphy_enable()` reset/`CTRLn` writes),
+  and 0039's enable-dump `0x4` was only the first sample point.
+  Same bracket on the rears: csiphy0/1 `pre 0xff → post 0x0`,
+  csiphy2 `pre 0x0 → post 0x0` — the pre-enable word is not a
+  stable reset value across PHYs, so the front `0x4` is not an
+  unclocked-read artifact; the D-PHY front latches earliest.
+  Run 11 behaviour identical to runs 4–10. Gate: modules.builtin
+  539 0-delta, ov64b `ec5b799b`/imx615 `61f099b8` unchanged;
+  build exit 0 first try, both repos md5 `47800f66`/series
+  `ddcf023d` pre-build. Phone runs ko `2ff615a1`. Next axis:
+  sample `0x10B0` earlier on csiphy4 — at `csiphy_enable()`
+  power-up steps (after PHY reset/CTRL0, after CTRL6 PWRDN_B,
+  after CTRL5 CLK_ENABLE) to localize which write latches bit2.
 - (append next findings here, newest last, with `file:line` or journal quotes)
