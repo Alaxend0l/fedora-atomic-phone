@@ -1593,4 +1593,25 @@ diff our DT against (endpoint lane positions, link-frequency value).
   bare `sudo ssh` launches Abort with `CSID0_DELTA=0`). The
   0035–0044 chain changed nothing in the working pipeline.
   Phone now runs the acceptance ko `2b6924d2`.
+- **0045 A/B (2026-12-12, `20261212-0045-power-steps-ab.out`):
+  NEGATIVE — all five non-MMIO power steps read `0x10B0 = 0x0`
+  on every PHY, including front CSIPHY4.** ko `09160136`
+  hot-swapped, run 15. Samples after `pm_runtime_resume_and_get`
+  (`:218`), `regulator_bulk_enable` (`:224`),
+  `csiphy_set_clock_rates_legacy` (`:231`), `camss_enable_clocks`
+  (`:237`) and `enable_irq` (`:245`): all `0x0 ×5` on CSIPHY0/1/2/4.
+  The complete bracket is now 0045 (`0x0 ×5`) → 0043 (reset `0x0 ×3`)
+  → **`csiphy_hw_version_read()` `:249` — `writel(BIT(1), CTRLn(6))`
+  (`camss-csiphy-3ph-1-0.c:930`, the ONLY MMIO write left)** → 0041
+  (pre-`lanes_enable` `0x4`). Set moment is that CTRL6 `SHOW_REV_ID`
+  write or async post-reset hardware state; 0046 brackets it
+  (`hwver-pre`/`hwver-post`). Run 15 behaviour identical to runs
+  4–14. Gate: modules.builtin 539 0-delta, ov64b `ec5b799b`/imx615
+  `61f099b8` unchanged. Build slips pinned (3 python tries):
+  out-of-order block copy (regulators landed before pm),
+  `while cond: a; b` putting both increments in the loop body
+  (runaway → OOM `Killed`, not a compile error), and an assert
+  missing the same-line-brace `if (ret < 0) {` form. Phone runs
+  ko `09160136`; C5 was re-confirmed on the clean ko immediately
+  before this swap.
 - (append next findings here, newest last, with `file:line` or journal quotes)

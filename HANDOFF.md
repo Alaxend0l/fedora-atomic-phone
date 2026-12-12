@@ -1266,6 +1266,14 @@ division (agent edits/builds/measures, owner flashes). Baseline pinned first
    Phone now runs the ACCEPTANCE ko `2b6924d2`; 0045
    (sample inside `csiphy_runtime_resume`) resumes from
    here.**
+   **0045 measured (`20261212-0045-power-steps-ab.out`, ko
+   `09160136`): all five non-MMIO power steps
+   (`pm`/`regulators`/`clk-rates`/`clks`/`irq`) read
+   `0x10B0 = 0x0` on every PHY - NEGATIVE; the
+   bracket now closes on `csiphy_hw_version_read()`
+   `writel(BIT(1), CTRLn(6))` (`:930`), the ONLY MMIO
+   write left before 0041's pre-enable `0x4`. Next:
+   0046 hwver-pre/post. Phone runs ko `09160136`.**
 - The `installroot` route stays available later: it needs a generic
   `netroot.tar.gz` from `make-devroot.sh`, which `atl-mini-vm` does not have yet.
 - **Side observations, not yet explained:** `camcc-sm8650 ade0000.clock-controller:

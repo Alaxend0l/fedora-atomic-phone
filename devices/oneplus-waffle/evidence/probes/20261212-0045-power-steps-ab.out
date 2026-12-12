@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0045 A/B (2026-12-12, atl-oneplus12, module hot-swap, no flash):
+# qcom-camss.ko 09160136 (0025-0028+0035-0045) swapped via
+# swap-camss-0045.sh; rear-verify-sfmt.sh run 15. 0045 sampled
+# the named CMN_CSI_COMMON_STATUSn(0) = 0x10B0 after EACH of
+# the five non-MMIO steps of csiphy_set_power_legacy(on=1) -
+# the candidates left by 0041-0044 (reset 0x0 x3, pre-enable
+# 0x4, base_clk_mux NULL with zero MMIO writes in between).
+# Values (run 15, journal 09:44-09:45):
+# CSIPHY0 ov64b:   pm 0x0  regulators 0x0  clk-rates 0x0  clks 0x0  irq 0x0
+# CSIPHY1 lyt808:  pm 0x0  regulators 0x0  clk-rates 0x0  clks 0x0  irq 0x0
+# CSIPHY2 imx581:  pm 0x0  regulators 0x0  clk-rates 0x0  clks 0x0  irq 0x0
+# CSIPHY4 imx615:  pm 0x0  regulators 0x0  clk-rates 0x0  clks 0x0  irq 0x0
+# Verdict: NEGATIVE for all five power steps - the front
+# imx615 bit2 is NOT set by pm_runtime_resume_and_get (:218),
+# regulator_bulk_enable (:224), csiphy_set_clock_rates_legacy
+# (:231), camss_enable_clocks (:237) or enable_irq (:245).
+# Complete bracket now: 0045 steps 0x0 -> 0043 reset 0x0 x3 ->
+# [csiphy_hw_version_read :249: writel(BIT(1), CTRLn(6)) at
+# camss-csiphy-3ph-1-0.c:930 - the ONLY MMIO write left] ->
+# 0041 pre-lanes_enable 0x4. Set moment is that CTRL6
+# SHOW_REV_ID write or async post-reset hardware state; 0046
+# brackets the writel (hwver-pre/hwver-post).
+# Run 15 behaviour identical to runs 4-14: ov64b 10 bufs
+# 201098240 B csid0 +11; lyt808/imx581/imx615 0 frames csidN
+# +1. Gate: modules.builtin 539 (0-delta), ov64b ec5b799b /
+# imx615 61f099b8 unchanged; build exit 0 (patch commit
+# 9076292, both repos md5 12106a38 / series b396dc58).
+# Build slips pinned (3 python attempts): (1) hand-rolled
+# j-scan copied the if-block but consumed lines out of order -
+# regulators sample landed BEFORE pm in the file (grep showed
+# 237 before 249); (2) 'while cond: a; b' puts BOTH increments
+# in the loop body - the single-statement-if skip ran away and
+# the OOM killer Killed python (verdict 'Killed', not a
+# compile error); (3) assert lines[j].strip()=='if (ret < 0)'
+# rejected the same-line-brace form 'if (ret < 0) {' - accept
+# both forms. Final version uses an explicit if_end() helper.
+# Phone runs ko 09160136 (NOT C5-accepted 2b6924d2; the clean
+# ko re-check 20261212-c5-recheck-2b6924d2.out passed before
+# this swap, owner visual confirmation included).
+# Next: 0046 hwver-pre/hwver-post bracket of CTRL6 SHOW_REV_ID.
+
+== run 15 probe output (ko 09160136) ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b ec5b799b8b93 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 263665 -> 263676 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 20 -> 21 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 18 -> 19 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+== imx615 3-0010: csid4 irq 27 -> 28 (delta 1), raw 0 bytes ==
+
+== 0045 power-step lines (journal 09:44-09:45) ==
+Dec 12 09:44:52 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 power-pm irq-status0: b0=0x0
+Dec 12 09:44:52 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 power-regulators irq-status0: b0=0x0
+Dec 12 09:44:52 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 power-clk-rates irq-status0: b0=0x0
+Dec 12 09:44:52 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 power-clks irq-status0: b0=0x0
+Dec 12 09:44:52 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 power-irq irq-status0: b0=0x0
+Dec 12 09:44:58 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 power-pm irq-status0: b0=0x0
+Dec 12 09:44:58 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 power-regulators irq-status0: b0=0x0
+Dec 12 09:44:58 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 power-clk-rates irq-status0: b0=0x0
+Dec 12 09:44:58 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 power-clks irq-status0: b0=0x0
+Dec 12 09:44:58 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 power-irq irq-status0: b0=0x0
+Dec 12 09:45:15 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 power-pm irq-status0: b0=0x0
+Dec 12 09:45:15 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 power-regulators irq-status0: b0=0x0
+Dec 12 09:45:15 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 power-clk-rates irq-status0: b0=0x0
+Dec 12 09:45:15 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 power-clks irq-status0: b0=0x0
+Dec 12 09:45:15 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 power-irq irq-status0: b0=0x0
+Dec 12 09:45:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-pm irq-status0: b0=0x0
+Dec 12 09:45:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-regulators irq-status0: b0=0x0
+Dec 12 09:45:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-clk-rates irq-status0: b0=0x0
+Dec 12 09:45:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-clks irq-status0: b0=0x0
+Dec 12 09:45:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-irq irq-status0: b0=0x0
