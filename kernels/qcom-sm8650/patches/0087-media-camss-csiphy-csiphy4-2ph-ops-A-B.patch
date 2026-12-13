@@ -1,0 +1,52 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0087] media: camss: csiphy: drive SM8650 CSIPHY4 with the 2ph (D-PHY) ops
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Premise check from probe 0086 (20261213-0086-slotA-front-cphy-findings.md):
+the phone's OWN closed-source vendor KMD, streaming during a slot-A
+LineageOS front-camera session, prints (dmesg verbatim):
+  CAM-SENSOR: Setup for Main Camera with csiphy index: 4
+  CAM-SENSOR: CAM_ACQUIRE_DEV Success for imx615 sensor_id:0x615
+    slave_addr:0x20
+  CAM-CSIPHY: CAM_ACQUIRE_DEV: 4 Type: DPHY
+  CAM-CSIPHY: lane_assign: 0x3210, lane_enable: 0xd5
+  CAM_START_PHYDEV: 4, CSID:2, Type: DPHY, Datarate: 716300000,
+    Settletime: 5600000000
+i.e. the SAME front imx615 chip (i2c 0x20 = our 3-0010) is driven on
+CSIPHY4 as D-PHY, 4 lanes, 716.3 Mbps. The visible C-PHY session is
+lyt808 on CSIPHY1. Our csiphy_res_sm8650[] (camss.c :3321) hard-wires
+ALL six SM8650 CSIPHY instances to .hw_ops = &csiphy_ops_3ph_1_0
+(:3335/:3352/:3369/:3386/:3403/:3420) - there is no 2ph entry for
+sm8650 anywhere in the tree - so the entire 0071-0079 C-PHY series
+poked 3ph register semantics into a block the vendor calls D-PHY.
+This also explains the long-standing 0048 anomaly: the 3ph CMN
+status offset b0 reads 0xff on CSIPHY4 (unimplemented window on a
+2ph block) vs 0x0 on CSIPHY0/1/2.
+
+Single-variable ko-only A/B: flip ONLY the csiphy->id == 4 entry
+(:3403) to the in-tree csiphy_ops_2ph_1_0 (camss-csiphy-2ph-1-0.c,
+ops struct at :188). CSID routing stays CSID4 (the vendor's CSID2
+divergence is a SECOND named variable, deferred), the DT front
+endpoint is untouched (its data-lanes = <0 1 2 3> is already
+D-PHY-shaped; the 3ph ops had been reading them as triads), and
+the imx615 driver keeps its current mode/link-frequencies cells.
+Observable if the premise holds: CSID4 packet irq delta > 1 and
+v4l2 raw bytes > 0; the 0075-style cell dump must be re-read at
+2ph offsets (Ln0 0x002c/0x0030 family, not 0x0268/0x10B0).
+
+Not for submission: upstream sm8650 support may intend C-PHY on
+all PHYs; this is a diagnostic A/B against the vendor's own
+runtime claim on this exact hardware.
+
+--- a/drivers/media/platform/qcom/camss/camss.c
++++ b/drivers/media/platform/qcom/camss/camss.c
+@@ -3400,7 +3400,7 @@
+ 		.interrupt = { "csiphy4" },
+ 		.csiphy = {
+ 			.id = 4,
+-			.hw_ops = &csiphy_ops_3ph_1_0,
++			.hw_ops = &csiphy_ops_2ph_1_0,
+ 			.formats = &csiphy_formats_sdm845,
+ 		},
+ 	},
