@@ -2254,6 +2254,43 @@ snapshot + reboot.**
   pitfalls pinned: no `devmem`/`busybox` on the fap image (cell
   readbacks need ko prints); `/proc/interrupts` col 1 = IRQ NUMBER
   (sum cols 2-9 for counts); V0 via `msm_vfe0_video0` scan.
+- **0088 staged — force D-PHY at the CSID4 endpoint parse (2026-12-13,
+  ko `a381c766` on the phone, AWAITING OWNER REBOOT to load):** patch
+  `0088-media-camss-csid-force-dphy-for-csid4-A-B.patch` md5
+  `85cfad44` (hunk `@@ -4709,6 +4709,26 @@` diff-generated on the
+  0001-0087-replayed mini-vm tree, forward `git apply --check`
+  APPLY-OK, md5 identical both sides; series 50 entries `f15ac420`).
+  Single ko-only variable vs run 55: `camss_parse_endpoint_node`
+  forces `lncfg->is_cphy = false` ONLY for `csiphy_id == 4`, AFTER
+  the bus-type validation (DT `bus-type=<1>` still accepted) and
+  BEFORE the `is_cphy && num_data != 3` check, so the existing
+  4-lane endpoint parses as D-PHY and `csid_get_lane_assign()`
+  yields the vendor's exact `0x3210`. Expect `CSID4 configure-rx:
+  cphy=0 lanes=4 assign=0x3210` + csiphy `link_freq/4` clock math;
+  CSID2 routing and imx615 `0x0303=0x02` stay SEPARATE variables.
+  **Build slip pinned (same class as 0037/0040):** the FIRST
+  `waffle-build --detach` (epoch 1797165648) exited 0 but its
+  `stage/kernel-source` marker read `(49 patches)` and the ko was
+  the unchanged `dd4cc426` — the mini-vm repo copy (`~/Develop/
+  fedora-atomic-phone` on the builder, NOT a git repo — plain file
+  mirror) had not received the new patch+series (branch unpushed to
+  origin, so `git pull` can't refresh it). Fix: re-scp patch+series
+  to the mini-vm repo BEFORE `waffle-build` (md5 `85cfad44`/
+  `f15ac420` both sides), rebuild epoch 1797166862 → marker
+  `(50 patches)`, `applied: 0088` in the log, ko `a381c766`
+  (mtime 08:01 EST = 14:01 CET). Phone: `/home/phone/qcom-camss-0088.ko`
+  `a381c766` md5-verified; prior live ko backed up
+  `/home/phone/qcom-camss-0087-live.ko` (`dd4cc426`); live path
+  `/lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/platform/
+  qcom/camss/qcom-camss.ko` file-copied (mtime 14:02); single
+  variable intact — live imx615.ko `6c384e11`, ov64b.ko `e82325d0`
+  untouched (built copies `f70ba3fd`/`d4d39664` differ only by
+  build nondeterminism, not staged). Run script
+  `0088-front-dphy-csid4-cells.sh` md5 `c732adee` (commit c15e1be)
+  pushed to `/home/phone/0088-front-stream-cells.sh` (md5-verified;
+  /home/phone paths back after the 0089 remount). **Owner reboot
+  needed (kos carry no srcversion), then run 56: front A/B + rear
+  gate exact C5.**
 - **Boot-7 incident — fap-home corruption MATERIALIZED (owner
   decision open):** owner reboot 13:16 → black screen ~2 min:
   `systemd-fsck@fap-home` exit **4** in a retry loop (`Directory
