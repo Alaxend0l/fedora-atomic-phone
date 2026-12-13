@@ -65,3 +65,4 @@
 0108-media-imx615-xclr-assert-before-rails-A-B.patch
 0111-media-imx615-link-freq-358mhz-datarate-A-B.patch
 0112-media-camss-csiphy4-timer-clk-400mhz-A-B.patch
+0113-media-imx615-mode-row-width-3280-A-B.patch
