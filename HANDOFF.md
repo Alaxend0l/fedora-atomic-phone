@@ -2846,6 +2846,25 @@ snapshot + reboot.**
   cell; `+1`/0 B -> second order guess closed, leaving
   release-before-inclk and rail-internal order as the last
   stageable permutations.**
+- **0108 CLOSED NEGATIVE (2026-12-13, run 72, boot 23):
+  XCLR asserted BEFORE the rail ramp gives the
+  byte-identical CSID4 signature (`+1`/0 B) — reset-during-
+  rail-ramp is not the missing cell:
+  `evidence/probes/20261213-0108-xclr-before-rails-findings.md`
+  + `-run72-xclr-before-rails.out`.** Boot 23 disk md5
+  `87f9dfed` verified, rear gate exact C5 first. **Structural
+  readout: the pre-release permutation family is
+  observationally degenerate — 0107 (no-assert-in-`power_on`)
+  and 0108 (assert-before-rails) both converge to the same
+  sensor-visible state (XCLR low + rails + MCLK + 100 ms t4)
+  before any I2C traffic, and both measured identical. The
+  last NON-degenerate stageable permutation is `0109` = XCLR
+  release BEFORE inclk (sensor boots without MCLK);
+  rail-internal `avdd/dovdd/dvdd` order needs larger
+  per-regulator hunks. Decision point: run 0109 or declare
+  the sensor-side space closed (values/timing/transactions/
+  address/order all A/B'ed or proven degenerate) and pivot
+  (Waydroid 0081, sensors, C6).**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
