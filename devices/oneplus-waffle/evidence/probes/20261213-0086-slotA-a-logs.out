@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0086 phase=logs (slot A / LineageOS, root adb): dmesg CSIPHY/SENSOR lines + CAMX logcat + camera props. Verdict in 20261213-0086-slotA-front-cphy-findings.md.
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:su:s0
+== dmesg (csiphy/cphy/hw version) ==
+[   84.957670] CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2374: CAM_ACQUIRE_DEV: 1 Type: CPHY acquire_count: 1 combo: 0 cphy+dphy combo: 0 
+[   84.999989] CAM_INFO: CAM-CSIPHY: cam_csiphy_update_lane_selection: 1754: lane_reg_addr: 0x1014, lane_assign: 0x210, lane_enable: 0x2a, delay: 0 
+[   85.004017] CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2890: CAM_START_PHYDEV: 1, CSID:2, Type: CPHY, dev_cnt: 1, slot: 0, combo: 0, cphy+dphy: 0, skew_en: 0, sec_mode: 0, Datarate: 5514966666, Settletime: 7000000000 
+[   86.473886] CAM_INFO: CAM-CSIPHY: cam_csiphy_update_lane_selection: 1754: lane_reg_addr: 0x1014, lane_assign: 0x210, lane_enable: 0x0, delay: 0 
+[   86.474457] CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2496: CAM_STOP_PHYDEV: 1, CSID:2, Type: CPHY, slot: 0, Datarate: 5514966666, Settletime: 7000000000 
+[   86.822803] CAM_INFO: CAM-SENSOR: cam_sensor_power_up: 1940: Setup for Main Camera with csiphy index: 4 
+[   86.825410] CAM_INFO: CAM-CSIPHY: __csiphy_cpas_configure_for_main_or_aon: 1805: Selecting MainCamera over AON Camera 
+[   86.848191] CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2374: CAM_ACQUIRE_DEV: 4 Type: DPHY acquire_count: 1 combo: 0 cphy+dphy combo: 0 
+[   86.946310] CAM_INFO: CAM-CSIPHY: cam_csiphy_update_lane_selection: 1754: lane_reg_addr: 0x1014, lane_assign: 0x3210, lane_enable: 0xd5, delay: 0 
+[   86.947743] CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2890: CAM_START_PHYDEV: 4, CSID:2, Type: DPHY, dev_cnt: 1, slot: 0, combo: 0, cphy+dphy: 0, skew_en: 0, sec_mode: 0, Datarate: 716300000, Settletime: 5600000000 
+[   88.905312] CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_power_up: 74: actuator Power Up success for cci_device:1, cci_i2c_master:0, sid:0x61 
+[   89.296356] CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_power_down: 163: actuator Power Down success for cci_device:1, cci_i2c_master:0, sid:0x61 
+== logcat (camera provider/CAMX) ==
+--------- beginning of main
+06-25 08:16:54.926  1678  6849 E CamX    : [ERROR][NCS    ] camxncsintfqsee.cpp:2465 FillCap() Sensor 33 probe failed during boot
+06-25 08:16:54.926  1678  6849 E CamX    : [ERROR][STATS_AEC] oplusaecamssensor.cpp:355 SetupNCSLink() Unable to Setup NCS Link For Color Sensor front
+06-25 08:16:54.926  1678  6849 E CamX    : [ERROR][NCS    ] camxncsintfqsee.cpp:2465 FillCap() Sensor 36 probe failed during boot
+06-25 08:16:54.926  1678  6849 E CamX    : [ERROR][STATS_AEC] oplusaecamssensor.cpp:360 SetupNCSLink() Unable to Setup NCS Link For Flicker Sensor front
+06-25 08:16:54.931  1678  6850 E CamX    : [ERROR][NCS    ] camxncsintfqsee.cpp:2465 FillCap() Sensor 33 probe failed during boot
+06-25 08:16:54.931  1678  6850 E CamX    : [ERROR][STATS_AEC] oplusaecamssensor.cpp:355 SetupNCSLink() Unable to Setup NCS Link For Color Sensor front
+06-25 08:16:54.931  1678  6850 E CamX    : [ERROR][NCS    ] camxncsintfqsee.cpp:2465 FillCap() Sensor 36 probe failed during boot
+06-25 08:16:54.931  1678  6850 E CamX    : [ERROR][STATS_AEC] oplusaecamssensor.cpp:360 SetupNCSLink() Unable to Setup NCS Link For Flicker Sensor front
+06-25 08:16:54.938  1678  3183 E CamX    : [ERROR][SENSOR ] ncscamxois.cpp:427 NCSCalibrationRW() calibration data(1 -21 7 7 13800 13300)
+06-25 08:16:54.958  1678  1678 I CamX    : [ALWAYS_ON  ] camxhal3.cpp:1694 configure_streams() HalOp: End CONFIG, logicalCameraId: 4, cameraId: 0
+06-25 08:16:55.030  1678  3188 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=1[0], CSLSyncID:1, [Gain:ExpTime]:[Long: 4.431313, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 363.750183, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.031  1678  3188 E CamX    : [ERROR][SENSOR ] opluscamxsensornode.cpp:1127 PopulateColorSensorRearData() NCS ColorSensor rear handle is NULL
+06-25 08:16:55.031  1678  3188 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.033  1678  6836 I CamX    : [ALWAYS_ON  ] camxpipeline.cpp:1299 StreamOn() [MultiCameraRealtime1_0_cam_0] StreamingOn for pipeline: 0xb4000076901da0f0 with ExposureTimeMs:2900 ExposureTimeStreamOn:2900 hasFlushOccurred: 0 camId=0
+06-25 08:16:55.046  1678  3185 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=2[0], CSLSyncID:2, [Gain:ExpTime]:[Long: 4.431313, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 363.750183, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.046  1678  3185 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.047  1678  3187 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=3[0], CSLSyncID:3, [Gain:ExpTime]:[Long: 4.431313, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 363.750183, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.048  1678  3187 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.082  1678  3187 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=4[0], CSLSyncID:4, [Gain:ExpTime]:[Long: 4.431313, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 376.404358, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.082  1678  3187 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.084  1678  3183 E CamX    : [ERROR][SENSOR ] oemtofcontroller.cpp:175 is_sensor_available() [OP_EXT] donot find tof
+06-25 08:16:55.084  1678  3183 E CamX    : [ALWAYS_ON  ] oemtofcontroller.cpp:176 is_sensor_available() [OP_EXT] donot find tof
+06-25 08:16:55.084  1678  3183 E CamX    : [ERROR][SENSOR ] oemtofcontroller.cpp:196 Initialize() [OP_EXT] open ams-tof device error!
+06-25 08:16:55.084  1678  3183 E CamX    : [ALWAYS_ON  ] oemtofcontroller.cpp:197 Initialize() [OP_EXT] open ams-tof device error!
+06-25 08:16:55.088  1678  6926 E CamX    : [ERROR][NCS    ] camxncsintfois.cpp:635 FillCap() No Provider Object with cameraId: 2 available
+06-25 08:16:55.088  1678  6926 E CamX    : [ERROR][CHI    ] camxchinodewrapper.cpp:6704 SetupOISLink() Unable to Query caps error CamxResultENoSuch
+06-25 08:16:55.088  1678  6926 E CamX    : [ERROR][CORE   ] camxchinodewrapper.cpp:1553 FNGetDataSource() Setup NCS link failed
+06-25 08:16:55.088  1678  6926 I CamX    : [ALWAYS_ON  ] camxpipeline.cpp:1299 StreamOn() [MultiCameraSAT3rd0_0_cam_2] StreamingOn for pipeline: 0xb4000076901c0e70 with ExposureTimeMs:2900 ExposureTimeStreamOn:2900 hasFlushOccurred: 0 camId=2
+06-25 08:16:55.106  1678  1898 E CamX    : [ERROR][SENSOR ] camxsensornode.cpp:2832 NotifyCSLMessage() warning, sensorName: lyt808, maybe frame loss, frameMessage.requestID:0
+06-25 08:16:55.106  1678  1898 E CamX    : [ALWAYS_ON  ] camxsensornode.cpp:2835 NotifyCSLMessage() warning, sensorName: lyt808, maybe frame loss, frameMessage.requestID:0
+06-25 08:16:55.149  1678  3187 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=5[0], CSLSyncID:5, [Gain:ExpTime]:[Long: 4.431313, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 375.597839, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.149  1678  3187 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.182  1678  3185 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=6[0], CSLSyncID:6, [Gain:ExpTime]:[Long: 4.431313, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 374.956116, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.183  1678  3185 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.216  1678  3182 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=7[0], CSLSyncID:7, [Gain:ExpTime]:[Long: 4.431313, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 375.142151, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.216  1678  3182 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.251  1678  3184 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=8[0], CSLSyncID:8, [Gain:ExpTime]:[Long: 4.771176, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 375.426697, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.252  1678  3184 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.283  1678  3186 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=9[0], CSLSyncID:9, [Gain:ExpTime]:[Long: 5.061740, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 374.834473, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.283  1678  3186 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.317  1678  3181 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=10[0], CSLSyncID:10, [Gain:ExpTime]:[Long: 5.291219, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 374.296570, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.318  1678  3181 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.354  1678  3185 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=11[0], CSLSyncID:11, [Gain:ExpTime]:[Long: 5.449955, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 374.577209, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.355  1678  3185 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.382  1678  3185 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=12[0], CSLSyncID:12, [Gain:ExpTime]:[Long: 5.613454, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 375.432800, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.383  1678  3185 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.422  1678  3183 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=13[0], CSLSyncID:13, [Gain:ExpTime]:[Long: 5.697033, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 376.163513, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.423  1678  3183 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.451  1678  3182 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=14[0], CSLSyncID:14, [Gain:ExpTime]:[Long: 5.781857, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 376.689392, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.453  1678  3182 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.485  1678  3185 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=15[0], CSLSyncID:15, [Gain:ExpTime]:[Long: 5.781857, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 376.943054, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.487  1678  3185 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.518  1678  3187 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=16[0], CSLSyncID:16, [Gain:ExpTime]:[Long: 5.781857, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 377.013245, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.518  1678  3187 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.552  1678  3184 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=17[0], CSLSyncID:17, [Gain:ExpTime]:[Long: 5.781857, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 377.398621, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.553  1678  3184 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.584  1678  3185 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=18[0], CSLSyncID:18, [Gain:ExpTime]:[Long: 5.781857, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 377.528503, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+06-25 08:16:55.584  1678  3185 I CamX    : [ALWAYS_ON  ] camxois.cpp:1105 ExecuteProcessRequest() OISEnable's value is 1, EISEnable's value is 0
+06-25 08:16:55.617  1678  3186 I CamX    : [ALWAYS_ON  ] camxsensornode.cpp:4581 ExecuteProcessRequest() Sensor[0] AEC:ApplyGains: RequestID=19[0], CSLSyncID:19, [Gain:ExpTime]:[Long: 5.781857, 20000000 ns][Mid: 0.000000, 0 ns][Short: 0.000000, 0 ns], LuxIdx = 377.709412, LED Currents[0 : 0], applyShort:0, applyMiddle: 0, isAEBEnabled: 0, ContextTypeID: 0,  PDExposureType: 1
+== downstream debugfs nodes ==
+== camera props ==
+[debug.tracing.battery_stats.camera]: [1]
+[init.svc.cameraserver]: [running]
+[init.svc.vendor.camera-provider]: [running]
+[init.svc_debug_pid.cameraserver]: [2228]
+[init.svc_debug_pid.vendor.camera-provider]: [1678]
+[ro.boot.vendor.qspa.camera]: [enabled]
+[ro.boottime.cameraserver]: [4689005413]
+[ro.boottime.vendor.camera-provider]: [4245946975]
+[ro.camera.disableHeicUltraHDR]: [true]
+[ro.camera.enableCamera1MaxZsl]: [1]
+[ro.camera.notify_nfc]: [1]
+[ro.camerax.extensions.enabled]: [true]
+[ro.hardware.camera]: [oemlayer]
+[ro.vendor.oplus.camera.backCamSize]: [50MP+48MP+64MP]
+[ro.vendor.oplus.camera.frontCamSize]: [32MP]
+[ro.vendor.oplus.camera.isHasselbladCamera]: [0]
+[ro.vendor.oplus.camera.isSupportExplorer]: [0]
+[vendor.camera.aux.packageexcludelist]: [org.telegram.messenger,org.thunderdog.challegram,us.zoom.videomeetings]
+[vendor.oppo.camera.cam0.count]: [0]

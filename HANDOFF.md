@@ -2208,6 +2208,30 @@ snapshot + reboot.**
   the graph WITHOUT reboot (rear gate exact `+11`/201098240 B
   afterwards). Live ko stays fccb8c3e; boot-6 reboot optional
   for a clean entity table.
+- **0086 slot-A vendor capture — PREMISE CHECK, highest-value
+  finding to date (2026-12-13, owner slot flip, adb root):
+  `evidence/probes/20261213-0086-slotA-front-cphy-findings.md`
+  + 4 `.out` files.** The phone's own closed KMD streams the
+  front imx615 (sensor_id 0x615, i2c 0x20) on CSIPHY4 as
+  **Type: DPHY** — lane_assign 0x3210, lane_enable 0xd5,
+  Datarate 716,300,000, Settletime 5600000000, routed to
+  **CSID2** — while its visible C-PHY session is lyt808 on
+  CSIPHY1 (0x210/0x2a, 5.51 Gbps). Our `csiphy_res_sm8650[]`
+  (camss.c :3321) hard-wires ALL six SM8650 PHYs to
+  `csiphy_ops_3ph_1_0` (no 2ph entry), so the whole 0071-0079
+  C-PHY series poked 3ph semantics into a D-PHY block —
+  matching the long-standing 0048 `b0=0xff` CSIPHY4 status
+  anomaly (3ph status offsets unimplemented on 2ph). NEW
+  leading root cause: **protocol mismatch**; the closed
+  register axis stands as measurements of OUR config, not of
+  the right protocol. **0087 queued (ko-only, single
+  variable): csiphy_res_sm8650[4].hw_ops = &csiphy_ops_2ph_1_0
+  + existing 4-lane endpoint (`data-lanes=<0 1 2 3>` already
+  D-PHY-shaped) → re-read 2ph cells + rx/buf_done/raw.**
+  CSID2-vs-CSID4 routing is a SECOND named divergence — do
+  NOT change both at once. cells phase VOID (vendor
+  STRICT_DEVMEM); irqs captured (csid2 active). Live ko
+  fccb8c3e untouched; slot B restored by owner flip-back.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
