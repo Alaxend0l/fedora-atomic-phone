@@ -1,0 +1,62 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0094] media: imx615: wrap table writes in 0x0104 hold/commit (vendor sequence A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Run 60 (0093, ko 6a4006bb) excluded hypothesis (b): the mode-row
+{0x0303,0x04} write read 0x02 in standby IMMEDIATELY after
+imx615_write_regs returned 0 - it never stuck, nothing to revert.
+Remaining: (a) 0x0303 READ is register-specifically stale
+(reads work: 0x0100=0x01 write-visible at the same site) vs
+(c) the WRITE is silently dropped without the vendor write
+sequence. The vendor MTK driver wraps writes in 0x0104=0x01 ...
+0x0104=0x00 hold/commit (imx615-mtk.c :347/:354 pattern
+throughout; mainline imx412.c :48/:454/:462 names 0x0104
+REG_HOLD) and lands tables via iBurstWriteReg_multi (:673).
+This patch adds ONE write-sequence variable: hold before,
+commit after, every imx615_write_regs table (init + mode);
+qcom-camss.ko stays ad85b9d5 (54-patch replay unchanged).
+Run-61 discrimination via the kept 0093 read sites:
+mode-write=0x04 -> (c) confirmed and fixed; all 0x02 -> (a)
+confirmed for 0x0303 (0058 readback premise formally
+falsified; PLL-family 0x0305/0x0307 probe moves up).
+
+diff --git a/a/drivers/media/i2c/imx615.c b/b/drivers/media/i2c/imx615.c
+index 0fef619..34e7394 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -669,12 +669,34 @@ static int imx615_write_regs(struct imx615 *imx615,
+ 	unsigned int i;
+ 	int ret;
+ 
++	/* FAP 0094 A/B (single write-SEQUENCE variable): the
++	 * run-60 bracket (0093) excluded stream-on revert (b);
++	 * (a) register-specific stale read vs (c) silently-dropped
++	 * write remain. The vendor wraps writes in 0x0104 hold/
++	 * commit (imx615-mtk.c :347/:354 pattern throughout;
++	 * mainline imx412.c :48/:454/:462 REG_HOLD 0x0104 around
++	 * control writes) and lands tables via
++	 * iBurstWriteReg_multi (:673); the fork writes each
++	 * register as an individual 16-bit-addr transaction with
++	 * no hold. Wrap EVERY table write (init + mode) with
++	 * 0x0104=0x01 before and 0x0104=0x00 after; the 0093
++	 * readback sites stay as observers: mode-write=0x04 ->
++	 * (c) confirmed+fixed; all 0x02 -> (a) confirmed for
++	 * 0x0303. */
++	ret = imx615_write_reg(imx615, 0x0104, 1, 0x01);
++	if (ret)
++		return ret;
++
+ 	for (i = 0; i < len; i++) {
+ 		ret = imx615_write_reg(imx615, regs[i].address, 1, regs[i].val);
+ 		if (ret)
+ 			return ret;
+ 	}
+ 
++	ret = imx615_write_reg(imx615, 0x0104, 1, 0x00);
++	if (ret)
++		return ret;
++
+ 	return 0;
+ }
+ 
