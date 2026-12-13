@@ -2633,6 +2633,21 @@ snapshot + reboot.**
   rear gate, run `/home/phone/0098-stream-2448-row-cells.sh`
   (`139b87bd`) as run 67. 0103 (power-on TIMING) queued next as
   the 59-patch stack.**
+- **0103 BUILT+STAGED 2026-12-13 ~17:35: 59-patch build
+  `1797178416` (`applied: 0103` at log line 59, ko `a6e412c8`,
+  `qcom-camss ad85b9d5` byte-identical); live swapped, prior
+  saved as `/home/phone/imx615-0102-live.ko` (`87676a38`,
+  reversible). OWNER REBOOT PENDING — then `uptime -s` check,
+  rear gate (expect cold-boot ov64b `-110` → bind-only
+  recovery → C5), run `/home/phone/0098-stream-2448-row-cells.sh`
+  as run 68. If readbacks return faithful (`0x0303=0x04` at all
+  0093 sites) and still `+1`/0 B, the write-TRANSACTION axis
+  CLOSES, leaving only power-on/standby TIMING (0104).**
+  **BUILD pitfall pinned:** a C block comment must never
+  embed `*/` — the 0103 first draft quoted the vendor's
+  `#define I2C_BUFFER_LEN 255 ... */` line and the inner `*/`
+  closed the comment early: build `1797178304` died exit 2
+  (`missing terminating ' character`, `FIFO undeclared`, VOID).
 - **0102 CLOSED NEGATIVE-INFORMATIVE — one UNBOUNDED 714 B
   burst per table gives `+1`/0 B AND breaks readback fidelity:
   the vendor's 255 B cap is a SENSOR FIFO limit; the
