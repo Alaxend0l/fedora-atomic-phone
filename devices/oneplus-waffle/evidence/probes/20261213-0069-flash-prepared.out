@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+================================================================================
+0069 flash batch PREPARED (2026-12-13, run 47 candidate - OWNER flash gate):
+consistent (19.2 MHz XCLK, 840 MHz C-PHY lane) re-grounding of every
+host-side frequency spelling: ko IMX615_LINK_FREQ + csiphy window
+floor + flashed DTB endpoint cell
+================================================================================
+Why (run 46, probes/20261213-0068-inclk19p2-ab.out): the probe gate is
+cleared (id 0x0615, no inclk -22) but the 'enable settle:
+link_freq=1050000000 timer_clk=400000000' word shows every frequency
+spelling still carries the vendor 24 MHz-grounded row while the
+sensor runs on 19.2 MHz XCLK - the real lane rate is
+1050*19.2/24 = 840 MHz; a PHY timed for 1050 settles (settle_cnt=0x1d,
+ctrl5=0x2a, rate-tolerant) yet fires zero CSID packet words
+(top=0x1/rx=0/buf_done=0, csid4 +1, raw 0 B; rear +11/201098240).
+
+Built (atl-harness atlh waffle-build --target all --detach /
+waffle-wait Rust tool, verdict 'build exit 0', log
+/tmp/waffle-all-1797139585.log): patch 0069 (md5 1e7f1a6a,
+FORWARD-CHECK-OK on the 0001-0068 replay, series 3a655372 both sides;
+commit 693538d) + dtsi 06c2f6df.
+Log 'applied: 0069-media-imx615-link-freq-840mhz-reground-A-B.patch'
+confirmed in the replay.
+
+Stale-DTB gate caught a NEW slip class (pin it): '--target kernel'
+replays patches and rebuilds kos but does NOT run cmd_dtb - the
+stage install.dtb stayed byte-identical ef2c5c91 even though the
+builder's dtsi md5 matched the repo (06c2f6df). Flash batches
+(dtsi cell changed) MUST use --target all (kernel+dtb+initramfs+
+images chain, fap-waffle-build.sh :881).
+
+Flash artifacts (snapshot 20261213-0069-reground840/):
+  fap-boot_b.img  1c2b49ef234481107e8929b9e93fdfa7ecb18f4472fc8fa4079352eacf41370d
+                  201,326,592 B (uniLoader boot_b, header v4)
+  sm8650-oneplus-waffle-fap-install.dtb
+                  504557265d57be20a0bd5357afe72e0ccd196e57f99e3fa6717c793bcf61bb02
+                  fdtget DECODED (not just sha):
+                    camera@10/port/endpoint link-frequencies = <0 840000000>  <-- 0069 cell
+                    camera@10 assigned-clock-rates = <19200000>               <-- 0067 cell kept
+                    bootargs fap.slot=b (slot b)
+  Stage kos (kver 7.4.0-rc3-fap-waffle+):
+    imx615.ko    d5036a0e924a5429... (0069: IMX615_LINK_FREQ 840000000)
+    qcom-camss   bf109520cfad976f... (0069: csiphy :421 floor 700000000)
+    ov64b        56a18a72cfb07c1d... (byte-identical to the 0068 build)
+
+OWNER action: FLASH boot_b + install.dtb to slot b, then REBOOT
+(both the DTB endpoint cell and the kos changed - ko hot-swap
+cannot express this hypothesis: probe :1168-1174 membership needs
+the DTB mirror, so the three cells ship as one batch).
+Restore: snapshot 20261212-0067-mclk19p2 (boot_b 1b4a5e94 + dtb
+ef2c5c91) re-flashed, or ko-only back to 0068 shas (ce0eaac6/
+4899826b) + reboot while keeping DTB ef2c5c91.
+
+Observables (same ladder, run 47):
+  probe: binds (no -22; INCLK 19200000 equality kept by 0068 line);
+  0063-v2 journal: 'enable settle: link_freq=840000000 timer_clk=...'
+    with settle_cnt re-scaled (the hypothesis' direct print);
+  CSID4 ISR: top>1 / rx / buf_done packet words (the run-46 absence
+    is the target);
+  0064 five-CSID deltas: csid4 > 1;
+  capture: raw byte count > 0;
+  rear control: rear-verify-sfmt.sh +11 / 201098240 B unchanged.

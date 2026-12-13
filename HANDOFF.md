@@ -1752,6 +1752,24 @@ snapshot + reboot.**
   (19.2, 840) re-grounding (**0069**) is now the leading grounded
   candidate for the settle-without-data gap. Restore: cp
   `imx615.ko.bak-run45` (fc08601e) back + reboot (no flash).
+- **0069 flash batch PREPARED - awaiting OWNER flash + reboot
+  (2026-12-13, `probes/20261213-0069-flash-prepared.out`):** the
+  consistent **(19.2, 840 MHz) re-grounding** run 46 nominated
+  (patch 0069 `693538d`: ko `IMX615_LINK_FREQ 840000000` +
+  `camss-csiphy.c :421` floor `700000000` + dtsi `&imx615_ep
+  link-frequencies <840000000>` - three mechanically-coupled
+  cells, sensor register rows untouched). Built via `atlh
+  waffle-build --target all` (verdict `build exit 0`); snapshot
+  `20261213-0069-reground840/`: boot_b `1c2b49ef` + install.dtb
+  `50455726` **fdtget-decoded** (`port/endpoint link-frequencies
+  = <0 840000000>`, `assigned-clock-rates <19200000>` kept).
+  New slip class pinned: **`--target kernel` does NOT run
+  `cmd_dtb`** - the stage DTB stayed byte-identical `ef2c5c91`
+  despite the builder dtsi md5 matching; dtsi-changing batches
+  MUST use `--target all`. Run 47 gate: `enable settle:
+  link_freq=840000000` word + CSID4 `top>1`/`rx`/`buf_done` +
+  raw bytes, rear `+11/201098240` control; restore = re-flash
+  `20261212-0067-mclk19p2` artifacts.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
