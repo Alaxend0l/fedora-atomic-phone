@@ -2477,13 +2477,20 @@ snapshot + reboot.**
   (`imx615-mtk.c :673`) not reproduced by per-register CCI writes.
   **Reboot-verification pitfall re-confirmed:** check `uptime -s`
   > staging time before running (15:41 'go ahead' was still boot
-  12). **0095 queued — the named vendor PLL bit-rate block on the
-  2448 row** (audit `:58-65`/`:80-87`): `0x0305` tree=MISSING
-  ven=`0x04`, `0x0307` `0xf9→0x24`, `0x030d` `0x13→0x06`,
-  `0x030e` `0x04→0x01`, `0x0310` tree=MISSING ven=`0x01`, `0x030b`
-  DUP — if the actual lane bit-rate misses the host's 716.3 Mbps
-  (0086), CSID never sees a frame start: exactly the `+1`/0 B
-  signature. CSID2 routing stays the separate host-side variable.
+  12). **0095 CLOSED RE-GROUNDING (no build): the 'port the vendor
+  PLL block' premise was STALE** — re-audit of the CURRENT
+  55-patch `mode_3264x2448_regs` vs vendor `normal_video_setting`:
+  **zero value diffs** (the row already carries `0x0305=0x04/
+  0x0307=0x24/0x030d=0x06/0x030e=0x01/0x0310=0x01`;
+  `evidence/probes/20261213-0095-mode-row-reground-audit.out`).
+  The 20261212 audit `:58/:60/:62/:63/:65 tree=` lines describe
+  the patch-0026-era tree (its header `:7`) — **always check the
+  audit's patch generation before A/B'ing against it**. Remaining
+  named variables: (1) the vendor **capture_setting** 2448 row
+  family (`0x0306=0x00/0x0307=0xf1/0x030d=0x0d/0x030e=0x02/
+  0x030f=0xd4` + frame/ROI diffs, `imx615-mtk.c :999`) as the
+  0096-candidate row swap, (2) host-side **CSID2 routing** (0086
+  `:1683`) still untested on fap.
 - **Mainline Sony imx* research re-grounds the register semantics
   (2026-12-13): `evidence/probes/20261213-sony-imx-mainline-regmap-research.md`.**
   D20 scope clause allows the kernel's `imx*` drivers as a knowledge

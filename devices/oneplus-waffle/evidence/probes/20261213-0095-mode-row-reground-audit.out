@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0095 (2026-12-13, no build): RE-AUDIT of mode_3264x2448_regs
+# against the CURRENT 55-patch built tree (imx615.c copied from the
+# mini-vm _data/linux-waffle at 15:5x, /tmp/opencode/imx615-current.c)
+# vs vendor imx615_normal_video_setting (imx615-mtk.c :1171).
+# Result: ZERO value diffs - the 0095 'port the PLL block' premise
+# was STALE (audit :58-65 reflected the 2026-12-12, patch-0026-era
+# tree; today's row already carries every normal_video PLL cell).
+# Method: same python pair parse as the 20261212 audit
+# (script /tmp/opencode/0095-audit.py; fap '{ 0xADDR, 0xVAL }'
+# regex, vendor '0xADDR,0xVAL' regex, 72 vs 72 pairs).
+
+== mode_3264x2448_regs (CURRENT 55-patch tree) ==
+72 tree pairs vs 72 vendor normal_video pairs: NO diff lines -
+every register present, same order, same value, no duplicates:
+  0x0301=0x05 0x0303=0x04(0092) 0x0305=0x04 0x0306=0x01
+  0x0307=0x24 0x030b=0x02 0x030d=0x06 0x030e=0x01 0x030f=0xc7
+  0x0310=0x01 0x0340/0x0341=0x0c/0x1a (frame 3098) 0x0346/0x0347
+  =0x02/0x60 (line time) 0x034a/0x034b=0x10/0xdf 0x034d/0x034e/
+  0x034f=0xc0/0x07/0x40 0x0409=0x08 0x040e/0x040f=0x07/0x40
+=> The audit .out lines '0x0305 tree=MISSING' ':58', '0x0307 tree=
+   0xf9' ':60', '0x030d 0x13' ':62', '0x030e 0x04' ':63', '0x0310
+   tree=MISSING' ':65' described the PRE-0054 patch-0026 tree
+   (audit header :7 'product of patch 0026', dated 2026-12-12) and
+   are superseded for the current tree. The 0x0303 DUP note ':57'
+   is likewise superseded by 0092's single {0x0303,0x04} (comment
+   at built-tree :449).
+=> 0095 as scoped ('port the audit-named vendor PLL bit-rate block
+   onto the 2448 row') is WITHDRAWN: the block is already in the
+   row. The 2448 row == vendor normal_video row, value-for-value.
+
+== vendor capture_setting row (imx615-mtk.c :999, 3264x2448) ======
+capture 0x0301=0x05 0x0303=0x04 0x0305=0x04 0x0306=0x00
+capture 0x0307=0xf1 0x030b=0x02 0x030d=0x0d 0x030e=0x02
+capture 0x030f=0xd4 0x0310=0x01
+(vs the streamed normal_video row's 0x0306=0x01 0x0307=0x24
+0x030d=0x06 0x030e=0x01 0x030f=0xc7 - the two vendor rows differ
+in the PLL divider details; both are legitimate 3264x2448 rows.)
+
+== mode_3264x1856_regs (untouched second row) ==
+76 tree pairs: 0x0303 DUP (0x04,0x02 - 0058-style, not in the
+streamed mode), 0x0306 DUP, 0x0307=0xf9, 0x030b DUP, 0x030d=0x13,
+0x030e=0x04, 0x030f DUP - the old 0026-era values; only matters
+if a future run selects the 1856 mode.
+
+== Consequences for the queue =======================================
+- Host-side protocol/lane cells: vendor-shaped (0091 run 58).
+- 2448 mode row: vendor normal_video, value-for-value (this file).
+- init block: 0024-era vendor alignment (20261212-imx615-init-
+  block-audit.out).
+- The 0x0303 read remains register-specifically stale ((a) leading,
+  run 61) but the WRITTEN value is now the vendor's - the read is
+  simply uninformative, not a divergence.
+- Remaining named sensor-side variable: the OTHER vendor 2448 row
+  (capture_setting: 0x0306=0x00, 0x0307=0xf1, 0x030d=0x0d,
+  0x030e=0x02, 0x030f=0xd4 + frame/ROI row diffs) - a legitimate
+  0096-candidate family A/B (row swap in place), and separately
+  the host-side CSID2 routing (0086 :1683 CAM_START_PHYDEV: 4,
+  CSID:2) still untested on fap.
+- 0095 CLOSED RE-GROUNDING (no build, no run): the audit lines
+  :58/:60/:62/:63/:65 are pinned as STALE for trees after the
+  0054-era row updates; any future audit quote must carry the
+  patch-generation it was built from (the 20261212 .out header
+  :7 says so - always check before A/B'ing against it).
