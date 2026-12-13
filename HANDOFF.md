@@ -2963,12 +2963,40 @@ snapshot + reboot.**
   `csid0 irq 0 -> 1` garbage): bind-only recovery
   (`echo 6-0010 > …/ov64b/bind` -> `id 0x6442`) -> rear
   gate FIRST pass exact C5 `+11`/201098240 B on the
-  second gate run. **Next: 0112 = CSIPHY4 forced
-  `timer_clk_rate` 480000000 (0079) -> 400000000 (6.1
-  `clk_summary` `cam_cc_csi4phytimer_clk` while streaming;
-  touches qcom-camss.ko, ad85b9d5 -> new hash), 0113 =
-  mode row width 3280 (QC `0xcd0x09a0` vs
-  `mode_3264x1856`).**
+  second gate run. **0112 PATCH+BUILD+STAGE 2026-12-13
+  ~20:15: patch `b1706c2` (single hunk re-ground of the
+  0079 force: CSIPHY4 `timer_clk_rate` 480000000 ->
+  400000000, the value 0110 WATCHED in the working 6.1
+  `clk_summary` while streaming this exact sensor; series
+  65, `applied: 0112` log line 65, patch md5 `e44e4361`
+  both sides, `APPLY-CHECK-OK` on the 64-patch replay
+  state). 65-patch build `1797188001`: `qcom-camss.ko`
+  `08c1b5c7` STAGED live (expected away from
+  `ad85b9d5` - single changed file; prior live saved as
+  `/home/phone/qcom-camss-0111-live.ko ad85b9d5`,
+  reversible), `imx615.ko 0e785df7` (0111) unchanged on
+  disk (0112 touches only `camss-csiphy.c`), on-disk
+  `ov64b e82325d0` untouched (build's `d4d39664` NOT
+  staged). Replay pitfall pinned: `git checkout -- f`
+  restores the INDEX (= pristine WAFFLE after
+  `reset --hard`), NOT the replayed state - a
+  post-diff `git apply --check` must re-run the series
+  loop first (the build itself always `reset --hard` +
+  re-applies, so the volume tree self-heals).**
+  **OWNER REBOOT PENDING -> boot 28 run 75: cold-boot
+  ov64b `-110` check + bind-only recovery, rear gate C5
+  FIRST, then `0098-stream-2448-row-cells.sh`; readout =
+  journal line `CSIPHY4 0112 timer: forced
+  timer_clk_rate=400000000` + CSID4 `cfg0`/`en_vc`/`rx` +
+  raw bytes vs the 0111 `480000000` `+1`/0 B signature.
+  Then 0113 = mode row width 3280 (QC `0xcd0x09a0` vs
+  `mode_3264x1856`) - patch COMMITTED `1260fb4`
+  (`0x034d 0xc0 -> 0xd0` + `.width 3280` + derived
+  `hblank`, series 66, `APPLY-CHECK-OK` on the 65-patch
+  state, md5 `8a99feb6`): build+stage only AFTER run 75
+  closes (one variable per boot); the 0098 script's
+  hardcoded `3264x1856` set-format lines need an adapted
+  `3280x1856` copy at that stage.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
