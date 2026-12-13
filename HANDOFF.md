@@ -2383,6 +2383,33 @@ snapshot + reboot.**
   imx615 `0x0303` lane-count coherence (vendor CAMX blob
   `imx615_3.pb` `4e8951fe` as the register ground truth), then
   CSID2 routing as a separate probe.
+- **0092 staged — imx615 2448 row final `0x0303=0x04` (vendor
+  lane count), sensor-side single variable (2026-12-13, live
+  `imx615.ko df61638b`, AWAITING OWNER REBOOT):** patch
+  `0092-media-imx615-2448-0303-4-lanes-A-B.patch` md5
+  `1df9d13c` (1 hunk `@@ -446,10 +446,18 @@` flipping
+  `mode_3264x2448_regs`' `{0x0303,0x02}` — FAP 0058's
+  readback-matching choice, whose rationale predates 0086 — to
+  `{0x0303,0x04}`; series 53 entries `a6ab1045`; ground truth:
+  mode-table audit `:57/:79` `ven=0x04` in BOTH vendor rows +
+  vendor slot-A DT (`fap-full.dts :2097`) `data-lanes =
+  <0x00 0x01 0x02 0x03>`. **Base-pinning pitfall pinned:** for
+  `imx615.c` the diff base is the `_data/linux-waffle` WORKING
+  TREE (pre-series fap state, ` M` uncommitted — `git show HEAD:`
+  lacks the 0054/0056/0058/0061/0068/0069 hunks and the anchor
+  assert fails with count 0); the builder replays the series
+  onto that same tree, so the tree IS the base. Build
+  `1797169772`: marker `(53 patches)` + `applied: 0092`
+  verified; single-variable proof in the build output —
+  `qcom-camss.ko` byte-identical `ad85b9d5`, only `imx615.ko`
+  changed (`df61638b`). Phone: live `imx615.ko df61638b`
+  (15:08), previous backed up `/home/phone/imx615-0058-live.ko`
+  (`6c384e11`); `qcom-camss.ko ad85b9d5` + `ov64b.ko e82325d0`
+  untouched. Run script `0092-imx615-0303-4lane-cells.sh` md5
+  `1f4c64a3` at `/home/phone/0092-front-stream-cells.sh`.
+  **Owner reboot needed, then run 59: expect readback
+  `0x0303=0x04` with the same vendor-shaped CSID4 cell; frames
+  next.**
 - **Boot-7 incident — fap-home corruption MATERIALIZED (owner
   decision open):** owner reboot 13:16 → black screen ~2 min:
   `systemd-fsck@fap-home` exit **4** in a retry loop (`Directory
