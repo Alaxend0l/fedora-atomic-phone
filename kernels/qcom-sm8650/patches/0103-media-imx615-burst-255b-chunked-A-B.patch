@@ -1,0 +1,135 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0103] media: imx615: land tables in vendor-faithful <=255 B I2C bursts (A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0102 run 67 (e730df6) proved the unbounded 714 B single burst
+is ACKed but MIS-APPLIED ('0x0303=0x06' vs written 0x04,
+'0x0100=0x02' vs written 0x01, values drifting across read
+sites): the sensor's I2C input FIFO cannot absorb more than
+the vendor's '#define I2C_BUFFER_LEN 255 /* trans# max is
+255, each 3 bytes */' (imx615-mtk.c :675) - the chunk loop
+(:697-701 '(I2C_BUFFER_LEN - tosend) < 3 || IDX == len ->
+iBurstWriteReg_multi(puSendCmd, tosend, ..., 3, ...)') is a
+HARDWARE constraint (max 85 triples/transaction), not MTK
+style. 0102's +1/0 B therefore did NOT close the write-
+transaction axis: the unbounded form is not the vendor form.
+
+This patch is the FAITHFUL iBurstWriteReg_multi shape as one
+imx615_write_regs variable: consecutive [addr_hi addr_lo val]
+triples split at 85 triples -> init 238 cells = 255+255+204 B
+(3 transactions), mode rows (72/76 pairs) = ONE atomic <=228 B
+transaction. The streamed mode-table PLL family
+(0x0305/0x0307/0x030d/0x030e) thus lands inside a single
+START..STOP with no intermediate per-cell commit boundary -
+the exact remaining un-named mechanism. 0094's 0x0104 wrap
+stays dropped (its values were A/B'ed negative, run 61);
+0093 read sites and all single-register writes (0x0100,
+ctrls) remain untouched observers, so readback fidelity
+(0x0303=0x04 expected again) double-checks the form.
+
+Gate: rear ov64b C5 first, then 0098 script (139b87bd) as run
+68. DELTA csid4 > 1 + raw > 0 B -> burst atomicity within the
+FIFO limit was the missing cell; faithful readbacks + +1/0 B
+-> transaction axis CLOSED, leaving only power-on/standby
+TIMING (0104).
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 86b1e87..356cbfb 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -666,58 +666,57 @@ static int imx615_write_reg(struct imx615 *imx615, u16 reg, u32 len, u32 val)
+ static int imx615_write_regs(struct imx615 *imx615,
+ 			     const struct imx615_reg *regs, u32 len)
+ {
+-	unsigned int i;
+ 	int ret;
+ 
+-	/* FAP 0102 A/B (single write-TRANSACTION variable): every
+-	 * named register-VALUE axis is closed (0101 run 66 ledger:
+-	 * host protocol/timer/lanes/CSID-instance, sensor init
+-	 * content + all mode-row flavors + 0x0114/0x0303/0x0104/
+-	 * 0x0100/rails). The only un-named sensor-side mechanism
+-	 * left is the vendor's iBurstWriteReg_multi (imx615-mtk.c
+-	 * :673, via imx615_table_write_cmos_sensor :676-709): the
+-	 * whole table lands in ONE I2C transaction - single START,
+-	 * consecutive [addr_hi addr_lo val] triples (255-byte
+-	 * chunks), single STOP - so the sensor never sees an
+-	 * intermediate per-cell commit. The fork writes each cell
+-	 * as its own addr+data transaction (imx615_write_reg)
+-	 * inside an 0x0104 hold (0094) - 0094's negative shows
+-	 * the HOLD bits don't matter, so this probe removes the
+-	 * per-transaction boundaries themselves instead: drop
+-	 * 0094's 0x0104 wrap (0x0104 values already A/B'ed) and
+-	 * emit each table as ONE i2c_master_send of len*3 bytes.
+-	 * init (238 cells -> 714 B) exceeds the vendor's 255 B
+-	 * chunk cap, but the vendor chunks only at 255 while the
+-	 * I2C core tolerates longer single transactions; keep a
+-	 * single burst as the strongest form of the variable.
+-	 * Reads (0093 sites) stay per-register observers. */
++	/* FAP 0103 A/B (single write-TRANSACTION variable,
++	 * refined from 0102 run 67, e730df6): the unbounded
++	 * 714 B single burst was ACKed but MIS-APPLIED cells
++	 * (0x0303=0x06 vs written 0x04, 0x0100=0x02 vs written
++	 * 0x01) - imx615-mtk.c :675 defines I2C_BUFFER_LEN
++	 * 255 (trans# max is 255, each 3 bytes) and the chunk
++	 * loop :697-701 sends at most 85 triples per call: a
++	 * SENSOR FIFO limit, not MTK style. This is the
++	 * FAITHFUL vendor form: consecutive [addr_hi addr_lo
++	 * val] triples split into <=255 B transactions exactly
++	 * like iBurstWriteReg_multi (:673 via
++	 * imx615_table_write_cmos_sensor :676-709):
++	 * init 238 cells -> 255+255+204 B (85+85+68 triples),
++	 * mode rows (72/76 pairs) -> ONE <=228 B atomic burst,
++	 * so the mode-table PLL family (0x0305/0x0307/0x030d/
++	 * 0x030e) lands inside a single START..STOP with NO
++	 * intermediate per-cell commit - the exact un-named
++	 * mechanism left. 0094 hold wrap dropped (0x0104
++	 * values A/B-ed negative run 61); 0093 read sites and
++	 * all single-register writes untouched observers. */
+ 	{
+ 		struct i2c_client *client = v4l2_get_subdevdata(&imx615->sd);
+-		u8 *buf;
++		const unsigned int chunk = 255 / 3; /* 85 triples */
++		unsigned int done = 0;
+ 
+-		if (!len)
+-			return 0;
++		while (done < len) {
++			unsigned int n = min_t(u32, chunk, len - done);
++			u8 buf[85 * 3];
++			unsigned int j;
+ 
+-		buf = kmalloc_array(len, 3, GFP_KERNEL);
+-		if (!buf)
+-			return -ENOMEM;
++			for (j = 0; j < n; j++) {
++				buf[j * 3] = regs[done + j].address >> 8;
++				buf[j * 3 + 1] = regs[done + j].address & 0xff;
++				buf[j * 3 + 2] = regs[done + j].val;
++			}
+ 
+-		for (i = 0; i < len; i++) {
+-			buf[i * 3] = regs[i].address >> 8;
+-			buf[i * 3 + 1] = regs[i].address & 0xff;
+-			buf[i * 3 + 2] = regs[i].val;
+-		}
++			ret = i2c_master_send(client, buf, n * 3);
++			if (ret != n * 3)
++				return ret < 0 ? ret : -EIO;
+ 
+-		ret = i2c_master_send(client, buf, len * 3);
+-		kfree(buf);
+-		if (ret != len * 3)
+-			return ret < 0 ? ret : -EIO;
++			done += n;
++		}
+ 	}
+ 
+ 	return 0;
+ }
+ 
+ 
++
+ static int imx615_update_controls(struct imx615 *imx615,
+ 				  const struct imx615_mode *mode)
+ {
