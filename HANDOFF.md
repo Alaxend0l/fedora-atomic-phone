@@ -2434,8 +2434,29 @@ snapshot + reboot.**
   0058's readback-matching premise), (b) stream-on reverts it,
   (c) the write is silently dropped. **0093** (patch `fd136f8f`,
   commit 99f9d5a, read-only 2-site standby bracket, series 54
-  `ae5344e`) discriminates them — build in flight, staging +
-  owner reboot to follow.
+  `ae5344e`) discriminates them — ko `6a4006bb` BUILT
+  (`(54 patches)` + `applied: 0093` verified, qcom-camss
+  byte-identical `ad85b9d5`), staged on the phone (previous live
+  backed up `imx615-0092-live.ko df61638b`), **owner reboot
+  pending** → run 60 (`/home/phone/0093-front-stream-cells.sh`
+  `5e27dbd7`, rear gate first).
+- **Mainline Sony imx* research re-grounds the register semantics
+  (2026-12-13): `evidence/probes/20261213-sony-imx-mainline-regmap-research.md`.**
+  D20 scope clause allows the kernel's `imx*` drivers as a knowledge
+  source for the sensor ko. `imx355.c :30/:861` names `0x0114` the
+  lane-count register (`num_lanes-1`) — the vendor MTK imx615 writes
+  `0x0114=0x03` in EVERY row (`imx615-mtk.c :1003/:1089/:1174`) and
+  the fap tree already matches (`:415/:501`); `0x0301/0x0303` are
+  `PLL_IVT_PCK_DIV`/`PLL_IVT_SYSCK_DIV` (`:36/:37`; mainline's
+  constant 5 at `:39` matches fap's `{0x0301,0x05}`) — so "0x0303 =
+  sensor lane count" (0058/0092 framing) is RETIRED terminology,
+  though 0092 stays a valid vendor-value PLL-divider A/B. Top
+  remaining sensor-side divergence: the `0x0305` (audit `:58`
+  tree=MISSING ven=0x04) / `0x0307` (`:60` `0xf9` vs `0x24`) /
+  `0x030d`/`0x030e` PLL family that sets the actual lane bit-rate —
+  next single-variable probe after 0093 (0094 candidate); CSID2
+  routing stays separate. `imx412.c :48/:454/:462` confirms `0x0104`
+  hold/commit semantics for hypothesis (c).
 - **Boot-7 incident — fap-home corruption MATERIALIZED (owner
   decision open):** owner reboot 13:16 → black screen ~2 min:
   `systemd-fsck@fap-home` exit **4** in a retry loop (`Directory
