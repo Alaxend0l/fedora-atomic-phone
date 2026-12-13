@@ -2761,6 +2761,33 @@ snapshot + reboot.**
   C5 — confirming the hot-reload `-5` was a recovery-path
   artifact, not ko damage; no further owner action needed
   from 0105.**
+- **0106 CLOSED BUILT/BLOCKED-STAGING (2026-12-13, zero run):
+  the last vendor-NAMED host cell — `i2c_speed = 1000` kHz
+  (`imx615-mtk.c :228`) — patches and builds cleanly but is
+  NOT agent-stageable: `CONFIG_I2C_QCOM_GENI=y` (built-in) in
+  `kernels/qcom-sm8650/fap.config`, so the hunk lands in
+  `stage/Image-waffle` (vmlinux), not a `.ko`
+  (`out-waffle-full/drivers/i2c/busses/i2c-qcom-geni.o`, no
+  ko): `evidence/probes/20261213-0106-i2c-1mhz-built-blocked-findings.md`.**
+  61-patch build `1797180698` (`applied: 0106` line 61); the
+  series dropped 0105 and **re-grounded `imx615.ko`
+  byte-identical to the 0104 baseline `3357502b`** — proving
+  the stacked replay reproduces the pre-0105 state exactly.
+  Flipping the config to `=m` would be a second
+  (configuration) variable AND risks the boot chain
+  (`fap.config` keeps `QCOM_GENI_SE`/`I2C_QCOM_GENI`/
+  `SERIAL_QCOM_GENI` built-in — the sm6115 kernel README
+  lists them as early-boot requirements; a modular i2c bus
+  could shift rail/regulator probe order). Probing 0106 now
+  needs a **one-off owner-performed boot Image flash**
+  (reversible, but 1 MHz FM+ on boot-critical PMIC/charger
+  buses could hang early probe). **Owner decision point:
+  (a) authorize the Image flash for the host speed A/B,
+  (b) probe non-named power-ORDER permutations (stageable
+  `imx615.ko` variable), or (c) declare the vendor-grounded
+  search closed and pivot (Waydroid 0081, sensors, C6).**
+  Live phone untouched at the 0104 baseline (`3357502b`/
+  `ad85b9d5`/`e82325d0`, boot 21 rear C5).
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
