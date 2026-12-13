@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0096 run 62 (2026-12-13, boot 14, 16:06:01-16:06:16): vendor
+# capture_setting family in mode_3264x2448_regs - 20 cells (imx615.ko
+# ae712abe, patch 9eec96a0, 56-patch replay, build 1797173643
+# '(56 patches)' + 'applied: 0096'; qcom-camss.ko byte-identical
+# ad85b9d5, ov64b.ko untouched e82325d0).
+# Result: DELTA csid4 = 1, raw 0 bytes -> NEGATIVE for frames; with
+# 0095 (normal_video row == current row, zero diffs) this closes the
+# sensor-side mode-table axis: BOTH legitimate vendor 3264x2448 rows
+# produce the +1/0 B signature on fap.
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=1
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=2
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-13 16:06:01..2026-12-13 16:06:16
+raw 0 bytes
+== journal (CSID4 configure-rx + imx615 read sites) ==
+Dec 13 16:06:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0079 timer: forced timer_clk_rate=480000000 (vendor csi4phytimer_clk_rate 480 MHz)
+Dec 13 16:06:01 waffle kernel: qcom-camss acb6000.isp: CSIPHY HW Version = 0x00
+Dec 13 16:06:01 waffle kernel: qcom-camss acb6000.isp: CSID4 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 13 16:06:01 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 16:06:01 waffle kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 13 16:06:01 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x00532103 cfg1=0x00000001 cphy=0 lanes=4 assign=0x3210 phy=4
+Dec 13 16:06:01 waffle kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 13 16:06:02 waffle kernel: imx615 3-0010: 0093 mode-write: 0x0303=0x02 (ret 0)
+Dec 13 16:06:02 waffle kernel: imx615 3-0010: 0093 ctrls: 0x0303=0x02 (ret 0)
+Dec 13 16:06:02 waffle kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 16:06:02 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+== boot 14 notes ==
+uptime -s 16:02:38 (> 15:55 staging: reboot-verification pitfall
+honored); imx615 3-0010 identified (id 0x0615, fab 0xb4) and ov64b
+6-0010 identified (id 0x6442) both clean; on-disk hashes ae712abe +
+ad85b9d5 verified before the gate. Rear gate FIRST exact C5
+(+11 / 201098240 B). No script-noise lines this run (hand-written
+0096 header avoided the run-61 sed slip).

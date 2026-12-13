@@ -2491,19 +2491,23 @@ snapshot + reboot.**
   0x030f=0xd4` + frame/ROI diffs, `imx615-mtk.c :999`) as the
   0096-candidate row swap, (2) host-side **CSID2 routing** (0086
   `:1683`) still untested on fap.
-- **0096 staged — 2448 mode row -> vendor `capture_setting` family
-  (20 cells), ko `ae712abe` on disk, owner reboot pending → run 62
-  (2026-12-13).** Patch `9eec96a0` (4 hunks rewriting exactly the
-  20 verified-diverging cells, same 72-address order); build
-  1797173643: `(56 patches)` + `applied: 0096` verified;
-  single-variable proof: qcom-camss byte-identical `ad85b9d5`,
-  `ov64b.ko` untouched `e82325d0`; previous live backed up
-  `/home/phone/imx615-0094-live.ko` (`8ec4b2cd`); run script
-  `/home/phone/0096-imx615-2448-capture-row-cells.sh`
-  (`aa5fcde4`, raw `0096-raw.bin`). Rear gate first (exact C5),
-  then: `DELTA csid4 > 1` + `raw > 0 B` → capture-row PLL/frame
-  timing was the missing variable; `+1`/0 B → host-side CSID2
-  routing (0086 `:1683`) is the next probe.
+- **0096 CLOSED NEGATIVE — vendor `capture_setting` 2448 row swap
+  gave the same `+1`/0 B signature; sensor-side mode-table axis now
+  CLOSED for both vendor rows (2026-12-13, run 62, boot 14):
+  `evidence/probes/20261213-0096-capture-row-findings.md` +
+  `-run62-capture-row.out`.** ko `ae712abe` (patch `9eec96a0`,
+  `(56 patches)` + `applied: 0096`; qcom-camss `ad85b9d5` + ov64b
+  byte-identical); rear gate FIRST exact C5; `DELTA csid4 = 1`,
+  raw 0 B, same vendor-shaped CSID4 cell, 0093 observers unchanged.
+  With 0095 (streamed row == vendor `normal_video` row, zero
+  diffs), BOTH legitimate vendor 3264x2448 rows now reproduce the
+  signature (normal_video runs 51-61, capture run 62) — the last
+  named sensor-side table divergence is exhausted. **Next named
+  variable: host-side CSID2 routing** (0086 `:1683`
+  `CAM_START_PHYDEV: 4, CSID:2`; fap streams CSIPHY4 -> CSID4) as
+  0097 — needs a qcom-camss rebuild, so the rear gate becomes the
+  regression control. Residual unnamed (c') `iBurstWriteReg_multi`
+  write semantics deprioritized.
 - **Mainline Sony imx* research re-grounds the register semantics
   (2026-12-13): `evidence/probes/20261213-sony-imx-mainline-regmap-research.md`.**
   D20 scope clause allows the kernel's `imx*` drivers as a knowledge
