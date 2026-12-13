@@ -45,7 +45,7 @@ front failure is front-specific (instance 4, 840 MHz, imx615),
 not a general C-PHY inability of the fork.
 
 == Verdict 2: NEW named divergence on the already-closed axis ===========
-Working rear vs failing front, same boot, same 0071 print site,
+WORKING rear vs failing front, same boot, same 0071 print site,
 both C-PHY, both 0268=0xf1:
   rear CSIPHY0 @1050 MHz: 026c=0 0270=0 0274=0 0278=0 0288=0
     028c=0 0294=0 0210=0 0214=0 settle0c=0 (020c cell prints 0x0;
@@ -65,6 +65,18 @@ to the rear's all-zero cells (0268=0xf1 kept) and re-read
 rx/buf_done - if the zero row is what the hardware actually wants
 at these frequencies, that mirrors the proven-working rear
 configuration exactly.
+
+  **RETRACTION (same day, run 54, 0079 closure evidence):** the
+  zero-vs-nonzero reading was a sampling artifact. The enable
+  dump runs multiple passes per stream-on and the known
+  readl_relaxed posted-write transient shows early passes
+  reading pre-write zeros (front's own 0a14=0x0->0x9 sequence,
+  pinned in 0071/0076). Rear CSIPHY0 FINAL passes on boot 5
+  (12:20:53) read 026c=5 0270=3 0274=3 0278=45 0288=20 028c=37
+  0294=1 0214=9 settle0c=35 - byte-identical to CSIPHY4 (both
+  take rate_regs_sm8650_cphy_1200, :1760-1762, since 1050 and
+  840 MHz are both <=1200 MHz). No divergence; the zero-row
+  mirror A/B (0080) is WITHDRAWN, saving a build+reboot cycle.
 
 == Relation to Nura (D20 boundary) =======================================
 Nura (rebranded postmarketOS = the ATL upstream community)

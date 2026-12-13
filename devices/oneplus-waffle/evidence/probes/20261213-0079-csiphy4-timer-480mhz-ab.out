@@ -71,6 +71,10 @@ hypothesis (0078's named divergence) is exhausted.
 Remaining named candidate from the same-week evidence: 0083's
 zero-vs-nonzero rate-cell divergence (force CSIPHY4's row to
 the working rear's all-zero cells, ko-only) - next A/B.
+  **Superseded minutes after this file was written:** run-54
+  rear FINAL-pass readbacks show zero-vs-nonzero was the
+  posted-write transient, not a divergence - 0083 retraction
+  block; the 0080 zero-row A/B is withdrawn.
 
 == Restore ===============================================================
 Live qcom-camss.ko fccb8c3e; run-53 ko at

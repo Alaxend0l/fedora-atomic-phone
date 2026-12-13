@@ -2151,6 +2151,18 @@ snapshot + reboot.**
   C5 values (`+11`/201098240 B), no regression. **Next A/B:
   0083's zero-row mirror** (force CSIPHY4's rate cells to the
   working rear's all-zero row, ko-only, patch 0080).
+  **0083 addendum RETRACTED the zero-row candidate (same day,
+  run 54):** the rear's all-zero read was the known
+  `readl_relaxed` posted-write transient in early dump passes
+  (front's own `0a14=0x0->0x9` pattern); rear CSIPHY0 FINAL
+  pass (12:20:53) is byte-identical to CSIPHY4
+  (`026c=5 ... 0214=9 settle0c=35` — both take
+  `rate_regs_sm8650_cphy_1200`, :1760-1762). No divergence;
+  0080 (zero-row mirror) **WITHDRAWN**, saving a build+reboot
+  cycle. The register axis (0071/0074/0075/0076/0079) is now
+  fully closed; remaining named off-register candidates:
+  C6 periphery/vendor-DT triplets, sensors workstream, and
+  Waydroid `0 devices` upstream gap (0077-0081).
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
