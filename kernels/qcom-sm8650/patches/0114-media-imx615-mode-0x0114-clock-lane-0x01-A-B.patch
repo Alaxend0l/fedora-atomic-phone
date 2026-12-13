@@ -1,0 +1,27 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0114] media: imx615: mode row 0x0114 0x03 -> 0x01 (decoded vendor imx615_3.pb clock-lane byte)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 871682376..e9a3d478d 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -499,7 +499,15 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ static const struct imx615_reg mode_3264x1856_regs[] = {
+ 	{ 0x0112, 0x0a },
+ 	{ 0x0113, 0x0a },
+-	{ 0x0114, 0x03 },
++	/* A/B 0114: decoded vendor imx615_3.pb
++	 * (20261213-0110-lineage-imx615-pb-decoded-writes.txt)
++	 * names 0x0112/0x0113/0x0114 = 0A,0A,01 in its
++	 * 3280x2464 (0xcd0x09a0) row; mainline writes
++	 * 0A,0A,03 in both mode rows. Sony clock-lane
++	 * timing byte: flip ONLY the streamed 1856 row
++	 * 0x0114 0x03 -> 0x01 (single variable;
++	 * 0x0112/0x0113 already match the vendor). */
++	{ 0x0114, 0x01 },
+ 	{ 0x0342, 0x0e },
+ 	{ 0x0343, 0xb8 },
+ 	{ 0x0340, 0x0c },
