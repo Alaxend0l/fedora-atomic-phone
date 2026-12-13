@@ -1,0 +1,71 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0075] media: imx615: named read-back of sensor-side stream-time cells
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Read-only diagnostic (0075): the imx615-side analog of 0074, for
+the run-51 ranking's candidate (c) - stream-time regulator/XCLK
+sequencing. The run-51 clean-stream journal (0074 part 2) already
+pins the HOST-side order with timestamps: CSIPHY4 power-pm/
+regulators/clk-rates/clks/irq -> CSID4 reset/configure-rx/
+stream=1 (rdi-ctrl=0x1) -> CSIPHY4 enable settle (settle_cnt=0x1d)
+-> 09:45:47 imx615 'streamed: 0x0100=0x01' - so 'sensor streams
+before host settle' is CLOSED by ordering; the sensor s_stream
+runs last in the v4l2 graph walk.
+
+What remains unproven is the sensor's own state at the moment
+0x0100 is written: inclk rate (probe :1131-1136 only checks the
+UNPREPARED clock at probe; clk_prepare_enable :1220 at power-on
+could re-parent or gate it), the three supplies dovdd/avdd/dvdd
+(:100-102; regulator_bulk_enable :1210 return-checked but never
+read back via regulator_is_enabled), and the reset gpio
+(devm_gpiod_get GPIOD_OUT_HIGH :1121, asserted :1225, released
+:1232 - never read back). Expect inclk=19200000 dovdd=1 avdd=1
+dvdd=1 xclr=0; any other value names the failing rail for the
+zero-packet wall.
+
+No behaviour change: one dev_info with regulator_is_enabled/
+clk_get_rate/gpiod_get_value_cansleep read-backs added inside
+imx615_start_streaming immediately before the 0x0100 streaming
+write; the diff was generated from the 0001-0074-replayed tree so
+the hunks apply forward against the pinned series state.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 15a183d79..e1cf6d394 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -938,6 +938,32 @@ static int imx615_start_streaming(struct imx615 *imx615)
+ 	if (ret)
+ 		return ret;
+ 
++	/* FAP 0075 diagnostic (read-only): candidate (c) sensor-side
++	 * cells at stream time. The run-51 journal already pins the
++	 * host-side order (CSIPHY4 power-pm/regulators/clk-rates/
++	 * clks/irq -> CSID4 reset/configure-rx/stream=1 -> CSIPHY4
++	 * enable settle -> 09:45:47 imx615 'streamed 0x0100=0x01'),
++	 * so 'sensor streams before host settle' is closed by
++	 * timestamps - the sensor s_stream runs LAST in the graph.
++	 * The unproven cells are the sensor's own rails/clock/reset
++	 * at the moment 0x0100 is written: inclk must still read
++	 * IMX615_INCLK_RATE=19200000 (probe :1131 only checks the
++	 * unprepared clock; clk_prepare_enable :1220 could
++	 * re-parent), dovdd/avdd/dvdd (:100-102, bulk enable :1210)
++	 * must read enabled, and reset_gpio (:1121 GPIOD_OUT_HIGH,
++	 * released :1232) must read de-asserted.
++	 */
++	{
++		int en_dovdd = regulator_is_enabled(imx615->supplies[0].consumer);
++		int en_avdd = regulator_is_enabled(imx615->supplies[1].consumer);
++		int en_dvdd = regulator_is_enabled(imx615->supplies[2].consumer);
++
++		dev_info(imx615->dev,
++			 "pre-stream cells: inclk=%lu dovdd=%d avdd=%d dvdd=%d xclr=%d\n",
++			 clk_get_rate(imx615->inclk), en_dovdd, en_avdd,
++			 en_dvdd, gpiod_get_value_cansleep(imx615->reset_gpio));
++	}
++
+ 	/* Start streaming */
+ 	ret = imx615_write_reg(imx615, IMX615_REG_MODE_SELECT, 1,
+ 			       IMX615_MODE_STREAMING);
