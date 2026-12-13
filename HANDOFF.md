@@ -2754,6 +2754,13 @@ snapshot + reboot.**
   unnamed-timing evidence). Recovery = disk ko reverted to
   `3357502b` (0104) + ONE owner reboot (no flash) — OWNER
   REBOOT PENDING to restore front-camera service.**
+  **RESTORED 2026-12-13 ~17:43 (boot 21):** cold-boot probe
+  succeeded on the reverted `3357502b` ('Sony IMX615 sensor
+  identified successfully (id 0x0615, fab 0xb4)', entity
+  present, `initstate live`) and the rear gate passed exact
+  C5 — confirming the hot-reload `-5` was a recovery-path
+  artifact, not ko damage; no further owner action needed
+  from 0105.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
