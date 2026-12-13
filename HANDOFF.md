@@ -2410,6 +2410,32 @@ snapshot + reboot.**
   **Owner reboot needed, then run 59: expect readback
   `0x0303=0x04` with the same vendor-shaped CSID4 cell; frames
   next.**
+- **0092 run 59 — the `0x0303=0x04` write ACKed but the readback
+  stayed `0x02`: the 0057 anomaly REPRODUCED on a fresh ko;
+  write-vs-readback contradiction now the named wall (2026-12-13,
+  boot 11): `evidence/probes/20261213-0092-imx615-0303-ab-findings.md`
+  + `-run59-imx615-0303-ab.out`.** Rear gate FIRST exact C5
+  (`+11`/201098240 B); front `CSID4 configure-rx: cfg0=0x00532103
+  cphy=0 lanes=4 assign=0x3210` (qcom-camss byte-identical
+  `ad85b9d5` — single-variable proof from the build output),
+  `streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)`,
+  `+1`/0 B. Source-verified order: init → 2448 table (final
+  `{0x0303,0x04}` at built-tree line 449) → controls → `0x0100=
+  0x01` → readback; no later 0x0303 write; `write_regs` would
+  have `dev_err`'d on I2C failure. Vendor MTK rows re-grounded:
+  `imx615_capture_setting :1044 = 0x04` / `normal_video_setting
+  :1208 = 0x04` (the 3264x2448 rows matching fap's 2448 mode;
+  `preview_setting :1130 = 0x02` is a different 2-lane row);
+  vendor wraps group writes in `0x0104` hold/commit (`:347/
+  :354`), the fork never does. 0086 re-read: `CAM_START_PHYDEV:
+  4, CSID:2, Type: DPHY, lane_assign 0x3210, lane_enable 0xd5`
+  — **CSID2 routing stays a separate named variable**. Three
+  live hypotheses: (a) the 0x0303 READ is stale (falsifies
+  0058's readback-matching premise), (b) stream-on reverts it,
+  (c) the write is silently dropped. **0093** (patch `fd136f8f`,
+  commit 99f9d5a, read-only 2-site standby bracket, series 54
+  `ae5344e`) discriminates them — build in flight, staging +
+  owner reboot to follow.
 - **Boot-7 incident — fap-home corruption MATERIALIZED (owner
   decision open):** owner reboot 13:16 → black screen ~2 min:
   `systemd-fsck@fap-home` exit **4** in a retry loop (`Directory
