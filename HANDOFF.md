@@ -2336,6 +2336,30 @@ snapshot + reboot.**
   `0090-front-dphy-4lane-cells.sh` md5 `d1c55715` pushed to
   `/home/phone/0090-front-stream-cells.sh`. **Owner reboot
   needed, then run 57: front A/B + rear gate exact C5.**
+- **0090 run 57 — lane_cnt=4 landed, assign missed for a NAMED
+  one-line reason; 0091 ko `ad85b9d5` staged, AWAITING OWNER
+  REBOOT (2026-12-13, boot 9): `evidence/probes/
+  20261213-0090-front-4lane-ab-findings.md` + `-run57-front-4lane-ab.out`.**
+  Rear gate FIRST exact C5 (`+11`/201098240 B; i2c buses shifted
+  this boot — `imx615 7-0010`, `ov64b 5-0010` — scripts resolve
+  names dynamically, unaffected). Front `+1`/0 B but the cell
+  moved halfway: `CSID4 configure-rx: cphy=0 lanes=4 assign=0x210
+  cfg0=0x00502103` (lane-count field +1 vs run 56). Cause found
+  in the patched source: the fill loop computes `u8 lane` (forced
+  to `i` for port 4) but the next line RE-READS the DT array,
+  `data[i].pos = mipi_csi2->data_lanes[i] - lane_base`; slot [3]
+  is unset (0, `legacy_phy` `lane_base=0`) → `pos[3]=0` → assign
+  nibble 3 = 0. **0091** (patch `c52c3e9e`, commit d7087a2, 1
+  hunk `@@ -4771,7 +4771,16 @@`, series 52 `cfbc4ece`, build
+  `1797168703` marker `(52 patches)` + `applied: 0091` verified):
+  `data[i].pos = lane - lane_base` — byte-identical for ports
+  0..3. Live path `ad85b9d5` (14:32); 0090 backed up
+  `/home/phone/qcom-camss-0090-live.ko` (`079ed1c6`), 0088 still
+  at `qcom-camss-0088-live.ko` (`a381c766`); sensor kos
+  untouched. Run script `0091-front-dphy-pos-cells.sh`
+  `18ac71a9` pushed. **Run 58 after owner reboot: expect
+  `cphy=0 lanes=4 assign=0x3210` (the vendor exact cell); frames
+  next.**
 - **Boot-7 incident — fap-home corruption MATERIALIZED (owner
   decision open):** owner reboot 13:16 → black screen ~2 min:
   `systemd-fsck@fap-home` exit **4** in a retry loop (`Directory
