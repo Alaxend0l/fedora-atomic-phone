@@ -2730,6 +2730,30 @@ snapshot + reboot.**
   was the missing alias; faithful `0x0303=0x04` readbacks +
   `+1`/0 B -> address axis CLOSED, leaving only host-side
   `i2c_speed 1000` (`:228`) as the last vendor-named cell.**
+- **0105 CLOSED NAMED-NEGATIVE (probe-level) — the vendor's
+  I2C write id `0x20` is ABSENT on this module: cold-boot
+  probe dies at the built-in detect gate `failed to read
+  sensor ID from 0x0016: -5` (EIO = address NAK), zero media
+  entities, no stream run possible (2026-12-13, run 70,
+  boot 20): `evidence/probes/20261213-0105-i2c-addr-0x20-findings.md`
+  + `-run70-i2c-addr-0x20.out`.** 61-patch build `1797179839`
+  (ko `4f8be019`, `qcom-camss ad85b9d5` byte-identical).
+  The vendor's dual-address prose (`:1976 'two i2c address
+  0x34 & 0x20'`) describes a different module variant: fap's
+  DT `0x10` is the ONLY address this module answers on, so
+  the address dimension cannot explain the 'ACKs ret 0 yet
+  `0x0303` does not land' family. **All vendor-NAMED cells
+  are now A/B'ed** (values, mode rows, transactions, timing
+  gaps, address); only host-side `i2c_speed = 1000` kHz
+  (`:228`) remains, needing a `qcom-camss`/DT variable.
+  **NEW PITFALL: a failed-probe ko cannot be hot-restored —
+  `modprobe -r` + copy known-good ko + `modprobe` re-probed
+  `-5` at +77 s, manual bind `-5` at +92 s, though the same
+  file probes fine cold (fast `power_off`→`power_on` with
+  1–2 ms XCLR-low violates a minimum power-down time —
+  unnamed-timing evidence). Recovery = disk ko reverted to
+  `3357502b` (0104) + ONE owner reboot (no flash) — OWNER
+  REBOOT PENDING to restore front-camera service.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'

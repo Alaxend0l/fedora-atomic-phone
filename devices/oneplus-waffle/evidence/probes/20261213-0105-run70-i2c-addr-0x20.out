@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0105 run 70 (2026-12-13, boot 20): the vendor I2C write
+# id 0x20 (imx615-mtk.c :224/:246) does NOT answer on this
+# module - cold-boot probe fails at the built-in gate:
+# 'failed to read sensor ID from 0x0016: -5' +
+# 'failed to find sensor: -5' + 'probe with driver imx615
+# failed with error -5' (EIO = address NAK). Named NEGATIVE:
+# the address axis closes at probe level; no stream run was
+# possible (media-ctl imx615 entity count 0, driver dir shows
+# only bind/unbind).
+# Boot 20: uptime -s 17:38:56 > ~18:35 staging, disk md5
+# 4f8be019, initstate live (module loaded, zero bound
+# devices).
+# RECOVERY PITFALL (new): after a failed probe, the ko cannot
+# be hot-swapped back - modprobe -r + modprobe re-probed at
+# 77 s with -5 again, and a manual bind at 92 s also -5,
+# although the SAME ko file (imx615-0104-live.ko 3357502b)
+# probes fine on cold boot. The fast power_off -> power_on
+# cycle (1 ms XCLR-low + immediate rail re-enable in
+# imx615_power_off :1331) evidently leaves the sensor
+# unready for the ID read; restoration = disk ko reverted to
+# 3357502b and ONE owner reboot (no flash).
+V0=n/a SEN=none (probe failed) kernel=7.4.0-rc3-fap-waffle+
+== dmesg (boot 20, cold) ==
+[    6.393738] imx615 3-0010: failed to read sensor ID from 0x0016: -5
+[    6.397556] imx615 3-0010: failed to find sensor: -5
+[    6.404089] imx615 3-0010: probe with driver imx615 failed with error -5
+== registration state ==
+media-ctl -p | grep -c imx615 -> 0
+/sys/bus/i2c/drivers/imx615/ -> bind module uevent unbind (no 3-0010)
+/sys/module/imx615/initstate -> live (loaded, zero bound)
+== hot-restore attempts (same boot) ==
+[   77.024213] imx615 3-0010: failed to read sensor ID from 0x0016: -5  [modprobe -r + cp 0104 ko + modprobe]
+[   92.333343] imx615 3-0010: failed to read sensor ID from 0x0016: -5  [echo 3-0010 > .../imx615/bind]
+== post-state ==
+/lib/modules/.../imx615.ko md5 3357502b (0104 live backup, restored on disk); owner reboot pending to bring the front camera back. Rear gate not re-run this boot (front never registered; qcom-camss ad85b9d5 untouched).
