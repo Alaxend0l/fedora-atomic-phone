@@ -1,0 +1,71 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615+csiphy: re-ground link_freq 1050 -> 840 for the 19.2 MHz XCLK (A/B 0069)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Run 46 (probes/20261213-0068-inclk19p2-ab.out): the 0067 DTB + 0068
+ko pair cleared the probe gate ('sensor identified successfully (id
+0x0615)', no inclk -22) but streaming stayed byte-identical to runs
+40-43: CSIPHY4 settles (settle_cnt=0x1d, ctrl5=0x2a), CSID4
+top=0x1/rx=0/buf_done=0, csid4 delta +1, raw 0 B, rear PASS
++11/201098240. The 'enable settle: link_freq=1050000000
+timer_clk=400000000' word is the smoking gun: every frequency
+spelling on the wire is still the vendor 24 MHz-grounded row, while
+the sensor now runs on 19.2 MHz XCLK - the real C-PHY lane rate is
+1050*19.2/24 = 840 MHz. A PHY timed for 1050 MHz can settle
+(settle is rate-tolerant) yet never fire a packet word.
+
+0069 = the consistent (19.2, 840) re-grounding pinned as the
+PASS-spelling follow-up by run 45/46. ONE hypothesis, three
+mechanically-coupled cells (partial application self-rejects, so
+they ship together):
+  1. imx615.c :70 IMX615_LINK_FREQ 1050000000 -> 840000000 - the
+     ko link_freq[] menu (:130, V4L2_CID_LINK_FREQ) camss reads
+     via camss_get_link_freq;
+  2. probe :1168-1174 membership equality forces the repo dtsi
+     &imx615_ep link-frequencies = /bits/ 64 <840000000> mirror
+     (same flash batch, separate dtsi commit);
+  3. camss-csiphy.c :421-424 C-PHY stream-on window (1.0,1.5] is
+     itself a 24 MHz-grounded band (run 36: 455 MHz -> silent
+     -EINVAL pre-enable); lower bound 1000000000 -> 700000000 so
+     the 19.2-grounded 840 passes, upper bound unchanged.
+
+Everything else byte-identical: 0068 INCLK_RATE 19200000, 0061 v3
+bus-type <1>/data-lanes <0 1 2>, 0059 2-lane mask, 0058 mode row
+(0x0303=0x02), 0054-0056 init fixes, 0063 v2 CSID diagnostics,
+0064 counter ladder. Sensor register tables stay the vendor
+24 MHz-grounded rows UNCHANGED - the hypothesis is that the HW
+ PLL re-scales them by 19.2/24, not that the rows themselves are
+wrong; 0069 only tells the HOST stack the true lane rate.
+
+Gate: the dtsi endpoint cell changed, so this is a FLASH batch
+(OWNER flash boot_b + install.dtb, then reboot; kos carry no
+srcversion). fdtget-decode the rebuilt install.dtb before
+staging (0053 stale-DTB slip). Observables: 'enable settle:
+link_freq=840000000 timer_clk=...' with settle_cnt re-scaled,
+CSID4 top>1 / rx / buf_done words, 0064 five-CSID deltas, raw
+bytes > 0; rear control +11/201098240 unchanged.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -67,7 +67,7 @@
+ #define IMX615_INCLK_RATE		19200000 /* A/B 0068: DTB ef2c5c91 assigned-clock-rates=<19200000> (vendor cam-sensor3 clock-rates 0x124f800); probe :1097 enforces equality */
+ 
+ /* CSI2 HW configuration */
+-#define IMX615_LINK_FREQ		1050000000LL /* A/B 0061 v3 flash: DT bus-type=<1> C-PHY link-frequencies=<1050000000>; camss-csiphy.c :421-424 silently -EINVALs C-PHY stream-on outside (1.0,1.5] or (1.8,2.5] GHz - 455 MHz failed it (run 36, STREAMON -1 EINVAL pre-enable); probe :1168-1174 enforces menu membership (ko link_freq[] :130 is what camss reads via V4L2_CID_LINK_FREQ); the rear's in-window value mirrored */
++#define IMX615_LINK_FREQ		840000000LL /* A/B 0069: consistent (19.2, 840) re-grounding - under the 0067 XCLK 19200000 the vendor 1050 row's real C-PHY lane rate is 1050*19.2/24 = 840 MHz; ko menu :130 feeds camss_get_link_freq; dtsi &imx615_ep link-frequencies=<840000000> mirrors for probe :1168-1174 membership (same flash batch) */
+ #define IMX615_NUM_DATA_LANES		3 /* A/B 0061 v2 flash: DT bus-type=<1> C-PHY data-lanes=<0 1 2>; camss :4716 requires 3 under is_cphy; probe :1154 enforces equality */
+ 
+ #define IMX615_PIXEL_ARRAY_WIDTH		6560
+--- a/drivers/media/platform/qcom/camss/camss-csiphy.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
+@@ -418,6 +418,6 @@
+ 	}
+ 
+ 	if (cfg->csi2->lane_cfg.is_cphy &&
+-	    !((link_freq > 1000000000LL && link_freq <= 1500000000LL) ||
++	    !((link_freq > 700000000LL && link_freq <= 1500000000LL) || /* A/B 0069: the (1.0,1.5] floor is a 24 MHz-grounded vendor band (run 36 rejected 455 MHz); the 0067 XCLK 19.2 MHz re-scales the 1050 row to 840 MHz, which needs the low band - upper bound unchanged */
+ 	      (link_freq > 1800000000LL && link_freq <= 2500000000LL)))
+ 		return -EINVAL;
+ 

@@ -142,11 +142,28 @@
  * the value camss reads via V4L2_CID_LINK_FREQ), the single
  * new variable; bus-type <1>, data-lanes <0 1 2> and the
  * camss ko stay byte-identical.
+ *
+ * 0069 (2026-12-13, run 47 candidate, FLASH batch): the
+ * consistent (19.2, 840) re-grounding pinned by runs 45/46
+ * (probes/20261213-0068-inclk19p2-ab.out): with the probe gate
+ * cleared (0068) the 'enable settle: link_freq=1050000000
+ * timer_clk=400000000' word shows every host-side spelling is
+ * still the vendor 24 MHz-grounded row while the sensor runs on
+ * 19.2 MHz XCLK - the real lane rate is 1050*19.2/24 = 840 MHz,
+ * and a PHY timed for 1050 settles (rate-tolerant) yet fires no
+ * CSID packet word. ONE hypothesis across three mechanically-
+ * coupled cells (patch 0069 ko IMX615_LINK_FREQ 840000000 + the
+ * :421-424 window floor 700000000 + THIS endpoint cell; partial
+ * application self-rejects at probe :1168-1174 -22 or STREAMON
+ * :421-424 -EINVAL). Sensor register tables unchanged - the
+ * hypothesis is the HW PLL re-scales the 24 MHz rows by
+ * 19.2/24, only the HOST is told the truth. fdtget-decode the
+ * rebuilt install.dtb before staging (0053 stale-DTB slip).
  */
 &imx615_ep {
 	bus-type = <1>;
 	data-lanes = <0 1 2>;
-	link-frequencies = /bits/ 64 <1050000000>;
+	link-frequencies = /bits/ 64 <840000000>;
 };
 
 /*
