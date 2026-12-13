@@ -2807,6 +2807,26 @@ snapshot + reboot.**
   XCLR-across-MCLK-ramp window was the missing cell;
   `+1`/0 B -> the order-permutation family narrows one
   named-order guess closer to closure.**
+- **0107 CLOSED NEGATIVE (2026-12-13, run 71, boot 22):
+  `inclk` enabled BEFORE `XCLR` assert gives the
+  byte-identical CSID4 signature (`+1`/0 B, `en_vc=0x1`,
+  `assign=0x3210`) — the reset-asserted-across-MCLK-enable
+  window is not the missing cell:
+  `evidence/probes/20261213-0107-inclk-before-xclr-findings.md`
+  + `-run71-inclk-before-xclr.out`.** Boot 22 disk md5
+  `d7b1b600` verified, rear gate exact C5 first (no `-110`
+  recovery needed). Both orders leave XCLR low with rails +
+  MCLK stable before stream-on, and the 100 ms t4 gap
+  swallows the difference. **Remaining stageable
+  sensor-side order space (all unnamed guesses — MTK
+  `cam_custom_power_on` order lives in closed HAL): XCLR
+  assert BEFORE rails; XCLR release before inclk;
+  avdd/dovdd/dvdd internal order (the HAL's separate
+  main/backup power-id args are the only order hint).
+  Host-side `i2c_speed` stays flash-gated (0106). Decision
+  point: continue permutations (0108) or declare the
+  sensor-side search closed and pivot (Waydroid 0081,
+  sensors, C6).**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
