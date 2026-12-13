@@ -2132,8 +2132,25 @@ snapshot + reboot.**
   (`026c=0 0270=0 ... 0214=0 settle0c=0`, `0268=0xf1`) while
   the dead front reads the non-zero `cphy_1200` row — next
   ko-only A/B candidate after 0079: mirror the rear's zero
-  row onto CSIPHY4. (Nura's Dec-2026 mainline-C-PHY news is
-  corroboration only per D20 — nothing from their tree used.)
+  row onto CSIPHY4. (Per the 2026-12-13 D20 scope ruling,
+  Nura's mainline-C-PHY work is also a valid fix source for
+  the fap kernel; nothing taken from their tree so far.)
+  **0079 CLOSED NEGATIVE (2026-12-13, run 54, boot 5,
+  `evidence/probes/20261213-0079-csiphy4-timer-480mhz-ab.out`):**
+  the override provably landed — `CSIPHY4 0079 timer: forced
+  timer_clk_rate=480000000` + `enable settle: timer_clk=
+  480000000 settle_cnt=0x24` (was `400000000 ... 0x1d`; no
+  `clk set rate failed`) — and the front signature is
+  unchanged: rate row byte-identical (`0214=9 settle0c=35`),
+  `CSID4 configure-rx 0x01502102`, `rx-mask=0 buf_done` only
+  in `buf-mask`, `rdi0-status=0`, csid4 `+1`/0 B. The vendor
+  480 MHz `csi4phytimer_clk_src` divergence (0078) is
+  exhausted; note the tick change kept the physical settle
+  window ~constant (29×2.5 ns vs 36×2.083 ns), so this
+  tested tick granularity, not duration. Rear gate exact
+  C5 values (`+11`/201098240 B), no regression. **Next A/B:
+  0083's zero-row mirror** (force CSIPHY4's rate cells to the
+  working rear's all-zero row, ko-only, patch 0080).
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack

@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0079 closure (2026-12-13, boot 5) - CSIPHY4 timer clock
+# 480 MHz (vendor csi4phytimer_clk_src): the override LANDED and
+# the hardware-timed settle window CHANGED (0x35->0x24 ticks,
+# same 110 ns physical duration), yet the front link stays dead.
+# NEGATIVE; the timer-tick hypothesis is closed.
+
+== Setup ==================================================================
+Patch 0079 (a26cbcc, md5 11c80b12, series 7142024e, replayed=48):
+ko-only `if (csiphy->id == 4) csiphy->timer_clk_rate = 480000000;`
+between the round_rate (:190) and clk_set_rate (:192) sites.
+Build 1797158582 exit 0 ('applied: 0079' at launch), staged ko
+fccb8c3e2f684e6fa7e47ea34ee7e775 verified live on disk after the
+owner's reboot (boot 5, 12:18). imx615.ko unchanged 6c384e11
+(run-52 0075 ko) - single variable vs run 53 (e0c49479).
+
+== The override landed (mechanism proof) ==================================
+Dec 13 12:20:15 kernel: qcom-camss acb6000.isp: CSIPHY4 0079 timer:
+  forced timer_clk_rate=480000000 (vendor csi4phytimer_clk_src 480 MHz)
+Dec 13 12:20:15 kernel: qcom-camss acb6000.isp: CSIPHY4 enable
+  settle: link_freq=840000000 timer_clk=480000000 settle_cnt=0x24 cphy=1
+vs run 53 (0076 evidence :81): 'timer_clk=400000000
+settle_cnt=0x1d'. The diagnostic's cphy<=1200000000 override
+computes 0x24 = 36 ticks at 480 MHz = 75 ns... see arithmetic note
+below; the key fact is the TICK RATE visibly changed the computed
+window, and clk_set_rate did not fail (no 'clk set rate failed:
+%d' error path anywhere in the boot).
+
+== Front cells (0075-front-stream-cells.sh 1bf64feb, same script) ========
+BEFORE/AFTER csid counters: csid4 0 -> 1 (delta 1), raw 0 bytes
+(csid0-3 0; identical signature to runs 49-53).
+CSIPHY4 enable cphy-rate (all three lanes, final pass):
+  0268=0xf1 026c=0x5 0270=0x3 0274=0x3 0278=0x45 0288=0x20
+  028c=0x37 0294=0x1 0210=0x0 0214=0x9 settle08=0x0 settle0c=0x35
+  (Ln2 0a14 transient 0x0 then 0x9 - same readl_relaxed posted-
+  write pattern as run 53; the latched settle0c stays 0x35
+  because csiphy_lanes_enable :1905-1911 re-overwrites 0x35 for
+  the <=1200 MHz band regardless of timer_clk - the 0076
+  reconciliation holds.)
+CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1
+  lanes=3 assign=0x210 phy=4 (byte-identical to run 53).
+CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000
+  buf-mask=0x00000002 rdi-ctrl=0x00000001 top-mask=0x00002001
+CSID4 isr rdi0-status: 0x00000000; stream=0 final rdi-ctrl=0.
+=> ZERO packet words again: rx=0, buf_done=0 (buf-mask only
+   declares the capability), rdi0-status=0, csid4 +1/reset-done.
+
+== Rear gate (rear-verify-sfmt.sh, same boot) ============================
+ov64b 6-0010: csid0 irq 0 -> 11 (delta 11), raw 201098240 bytes PASS
+(lyt808 csid1 +1/0 B, imx581 csid2 +1/0 B - the standard
+non-streaming controls). No regression: the id==4 gate kept the
+rear timer clock at the table value.
+
+== Arithmetic note (why settle_cnt changed but duration didn't =========
+csiphy_settle_cnt_calc(840M, timer): the cphy<=1200000000
+diagnostic override computes the tick count for a fixed physical
+settle duration: 0x1d=29 ticks @400 MHz and 0x24=36 ticks
+@480 MHz - 29*2.5 ns = 72.5 ns vs 36*2.083 ns = 75 ns
+(rounding of the same target). So the A/B varied the tick
+PERIOD and the counter kept the physical window ~constant -
+meaning this run tested 'finer tick granularity at equal
+duration', not 'a different settle duration'. Either way the
+observable is unchanged.
+
+== Verdict ===============================================================
+NEGATIVE (closed): the vendor's 480 MHz csi4phytimer_clk_src is
+NOT the missing piece - with the tick rate provably forced
+(0079 print + settle_cnt re-computed 0x1d->0x24), the front
+C-PHY link still emits zero CSID packets. The timer-tick
+hypothesis (0078's named divergence) is exhausted.
+Remaining named candidate from the same-week evidence: 0083's
+zero-vs-nonzero rate-cell divergence (force CSIPHY4's row to
+the working rear's all-zero cells, ko-only) - next A/B.
+
+== Restore ===============================================================
+Live qcom-camss.ko fccb8c3e; run-53 ko at
+/home/phone/qcom-camss-0076-live.ko (e0c49479) restorable by
+file copy + reboot (owner). No DTB touch.
