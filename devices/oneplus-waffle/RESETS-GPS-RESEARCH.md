@@ -79,6 +79,28 @@ is running and idle therefore does not reset the phone on its own every time.
    fixed. In that case R2 (idle) would recur after the same uptime. The
    installed system's long uptime argues against this, so check the uptime at
    reset next time.
+   **2026-12-13 update - shutdown-time arming is real [fact], mid-shutdown
+   bite still [guess].** Boot 24 (fap, 7.4.0-rc3-fap-waffle+):
+   `systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'Gunyah
+   Watchdog', version 0` then `Failed to set watchdog hardware timeout to
+   10min: Invalid argument` - the module (`gunyah_wdt`, 12288 B, refcount 0,
+   platform driver `gunyah-wdt`) exposes `timeout = 32`, and systemd's
+   600 s safety arm is rejected. systemd-shutdown then continues
+   (Syncing -> SIGTERM -> remount-ro) with the watchdog live at its 32 s
+   value; if any phase exceeds 32 s the hypervisor can bite before the
+   final UFS flush. Corroborating damage on boot 25: `systemd-fsck`
+   refused to mount fap-home (`contains a file system with errors, check
+   forced` / `Directory inode 14417975, block #0, offset 0: directory
+   corrupted`, exit 4) although boot 23 AND boot 24 both fscked `clean`
+   and boot 24 logged orderly `Unmounted home.mount` + `Syncing
+   filesystems` - corruption appeared between them. `bootstatus = 0`
+   argues against a bite causing boot 25's START, but the driver may not
+   implement WDIOF_CARDRESET (no `gunyah-wdt` dmesg line at loglevel 4).
+   Same failure line appeared on the clean boot 23 shutdown, so the bite
+   window is racy. Cheap reversible test (probe candidate): blacklist
+   `gunyah_wdt` (module, not built-in) for one owner reboot and A/B
+   whether fap-home stays clean across shutdowns; also explains the
+   0089-class fap-home repair recurrence if bites are chronic.
 5. **PCIe/ath12k (audit F1)** [guess]. Wi‑Fi was up but not joined in R2.
    ath12k firmware crashes normally recover through MHI, but an AER/link-down
    fault on PCIe can give an SError, which is a panic. A panic would leave a

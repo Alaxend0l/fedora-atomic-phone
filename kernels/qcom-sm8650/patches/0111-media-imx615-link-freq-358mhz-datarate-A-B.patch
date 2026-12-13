@@ -1,0 +1,28 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0111] media: imx615: host link_freq 358.15 MHz (vendor Datarate 716300000 / 2), A/B
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index c9dd22b..1f4e563 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -67,7 +67,8 @@
+ #define IMX615_INCLK_RATE		19200000 /* A/B 0068: DTB ef2c5c91 assigned-clock-rates=<19200000> (vendor cam-sensor3 clock-rates 0x124f800); probe :1097 enforces equality */
+ 
+ /* CSI2 HW configuration */
+-#define IMX615_LINK_FREQ		840000000LL /* A/B 0069: consistent (19.2, 840) re-grounding - under the 0067 XCLK 19200000 the vendor 1050 row's real C-PHY lane rate is 1050*19.2/24 = 840 MHz; ko menu :130 feeds camss_get_link_freq; dtsi &imx615_ep link-frequencies=<840000000> mirrors for probe :1168-1174 membership (same flash batch) */
++#define IMX615_LINK_FREQ		358150000LL /* A/B 0111: 0110-named host rate - LineageOS 6.1 CamX logs CAM_START_PHYDEV 'Datarate: 716300000' (20261213-0110-lineage-dmesg-cycle.diff) = D-PHY link_freq 716.3/2 = 358.15 MHz; fap has run 840000000 (1680 Mbps, 2.3x the vendor link) since 0069. ko menu (link_freq[] :130) feeds camss_get_link_freq -> CSIPHY/CSID timing words. DT endpoint mirror is flash-gated (0106 class), so probe membership keeps comparing the flashed 840000000 mirror via IMX615_DT_LINK_FREQ_MIRROR below - decoupling pinned, reconcile on next flash batch */
++#define IMX615_DT_LINK_FREQ_MIRROR	840000000LL /* flashed dtsi &imx615_ep link-frequencies value for the probe membership gate (see 0111 comment) */
+ #define IMX615_NUM_DATA_LANES		3 /* A/B 0061 v2 flash: DT bus-type=<1> C-PHY data-lanes=<0 1 2>; camss :4716 requires 3 under is_cphy; probe :1154 enforces equality */
+ 
+ #define IMX615_PIXEL_ARRAY_WIDTH		6560
+@@ -1279,7 +1280,7 @@ static int imx615_parse_hw_config(struct imx615 *imx615)
+ 	}
+ 
+ 	for (i = 0; i < bus_cfg.nr_of_link_frequencies; i++) {
+-		if (bus_cfg.link_frequencies[i] == IMX615_LINK_FREQ)
++		if (bus_cfg.link_frequencies[i] == IMX615_DT_LINK_FREQ_MIRROR) /* 0111: gate tracks the flashed DT mirror, not the A/B menu value */
+ 			goto done_endpoint_free;
+ 	}
+ 
