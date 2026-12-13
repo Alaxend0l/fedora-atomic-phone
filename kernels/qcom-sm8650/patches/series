@@ -60,3 +60,4 @@
 0102-media-imx615-burst-table-writes-A-B.patch
 0103-media-imx615-burst-255b-chunked-A-B.patch
 0104-media-imx615-8ms-table-to-stream-gap-A-B.patch
+0105-media-imx615-i2c-addr-0x20-A-B.patch

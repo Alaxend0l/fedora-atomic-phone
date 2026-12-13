@@ -1,0 +1,69 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0105] media: imx615: drive the module at I2C address 0x20 (A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+The 0104 exhaustion map (9ffc697) covered register values,
+write transactions and timing gaps; the same-day re-mine
+(5893ea5, 20261213-0105-research-i2c-address-findings.md)
+found the vendor file also names the bus ADDRESS:
+'.i2c_addr_table = {0x20, 0xff}' (imx615-mtk.c :224) with
+the comment 'sensor have two i2c address 0x34 & 0x20, we
+should detect the module used i2c address' (:1976) and
+'.i2c_write_id = 0x20' (:246) - every vendor transfer uses
+0x20 (iWriteRegI2C :337, iBurstWriteReg_multi :702/:743).
+
+fap binds the DT reg address 0x10 ('imx615 3-0010'); the
+probe ID read (IMX615_REG_ID 0x0016, len 2) succeeds there,
+proving the module answers on the 0x10 alias as well - but
+EVERY ledger anomaly of the family 'write ACKs ret 0 yet
+the value does not land' (0092 run 59 0x0303=0x02, 0102
+714 B mis-parse, 0103 216 B cell drop) was observed behind
+that alias. No value/transaction/timing probe touched the
+address dimension.
+
+Single variable: client->addr = 0x20 in imx615_probe before
+any transfer (v4l2_i2c_subdev_init stores the client
+pointer, so read_reg/write_reg/i2c_master_send all follow
+it; dev_name stays 3-0010). imx615_detect is the built-in
+gate: probe failing at 0x20 is the named negative that the
+second alias is absent on this module.
+
+Gate: rear ov64b C5 first, then 0098 script (139b87bd) as
+run 70. DELTA csid4 > 1 + raw > 0 B -> the 0x20 write id
+was the missing alias; faithful readbacks + +1/0 B -> the
+address axis CLOSES (i2c_speed 1000 kHz :228 remains the
+last vendor-named cell, host-side).
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 74a09d2..8de54a5 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -1472,6 +1472,28 @@ static int imx615_probe(struct i2c_client *client)
+ 
+ 	imx615->dev = &client->dev;
+ 
++	/* FAP 0105 A/B (single bus-ADDRESS variable): the vendor
++	 * drives the module at i2c_write_id 0x20 - i2c_addr_table
++	 * {0x20, 0xff} (imx615-mtk.c :224), .i2c_write_id = 0x20
++	 * (:246), comment :1976 'sensor have two i2c address 0x34
++	 * & 0x20, we should detect the module used i2c address' -
++	 * and EVERY vendor read/write uses it (iWriteRegI2C
++	 * :337, iBurstWriteReg_multi :702/:743). fap binds the DT
++	 * reg 0x10 (imx615 3-0010); the probe ID read (0x0016,
++	 * IMX615_REG_ID) succeeds there, so the module answers on
++	 * the 0x10 alias too - but every ledger 'write ACKs yet
++	 * 0x0303 does not land' anomaly (0092 run 59, 0102/0103
++	 * burst mis-parses) was observed behind that alias. The
++	 * address dimension is the one vendor-NAMED cell no
++	 * value/transaction/timing probe touched (0105 research
++	 * 5893ea5). Override client->addr before the first
++	 * transfer: v4l2_i2c_subdev_init stores the client
++	 * pointer, so imx615_read_reg/imx615_write_reg/
++	 * i2c_master_send all follow it. imx615_detect below is
++	 * the gate - probe failing at 0x20 is the named negative
++	 * that the second alias is absent on this module. */
++	client->addr = 0x20;
++
+ 	v4l2_i2c_subdev_init(&imx615->sd, client, &imx615_subdev_ops);
+ 	imx615->sd.internal_ops = &imx615_internal_ops;
+ 
