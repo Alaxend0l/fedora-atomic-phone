@@ -2458,19 +2458,32 @@ snapshot + reboot.**
   confirmed for 0x0303, 0058's readback premise formally
   falsified, PLL-family probe (`0x0305` MISSING/`0x0307`, audit
   `:58/:60`) moves up the queue.
-- **0094 staged — vendor `0x0104` hold/commit wrap of
-  `imx615_write_regs`, ko `8ec4b2cd` on disk, owner reboot pending
-  → run 61 (2026-12-13).** Build 1797172419: `(55 patches)` +
-  `applied: 0094` verified; single-variable proof from the build
-  output (qcom-camss byte-identical `ad85b9d5`, `ov64b.ko`
-  untouched `e82325d0`); previous live backed up
-  `/home/phone/imx615-0093-live.ko` (`6a4006bb`); run script
-  `/home/phone/0094-front-stream-cells.sh` (`37292683` — repo
-  `0094-imx615-0104-hold-cells.sh`). Rear gate first (expect exact
-  C5), then expect either `0093 mode-write: 0x0303=0x04` ((c)
-  confirmed+fixed — frames may follow via 0092's divider) or all
-  sites `0x02` ((a) confirmed for 0x0303 — 0058's readback premise
-  formally falsified, PLL `0x0305/0x0307` probe next).
+- **0094 CLOSED NEGATIVE — the vendor `0x0104` hold/commit wrap did
+  NOT move the readback: (c)-via-0x0104 REFUTED, (a) register-
+  specific stale READ of `0x0303` elevated, 0058's readback premise
+  FORMALLY FALSIFIED (2026-12-13, run 61, boot 13):
+  `evidence/probes/20261213-0094-0104-hold-findings.md` +
+  `-run61-0104-hold.out`.** ko `8ec4b2cd` (`(55 patches)` +
+  `applied: 0094`; single-variable proof: qcom-camss `ad85b9d5`
+  AND ov64b `e82325d0` byte-identical); rear gate FIRST exact C5;
+  `0093 mode-write/ctrls/streamed: 0x0303=0x02` all still 0x02
+  under the hold, same CSID4 cell, `+1`/0 B. Six consistent
+  observations (runs 51/57/58/59/60/61): the `0x0303` READ is
+  decoupled from written values (same read path returns the
+  just-written `0x0100=0x01`) — `{0x0303,0x02}` per 0058 was
+  justified by an untrustworthy read; 0092's vendor `{0x0303,0x04}`
+  stays the better table ground truth. Residual unnamed (c'):
+  vendor `iBurstWriteReg_multi` single-transaction semantics
+  (`imx615-mtk.c :673`) not reproduced by per-register CCI writes.
+  **Reboot-verification pitfall re-confirmed:** check `uptime -s`
+  > staging time before running (15:41 'go ahead' was still boot
+  12). **0095 queued — the named vendor PLL bit-rate block on the
+  2448 row** (audit `:58-65`/`:80-87`): `0x0305` tree=MISSING
+  ven=`0x04`, `0x0307` `0xf9→0x24`, `0x030d` `0x13→0x06`,
+  `0x030e` `0x04→0x01`, `0x0310` tree=MISSING ven=`0x01`, `0x030b`
+  DUP — if the actual lane bit-rate misses the host's 716.3 Mbps
+  (0086), CSID never sees a frame start: exactly the `+1`/0 B
+  signature. CSID2 routing stays the separate host-side variable.
 - **Mainline Sony imx* research re-grounds the register semantics
   (2026-12-13): `evidence/probes/20261213-sony-imx-mainline-regmap-research.md`.**
   D20 scope clause allows the kernel's `imx*` drivers as a knowledge
