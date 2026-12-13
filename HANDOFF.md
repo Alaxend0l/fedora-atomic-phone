@@ -2434,12 +2434,30 @@ snapshot + reboot.**
   0058's readback-matching premise), (b) stream-on reverts it,
   (c) the write is silently dropped. **0093** (patch `fd136f8f`,
   commit 99f9d5a, read-only 2-site standby bracket, series 54
-  `ae5344e`) discriminates them — ko `6a4006bb` BUILT
-  (`(54 patches)` + `applied: 0093` verified, qcom-camss
-  byte-identical `ad85b9d5`), staged on the phone (previous live
-  backed up `imx615-0092-live.ko df61638b`), **owner reboot
-  pending** → run 60 (`/home/phone/0093-front-stream-cells.sh`
-  `5e27dbd7`, rear gate first).
+  `ae5344e`) discriminates them.
+- **0093 CLOSED OBSERVATIONAL — hypothesis (b) EXCLUDED: the
+  `0x0303=0x04` write never sticks even read in standby right after
+  the mode table lands (2026-12-13, run 60, boot 12):
+  `evidence/probes/20261213-0093-0303-bracket-findings.md` +
+  `-run60-0303-bracket.out`.** ko `6a4006bb` (`(54 patches)` +
+  `applied: 0093` verified, qcom-camss byte-identical `ad85b9d5`);
+  rear gate FIRST exact C5 (after the known cold-boot `-110` +
+  bind-only rebind of ov64b — re-verified sequence: `bind` alone,
+  no `unbind`); front `0093 mode-write: 0x0303=0x02 (ret 0)` +
+  `0093 ctrls: 0x0303=0x02` + `streamed: 0x0303=0x02`, same
+  vendor-shaped CSID4 cell, `+1`/0 B. (b) 'stream-on reverts it'
+  falsified — nothing to revert. (a) register-specific stale read
+  (reads DO work: `0x0100=0x01` write-visible at the same site)
+  vs (c) write silently dropped (vendor wraps writes in `0x0104`
+  hold/commit `imx615-mtk.c :347/:354`, tables via
+  `iBurstWriteReg_multi :673`; the fork uses per-register
+  transactions, no hold) remain. **0094** = wrap
+  `imx615_write_regs` in `0x0104=0x01/0x00` (single write-sequence
+  variable, all 0093 read sites kept as observers): run-61 table —
+  `mode-write=0x04` → (c) confirmed+fixed; all `0x02` → (a)
+  confirmed for 0x0303, 0058's readback premise formally
+  falsified, PLL-family probe (`0x0305` MISSING/`0x0307`, audit
+  `:58/:60`) moves up the queue.
 - **Mainline Sony imx* research re-grounds the register semantics
   (2026-12-13): `evidence/probes/20261213-sony-imx-mainline-regmap-research.md`.**
   D20 scope clause allows the kernel's `imx*` drivers as a knowledge

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0093 run 60 (2026-12-13, boot 12, 15:28:47-15:29:02): READ-ONLY
+# bracketing diagnostic (imx615.ko 6a4006bb, patch fd136f8f, 54-patch
+# replay, build 1797171470 '(54 patches)' + 'applied: 0093';
+# qcom-camss.ko byte-identical ad85b9d5).
+# Result: ALL THREE read sites say 0x0303=0x02 -> hypothesis (b)
+# 'stream-on reverts it' EXCLUDED; (a) stale read / (c) write silently
+# dropped remain -> 0094 vendor 0x0104 hold/commit wrap discriminates.
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=1
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=2
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-13 15:28:47..2026-12-13 15:29:02
+raw 0 bytes
+== journal (CSID4 configure-rx + imx615 0093 read sites) ==
+Dec 13 15:28:47 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0079 timer: forced timer_clk_rate=480000000 (vendor csi4phytimer_clk_src 480 MHz)
+Dec 13 15:28:47 waffle kernel: qcom-camss acb6000.isp: CSIPHY HW Version = 0x00
+Dec 13 15:28:47 waffle kernel: qcom-camss acb6000.isp: CSID4 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 13 15:28:47 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 15:28:47 waffle kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 13 15:28:47 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x00532103 cfg1=0x00000001 cphy=0 lanes=4 assign=0x3210 phy=4
+Dec 13 15:28:47 waffle kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 13 15:28:48 waffle kernel: imx615 3-0010: 0093 mode-write: 0x0303=0x02 (ret 0)
+Dec 13 15:28:48 waffle kernel: imx615 3-0010: 0093 ctrls: 0x0303=0x02 (ret 0)
+Dec 13 15:28:48 waffle kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 15:28:48 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+== boot 12 notes ==
+Nov 05 01:00:01-line RTC pattern not present this boot (journal stamped
+Dec 13 15:26:33+). imx615 3-0010 identified (id 0x0615, fab 0xb4) on the
+0093 ko; ov64b 6-0010 hit the known cold-boot -110 probe failure
+('Error reading reg 0x300b: -110' 15:26:34) and recovered with the
+verified bind-only sequence (echo 6-0010 > .../ov64b/bind alone, no
+unbind -> 'identified (id 0x6442)' 15:27:37). Rear gate ran AFTER the
+rebind: EXACT C5 (csid0 +11 / 201098240 B).
