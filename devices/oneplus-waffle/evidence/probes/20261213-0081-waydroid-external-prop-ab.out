@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0081 (2026-12-13, boot 4) - Waydroid prop A/B: does
+# persist.vendor.camera.external.enabled=1 in /var/lib/waydroid/
+# waydroid.prop change enumeration on the current MAINLINE image?
+# (named cheap action (a) of research 0080).
+
+== Procedure ============================================================
+Single change: append 'persist.vendor.camera.external.enabled=1'
+to /var/lib/waydroid/waydroid.prop (md5 666440bcd24ad02d62b14074
+f2f6faa4 -> 084e257903fe12b59613d5f5706d798d, tail verified,
+exactly one new line; two earlier attempts failed WITHOUT
+writing: 'sudo -T 3' typo -> 'no password was provided', and a
+double-'sudo -S' pipeline -> the second sudo read the file
+bytes as its password; file md5 unchanged 666440bc after each).
+Then 'waydroid session stop' + detached 'setsid nohup waydroid
+session start' (XDG_RUNTIME_DIR=/run/user/1000
+WAYLAND_DISPLAY=wayland-1; Session/Container RUNNING,
+192.168.240.112).
+
+== Measurements (inside: 'sudo lxc-attach -P /var/lib/waydroid/lxc
+   -n waydroid') ==========================================================
+- 'getprop | grep -a external.enabled' -> NO MATCH (property
+  absent from the property table; bare getprop prints one empty
+  line with rc=0, which cannot distinguish unset from empty -
+  the table grep is the discriminator).
+- 'getprop init.svc.vendor.camera-provider-2-7-ext' -> empty
+  (no such service in this image build, matching 0077's
+  'ls /vendor/bin/hw | grep camera' = empty).
+- 'dumpsys media.camera' -> 'Number of camera devices: 0'
+  (unchanged from 0077).
+
+== Verdict ================================================================
+VOID (action not effective on this image, two independent
+reasons, both already named by 0077/0080):
+1. The line appended to waydroid.prop did not land in the
+   container property table after a full session restart -
+   waydroid 1.6.3's prop import evidently did not apply this
+   key (mechanism not grounded further; not worth chasing while
+   reason 2 binds).
+2. Even with the prop, the documented external-HAL service
+   'vendor.camera-provider-2-7-ext' does not exist in this
+   vendor build (lineage_waydroid_arm64_only 13
+   TQ3A.230901.001 eng.aleast.20260927.082710, vendor date
+   2026-10-22) - the binding constraint is the image gap
+   (0080 ranked gap #1: USE_CAMERA_V4L2_HAL not enabled in this
+   OTA image), NOT a runtime property.
+
+Re-test 0081 when a newer MAINLINE vendor OTA ships the
+provider@2.7-external-service binary; until then
+'Number of camera devices: 0' is the expected, upstream-
+consistent state (open bug #2365 shows even a running provider
+reporting 0). The hostaidls.conf ICameraProvider whitelist
+(0077) remains the other named route, needing a host-side
+AIDL daemon that Fedora does not package (waydroid-helper
+only ships waydroid-cli/waydroid-helper).

@@ -2603,6 +2603,29 @@ EFS/IMEI copies and OEM firmware; never commit or upload):
     #519 documents the v4l2 + provider@2.7-external-service
     pattern), (b) make the camss media topology self-describing
     — the same prerequisite ATL/Andrun camera apps will need.
+    **Research 0080 (`evidence/research/
+    20261213-waydroid-camera-integration-paths.md`) + probe 0081
+    (`evidence/probes/20261213-0081-waydroid-external-prop-ab.
+    out`, VOID):** the documented MAINLINE recipe is the
+    External Camera HAL (`USE_CAMERA_V4L2_HAL := true` ->
+    `provider@2.7-external-service` + `camera.v4l2`,
+    `persist.vendor.camera.external.enabled=1` ->
+    `init.svc.vendor.camera-provider-2-7-ext=running`) — but
+    upstream issue **#2365 (2026-07, OPEN)** reproduces our
+    exact `Number of camera devices: 0` on a plain desktop with
+    a verified-working webcam, so our baseline is
+    upstream-consistent, not fork breakage. 0081: appending the
+    documented prop to `/var/lib/waydroid/waydroid.prop`
+    (md5 `666440bc`->`084e2579`) + session restart left it
+    ABSENT from the property table and devices at 0 — the
+    binding constraint is the image gap (this 2026-10-22 vendor
+    build ships no provider binary), so re-test when a newer
+    MAINLINE OTA carries it. Other named routes: host-AIDL
+    `ICameraProvider` per `/system/etc/hostaidls.conf` (0077;
+    Fedora has no such daemon — only `waydroid-helper`), and
+    v4l2loopback recipes (#519/hardening Phase 3) need the
+    out-of-tree module, absent from the 7.4.0-rc3 tree.
+    Watch upstream #2365/#2339 (gbm gralloc YUV layout patch).
 3. userdata alignment (mkfs warned 80 KiB offset): measure I/O; repartitioning only with a plan.
 3a. **Full live vendor-DT dump — DONE 2026-12-12** (`evidence/dt/
     20261212-vendor-dt-full-slotA.md`): one read-only `adb exec-out
