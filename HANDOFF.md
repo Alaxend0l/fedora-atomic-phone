@@ -2360,6 +2360,29 @@ snapshot + reboot.**
   `18ac71a9` pushed. **Run 58 after owner reboot: expect
   `cphy=0 lanes=4 assign=0x3210` (the vendor exact cell); frames
   next.**
+- **0091 run 58 — CSID4 cell now EXACTLY vendor-shaped, frames
+  still `+1`/0 B: next wall NAMED = imx615 sensor lane count
+  `0x0303=0x02` (2026-12-13, boot 10): `evidence/probes/
+  20261213-0091-run58-front-pos-ab.out`.** ko `ad85b9d5` loaded
+  14:38:12; cold boot again gave `ov64b 6-0010: Error reading reg
+  0x300b: -110` → probe failed, so there was no `6-0010` i2c
+  device node and `unbind`/`bind` both returned `No such device`
+  (**re-check pitfall: verify the `identified` line first, then
+  `echo 6-0010 > …/ov64b/bind` directly — no unbind step
+  needed**); rear gate then EXACT C5 (`+11`/201098240 B). Front
+  run 58: `CSID4 configure-rx: cfg0=0x00532103 cphy=0 lanes=4
+  assign=0x3210 phy=4` — all three cells now match the 0086
+  vendor values (D-PHY, 4 lanes, lane_assign 0x3210) and cfg0
+  went `0x00502103 -> 0x00532103` (lane-position nibble 3 = 3)
+  as designed — yet
+  `DELTA csid4=1`, raw 0 B. The protocol+lane hypothesis is now
+  EXHAUSTED on the host side: the remaining named divergence is
+  the sensor itself — `imx615 3-0010: streamed: readback
+  0x0100=0x01 0x0303=0x02` — the fap imx615 driver programs
+  2-lane CSI while the host decodes 4. Next single variable:
+  imx615 `0x0303` lane-count coherence (vendor CAMX blob
+  `imx615_3.pb` `4e8951fe` as the register ground truth), then
+  CSID2 routing as a separate probe.
 - **Boot-7 incident — fap-home corruption MATERIALIZED (owner
   decision open):** owner reboot 13:16 → black screen ~2 min:
   `systemd-fsck@fap-home` exit **4** in a retry loop (`Directory
