@@ -1944,6 +1944,20 @@ snapshot + reboot.**
   Part 2 = boot the v3 ko (owner reboot again) for the two
   stream-time cells: `rdi-ctrl=0x504` (does `RDI_CTRL_START_CMD=
   BIT(0)` latch at stream=1?) and top-mask at stream time.
+  **v3 ko built + swapped 2026-12-13:** build `1797150275` exit 0
+  (`applied: 0074` verified at launch), staged
+  `modroot-waffle/.../qcom-camss.ko` md5 **1d1cd669** (mtime 03:28,
+  `strings` shows the full `stream=%u ... rdi-ctrl=0x%08x
+  top-mask=0x%08x` format) -> workstation `/tmp/opencode/stage/`
+  -> phone `/home/phone/qcom-camss-0074-v3.ko` (md5 identical all
+  three hops) -> **live swap file-copy only**, `qcom-camss.ko` now
+  **1d1cd669**; run-51 ko `a813c22c` kept at
+  `/home/phone/qcom-camss-0074.ko`, run-49/50 ko `e0f4e00f` at
+  `/home/phone/qcom-camss-0071-live.ko`; `imx615.ko 583b1076`,
+  `ov64b.ko e82325d0` re-verified unchanged. **Awaiting the
+  owner's reboot** to load it, then re-run
+  `probes/0074-front-csid-cells.sh` and grep
+  `CSID4 (stream|reset|configure-rx|ISR|isr)` for part 2.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
