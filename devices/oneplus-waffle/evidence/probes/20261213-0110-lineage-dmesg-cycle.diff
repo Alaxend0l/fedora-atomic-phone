@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+1,89d0
+< [   12.508550] init: starting service 'thermal-engine'...
+< [   12.508678] init: Created socket '/dev/socket/thermal-send-client', mode 660, user 1000, group 2907
+< [   12.508713] init: Created socket '/dev/socket/thermal-recv-client', mode 660, user 1000, group 2907
+< [   12.508747] init: Created socket '/dev/socket/thermal-recv-passive-client', mode 660, user 1000, group 2907
+< [   12.508783] init: Created socket '/dev/socket/thermal-send-rule', mode 660, user 1000, group 2907
+< [   12.511068] init: ... started service 'thermal-engine' has pid 4702
+< [   12.511159] init: Command 'rm /mnt/vendor/persist/data/pfm/licenses/2023-07-14-O-SDA_platform_license.pfm.inst' action=sys.boot_completed=1 (/vendor/etc/init/qms.rc:11) took 0ms and failed: unlink() failed: No such file or directory
+< [   12.521822] init: Service 'profcollectctl_set_property' (pid 4657) exited with status 0 oneshot service took 0.070000 seconds in background
+< [   12.521831] init: Sending SIGKILL to service 'profcollectctl_set_property' (pid 4657) process group...
+< [   12.525458] libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_0/pid_4657
+< [   12.531559] init: Command 'copy /vendor/etc/SNS_platform_license_for_SM8635.pfm /mnt/vendor/persist/data/pfm/licenses/SNS_platform_license_for_SM8635.pfm' action=sys.boot_completed=1 (/vendor/etc/init/qms.rc:30) took 0ms and failed: Could not read input file '/vendor/etc/SNS_platform_license_for_SM8635.pfm': open() failed: No such file or directory
+< [   12.532923] init: processing action (sys.boot_completed=1) from (/vendor/etc/init/vendor.qti.camera.provider-service_64.rc:25)
+< [   12.533586] init: processing action (sys.boot_completed=1) from (/odm/etc/init/init.oplus.rc:48)
+< [   12.550167] servicemanager: Caller(pid=4690,uid=1000,sid=u:r:horae:s0) Found android.hardware.health.IHealth/default in device VINTF manifest.
+< [   12.554329] init: Service 'qcom-post-boot' (pid 4609) exited with status 0 oneshot service took 0.140000 seconds in background
+< [   12.554338] init: Sending SIGKILL to service 'qcom-post-boot' (pid 4609) process group...
+< [   12.554536] libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_0/pid_4609
+< [   12.555476] servicemanager: Service 'horae' originally registered from PID 4690 but it is being registered again from PID 4690. Bad state? Late death notification? Multiple instances installed?
+< [   12.555482] libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for descriptor: '(not cached)'
+< [   12.557221] init: processing action (sys.boot_completed=1) from (/odm/etc/init/hw/init.oplus.display.rc:55)
+< [   12.557726] init: processing action (sys.boot_completed=1) from (/odm/etc/init/hw/init.oplus.display.rc:63)
+< [   12.558506] init: processing action (sys.boot_completed=1) from (/odm/etc/init/hw/init.oplus.display.rc:71)
+< [   12.558751] init: Command 'copy /vendor/etc/2025-03-17_platform_RSA_SM8635_license_a6f644da-0221-4cb4-ab44-a7d8397b3d13.pfm /mnt/vendor/persist/data/pfm/licenses/2025-03-17_platform_RSA_SM8635_license_a6f644da-0221-4cb4-ab44-a7d8397b3d13.pfm' action=sys.boot_completed=1 (/odm/etc/init/hw/init.oplus.display.rc:72) took 0ms and failed: Could not read input file '/vendor/etc/2025-03-17_platform_RSA_SM8635_license_a6f644da-0221-4cb4-ab44-a7d8397b3d13.pfm': open() failed: No such file or directory
+< [   12.559204] init: processing action (sys.boot_completed=1) from (/odm/etc/init/vendor.oplus.hardware.biometrics.fingerprint@2.1-service.rc:27)
+< [   12.559405] init: processing action (sys.boot_completed=1) from (/odm/etc/init/vendor.oplus.hardware.biometrics.fingerprintpay@1.0-service.rc:25)
+< [   12.559541] init: processing action (sys.boot_completed=1) from (/odm/etc/init/vendor.oplus.hardware.charger-V10-service.rc:44)
+< [   12.560028] [INFO]: OPLUS_CHG[CHG_COMM]([proc_ui_soc_decimal_write][9767]): ui_soc_decimal: boot_completed=1
+< [   12.584963] init: processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+< [   12.585081] init: starting service 'exec 29 (/system/bin/lmkd --reinit)'...
+< [   12.586911] init: ... started service 'exec 29 (/system/bin/lmkd --reinit)' has pid 4825
+< [   12.587175] init: processing action (bootreceiver.enable=1 && dmesgd.start=1 && ro.product.cpu.abilist64=*) from (/system/etc/init/dmesgd.rc:12)
+< [   12.587613] init: starting service 'dmesgd'...
+< [   12.590362] init: ... started service 'dmesgd' has pid 4831
+< [   12.590752] init: processing action (sys.boot_completed=1 && sys.wifitracing.started=1 && wifi.interface=*) from (/system/etc/init/wifi.rc:70)
+< [   12.602746] init: Service 'exec 29 (/system/bin/lmkd --reinit)' (pid 4825) exited with status 0 oneshot service took 0.016000 seconds in background
+< [   12.602757] init: Sending SIGKILL to service 'exec 29 (/system/bin/lmkd --reinit)' (pid 4825) process group...
+< [   12.602912] libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_0/pid_4825
+< [   12.681130] init: Service 'dmesgd' (pid 4831) exited with status 0 oneshot service took 0.092000 seconds in background
+< [   12.681140] init: Sending SIGKILL to service 'dmesgd' (pid 4831) process group...
+< [   12.681316] libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_1086/pid_4831
+< [   12.722068] cnss: Calibration took 8344 ms
+< [   12.808168] healthd: battery l=100 v=4387 t=30.2 h=2 st=2 c=979 fc=5400000 cc=127 chg=u
+< [   12.823914] [INFO]: OPLUS_CHG[MSG]([oplus_msg_queue_update][227]): battery: update, gp=0 ms
+< [   12.823936] [INFO]: OPLUS_CHG[MSG]([oplus_msg_queue_update_work][106]): battery: update delay: 0 ms, update interval: 5744 ms
+< [   12.826930] healthd: battery l=100 v=4387 t=30.2 h=2 st=2 c=979 fc=5400000 cc=127 chg=u
+< [   12.828641] msm_pcie_disable: PCIe: Assert the reset of endpoint of RC0.
+< [   12.828644] msm_pcie_config_perst: PCIe: RC0: assert PERST
+< [   12.932654] cnss: CAL DB file not required as per BDF
+< [   12.932666] cnss: QMI WLFW service disconnected, state: 0x12fa6000
+< [   12.935403] msm_pcie_enable: PCIe: Assert the reset of endpoint of RC0.
+< [   12.935405] msm_pcie_config_perst: PCIe: RC0: assert PERST
+< [   12.938517] msm_pcie_enable_link: PCIe: RC0: PCIE20_PARF_INT_ALL_MASK: 0x7f80d202
+< [   12.940743] pcie_phy_init: PCIe RC0 PHY is ready!
+< [   12.950784] msm_pcie_enable_link: PCIe: Release the reset of endpoint of RC0.
+< [   12.950787] msm_pcie_config_perst: PCIe: RC0: de-assert PERST
+< [   12.958742] servicemanager: Caller(pid=2537,uid=0,sid=u:r:update_engine:s0) Found android.hardware.boot.IBootControl/default in device VINTF manifest.
+< [   12.959963] bootcontrolhal: set_snapshot_merge_status: MergeStatus = 0, current_slot = 0, returning: true 
+< [   12.959966] bootcontrolhal: 
+< [   12.967248] msm_pcie_link_train: PCIe RC0 link initialized
+< [   12.968467] cnss_pci 0000:01:00.0: loading /vendor/firmware_mnt/image/kiwi/amss20.bin failed with error -13
+< [   12.968475] cnss_pci 0000:01:00.0: loading /vendor/firmware_mnt/image/kiwi/kiwi/amss20.bin failed with error -13
+< [   12.968494] cnss_pci 0000:01:00.0: Direct firmware load for kiwi/amss20.bin failed with error -2
+< [   12.968496] cnss_pci 0000:01:00.0: Falling back to sysfs fallback for: kiwi/amss20.bin
+< [   12.969731] ueventd: firmware: loading 'kiwi/amss20.bin' for '/devices/platform/soc/1c00000.qcom,pcie/pci0000:00/0000:00:00.0/0000:01:00.0/firmware/kiwi!amss20.bin'
+< [   12.969910] ueventd: found /vendor/firmware_mnt/image/kiwi/amss20.bin for /devices/platform/soc/1c00000.qcom,pcie/pci0000:00/0000:00:00.0/0000:01:00.0/firmware/kiwi!amss20.bin
+< [   12.971164] ueventd: loading /devices/platform/soc/1c00000.qcom,pcie/pci0000:00/0000:00:00.0/0000:01:00.0/firmware/kiwi!amss20.bin took 1ms
+< [   12.994692] [   info] ts_panel_notifier_callback: Notification type:4, early_trigger:1
+< [   12.994695] [   info] ts_panel_notifier_callback: shashank:Received fps change old fps:120 new fps:60
+< [   12.998298] [LCD][0][ERR][oplus_panel_switch_vid_mode:475] oplus_panel_switch_vid_mode not support
+< [   12.998316] [drm:dsi_display_set_mode [msm_drm]] [msm-dsi-info]: mdp_transfer_time=7300, hactive=1440, vactive=3168, fps=60, h_skew=0, clk_rate=1363200000, h_sync_width=8,				h_front_porch64, h_back_porch=50, v_back_porch=12, v_sync_width=8, v_front_porch=16
+< [   12.998470] IRIS_LOG I iris_pre_switch(), timing@0, 1440x3168@60Hz, cmd list: 0, case: ABYP_TO_ABYP
+< [   12.998473] [LCD][0][INFO][oplus_panel_cmd_print:120] [A0005] dsi_cmd: qcom,mdss-dsi-timing-switch-command, count=28
+< [   12.998579] [ADFR][0][INFO][oplus_adfr_status_reset:1838]sa status reset: auto_mode:0,fakeframe:0,sa_min_fps:60
+< [   13.009498] [   info] ts_panel_notifier_callback: Notification type:4, early_trigger:0
+< [   13.009501] [   info] ts_panel_notifier_callback: shashank:Received fps change old fps:120 new fps:60
+< [   13.013013] gsi soc:qcom,msm_gsi: gsi_stop_channel:3688 chan=1 busy try again
+< [   13.015047] gsi soc:qcom,msm_gsi: gsi_stop_channel:3688 chan=14 busy try again
+< [   13.020940] process_accept_req: 78 callbacks suppressed
+< [   13.020943] smcinvoke: process_accept_req: Setting pid:5059, server id : 66 state to defunct
+< [   13.021045] smcinvoke: process_accept_req: Setting pid:5058, server id : 66 state to defunct
+< [   13.021124] smcinvoke: process_accept_req: Setting pid:5057, server id : 66 state to defunct
+< [   13.021180] smcinvoke: process_accept_req: Setting pid:5056, server id : 66 state to defunct
+< [   13.239276] apexd: Deleting unused dm device com.android.apex.cts.shim
+< [   13.253558] apexd: Deleting unused dm device com.android.compos
+< [   13.258499] khugepaged: raising min_free_kbytes from 11584 to 73728 to help transparent hugepage allocations
+< [   13.289187] <ssc_interactive>display-dev dts info found.
+< [   13.289207] <ssc_interactive>Found active panel.
+< [   13.289212] <ssc_interactive>success register sensor_primary_panel_notifier
+< [   13.289968] init: processing action (vendor.memory.min_free_kbytes=*) from (/vendor/etc/init/hw/init.qti.kernel.rc:139)
+1652a1564,1629
+> [  435.058573] [   info] ts_panel_notifier_callback: Notification type:4, early_trigger:1
+> [  435.058588] [   info] ts_panel_notifier_callback: shashank:Received fps change old fps:60 new fps:120
+> [  435.063398] [LCD][0][ERR][oplus_panel_switch_vid_mode:475] oplus_panel_switch_vid_mode not support
+> [  435.063436] [drm:dsi_display_set_mode [msm_drm]] [msm-dsi-info]: mdp_transfer_time=7300, hactive=1440, vactive=3168, fps=120, h_skew=0, clk_rate=1363200000, h_sync_width=8,				h_front_porch64, h_back_porch=50, v_back_porch=12, v_sync_width=8, v_front_porch=16
+> [  435.064530] IRIS_LOG I iris_pre_switch(), timing@2, 1440x3168@120Hz, cmd list: 2, case: ABYP_TO_ABYP
+> [  435.064547] [LCD][0][INFO][oplus_panel_cmd_print:120] [A0005] dsi_cmd: qcom,mdss-dsi-timing-switch-command, count=24
+> [  435.065053] [ADFR][0][INFO][oplus_adfr_status_reset:1838]sa status reset: auto_mode:0,fakeframe:0,sa_min_fps:120
+> [  435.077106] [   info] ts_panel_notifier_callback: Notification type:4, early_trigger:0
+> [  435.077110] [   info] ts_panel_notifier_callback: shashank:Received fps change old fps:60 new fps:120
+> [  435.099713] servicemanager: Caller(pid=7328,uid=10141,sid=u:r:untrusted_app:s0:c141,c256,c512,c768) Found vendor.qti.qspmhal.IQspmhal/default in device VINTF manifest.
+> [  435.142573] servicemanager: Caller(pid=7328,uid=10141,sid=u:r:untrusted_app:s0:c141,c256,c512,c768) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+> [  435.144650] servicemanager: Caller(pid=7328,uid=10141,sid=u:r:untrusted_app:s0:c141,c256,c512,c768) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+> [  435.179887] msm_cvp:  pwr: cvp (eva) power collapsed
+> [  435.347355] CAM_INFO: CAM-SENSOR: cam_sensor_power_up: 1940: Setup for Main Camera with csiphy index: 4 
+> [  435.350333] CAM_INFO: CAM-CSIPHY: __csiphy_cpas_configure_for_main_or_aon: 1805: Selecting MainCamera over AON Camera 
+> [  435.358673] CAM_INFO: CAM-SENSOR: cam_sensor_power_up_advance: 1386: Sensor Power up success for imx615 sensor_id:0x615, slave_addr:0x20 
+> [  435.358678] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1418: CAM_ACQUIRE_DEV Success for imx615 sensor_id:0x615,sensor_slave_addr:0x20 
+> [  435.358746] CAM_INFO: CAM-SENSOR: oplus_shift_sensor_mode: 1108: Invalid ov32c slave address 
+> [  435.375106] CAM_INFO: CAM-ISP: __cam_isp_ctx_acquire_dev_in_available: 7610: Acquire success: session_hdl 0x10200 num_rsrces -16843010 ctx 2 link: 0xffffffff 
+> [  435.375336] msm_cvp: sess: binder:1623_4 opening cvp instance: 0000000000000000 type 1 cnt 0
+> [  435.375566] CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2374: CAM_ACQUIRE_DEV: 4 Type: DPHY acquire_count: 1 combo: 0 cphy+dphy combo: 0 
+> [  435.376253] msm_cvp:  pwr: cvp (eva) powered on
+> [  435.376919] msm_cvp:   fw: <CFW_E:HostDr:--------:-> [8443425100]: VenusHostDriver_SetSysProperty(603): QC_IMAGE_VERSION_STRING=EVA.FIRMWARE.4.0-35 | HFI_VERSION 4-3-0
+> [  435.376935] msm_cvp:   fw: <CFW_E:HostDr:--------:-> [8443426238]: VenusHostDriver_SetSysProperty(603): QC_IMAGE_VERSION_STRING=EVA.FIRMWARE.4.0-35 | HFI_VERSION 4-3-0
+> [  435.377509] synx: info: synx_initialize: 2564: [sess :6] session created cvp-kernel-client
+> [  435.380015] msm_cvp: sess: inst 0000000000000000 config DMM
+> [  435.380325] msm_cvp: sess: inst 0000000000000000 config DMM_PARAMS
+> [  435.380785] msm_cvp: sess: inst 0000000000000000 config SET_PERSIST
+> [  435.381074] CAM_INFO: CAM-SENSOR: cam_sensor_handle_res_info: 207: Sensor[imx615-3] Feature: 0x0 updated for request id: 0, res index: 1, width: 0xcd0, height: 0x9a0, capability: NORMAL , fps: 30 
+> [  435.382079] msm_cvp: sess: session ffffff894a298000 (0xc18f6400) started
+> [  435.396692] CAM_INFO: CAM-CRM: cam_req_mgr_workq_create: 280: create workqueue thread crm_workq->thread 00000000b105a2e0 00000000a0a3b3b7 
+> [  435.396854] CAM_INFO: CAM-ISP: cam_ife_hw_mgr_print_acquire_info: 1776: 6:22:45.73 Acquired Single IFE[2] with [16 pix] [0 pd] [1 rdi] ports for ctx:2 
+> [  435.396870] CAM_INFO: CAM-ISP: __cam_isp_ctx_acquire_hw_v2: 8055: Acquire success: session_hdl 0x10200s ctx_type 3 ctx 2 link 0x95030c hw_mgr_ctx 2 is_shdr 0 is_shdr_master 0 
+> [  435.400088] [   info] ts_panel_notifier_callback: Notification type:4, early_trigger:1
+> [  435.400091] [   info] ts_panel_notifier_callback: shashank:Received fps change old fps:120 new fps:60
+> [  435.401430] [LCD][0][ERR][oplus_panel_switch_vid_mode:475] oplus_panel_switch_vid_mode not support
+> [  435.401451] [drm:dsi_display_set_mode [msm_drm]] [msm-dsi-info]: mdp_transfer_time=7300, hactive=1440, vactive=3168, fps=60, h_skew=0, clk_rate=1363200000, h_sync_width=8,				h_front_porch64, h_back_porch=50, v_back_porch=12, v_sync_width=8, v_front_porch=16
+> [  435.401617] IRIS_LOG I iris_pre_switch(), timing@0, 1440x3168@60Hz, cmd list: 0, case: ABYP_TO_ABYP
+> [  435.401621] [LCD][0][INFO][oplus_panel_cmd_print:120] [A0005] dsi_cmd: qcom,mdss-dsi-timing-switch-command, count=28
+> [  435.405229] CAM_INFO: CAM-CSIPHY: cam_csiphy_update_lane_selection: 1754: lane_reg_addr: 0x1014, lane_assign: 0x3210, lane_enable: 0xd5, delay: 0 
+> [  435.406608] CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2890: CAM_START_PHYDEV: 4, CSID:2, Type: DPHY, dev_cnt: 1, slot: 0, combo: 0, cphy+dphy: 0, skew_en: 0, sec_mode: 0, Datarate: 716300000, Settletime: 5600000000 
+> [  435.406761] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1587: 6:22:45.83 CAM_START_DEV Success for imx615 sensor_id:0x615,sensor_slave_addr:0x20 num_batched_frames:1 
+> [  435.406811] [ADFR][0][INFO][oplus_adfr_status_reset:1838]sa status reset: auto_mode:0,fakeframe:0,sa_min_fps:60
+> [  435.415104] [   info] ts_panel_notifier_callback: Notification type:4, early_trigger:0
+> [  435.415108] [   info] ts_panel_notifier_callback: shashank:Received fps change old fps:120 new fps:60
+> [  435.459849] CAM_INFO: CAM-ISP: __cam_isp_ctx_sof_in_epoch: 3794: First SOF in EPCR ctx:2 link: 0x95030c frame_id:1 next substate EPOCH 
+> [  436.202445] [OFP][0][INFO][oplus_get_doze_disable_time:3679]oplus_get_doze_disable_time=0
+> [  436.202461] [drm] [msm-dsi-warn]: dsi_display_check_status,time_gap=436189851
+> [  436.478708] [INFO]: OPLUS_CHG[MSG]([oplus_msg_queue_update][227]): battery: update, gp=5000 ms
+> [  436.478715] [INFO]: OPLUS_CHG[CHG_COMM]([oplus_comm_smooth_to_soc][3416]): soc[0 3 100 100 100 100] avg[3 1 0 0 0] fifo[100 100 100 100]
+> [  436.478816] [INFO]: OPLUS_CHG[VOOC]([oplus_vooc_fastchg_allow_or_enable_check][1335]): temp:305, temp_range:5
+> [  436.478928] [INFO]: OPLUS_CHG[MSG]([oplus_msg_queue_update_work][106]): battery: update delay: 0 ms, update interval: 61436 ms
+> [  436.486222] healthd: battery l=100 v=4470 t=30.5 h=2 st=5 c=0 fc=5400000 cc=127 chg=u
+> [  436.487371] OPLUS_CHG[oplus_charge_info]: BATTERY[305 305 4470 4470 0 100 100 100 5262 5262 1 0x0 0], CHARGE[4470 1100 1 0], WIRED[1 1141 5082 2000 9 0x0 0 0 0 2 0], WIRELESS[0 0 0 -22 0 0x0 0 0 0], VOOC[0 0 0 0 0x0], UFCS[0 0 0 0x0], COMMON[6 0 0 0x100080 1 0 1 5262 100 0] 
+> [  436.521054] [INFO]: OPLUS_CHG[ADSP]([oplus_chg_8350_reg_dump][7390]): sm8450_st_dump: [chg_en=0, suspend=0, pd_svooc=0], subtype=0x09],[oplus_UsbCommCapable=1, oplus_pd_svooc=0, typec_mode=0, cid_status=0x01, usb_in_status=1],[0x2606=0x87, 0x2607=0x00, 0x2608=0x06, 0x2609=0x0a], [0x260a=0x05, 0x260b=0x57, 0x260c=0x00, 0x260d=0x34], [0x260e=0x00, 0x260f=0x01, 0x2610=0x00, 0x2640=0x01], [0x2641=0x02, 0x2642=0x05, 0x2646=0x00, 0x2650=0x07], [0x2706=0x28, 0x2707=0x23, 0x2708=0x23, 0x2709=0x23], [0x270b=0xe2, 0x270c=0x08, 0x2710=0x80, 0x280c=0x00], [0x2810=0x00, 0x2840=0x03, 0x287f=0x00, 0x2906=0x02], [0x2908=0x0f, 0x290a=0x21, 0x290b=0x00, 0x290c=0x01], [0x2910=0x11, 0x2944=0x00, 0x2950=0x04, 0x2951=0x01], [0x2952=0x28, 0x2954=0x00, 0x2960=0xe0, 0x2b06=0x02], [0x2b07=0x00, 0x2b08=0x00, 0x2b09=0x63, 0x2b0a=0x39], [0x2b0b=0xa9, 0x2b0c=0x01, 0x29a8=0x81, 0x29a9=0x83], [0x29aa=0x00, 0x2aa2=0x00, 0x2aa8=0x87, 0x2aa9=0x00], [0x2aaa=0x00], 
+> [  438.467950] Regulator alarm during runtime: name=pmr_nalojr_l6, ppid=0xAC6, mode=7
+> [  440.300199] wcd_usbss_is_in_reset_state: Exit ret = 0, cable_status = 1
+> [  440.808686] iostack: irqs = 27584, self-block = 0
+> [  441.027935] Regulator alarm during runtime: name=pmr_nalojr_l6, ppid=0xAC6, mode=7
+> [  441.320697] [OFP][0][INFO][oplus_get_doze_disable_time:3679]oplus_get_doze_disable_time=0
+> [  441.320716] [drm] [msm-dsi-warn]: dsi_display_check_status,time_gap=441308103
+> [  441.602940] [INFO]: OPLUS_CHG[CHG_COMM]([oplus_comm_smooth_to_soc][3416]): soc[0 3 100 100 100 100] avg[0 1 0 0 0] fifo[100 100 100 100]
+> [  441.603275] [INFO]: OPLUS_CHG[VOOC]([oplus_vooc_fastchg_allow_or_enable_check][1335]): temp:305, temp_range:5
+> [  441.613880] OPLUS_CHG[oplus_charge_info]: BATTERY[305 305 4470 4469 0 100 100 100 5262 5262 1 0x0 0], CHARGE[4470 1100 1 0], WIRED[1 331 5073 2000 9 0x0 0 0 0 2 0], WIRELESS[0 0 0 -22 0 0x0 0 0 0], VOOC[0 0 0 0 0x0], UFCS[0 0 0 0x0], COMMON[6 0 0 0x100080 1 0 1 5262 100 0] 
+> [  441.651899] [INFO]: OPLUS_CHG[ADSP]([oplus_chg_8350_reg_dump][7390]): sm8450_st_dump: [chg_en=0, suspend=0, pd_svooc=0], subtype=0x09],[oplus_UsbCommCapable=1, oplus_pd_svooc=0, typec_mode=0, cid_status=0x01, usb_in_status=1],[0x2606=0x87, 0x2607=0x00, 0x2608=0x06, 0x2609=0x0a], [0x260a=0x05, 0x260b=0x57, 0x260c=0x00, 0x260d=0x34], [0x260e=0x00, 0x260f=0x01, 0x2610=0x00, 0x2640=0x01], [0x2641=0x02, 0x2642=0x05, 0x2646=0x00, 0x2650=0x07], [0x2706=0x28, 0x2707=0x23, 0x2708=0x23, 0x2709=0x23], [0x270b=0xe2, 0x270c=0x08, 0x2710=0x80, 0x280c=0x00], [0x2810=0x00, 0x2840=0x01, 0x287f=0x00, 0x2906=0x02], [0x2908=0x0f, 0x290a=0x21, 0x290b=0x00, 0x290c=0x01], [0x2910=0x11, 0x2944=0x00, 0x2950=0x04, 0x2951=0x01], [0x2952=0x28, 0x2954=0x00, 0x2960=0xe0, 0x2b06=0x02], [0x2b07=0x00, 0x2b08=0x00, 0x2b09=0x63, 0x2b0a=0x39], [0x2b0b=0xa9, 0x2b0c=0x01, 0x29a8=0x81, 0x29a9=0x83], [0x29aa=0x00, 0x2aa2=0x00, 0x2aa8=0x87, 0x2aa9=0x00], [0x2aaa=0x00], 
+> [  441.667952] Regulator alarm during runtime: name=pmr_nalojr_l6, ppid=0xAC6, mode=7

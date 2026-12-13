@@ -2865,6 +2865,31 @@ snapshot + reboot.**
   the sensor-side space closed (values/timing/transactions/
   address/order all A/B'ed or proven degenerate) and pivot
   (Waydroid 0081, sensors, C6).**
+- **0110 CLOSED OBSERVATIONAL POSITIVE (2026-12-13): the
+  owner booted the already-installed LineageOS (slot a,
+  Android 16, kernel 6.1.173) and the SAME front `imx615`
+  STREAMS under stock QC CamX — `csid2` IRQ 26694→44178→
+  76469 live, `CAM_START_DEV Success`, res `0xcd0x09a0`@30 —
+  the 0086-class differential on a SECOND stack confines the
+  fault to fap's 7.4 camss/imx615.ko glue or DT:
+  `evidence/probes/20261213-0110-lineageos-observation-findings.md`
+  + 8 raw dumps (`-lineage-dmesg/-dmesg-cycle.diff/
+  -cam-logcat-extract/-dt-cam-sensor2/-interrupts/
+  -dumpsys-extract/-props/-lsmod`).** **QC-NAMED constants
+  now grounded** (none yet A/B'ed on fap): `Datarate
+  716300000`/`Settletime 5600000000` vs fap `link_freq
+  840000000`; DT rail order `cam_vana cam_vdig cam_vio
+  cam_vaf cam_v_custom1 cam_clk` + voltages (2.8/1.1/1.8 V);
+  `gpio-req-tbl` MCLK3(pin 103)+RESET3(pin 109) table; inclk
+  19.2 MHz (same); **probe-retry timing: vendor FAILS detect
+  at `slave_addr 0x20` once, then SUCCEEDS at 0x20 after a
+  ~10 ms power-down gap (16 ms on release)** — re-grounds
+  the 0105 hot-reload -5 (1–2 ms XCLR-low) and makes
+  `0x20 + >=10 ms power-down` a grounded A/B; mode rows
+  **3280x2464 / 3280x1856** (fap row is 3264x1856);
+  orientation roll 90 yaw 180. Owner must flip back to slot
+  b (fap ko chain 87f9dfed staged); re-verify baseline +
+  rear C5, then run these as fap A/Bs.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'

@@ -1,0 +1,247 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+01-04 10:02:19.349   493   493 I CAM_INFO: CAM-UTIL: camera_init: 304: Camera-Banner: (root@bf7da054f145) (Thu Jun 25 07:31:20 UTC 2026)
+01-04 10:02:19.358   493   493 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.370     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.374     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.377     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.378     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.379     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.380     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.381     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.381    90    90 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.384     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1113: I2C device: qcom,eeprom3 not available, deferring probe
+01-04 10:02:19.500     8     8 I CAM_INFO: CAM-SYNC: cam_sync_component_bind: 2904: high priority work queue creation use workqueue
+01-04 10:02:19.529     8     8 I CAM_ERR : CAM-ISP: cam_vfe_hw_init: 266: inval param
+01-04 10:02:19.529     8     8 I CAM_ERR : CAM-ISP: cam_vfe_hw_init: 266: inval param
+01-04 10:02:19.529     8     8 I CAM_ERR : CAM-ISP: cam_vfe_hw_init: 266: inval param
+01-04 10:02:19.529     8     8 I CAM_INFO: CAM-ISP: cam_ife_mgr_populate_sys_cache_id: 17562: llcc staling feature supported: 2 rc = 0
+01-04 10:02:19.534     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 0
+01-04 10:02:19.534     8     8 I CAM_INFO: CAM-ACTUATOR: cam_actuator_parse_dt: 58: read is_update_pid success, value:1
+01-04 10:02:19.534     8     8 I CAM_INFO: CAM-OIS: cam_actuator_parse_dt: 68: read actuator,name success, value:ak7316
+01-04 10:02:19.534     8     8 I CAM_ERR : CAM-ACTUATOR: cam_actuator_parse_dt: 75: get failed for is_af_parklens = 0
+01-04 10:02:19.534     8     8 I CAM_INFO: CAM-ACTUATOR: cam_actuator_parse_dt: 114: reactive control support 1, reactive [0x2 1 0x0 1 2800 0x0]
+01-04 10:02:19.534     8     8 I CAM_INFO: CAM-ACTUATOR: cam_actuator_platform_component_bind: 477: create af download fw thread
+01-04 10:02:19.534  1205  1205 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_power_up: 31: Using default power settings
+01-04 10:02:19.534     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 0
+01-04 10:02:19.534     8     8 I CAM_INFO: CAM-ACTUATOR: cam_actuator_parse_dt: 61: get is_update_pid failed rc:0, default 0
+01-04 10:02:19.534     8     8 I CAM_ERR : CAM-OIS: cam_actuator_parse_dt: 65: get actuator,name failed rc:-22
+01-04 10:02:19.534     8     8 I CAM_ERR : CAM-ACTUATOR: cam_actuator_parse_dt: 75: get failed for is_af_parklens = 0
+01-04 10:02:19.535  1205  1205 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.535     8     8 I CAM_INFO: CAM-ACTUATOR: cam_actuator_platform_component_bind: 482: not need update pid
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 0
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-ACTUATOR: cam_actuator_parse_dt: 61: get is_update_pid failed rc:0, default 0
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-OIS: cam_actuator_parse_dt: 68: read actuator,name success, value:sem1217s
+01-04 10:02:19.536     8     8 I CAM_ERR : CAM-ACTUATOR: cam_actuator_parse_dt: 75: get failed for is_af_parklens = 0
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-ACTUATOR: cam_actuator_platform_component_bind: 482: not need update pid
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_get_dt_data: 994: enable_qsc_write_in_advance = 1
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_get_dt_data: 1005: qsc_reg_addr = 0x1e30
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_get_dt_data: 1016: eeprom_slave_addr = 0xa0
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_get_dt_data: 1027: qsc_data_size = 3072
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_get_dt_data: 1038: write_qsc_addr = 0xc000
+01-04 10:02:19.536     8     8 I CAM_ERR : CAM-SENSOR: cam_sensor_get_dt_data: 1045: get is_update_wide_to_sleep failed rc:-22, default 0
+01-04 10:02:19.536     8     8 I CAM_ERR : CAM-SENSOR: cam_sensor_get_dt_data: 1055: get enable_tele_streamoff_delay failed rc:-22, default 0
+01-04 10:02:19.536     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 4
+01-04 10:02:19.536     8     8 I CAM_ERR : CAM-SENSOR: cam_sensor_get_dt_data: 1045: get is_update_wide_to_sleep failed rc:-22, default 0
+01-04 10:02:19.536     8     8 I CAM_ERR : CAM-SENSOR: cam_sensor_get_dt_data: 1055: get enable_tele_streamoff_delay failed rc:-22, default 0
+01-04 10:02:19.537     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 4
+01-04 10:02:19.537     8     8 I CAM_ERR : CAM-SENSOR: cam_sensor_get_dt_data: 1045: get is_update_wide_to_sleep failed rc:-22, default 0
+01-04 10:02:19.537     8     8 I CAM_ERR : CAM-SENSOR: cam_sensor_get_dt_data: 1055: get enable_tele_streamoff_delay failed rc:-22, default 0
+01-04 10:02:19.537     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 4
+01-04 10:02:19.538     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 1
+01-04 10:02:19.538     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 1
+01-04 10:02:19.538     8     8 I CAM_INFO: CAM-OIS: cam_eeprom_parse_dt_oem: 43: read actuator_ois_eeprom_merge_flag success, value:1
+01-04 10:02:19.538     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 1
+01-04 10:02:19.538  1205  1205 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.538     8     8 I CAM_INFO: CAM-OIS: cam_ois_get_dt_data: 69: No GPIO found
+01-04 10:02:19.538     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 156: read ois_gyro,position success, value:3
+01-04 10:02:19.538     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 165: read ois,type success, value:0
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 174: read ois_gyro,type success, value:3
+01-04 10:02:19.539     8     8 I CAM_ERR : CAM-OIS: cam_ois_driver_soc_init: 179: get ois,name failed rc:-22, set default value to
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 191: read ois_module,vendor success, value:1
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 200: read ois_actuator,vednor success, value:2
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 209: read ois,fw success, value:1
+01-04 10:02:19.539     8     8 I CAM_ERR : CAM-OIS: cam_ois_driver_soc_init: 215: get change_cci failed rc:-22, default 0
+01-04 10:02:19.539     8     8 I CAM_ERR : CAM-OIS: cam_ois_driver_soc_init: 225: get ois_eis_function failed rc:-22, default 0
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 25: read ois_gyro,position success, value:3
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 34: read ois,type success, value:0
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 43: read ois_gyro,type success, value:3
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 60: read ois_module,vendor success, value:1
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 69: read ois_actuator,vednor success, value:2
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 78: read ois,fw success, value:1
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 3
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: InitOISResource: 3789: ois type=0,ois_ctrls[0] = 000000003c68d547
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: InitOISResource: 3847: Create successs
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: InitOISResource: 3863: Create successs
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_get_dt_data: 69: No GPIO found
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 156: read ois_gyro,position success, value:3
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 165: read ois,type success, value:1
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 174: read ois_gyro,type success, value:0
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 182: read ois,name success, value:sem1217s
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 191: read ois_module,vendor success, value:0
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 200: read ois_actuator,vednor success, value:7
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 209: read ois,fw success, value:1
+01-04 10:02:19.539     8     8 I CAM_ERR : CAM-OIS: cam_ois_driver_soc_init: 215: get change_cci failed rc:-22, default 0
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init: 228: read ois_eis_function success, value:6
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 25: read ois_gyro,position success, value:3
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 34: read ois,type success, value:1
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 43: read ois_gyro,type success, value:0
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 51: read ois,name success, value:sem1217s
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 60: read ois_module,vendor success, value:0
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 69: read ois_actuator,vednor success, value:7
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 78: read ois,fw success, value:1
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 96: read ois_eis_function success, value:6
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 105: read download,fw success, value:1
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: cam_ois_driver_soc_init_oem: 123: read actuator_ois_eeprom_merge_flag success, value:1
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 3
+01-04 10:02:19.539     8     8 I CAM_ERR : CAM-OIS: InitOISResource: 3768: create sem1217s ois download fw thread for sem1217
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: InitOISResource: 3797: ois type=1,ois_ctrls[1] = 00000000cd37251c
+01-04 10:02:19.539  1206  1206 I CAM_INFO: CAM-OIS: update_ois_firmware_1217s: 3608: update_ois_firmware_1217s
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-OIS: InitOISResource: 3816: ois_control node exist
+01-04 10:02:19.539  1206  1206 I CAM_INFO: CAM-OIS: cam_ois_power_up: 241: cam_ois_power_up
+01-04 10:02:19.539  1206  1206 I CAM_INFO: CAM-OIS: cam_ois_power_up: 249: Using default power settings
+01-04 10:02:19.539  1206  1206 I CAM_INFO: CAM-OIS: cam_ois_power_up: 259: Using 1217 power settings
+01-04 10:02:19.539  1206  1206 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-TPG: tpg_1_4_layer_init: 956: Layer init called
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-TPG: tpg_1_4_layer_init: 956: Layer init called
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-TPG: tpg_1_4_layer_init: 956: Layer init called
+01-04 10:02:19.539  1206  1206 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.539     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 2
+01-04 10:02:19.540     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 2
+01-04 10:02:19.540     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 2
+01-04 10:02:19.540  1206  1206 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.541     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_workq_create: 280: create workqueue thread crm_workq->thread 000000005f8653ed 0000000089f6f1c0
+01-04 10:02:19.541     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_workq_create: 280: create workqueue thread crm_workq->thread 00000000e8d18f6b 00000000801b11f4
+01-04 10:02:19.542     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_workq_create: 280: create workqueue thread crm_workq->thread 000000001be023d6 000000008ef3ac74
+01-04 10:02:19.544     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_workq_create: 280: create workqueue thread crm_workq->thread 0000000086b24696 00000000908a2832
+01-04 10:02:19.545     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 1
+01-04 10:02:19.545     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_get_dt_data: 267: AON Sensor detected in cell_idx: 3 aon_camera_id: 0 phy_index: 4
+01-04 10:02:19.545     8     8 I CAM_ERR : CAM-SENSOR: cam_sensor_get_dt_data: 1045: get is_update_wide_to_sleep failed rc:-22, default 0
+01-04 10:02:19.545     8     8 I CAM_ERR : CAM-SENSOR: cam_sensor_get_dt_data: 1055: get enable_tele_streamoff_delay failed rc:-22, default 0
+01-04 10:02:19.545     8     8 I CAM_INFO: CAM-SENSOR: cam_sensor_module_add_i2c_device: 265: Adding device type: 4
+01-04 10:02:19.545     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_component_master_bind: 1041: All components bound successfully, Spectra camera driver initialized
+01-04 10:02:19.545     8     8 I CAM_INFO: CAM-CRM: cam_req_mgr_probe: 1155: bypass driver parameter not found
+01-04 10:02:19.548  1205  1205 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_power_up: 74: actuator Power Up success for cci_device:0, cci_i2c_master:1, sid:0xc
+01-04 10:02:19.576  1205  1205 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_update_pid_ak7316: 368: It's newest pid ver:0x20,no need to update
+01-04 10:02:19.576  1205  1205 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_update_pid_ak7316: 464: no need to update ak7316 pid
+01-04 10:02:19.576  1205  1205 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.576  1206  1206 I CAM_ERR : CAM-OIS: sem1217s_fw_download: 229: current_fw_ver: 0x1dcfb, new_fw_ver: 0x1dcfb
+01-04 10:02:19.576  1206  1206 I CAM_ERR : CAM-OIS: sem1217s_fw_download: 232: version is the same, no need to update
+01-04 10:02:19.576  1206  1206 I CAM_INFO: CAM-OIS: update_ois_firmware_1217s: 3623: sm1217s download successed!
+01-04 10:02:19.576  1206  1206 I CAM_INFO: CAM-OIS: cam_ois_power_down: 350: cam_ois_power_down
+01-04 10:02:19.576  1206  1206 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.576  1206  1206 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.577  1206  1206 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.577  1206  1206 I CAM_INFO: CAM-OIS: update_ois_firmware_1217s: 3627: exit update_ois_firmware_1217s rc:0
+01-04 10:02:19.577  1205  1205 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+01-04 10:02:19.577  1205  1205 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_power_down: 163: actuator Power Down success for cci_device:0, cci_i2c_master:1, sid:0xc
+01-04 10:02:21.506  1623  1623 I CAM_INFO: CAM-SMMU: cam_smmu_need_force_alloc_cached: 493: force_cache_allocs=1
+01-04 10:02:21.506  1623  1623 I CAM_INFO: CAM-MEM: cam_mem_mgr_get_dma_heaps: 845: Heaps : system=0000000000000000 0000000000000000, system_uncached=0000000000000000, camera=0000000000000000, camera-uncached=0000000000000000, secure_display=0000000000000000, ubwc_p=0000000000000000 0000000000000000
+01-04 10:02:21.511  1623  1623 I CAM_INFO: CAM-ICP: cam_icp_v2_download_fw: 839: Loading Secure PIL : Y
+01-04 10:02:21.592  1208  1208 I CAM_INFO: CAM-ICP: cam_icp_mgr_process_dbg_buf: 3025: [icp]: FW_DBG:CICP_FW_E : HFI  :QC_IMAGE_VERSION_STRING=CICP.FW.7.0-00009,OEM_IMAGE_VERSION_STRING=CRM,BUILD_TIME: May 14 2024 03:10:54,CACHE_ENABLED at icphostinterface.c:880 QC_IMAGE_VERSION_STRING=CICP.FW.7.0-00009 OEM_IMAGE_VERSION_STRING=CRM
+01-04 10:02:21.592  1208  1208 I CAM_INFO: CAM-ICP: cam_icp_mgr_process_dbg_buf: 3025: [icp]: FW_DBG:CICP_FW_E : HFI  :ELF variant: T480:USE_CDM_1_1:T880:TCM_ENABLED:USES_SYNX:USES_SYNX_HFI: , API version: 0x2460002 at icphostinterface.c:881 QC_IMAGE_VERSION_STRING=CICP.FW.7.0-00009 OEM_IMAGE_VERSION_STRING=CRM
+01-04 10:02:21.592  1208  1208 I CAM_INFO: CAM-ICP: cam_icp_mgr_process_dbg_buf: 3025: [icp]: FW_DBG:CICP_FW_E : HWDRV_:DMI_STATUS polling timed out at hardwaredriver_ipebps.c:417 QC_IMAGE_VERSION_STRING=CICP.FW.7.0-00009 OEM_IMAGE_VERSION_STRING=CRM
+01-04 10:02:21.592  1623  1623 I CAM_INFO: CAM-ICP: cam_icp_mgr_hw_open: 5173: [icp] FW download done successfully
+01-04 10:02:21.593  1208  1208 I CAM_INFO: CAM-ICP: cam_icp_mgr_process_dbg_buf: 3025: [icp]: FW_DBG:CICP_FW_E : ICP:info:Inside IPCLite Test Init at ipclite_test.c:45 QC_IMAGE_VERSION_STRING=CICP.FW.7.0-00009 OEM_IMAGE_VERSION_STRING=CRM
+01-04 10:02:21.593  1208  1208 I CAM_INFO: CAM-ICP: cam_icp_mgr_process_dbg_buf: 3025: [icp]: FW_DBG:CICP_FW_E : ICP:info:IPCLite Version : 1.0 Feature Mask : 0x3
+01-04 10:02:21.593  1208  1208 I CAM_INFO: CAM-ICP: cam_icp_mgr_process_dbg_buf: 3025: [icp]: FW_DBG:CICP_FW_E : ICP:info:IPCLite Port Init Completed at ipclite_core.c:729 QC_IMAGE_VERSION_STRING=CICP.FW.7.0-00009 OEM_IMAGE_VERSION_STRING=CRM
+01-04 10:02:21.859  1623  1623 I CAM_ERR : CAM-SENSOR: cam_sensor_update_id_info: 471: vendor_slave_addr:  0x34, vendor_id_Addr: 0x0, vendorID: 0x0, vendor_mask: 0x0
+01-04 10:02:21.919  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up_advance: 1386: Sensor Power up success for lyt808 sensor_id:0x9186, slave_addr:0x34
+01-04 10:02:21.969  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_down_advance: 1428: Power down success for lyt808 sensor_id: 0x9186, slave_addr: 0x34
+01-04 10:02:21.969  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1334: Probe success for lyt808 slot:0,slave_addr:0x34,sensor_id:0x9186
+01-04 10:02:22.229  1623  1623 I CAM_ERR : CAM-SENSOR: cam_sensor_update_id_info: 471: vendor_slave_addr:  0x20, vendor_id_Addr: 0xa1f, vendorID: 0x34, vendor_mask: 0x0
+01-04 10:02:22.229  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up: 1940: Setup for Main Camera with csiphy index: 4
+01-04 10:02:22.231  1623  1623 I CAM_INFO: CAM-CSIPHY: __csiphy_cpas_configure_for_main_or_aon: 1805: Selecting MainCamera over AON Camera
+01-04 10:02:22.247  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up_advance: 1386: Sensor Power up success for imx615 sensor_id:0x615, slave_addr:0x20
+01-04 10:02:22.249  1623  1623 I CAM_ERR : CAM-SENSOR: cam_sensor_match_id_oem: 757: Read vendor_id_addr=0xa1f vendor_id: 0xb4 expected vendor_id 0x34: rc=0
+01-04 10:02:22.249  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1270: Probe failed for imx615 slot:3, slave_addr:0x20, sensor_id:0x615
+01-04 10:02:22.256  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_down: 2032: Setup for AON FW with csiphy index: 4
+01-04 10:02:22.256  1623  1623 I CAM_INFO: CAM-CSIPHY: __csiphy_cpas_configure_for_main_or_aon: 1811: Releasing MainCamera to AON Camera
+01-04 10:02:22.264  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_down_advance: 1428: Power down success for imx615 sensor_id: 0x615, slave_addr: 0x20
+01-04 10:02:22.264  1623  1623 I CAM_ERR : CAM-SENSOR: cam_sensor_subdev_ioctl: 74: Failed in Driver cmd: -1
+01-04 10:02:22.264  1623  1623 I CAM_ERR : CAM-SENSOR: cam_sensor_update_id_info: 471: vendor_slave_addr:  0x20, vendor_id_Addr: 0xa1f, vendorID: 0xb4, vendor_mask: 0x0
+01-04 10:02:22.264  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up: 1940: Setup for Main Camera with csiphy index: 4
+01-04 10:02:22.266  1623  1623 I CAM_INFO: CAM-CSIPHY: __csiphy_cpas_configure_for_main_or_aon: 1805: Selecting MainCamera over AON Camera
+01-04 10:02:22.274  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up_advance: 1386: Sensor Power up success for imx615 sensor_id:0x615, slave_addr:0x20
+01-04 10:02:22.275  1623  1623 I CAM_ERR : CAM-SENSOR: cam_sensor_match_id_oem: 757: Read vendor_id_addr=0xa1f vendor_id: 0xb4 expected vendor_id 0xb4: rc=0
+01-04 10:02:22.282  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_down: 2032: Setup for AON FW with csiphy index: 4
+01-04 10:02:22.282  1623  1623 I CAM_INFO: CAM-CSIPHY: __csiphy_cpas_configure_for_main_or_aon: 1811: Releasing MainCamera to AON Camera
+01-04 10:02:22.283  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_down_advance: 1428: Power down success for imx615 sensor_id: 0x615, slave_addr: 0x20
+01-04 10:02:22.283  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1334: Probe success for imx615 slot:3,slave_addr:0x20,sensor_id:0x615
+01-04 10:02:22.324  1623  1623 I CAM_ERR : CAM-SENSOR: cam_sensor_update_id_info: 471: vendor_slave_addr:  0x34, vendor_id_Addr: 0x0, vendorID: 0x0, vendor_mask: 0x0
+01-04 10:02:22.336  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up_advance: 1386: Sensor Power up success for imx581 sensor_id:0x581, slave_addr:0x34
+01-04 10:02:22.343  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_down_advance: 1428: Power down success for imx581 sensor_id: 0x581, slave_addr: 0x34
+01-04 10:02:22.343  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1334: Probe success for imx581 slot:1,slave_addr:0x34,sensor_id:0x581
+01-04 10:02:22.400  1623  1623 I CAM_ERR : CAM-SENSOR: cam_sensor_update_id_info: 471: vendor_slave_addr:  0x20, vendor_id_Addr: 0x0, vendorID: 0x0, vendor_mask: 0x0
+01-04 10:02:22.440  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up_advance: 1386: Sensor Power up success for ov64b40_tele sensor_id:0x6442, slave_addr:0x20
+01-04 10:02:22.447  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_power_down_advance: 1428: Power down success for ov64b40_tele sensor_id: 0x6442, slave_addr: 0x20
+01-04 10:02:22.447  1623  1623 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1334: Probe success for ov64b40_tele slot:2,slave_addr:0x20,sensor_id:0x6442
+06-25 08:15:39.332  4480  4480 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_sds_enable: 672: SDS Actuator:sem1217s enbale
+06-25 08:15:48.620  3135  3135 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up_advance: 1386: Sensor Power up success for lyt808 sensor_id:0x9186, slave_addr:0x34
+06-25 08:15:48.620  3135  3135 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1418: CAM_ACQUIRE_DEV Success for lyt808 sensor_id:0x9186,sensor_slave_addr:0x34
+06-25 08:15:48.621  3135  3135 I CAM_INFO: CAM-SENSOR: oplus_shift_sensor_mode: 1108: Invalid ov32c slave address
+06-25 08:15:48.633  3135  3135 I CAM_INFO: CAM-SENSOR: cam_sensor_bypass_qsc: 1780: qsc setting write failed before ,need write again
+06-25 08:15:48.670  3135  3135 I CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2374: CAM_ACQUIRE_DEV: 1 Type: CPHY acquire_count: 1 combo: 0 cphy+dphy combo: 0
+06-25 08:15:48.671  3135  3135 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:15:48.671  3135  3135 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:15:48.685  3135  3135 I CAM_INFO: CAM-FLASH: cam_flash_driver_cmd: 92: CAM_ACQUIRE_DEV for dev_hdl: 0x3a0111
+06-25 08:15:48.689  3139  3139 I CAM_INFO: CAM-SENSOR: cam_sensor_handle_res_info: 207: Sensor[lyt808-0] Feature: 0x0 updated for request id: 0, res index: 1, width: 0x1000, height: 0xc00, capability: NORMAL 2PD, fps: 30
+06-25 08:15:48.705  6587  6587 I CAM_INFO: CAM-ISP: __cam_isp_ctx_acquire_dev_in_available: 7610: Acquire success: session_hdl 0xf50200 num_rsrces -16843010 ctx 0 link: 0xffffffff
+06-25 08:15:48.706  6541  6541 I CAM_INFO: CAM-CRM: cam_req_mgr_workq_create: 280: create workqueue thread crm_workq->thread 0000000090878f15 00000000d2748c89
+06-25 08:15:48.708  6541  6541 I CAM_INFO: CAM-ISP: cam_ife_hw_mgr_print_acquire_info: 1776: 6:15:48.695 Acquired Single IFE[2] with [13 pix] [2 pd] [2 rdi] ports for ctx:0
+06-25 08:15:48.708  6541  6541 I CAM_INFO: CAM-ISP: __cam_isp_ctx_acquire_hw_v2: 8055: Acquire success: session_hdl 0xf50200s ctx_type 3 ctx 0 link 0x800313 hw_mgr_ctx 0 is_shdr 0 is_shdr_master 0
+06-25 08:15:48.709  6541  6541 I CAM_INFO: CAM-ISP: cam_isp_blob_csid_dynamic_switch_update: 9720: csid mup value=0, ctx_idx: 0
+06-25 08:15:48.715  3135  3135 I CAM_INFO: CAM-SENSOR: cam_sensor_handle_res_info: 207: Sensor[lyt808-0] Feature: 0x0 updated for request id: 1, res index: 1, width: 0x1000, height: 0xc00, capability: NORMAL 2PD, fps: 30
+06-25 08:15:48.716  3135  3135 I CAM_INFO: CAM-SENSOR: cam_sensor_handle_res_info: 207: Sensor[lyt808-0] Feature: 0x0 updated for request id: 1, res index: 1, width: 0x1000, height: 0xc00, capability: NORMAL 2PD, fps: 30
+06-25 08:15:48.722  6541  6541 I CAM_INFO: CAM-CSIPHY: cam_csiphy_update_lane_selection: 1754: lane_reg_addr: 0x1014, lane_assign: 0x210, lane_enable: 0x2a, delay: 0
+06-25 08:15:48.726  6541  6541 I CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2890: CAM_START_PHYDEV: 1, CSID:2, Type: CPHY, dev_cnt: 1, slot: 0, combo: 0, cphy+dphy: 0, skew_en: 0, sec_mode: 0, Datarate: 5514966666, Settletime: 7000000000
+06-25 08:15:48.726  6541  6541 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1587: 6:15:48.713 CAM_START_DEV Success for lyt808 sensor_id:0x9186,sensor_slave_addr:0x34 num_batched_frames:1
+06-25 08:15:48.726  6541  6541 I CAM_INFO: CAM-FLASH: cam_flash_driver_cmd: 166: CAM_START_DEV for dev_hdl: 0x3a0111
+06-25 08:15:48.761     0     0 I [    C1] CAM_INFO: CAM-ISP: __cam_isp_ctx_sof_in_epoch: 3794: First SOF in EPCR ctx:0 link: 0x800313 frame_id:1 next substate EPOCH
+06-25 08:15:49.347  4480  4480 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_lock: 683: SDS Actuator:sem1217s lock start
+06-25 08:15:49.347  4480  4480 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_power_up: 31: Using default power settings
+06-25 08:15:49.347  4480  4480 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:15:49.349  4480  4480 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:15:49.358  4480  4480 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:15:49.366  4480  4480 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_power_up: 74: actuator Power Up success for cci_device:1, cci_i2c_master:0, sid:0x61
+06-25 08:15:49.746  4480  4480 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_unlock: 846: SDS Actuator:sem1217s unlock start
+06-25 08:15:49.746  4480  4480 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:15:49.746  4480  4480 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:15:49.746  4480  4480 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:15:49.746  4480  4480 I CAM_INFO: CAM-ACTUATOR: oplus_cam_actuator_power_down: 163: actuator Power Down success for cci_device:1, cci_i2c_master:0, sid:0x61
+06-25 08:16:06.723  6678  6678 I CAM_INFO: CAM-CRM: cam_req_mgr_process_flush_req: 3219: Last request id to flush is 307 on link 0x800313
+06-25 08:16:06.723  6678  6678 I CAM_INFO: CAM-ISP: __cam_isp_ctx_flush_req_in_top_state: 6078: Last request id to flush is 307, ctx_id:0 link: 0x800313
+06-25 08:16:06.724  6678  6678 I CAM_INFO: CAM-ISP: __cam_isp_ctx_flush_req_in_top_state: 6095: Stop HW complete. Reset HW next.Ctx_id:0 link: 0x800313
+06-25 08:16:06.732  6678  6678 I CAM_INFO: CAM-CRM: cam_req_mgr_process_flush_req: 3219: Last request id to flush is 307 on link 0x800313
+06-25 08:16:06.751  6678  6678 I CAM_INFO: CAM-CRM: cam_req_mgr_process_flush_req: 3219: Last request id to flush is 307 on link 0x800313
+06-25 08:16:06.753  6678  6678 I CAM_INFO: CAM-CRM: cam_req_mgr_process_flush_req: 3219: Last request id to flush is 307 on link 0x800313
+06-25 08:16:06.762  6678  6678 I CAM_INFO: CAM-CRM: cam_req_mgr_process_flush_req: 3219: Last request id to flush is 307 on link 0x800313
+06-25 08:16:06.763  6678  6678 I CAM_INFO: CAM-CRM: cam_req_mgr_process_flush_req: 3219: Last request id to flush is 307 on link 0x800313
+06-25 08:16:06.765  6678  6678 I CAM_INFO: CAM-CRM: cam_req_mgr_process_flush_req: 3219: Last request id to flush is 307 on link 0x800313
+06-25 08:16:06.772  1669  1669 I CAM_INFO: CAM-SENSOR: cam_sensor_stream_off: 1136: 6:16:6.760 CAM_STOP_DEV Success for lyt808 sensor_id:0x9186,sensor_slave_addr:0x34
+06-25 08:16:06.772  1669  1669 I CAM_INFO: CAM-FLASH: cam_flash_driver_cmd: 181: CAM_STOP_DEV ENTER for dev_hdl: 0x3a0111
+06-25 08:16:06.772  1669  1669 I CAM_INFO: CAM-CSIPHY: cam_csiphy_update_lane_selection: 1754: lane_reg_addr: 0x1014, lane_assign: 0x210, lane_enable: 0x0, delay: 0
+06-25 08:16:06.773  1669  1669 I CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2496: CAM_STOP_PHYDEV: 1, CSID:2, Type: CPHY, slot: 0, Datarate: 5514966666, Settletime: 7000000000
+06-25 08:16:06.773  1669  1669 I CAM_WARN: CAM-ISP: __cam_isp_ctx_process_evt: 8861: Get unexpect evt:1 in acquired state, ctx: 0 on link: 0x800313
+06-25 08:16:06.774  1669  1669 I CAM_INFO: CAM-ISP: cam_ife_mgr_release_hw: 8628: 6:16:6.761 Release HW success ctx id: 0
+06-25 08:16:06.775  6507  6507 I CAM_INFO: CAM-CRM: cam_req_mgr_workq_destroy: 342: stop workqueue thread workq->thread 0000000090878f15
+06-25 08:16:06.798  6505  6505 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:16:06.799  6505  6505 I CAM_INFO: CAM-SENSOR-UTIL: msm_cam_sensor_handle_reg_gpio: 2043: Input Parameters are not proper
+06-25 08:16:06.799  6505  6505 I CAM_INFO: CAM-FLASH: cam_flash_driver_cmd: 97: CAM_RELEASE_DEV for dev_hdl: 0x3a0111
+06-25 08:16:06.803  6505  6505 I CAM_INFO: CAM-SENSOR: cam_sensor_power_down_advance: 1428: Power down success for lyt808 sensor_id: 0x9186, slave_addr: 0x34
+06-25 08:16:06.803  6505  6505 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1501: CAM_RELEASE_DEV Success for lyt808 sensor_id:0x9186, slave_addr:0x34
+06-25 08:16:06.962  3136  3136 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up: 1940: Setup for Main Camera with csiphy index: 4
+06-25 08:16:06.965  3136  3136 I CAM_INFO: CAM-CSIPHY: __csiphy_cpas_configure_for_main_or_aon: 1805: Selecting MainCamera over AON Camera
+06-25 08:16:06.972  3136  3136 I CAM_INFO: CAM-SENSOR: cam_sensor_power_up_advance: 1386: Sensor Power up success for imx615 sensor_id:0x615, slave_addr:0x20
+06-25 08:16:06.972  3136  3136 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1418: CAM_ACQUIRE_DEV Success for imx615 sensor_id:0x615,sensor_slave_addr:0x20
+06-25 08:16:06.973  3136  3136 I CAM_INFO: CAM-SENSOR: oplus_shift_sensor_mode: 1108: Invalid ov32c slave address
+06-25 08:16:06.985  3136  3136 I CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2374: CAM_ACQUIRE_DEV: 4 Type: DPHY acquire_count: 1 combo: 0 cphy+dphy combo: 0
+06-25 08:16:07.035  3132  3132 I CAM_INFO: CAM-SENSOR: cam_sensor_handle_res_info: 207: Sensor[imx615-3] Feature: 0x0 updated for request id: 0, res index: 1, width: 0xcd0, height: 0x9a0, capability: NORMAL , fps: 30
+06-25 08:16:07.039  6880  6880 I CAM_INFO: CAM-ISP: __cam_isp_ctx_acquire_dev_in_available: 7610: Acquire success: session_hdl 0xfc0200 num_rsrces -16843010 ctx 1 link: 0xffffffff
+06-25 08:16:07.056  6869  6869 I CAM_INFO: CAM-CRM: cam_req_mgr_workq_create: 280: create workqueue thread crm_workq->thread 0000000065304b5f 00000000fcb6d202
+06-25 08:16:07.056  3132  3132 I CAM_INFO: CAM-ISP: cam_ife_hw_mgr_print_acquire_info: 1776: 6:16:7.44 Acquired Single IFE[2] with [16 pix] [0 pd] [1 rdi] ports for ctx:1
+06-25 08:16:07.056  3132  3132 I CAM_INFO: CAM-ISP: __cam_isp_ctx_acquire_hw_v2: 8055: Acquire success: session_hdl 0xfc0200s ctx_type 3 ctx 1 link 0x2b030c hw_mgr_ctx 1 is_shdr 0 is_shdr_master 0
+06-25 08:16:07.072  6869  6869 I CAM_INFO: CAM-CSIPHY: cam_csiphy_update_lane_selection: 1754: lane_reg_addr: 0x1014, lane_assign: 0x3210, lane_enable: 0xd5, delay: 0
+06-25 08:16:07.073  6869  6869 I CAM_INFO: CAM-CSIPHY: cam_csiphy_core_cfg: 2890: CAM_START_PHYDEV: 4, CSID:2, Type: DPHY, dev_cnt: 1, slot: 0, combo: 0, cphy+dphy: 0, skew_en: 0, sec_mode: 0, Datarate: 716300000, Settletime: 5600000000
+06-25 08:16:07.073  6869  6869 I CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 1587: 6:16:7.61 CAM_START_DEV Success for imx615 sensor_id:0x615,sensor_slave_addr:0x20 num_batched_frames:1
+06-25 08:16:07.126     0     0 I [    C0] CAM_INFO: CAM-ISP: __cam_isp_ctx_sof_in_epoch: 3794: First SOF in EPCR ctx:1 link: 0x2b030c frame_id:1 next substate EPOCH
+06-25 08:16:11.258  1208  1208 I CAM_WARN: CAM-UTIL: cam_common_util_thread_switch_delay_detect: 165: crm_workq-icp_message_queue cb: cam_icp_mgr_process_cb [camera] delay in schedule detected 41:549030 cur 41:556068

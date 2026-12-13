@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+== snapshot 1 (front streaming since boot 37) ==
+365:          0          0          0          0          0          0          0          0     GICv3 633 Edge      csid0
+366:          0          0          0          0          0          0          0          0     GICv3 635 Edge      csid1
+367:      26694        119          0          0          0          0          0          0     GICv3 463 Edge      csid2
+368:          0          0          0          0          0          0          0          0     GICv3 637 Edge      csid-lite0
+369:          0          0          0          0          0          0          0          0     GICv3 408 Edge      csid-lite1
+378:         13        301          0          0          0          0          0          0     GICv3 458 Edge      CCI0
+379:         55         37          0          0          0          0          0          0     GICv3 459 Edge      CCI1
+380:          0          0          0          0          0          0          0          0     GICv3 460 Edge      CCI2
+381:          0          0          0          0          0          0          0          0     GICv3 509 Edge      CSIPHY0
+382:          1          1          0          0          0          0          0          0     GICv3 510 Edge      CSIPHY1
+383:          0          0          0          0          0          0          0          0     GICv3 511 Edge      CSIPHY2
+384:          0          0          0          0          0          0          0          0     GICv3 480 Edge      CSIPHY3
+385:          0          1          0          0          0          0          0          0     GICv3 154 Edge      CSIPHY4
+386:          0          0          0          0          0          0          0          0     GICv3 121 Edge      CSIPHY5
+== snapshot 2 (+2 min, delta csid2 = 17484) ==
+365:          0          0          0          0          0          0          0          0     GICv3 633 Edge      csid0
+366:          0          0          0          0          0          0          0          0     GICv3 635 Edge      csid1
+367:      44178        119          0          0          0          0          0          0     GICv3 463 Edge      csid2
+368:          0          0          0          0          0          0          0          0     GICv3 637 Edge      csid-lite0
+369:          0          0          0          0          0          0          0          0     GICv3 408 Edge      csid-lite1
+378:         13        301          0          0          0          0          0          0     GICv3 458 Edge      CCI0
+379:         55         37          0          0          0          0          0          0     GICv3 459 Edge      CCI1
+380:          0          0          0          0          0          0          0          0     GICv3 460 Edge      CCI2
+381:          0          0          0          0          0          0          0          0     GICv3 509 Edge      CSIPHY0
+382:          1          1          0          0          0          0          0          0     GICv3 510 Edge      CSIPHY1
+383:          0          0          0          0          0          0          0          0     GICv3 511 Edge      CSIPHY2
+384:          0          0          0          0          0          0          0          0     GICv3 480 Edge      CSIPHY3
+385:          0          1          0          0          0          0          0          0     GICv3 154 Edge      CSIPHY4
+386:          0          0          0          0          0          0          0          0     GICv3 121 Edge      CSIPHY5
+== snapshot 3 (after force-stop + Aperture restart cycle, csid2 = 44178 -> 76469) ==
+365:          0          0          0          0          0          0          0          0     GICv3 633 Edge      csid0
+366:          0          0          0          0          0          0          0          0     GICv3 635 Edge      csid1
+367:      76469        119          0          0          0          0          0          0     GICv3 463 Edge      csid2
+368:          0          0          0          0          0          0          0          0     GICv3 637 Edge      csid-lite0
+369:          0          0          0          0          0          0          0          0     GICv3 408 Edge      csid-lite1
+378:         13        301          0          0          0          0          0          0     GICv3 458 Edge      CCI0
+379:         55         37          0          0          0          0          0          0     GICv3 459 Edge      CCI1
+380:          0          0          0          0          0          0          0          0     GICv3 460 Edge      CCI2
+381:          0          0          0          0          0          0          0          0     GICv3 509 Edge      CSIPHY0
+382:          1          1          0          0          0          0          0          0     GICv3 510 Edge      CSIPHY1
+383:          0          0          0          0          0          0          0          0     GICv3 511 Edge      CSIPHY2
+384:          0          0          0          0          0          0          0          0     GICv3 480 Edge      CSIPHY3
+385:          0          2          0          0          0          0          0          0     GICv3 154 Edge      CSIPHY4
+386:          0          0          0          0          0          0          0          0     GICv3 121 Edge      CSIPHY5

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+        [54 2 35 33 ]
+        [35 2 35 33 ]
+      android.scaler.availableStreamConfigurations (d000a): int32[620]
+        [54 4096 3072 INPUT ]
+        [35 4096 3072 INPUT ]
+        [34 4096 3072 INPUT ]
+        [54 4096 3072 OUTPUT ]
+        [37 4096 3072 OUTPUT ]
+        [36 4096 3072 OUTPUT ]
+--
+        [54 2 35 33 ]
+        [35 2 35 33 ]
+      android.scaler.availableStreamConfigurations (d000a): int32[504]
+        [34 3280 2464 OUTPUT ]
+        [34 3280 2464 INPUT ]
+        [35 3280 2464 OUTPUT ]
+        [35 3280 2464 INPUT ]
+        [33 3280 2464 OUTPUT ]
+        [54 3280 2464 OUTPUT ]
+--
+
+== Camera service events log (most recent at top): ==
+  06-25 08:16:06 : CONNECT device 1 client for package org.lineageos.aperture (PID 6212)
+  06-25 08:16:06 : DISCONNECT device 0 client for package org.lineageos.aperture (PID 6212)
+  06-25 08:15:48 : CONNECT device 0 client for package org.lineageos.aperture (PID 6212)
+  06-25 08:15:39 : ADD device 0, reason: (Device added)
+  06-25 08:15:39 : ADD device 1, reason: (Device added)
+  06-25 08:15:39 : ADD device 2, reason: (Device added)
+  06-25 08:15:39 : ADD device 3, reason: (Device added)
+  06-25 08:15:39 : ADD device 4, reason: (Device added)
+  06-25 08:15:39 : ADD device 5, reason: (Device added)
+== Camera device 1 dynamic info: ==
+  06-25 08:18:53 : Device 1 is open. Client instance dump:
+    Client priority score: 0 state: 2
+    Client PID: 6212
+    Client package: org.lineageos.aperture
+  CameraDeviceClient[1] (0xb400007d5d8771e0) dump:

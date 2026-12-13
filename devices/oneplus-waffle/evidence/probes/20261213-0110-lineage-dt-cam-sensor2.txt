@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+actuator-src
+cam_clk-supply
+cam_v_custom1-supply
+cam_vaf-supply
+cam_vana-supply
+cam_vdig-supply
+cam_vio-supply
+cci-master
+cell-index
+clock-cntl-level
+clock-names
+clock-rates
+clocks
+compatible
+csiphy-sd-index
+eeprom-src
+gpio-no-mux
+gpio-req-tbl-flags
+gpio-req-tbl-label
+gpio-req-tbl-num
+gpio-reset
+gpios
+led-flash-src
+name
+ois-src
+pinctrl-0
+pinctrl-1
+pinctrl-names
+regulator-names
+rgltr-cntrl-support
+rgltr-load-current
+rgltr-max-voltage
+rgltr-min-voltage
+sensor-position-pitch
+sensor-position-roll
+sensor-position-yaw
+status
+
+clock-rates:  01 24 f8 00
+gpio-req-tbl-num:  00 00 00 00 00 00 00 01
+gpio-req-tbl-flags:  00 00 00 01 00 00 00 00
+gpio-req-tbl-label:  43 41 4d 49 46 5f 4d 43 4c 4b 33 00 43 41 4d 5f 52 45 53 45 54 33 00
+gpio-reset:  00 00 00 01
+gpio-no-mux:  00 00 00 00
+gpios:  00 00 00 c5 00 00 00 67 00 00 00 00 00 00 00 c5 00 00 00 6d 00 00 00 00
+cci-master:  00 00 00 00
+csiphy-sd-index:  00 00 00 00
+cell-index:  00 00 00 02
+rgltr-min-voltage:  00 2a b9 80 00 10 c8 e0 00 1b 77 40 00 2a b9 80 00 2a b9 80 00 00 00 00
+rgltr-max-voltage:  00 2a b9 80 00 10 c8 e0 00 1b 77 40 00 2a b9 80 00 2a b9 80 00 00 00 00
+rgltr-load-current:  00 04 93 e0 00 12 4f 80 00 09 27 c0 00 09 27 c0 00 09 27 c0 00 00 00 00
+sensor-position-roll:  00 00 00 5a
+sensor-position-yaw:  00 00 00 b4
+sensor-position-pitch:  00 00 00 00

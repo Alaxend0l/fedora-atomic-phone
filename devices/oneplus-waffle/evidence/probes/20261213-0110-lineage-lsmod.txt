@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+camera              14729216  40 
+leds_qti_flash         40960  1 camera
+qcom_spmi_wled         40960  1 camera
+smmu_proxy_dlkm        24576  1 camera,[permanent]
+synx_driver           110592  2 camera,msm_eva
+usb_f_ccid             36864  2 
+llcc_qcom              49152  5 msm_drm,camera,msm_kgsl,msm_eva,msm_video
+oplus_camera_aw37004    20480  0 
+drm_display_helper    159744  1 msm_drm
+msm_mmrm               53248  4 msm_drm,camera,msm_eva,msm_video
+msm_ext_display        20480  2 msm_drm,hdmi_dlkm,[permanent]
+smcinvoke_dlkm        143360  76 camera,smmu_proxy_dlkm,btpower,hdcp_qseecom_dlkm
+dispcc_pineapple       53248  29 
+dispcc_volcano         32768  0 
+clk_qcom              229376  27 camera,dwc3_msm,msm_kgsl,debugcc_cliffs,debugcc_volcano,msm_video,videocc_volcano,pci_msm_drv,gpucc_cliffs,debugcc_pineapple,gpucc_volcano,msm_mmrm,camcc_volcano,camcc_cliffs,camcc_pineapple,clk_dummy,clk_rpmh,dispcc_pineapple,dispcc_volcano,gcc_pineapple,sdhci_msm,gpucc_pineapple,gcc_cliffs,tcsrcc_pineapple,gcc_volcano,ufs_qcom,videocc_pineapple
+qcom_rpmh              61440  6 msm_drm,camera,clk_rpmh,dcvs_fp,icc_bcm_voter,rpmh_regulator,[permanent]
+crm                    49152  5 camera,pci_msm_drv,icc_bcm_voter,clk_qcom,qcom_rpmh
+qcom_va_minidump       24576  6 qca_cld3_kiwi_v2,msm_drm,ipam,camera,msm_kgsl,gsim
+mem_buf_dev           110592  12 msm_drm,camera,msm_kgsl,msm_eva,msm_video,smmu_proxy_dlkm,qcedev_mod_dlkm,frpc_adsprpc,smcinvoke_dlkm,mem_buf,mem_buf_msgq,qcom_dma_heaps
+qcom_iommu_util        77824  9 qca_cld3_kiwi_v2,msm_drm,ipam,coresight_tmc,camera,msm_kgsl,cnss2,qcom_iommu_debug,arm_smmu,[permanent]
+mdt_loader             20480  8 ipam,camera,msm_kgsl,msm_eva,msm_video,qcom_spss,qcom_q6v5_pas,gunyah_loader
+qcom_scm              131072  43 msm_drm,ipam,camera,msm_kgsl,msm_eva,dmesg_dumper,msm_memshare,msm_hw_fence,coresight_tmc_sec,phy_msm_snps_eusb2,eud,msm_sharedmem,msm_video,qcom_spss,oplus_secure_common,qcom_cpuss_sleep_stats,core_hang_detect,frpc_adsprpc,tz_log_dlkm,ubwcp,hdcp_qseecom_dlkm,coresight_tpdm,gh_panic_notifier,smcinvoke_dlkm,audpkt_ion_dlkm,qcom_q6v5_pas,sdhci_msm,ufs_qcom,qrtr_gunyah,arm_smmu,gunyah_loader,qcom_wdt_core,memory_dump_v2,qcom_dload_mode,pinctrl_msm,qcom_pdc,qcom_dma_heaps,qcom_iommu_util,crypto_qti,secure_buffer,gh_cpusys_vm_mem_access,mdt_loader,gunyah_qcom
+socinfo                49152  6 camera,machine_dlkm,msm_kgsl,frpc_adsprpc,icc_rpmh,ufs_qcom
+kernel_fb              24576  11 camera,oplus_bsp_pogo_keyboard,oplus_chg_v2,oplus_ak09970,oplus_bsp_ist_down,oplus_bsp_mxm_up,oplus_bsp_mxm_down,oplus_bsp_ist_up,oplus_bsp_tri_key,oplus_sensor_feedback,haptic_feedback
+olc                    24576  7 camera,oplus_hbp_core,oplus_bsp_uff_fp_driver,oplus_bsp_tp_common,oplus_bsp_synaptics_tcm2,oplus_chg_v2,oplus_bsp_tri_key
