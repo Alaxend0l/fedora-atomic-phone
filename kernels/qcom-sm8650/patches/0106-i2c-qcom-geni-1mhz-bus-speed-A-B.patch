@@ -1,0 +1,65 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0106] i2c: qcom-geni: run adapters at vendor i2c_speed 1000 kHz (A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0105 (7803890) closed the last sensor-side vendor-NAMED cell
+other than bus speed: the write id 0x20 is absent on this
+module (probe EIO at the detect gate). The 0105 research
+note (5893ea5) pinned the remaining named cell:
+'.i2c_speed = 1000' (imx615-mtk.c :228, kHz), passed to
+every vendor transfer (iWriteRegI2C :337 via :704/:744),
+while fap runs the geni I2C adapter at the DT
+clock-frequency (400 kHz).
+
+First HOST-side variable of the ledger: gi2c->clk_freq_out
+is overridden to 1000000 Hz right after the DT read in
+geni_i2c_probe (:1200); i2c_geni_se_configure_clock
+re-programs the SE divider at runtime-resume. Applies to
+all geni buses, so the rear ov64b gate (bus 6) doubles as
+the FM+ capability gate: exact C5 rear frames prove the SE
+generation reaches 1 MHz before the front run 71 is
+meaningful; a rear probe/transfer failure is itself the
+named negative that this host cannot run the vendor speed
+(revert the backed-up ko + owner reboot, no flash).
+
+0105 (i2c addr 0x20, named negative) is DROPPED from the
+series so imx615.ko re-grounds to the byte-identical 0104
+baseline (3357502b) - the run-to-run single-variable chain
+stays clean.
+
+Gate: rear ov64b C5 first (FM+ proof), then 0098 script
+(139b87bd) as run 71. DELTA csid4 > 1 + raw > 0 B -> bus
+speed was the missing cell; +1/0 B -> every vendor-NAMED
+cell on both sides is closed and the search moves to
+non-named ground or pivots.
+diff --git a/drivers/i2c/busses/i2c-qcom-geni.c b/drivers/i2c/busses/i2c-qcom-geni.c
+index ef48ab3..5d42d51 100644
+--- a/drivers/i2c/busses/i2c-qcom-geni.c
++++ b/drivers/i2c/busses/i2c-qcom-geni.c
+@@ -1204,6 +1204,25 @@ static int geni_i2c_probe(struct platform_device *pdev)
+ 		gi2c->clk_freq_out = I2C_MAX_STANDARD_MODE_FREQ;
+ 	}
+ 
++	/* FAP 0106 A/B (first HOST-side bus-speed variable of the
++	 * ledger): the vendor names the sensor I2C speed directly
++	 * - .i2c_speed = 1000 (imx615-mtk.c :228, kHz; passed to
++	 * every iWriteRegI2C/iBurstWriteReg_multi call :704/:744)
++	 * - while fap runs the geni I2C adapter at the DT
++	 * clock-frequency (400 kHz on buses 3/6; 0105 research
++	 * 5893ea5 pinned this as the last vendor-NAMED un-A/B'ed
++	 * cell after 0105 closed the address axis at the probe
++	 * gate, 7803890). Override clk_freq_out to 1000000 Hz
++	 * after the DT read: the SE clock divider re-programs at
++	 * runtime-resume (i2c_geni_se_configure_clock). Applies
++	 * to ALL geni buses, so the rear ov64b gate (bus 6) is
++	 * part of the gate: exact C5 frames prove the 1 MHz FM+
++	 * mode works on this SE generation before the front run;
++	 * rear probe/transfer failure = named negative that the
++	 * host SE cannot reach the vendor speed (revert ko +
++	 * reboot, no flash). */
++	gi2c->clk_freq_out = 1000000;
++
+ 	gi2c->irq = platform_get_irq(pdev, 0);
+ 	if (gi2c->irq < 0)
+ 		return gi2c->irq;
