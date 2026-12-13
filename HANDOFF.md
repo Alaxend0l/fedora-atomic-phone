@@ -2926,7 +2926,7 @@ snapshot + reboot.**
   shutdown - racy mid-shutdown bite before UFS flush
   (`bootstatus = 0` caveated: driver may not implement
   WDIOF_CARDRESET). Reversible A/B candidate: blacklist
-  `gunyah_wdt`. **REPAIR DONE (boot 26, owner-approved):
+  `gunyah_wdt`. **REPAIR DONE (boot 26, owner-approved):**
   offline `e2fsck -f -y` exit 1 - damage localized to
   `/phone/.cache/mesa_shader_cache/84` (torn dir entries,
   2 inodes to lost+found); needed cancel-queued-job +
@@ -2939,14 +2939,24 @@ snapshot + reboot.**
   boots 25+26**: chronic fap_boot/display bring-up
   suspect (headless A/B unaffected).** Disk ko
   already reverted to `87f9dfed` from the workstation copy
-  (md5 verified) — **ONE owner reboot pending** restores
-  the `0x10` baseline + console (fap-home stays unmounted
-  until the owner-approved offline `e2fsck` repair). **Owner-queued
-  next A/Bs: 0111 = host `link_freq`/`Datarate` (358.15
-  MHz/716300000 vs fap 840000000), 0112 = CSIPHY4
-  `timer_clk_rate` 400 MHz (re-ground 0079's 480 against
-  6.1 `clk_summary`), 0113 = mode row width 3280 (QC
-  `0xcd0` row vs `mode_3264x1856`).**
+  (md5 verified) and boot 26 restored the `0x10` baseline
+  + fap-home (console still black - see fb0 note).
+  **0111 BUILT+STAGED 2026-12-13 ~19:55: 64-patch build
+  `1797186927` (`applied: 0111` log line 64; imx615.ko
+  `0e785df7` live, 0108 live `87f9dfed` saved as
+  `/home/phone/imx615-0108-live.ko`; `qcom-camss
+  ad85b9d5` + on-disk `ov64b e82325d0` untouched - note
+  the 64-patch build's ov64b ko hashed `d4d39664` but was
+  NOT staged, rear gate baseline intact). OWNER REBOOT
+  PENDING -> boot 27 run 74: `0098-stream-2448-row-cells.sh`
+  (`139b87bd`); readout = CSIPHY/CSID timing words under
+  `link_freq=358150000` (cfg0/`en_vc`/`rx` + frame bytes)
+  vs the 0108 `840000000`/`cfg0=0x00532103` +1/0 B
+  signature; rear gate C5 first (bind-only recovery if
+  `-110`). Then 0112 = CSIPHY4 `timer_clk_rate` 400 MHz
+  (re-ground 0079's 480 against 6.1 `clk_summary`),
+  0113 = mode row width 3280 (QC `0xcd0` row vs
+  `mode_3264x1856`).**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
