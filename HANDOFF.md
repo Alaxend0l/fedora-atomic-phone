@@ -2184,6 +2184,30 @@ snapshot + reboot.**
   rail sequencing TIMING, or a vendor-only register). Next
   named: s2/s3/s4/s5/s7 bit decoding, vendor-DT front
   triad/clock triplet mining.
+- **0085 vendor-DT front mining + live re-probe HW Version
+  (2026-12-13, boot 5, no reboot): `evidence/probes/
+  20261213-0085-vendor-dt-front-mining-and-hwver.md`.**
+  From the same 2026-12-12 slot-A decompile: vendor declares
+  front CSIPHY4 `qcom,csiphy-v2.2.0` vs working rear CSIPHY0
+  `qcom,csiphy-v2.2.0-enhance` (only per-PHY compatible
+  asymmetry; CSIPHY1 even `-enhance4wide`) — NEW named
+  vendor-side difference. But the live silicon, captured via
+  dyndbg + platform re-probe (`qcom-camss` DASH dir, then i2c
+  sensor re-bind), prints `CSIPHY 3PH HW Version = 0x00000000`
+  on ALL four power paths — same revision front and rear, so
+  the 'different silicon revision' branch is CLOSED; what
+  remains is which extra writes the downstream -enhance path
+  performs (needs the vendor's own streaming session — the
+  proposed slot-A LineageOS capture). Cell comparison:
+  camcc MCLK id 0x68, reset GPIO 7, i2c 0x10, eeprom 0x54 all
+  MATCH; vendor has NO DT lane cells at all (closed CAMX XML
+  owns triads) so no 'vendor-DT triad triplet' exists to copy.
+  Re-probe pitfalls pinned: double unbind/bind duplicates
+  media entities and un-enables csiphy→csid links (front
+  STREAMON -1 EPIPE); i2c re-bind of imx615+ov64b restores
+  the graph WITHOUT reboot (rear gate exact `+11`/201098240 B
+  afterwards). Live ko stays fccb8c3e; boot-6 reboot optional
+  for a clean entity table.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack

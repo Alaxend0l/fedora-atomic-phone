@@ -91,7 +91,8 @@ Named follow-ups (ranked):
    ACKed.**
 2. Decode s2/s3/s4/s5/s7 semantics from our own register-name
    sources; re-dump at finer sample spacing if a brief-activity
-   hypothesis survives.
+   hypothesis survives. (hw_version half of this item CLOSED
+   by 0085: identical 0x00000000 on every power path.)
 3. Vendor-DT front triad/clock triplet mining (C6 items).
 
 == CCI ACK audit (follow-up 1, same boot 5, live ko) =====================
