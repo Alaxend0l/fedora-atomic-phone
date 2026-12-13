@@ -3107,6 +3107,49 @@ snapshot + reboot.**
   imx809/s5k3p9) - rear init lives in
   `com.qti.sensor.ov64b40.so`; rear already C5 PASS, no
   action, .so rodata mining stays a candidate.**
+- **0114 BUILT+STAGED 2026-12-13 ~23:20: patch `54db52c`
+  (single hunk `{ 0x0114, 0x03 } -> { 0x0114, 0x01 }` in
+  `mode_3264x1856_regs` ONLY - the row 0113's adapted
+  `3280x1856` set-format script binds; the `2448` row's
+  identical `0x0114 0x03` left untouched = single variable;
+  `init_regs` never writes `0x0114`), hunk diff-generated on
+  the 66-patch replayed mini-vm volume tree (`index
+  8716823..e9a3d47`, `8716823` = post-0113 blob; diff md5
+  `1c057b74`, `APPLY-CHECK-OK` on the 66-patch state; patch
+  file md5 `a12ecb5e` both sides, series `aca1c008` 67
+  entries both sides). 67-patch build `1797194658`
+  (`applied: 0114` log line 67 of 67, waffle-wait exit 0):
+  live `imx615.ko 78b43bd3 -> d3ae74fa` (prior live saved
+  `/home/phone/imx615-0113-live.ko 78b43bd3`, reversible);
+  on-disk `qcom-camss 08c1b5c7` UNTOUCHED (build's
+  `4441000a` NOT staged - same single-variable precedent as
+  the never-staged `ov64b d4d39664`), `ov64b e82325d0`
+  unchanged (this build's ov64b output happens to equal
+  live `e82325d0`). Evidence base: 0110 decode
+  `20261213-0110-lineage-imx615-pb-decoded-writes.txt`
+  names `0x0112/0x0113/0x0114 = 0A,0A,01` in the vendor's
+  3280x2464 row; `0x0112/0x0113` already match mainline,
+  `0x0114 0x03` is the Sony clock-lane timing byte
+  contradiction - silent-lane class, strongest of the four
+  new cells (`0x3246/47 89-vs-81`, `0x3F14 00-vs-01`,
+  `0x3F80/81 0384-vs-00A0` remain queued).
+  **OWNER REBOOT PENDING -> boot 30 run 77: `uptime -s`
+  fresh RTC + disk ko md5 `d3ae74fa` + `initstate live`,
+  cold-boot ov64b `-110` check + bind-only recovery
+  (re-scp `/tmp/ov64b-recover.sh` - tmpfs!), rear gate C5
+  FIRST, then `/home/phone/0113-stream-3280-row-cells.sh`
+  (md5 `d59dfe8a`, already staged); readout = CSID4
+  `cfg0`/`en_vc`/`rx` + raw bytes vs the identical
+  0111/0112/0113 `+1`/0 B signature. Replay-workflow
+  pitfalls pinned while generating the hunk: (a) the
+  series-replay tree needs `git add -A && git commit`
+  before `git diff` (else the diff captures the whole
+  66-patch uncommitted state); (b) `reset --hard` alone
+  leaves untracked new files from prior replays
+  (`tfa9874.c: already exists`) - `git clean -fdq` after
+  reset; (c) the build container's `/tmp` is NOT the
+  host's - mount an output dir (`-v /tmp/0114-out:/out:z`)
+  to retrieve the generated diff.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
