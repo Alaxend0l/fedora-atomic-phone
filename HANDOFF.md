@@ -2715,6 +2715,21 @@ snapshot + reboot.**
   `imx615-mtk.c`. Decision point: probe (i)/(ii) or declare
   the register/timing search closed and pivot (Waydroid
   re-test, sensors, C6).**
+- **0105 BUILT+STAGED 2026-12-13 ~18:35: 61-patch build
+  `1797179839` (`applied: 0105` at log line 61, ko
+  `4f8be019`, `qcom-camss ad85b9d5` byte-identical); live
+  swapped, prior saved as `/home/phone/imx615-0104-live.ko`
+  (`3357502b`, reversible). OWNER REBOOT PENDING — then disk
+  ko md5 + `initstate live`, rear gate, run
+  `/home/phone/0098-stream-2448-row-cells.sh` (`139b87bd`) as
+  run 70. **Gate inside the run itself: if `imx615 3-0010`
+  fails to probe (`failed to find sensor`) at `0x20`, that
+  is the named negative — the module's second alias is
+  absent and the address axis closes without a stream.** If
+  probe succeeds: `DELTA csid4 > 1` + `raw > 0 B` -> `0x20`
+  was the missing alias; faithful `0x0303=0x04` readbacks +
+  `+1`/0 B -> address axis CLOSED, leaving only host-side
+  `i2c_speed 1000` (`:228`) as the last vendor-named cell.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
