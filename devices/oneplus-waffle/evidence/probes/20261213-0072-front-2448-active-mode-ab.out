@@ -1,0 +1,94 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Run 50 - probe 0072: vendor-matching 3264x2448 mode row as the ACTIVE front mode (A/B, zero-rebuild)
+Date: 2026-12-13 (same boot as run 49: Dec 13 07:36 local, slot b, 7.4.0-rc3-fap-waffle+)
+Ko: qcom-camss.ko efcb86f026d550f3c8d7169e7e3b71fbfde5d954bfa661e3eb217ce310cc5aca (0071, byte-identical to run 49)
+    imx615.ko    026b3d01bb3ebb060f00d0044295c27712cc674f441b2a4986148a8f24ed5aaa (0070, byte-identical)
+    ov64b.ko     56a18a72cfb07c1d6b74debb3c66c8a2ae82e402027549245a221b3416733152 (unchanged)
+Script: /home/phone/0072-front-2448-mode.sh md5 973078e7a8cd06e44ae48978d1f123fd
+        (repo devices/oneplus-waffle/evidence/probes/0072-front-2448-mode.sh; the
+        0064 script also re-synced in-repo to the live dynamic-SEN copy 0f093c14)
+Method: NO patch, NO ko swap, NO reboot, NO flash. Same live boot as run 49; all
+        three ko sha256 re-verified before streaming. The ONLY variable is the
+        requested media-ctl/v4l2 format: 3264x1856 -> 3264x2448, which selects
+        supported_modes[0] (reg_list mode_3264x2448_regs, imx615.c :412) instead
+        of supported_modes[1] (mode_3264x1856_regs :490). DTB unchanged
+        (1c2b49ef/50455726, <0 840000000> + <19200000>). dyndbg re-armed after
+        the 07:56 waydroid-container-side events (file camss/* +p; imx615 keeps
+        its cmdline-borne imx615.dyndbg=+p fallback - zero entries in
+        dynamic_debug/control, same as every prior run).
+
+== Verdict: 0072 CLOSED NEGATIVE (candidate (2) of the run-49 ranking) ==========
+Running the vendor-matching 2448 row as the active mode changes NOTHING: the
+front attempt produces the byte-identical failure signature of runs 44-49.
+
+Format negotiation (journal 08:04:27):
+  msm_vfe0_video0: format is (3264x2448 pRAA little-endian (0x41415270)/1p field:1), trying (3264x2448 ...)
+  - the 2448x3264 request propagated through rdi0 -> csid4 -> imx615 with no
+    -32/-EPIPE link_validate failure (media-ctl set-format lines at :45/:46/:47
+    of the script all took; dynamic SEN resolved 3-0010 this boot).
+
+Sensor side (proves WHICH row latched):
+  imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+  - 0x0303=0x02 reached natively: the 2448 row spells {0x0303, 0x02} as a SINGLE
+    write (:449, no duplicate pair), unlike the 1856 row's 0x04-then-0x02
+    workaround pair (:527-:528, 0058). Combined with the mode diff (2448
+    carries 0x0305=0x04 native at :453 and 0x0310=0x01 at :460, the two cells
+    0070 had to patch INTO the 1856 row at :529/:539), this confirms
+    supported_modes[0] is the row that was written and latched - the sensor
+    streams.
+
+CSIPHY4 side (same 0071 dumps, same values):
+  enable settle: link_freq=840000000 timer_clk=400000000 settle_cnt=0x1d cphy=1
+  CSIPHY4 enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a ctrl7=0x7a
+  enable cphy-rate trace: every Ln0/Ln1/Ln2 word flips from 0x0 to the
+  rate_regs_sm8650_cphy_1200 table value in table order (0268=f1 first, then
+  0294=1, 0278=45, 0288=20, 026c=5, 028c=37, 0270=3, 0274=3 per lane, lanes
+  enabled sequentially Ln0->Ln1->Ln2) - identical write sequence to run 49.
+  disable cphy-rate re-read: all three lanes 0268=f1 026c=5 0270=3 0274=3
+  0278=45 0288=20 028c=37 0294=1 settle08=0 settle0c=35 - static again.
+
+CSID4 side (the fault face, unchanged):
+  CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4 (at 08:04:27 AND at 08:04:42 re-configure)
+  CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+  CSID4 isr rdi0-status: 0x00000000
+  clean disable: site-70/71/72 csiphy_lanes_disable irq-status0: b0=0x0
+
+Interrupts + payload:
+  BEFORE: csid0=22 csid1=2 csid2=2 csid3=0 csid4=3
+  AFTER:  csid0=22 csid1=2 csid2=2 csid3=0 csid4=4
+  DELTA csid4 = +1 (the reset-done word alone), csid0/1/2/3 = 0
+  raw 0 bytes
+
+Rear control (same boot, /home/phone/rear-verify-sfmt.sh, 08:05:25-08:06:22):
+  ov64b 6-0010: csid0 irq 22 -> 33 (delta 11), raw 201098240 bytes  PASS
+  lyt808 5-001a csid1 +1/0 B, imx581 4-001a csid2 +1/0 B (unbound sensors, expected)
+  front imx615 3-0010: csid4 4 -> 5 (delta 1), raw 0 bytes (second cumulative +1)
+
+== Why this is a real closure, not a repeat ====================================
+The mode-table audit (20261212-imx615-mode-table-audit.out :57-65) showed the
+1856 row deviating from the vendor setting on FOUR timing cells - 0x0307
+tree=0xf9 vs ven=0x24, 0x030d 0x13 vs 0x06, 0x030e 0x04 vs 0x01 - plus the
+0x0305/0x0310 gaps 0070 patched in. The 2448 row matches the vendor VERBATIM
+on every one of those cells. If any of those deviating values (line/frame
+length siblings, prep_delay, csid setup/hold) were what kept C-PHY packets
+from being accepted, the 2448 row would have streamed. It did not: settle,
+rate words, ctrl words, configure-rx, ISR words, IRQ deltas and raw byte
+count are all byte-identical between the two rows.
+
+=> The four deviating 1856 timing cells are CLOSED as the fault. The sensor
+   Tx-side mode-row axis is now exhausted across BOTH in-tree rows (2448
+   native + 1856 0070-patched), both at the same 840 MHz DTB-grounded
+   frequency, with the host physical layer proven verbatim (0071).
+
+Remaining fault surface (ranked):
+  (a) the untested 0059 i<2 enable-loop cap (csiphy_lanes_enable :1842, cap
+      :1887; lane_mask=0x07 comes from the separate is_cphy branch
+      :1889-1890) - cheapest ko-only A/B, still unprobed;
+  (b) the CSID4 rx path accepting a settled C-PHY link (cfg0=0x01502102
+      decode vs the 2.1.2 status map / vendor 340 config);
+  (c) stream-time regulator/XCLK sequencing between settle and s_stream.
+  Unprobed neighbor cells 0x0210=0x00/0x0214=0x09 (:1617-1618) stay noted.
+
+Restore state: unchanged from run 49 - qcom-camss.ko.bak-run48 (bf109520) on
+the phone remains the restore ko if a later A/B demands it; this run needed no
+ko or DTB change at all.

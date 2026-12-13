@@ -1842,6 +1842,33 @@ snapshot + reboot.**
   or (3) stream-time regulator/XCLK sequencing, plus the 0059
   cap as a cheap ko-only A/B. Restore: `qcom-camss.ko.bak-run48`
   (`bf109520`) + reboot.
+- **0072 run 50 MEASURED - CLOSED NEGATIVE (2026-12-13,
+  `probes/20261213-0072-front-2448-active-mode-ab.out`):** the
+  run-49 candidate (2) - the vendor-matching `3264x2448` row as
+  the ACTIVE mode - tested ZERO-rebuild on the run-49 boot
+  (camss `efcb86f0`/imx615 `026b3d01`/ov64b `56a18a72` re-sha'd,
+  no patch/ko swap/reboot/flash; script
+  `0072-front-2448-mode.sh` md5 `973078e7`, the only variable is
+  the media-ctl format 1856->2448 selecting `supported_modes[0]`).
+  The 2448 row matches the vendor VERBATIM on every cell the
+  1856 row deviates on (audit :57-65: `0x0307=0x24` vs `0xf9`,
+  `0x030d=0x06` vs `0x13`, `0x030e=0x01` vs `0x04`, plus native
+  `0x0305=0x04` :453/`0x0310=0x01` :460 the 0070 patch added at
+  :529/:539). Journal proves the row latched (`format is
+  (3264x2448 pRAA...)`, `readback 0x0100=0x01 0x0303=0x02` via
+  the SINGLE native `:449` write, no 0058 duplicate pair) and
+  every CSIPHY4/CSID4 word is byte-identical to run 49 (settle
+  `0x1d`/`53`, rate words verbatim in table order,
+  `cfg0=0x01502102`, `top=0x1 rx=0 buf_done=0`, `rdi0-status=0`,
+  `csid4=+1`, raw 0 B); rear control `+11`/201098240 PASS same
+  boot. So the four deviating 1856 timing cells are CLOSED as
+  the fault, and the sensor mode-row axis is exhausted on BOTH
+  in-tree rows at 840 MHz. Remaining surface, ranked: (a) the
+  0059 `i<2` enable-loop cap (`:1887`) - cheapest ko-only A/B,
+  still unprobed; (b) the CSID4 rx path accepting a settled
+  link; (c) stream-time regulator/XCLK sequencing. No restore
+  needed (nothing changed on disk); `qcom-camss.ko.bak-run48`
+  stays staged.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
@@ -2257,7 +2284,7 @@ rewrite slot b. Re-enable: `adb shell pm enable org.lineageos.updater`.
 | Cameras, USB‑C headset | built in `oneplus12-hw`, untested |
 | GPS | `qmicli --loc-start` → QMI GeneralError; untested via ModemManager |
 | SMS, data, calls | need a SIM; call audio + VoLTE missing; never rely on it for emergency calls |
-| Waydroid | **runs, with internet**; density 480 (`waydroid_base.prop`); "Stop Waydroid" launcher. Android storage **fixed** (waydroid#2453, OMX HAL removed via the vendor overlay, `fap-waydroid-omx-fix` before each container start, b1b1dac). History: (MediaProvider's ExternalStorageService times out in StorageUserConnection; browser downloads crash, Files hangs). Tried: session/container restarts (worked once briefly), `persist.sys.fuse=false` (Android 13 ignores it), `persist.sys.fuse.passthrough.enable=false` (no change). Next: MediaProvider/FuseDaemon logcat with `-v threadtime` from session start, compare FUSE ioctls (Android passthrough vs mainline backing-file API), try the Waydroid image's newer build. Earlier: (Rust binder; policy routing + legacy xtables for netd, oneplus12-dualboot 1616cdb; boot_b sha `d01416bd…` from `fap-build/waffle/install-waydroid-net/`) |
+| Waydroid | **runs, with internet**; density 480 (`waydroid_base.prop`); "Stop Waydroid" launcher. **Bootloop fixed 2026-12-13:** after the c1 `fap_home` migration the restore kept Android-uid **dir** ownership but flattened **files** to `phone`, so keystore2 (uid 1017) hit `open(/data/misc/keystore/persistent.sqlite) errno 13` (`[SQLITE3] 14 os_unix.c:43467`) → Rust `unwrap()` panic → `LockSettingsService AssertionError: 4` killed `system_server` (113 keystore2 cores in `coredumpctl`) → container re-launched every ~4 min (`Starting up container` at 07:46:32/07:50:37). Fix: `chown 1017:1017` on that one 0600 file + `systemctl restart waydroid-container` (07:56:46) — `boot_completed=1`, zero new cores. Latent sibling: `misc/vpn/vpnprofilestore.sqlite` (`phone:phone 0600` under `phone:1016 0770`); 1458 `phone`-owned files vs 132 numeric under `data/` show the migration flattened ownership generally. | Android storage **fixed** (waydroid#2453, OMX HAL removed via the vendor overlay, `fap-waydroid-omx-fix` before each container start, b1b1dac). History: (MediaProvider's ExternalStorageService times out in StorageUserConnection; browser downloads crash, Files hangs). Tried: session/container restarts (worked once briefly), `persist.sys.fuse=false` (Android 13 ignores it), `persist.sys.fuse.passthrough.enable=false` (no change). Next: MediaProvider/FuseDaemon logcat with `-v threadtime` from session start, compare FUSE ioctls (Android passthrough vs mainline backing-file API), try the Waydroid image's newer build. Earlier: (Rust binder; policy routing + legacy xtables for netd, oneplus12-dualboot 1616cdb; boot_b sha `d01416bd…` from `fap-build/waffle/install-waydroid-net/`) |
 | Suspend | disabled on purpose (`AllowSuspend=no`); staged test plan in POWER.md |
 | Alert slider | needs a new driver (MXM1120 hall sensors), plan in POWER.md |
 | Spontaneous resets | 2 tonight (sensors test; telephony build idle), cause unknown |

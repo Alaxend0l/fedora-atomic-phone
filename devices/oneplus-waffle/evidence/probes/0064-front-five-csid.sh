@@ -36,7 +36,11 @@ for c in 0 1 2 4; do
   media-ctl -l "\"msm_csiphy$c\":1->\"msm_csid$c\":0[0]" 2>/dev/null
 done
 sleep 1
-media-ctl --set-format '"imx615 3-0010":0 [SRGGB10_1X10/3264x1856 field:none]' 2>/dev/null
+# run 47b fix: the i2c bus number shifts across boots (3-0010 on
+# runs 40-46/47a, 7-0010 on 47b) - resolve the entity name from the
+# graph instead of hardcoding, else this set-format silently no-ops.
+SEN=$(media-ctl -p 2>/dev/null | grep -oE 'imx615 [0-9]+-0010' | head -1)
+media-ctl --set-format "\"${SEN}\":0 [SRGGB10_1X10/3264x1856 field:none]" 2>/dev/null
 media-ctl -l '"msm_csiphy4":1->"msm_csid4":0[1]'
 media-ctl -l '"msm_csid4":1->"msm_vfe0_rdi0":0[1]'
 media-ctl --set-format '"msm_csid4":0 [SRGGB10_1X10/3264x1856 field:none]' 2>/dev/null
