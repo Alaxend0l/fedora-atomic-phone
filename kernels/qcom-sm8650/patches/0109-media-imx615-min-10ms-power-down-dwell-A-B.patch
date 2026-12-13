@@ -1,0 +1,27 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0109] media: imx615: floor power_off dwell at 10 ms (vendor-named retry gap), A/B
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index c9dd22b..5f9c831 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -1397,6 +1397,17 @@ static int imx615_power_off(struct device *dev)
+ 	regulator_bulk_disable(ARRAY_SIZE(imx615_supply_names),
+ 			       imx615->supplies);
+ 
++	/* 0109 A/B: vendor-named minimum power-down dwell. The
++	 * 0110 LineageOS 6.1 CamX observation pins the retry
++	 * gap: power_down_advance .264 -> power_up_advance .274
++	 * = 10 ms, and STOP_PHYDEV -> power_down_advance =
++	 * 16 ms (20261213-0110-lineage-cam-logcat-extract.txt).
++	 * fap 0105 hot-reload -5 NAK at 0x20 had only 1-2 ms
++	 * XCLR-low; floor the dwell at 10 ms so the next
++	 * power_on (probe detect at 0x20) meets the vendor
++	 * power-down timing. */
++	msleep(10);
++
+ 	return 0;
+ }
+ 
