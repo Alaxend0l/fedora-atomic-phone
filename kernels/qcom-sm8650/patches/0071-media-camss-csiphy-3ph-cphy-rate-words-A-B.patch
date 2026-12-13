@@ -1,0 +1,169 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: camss: csiphy-3ph-1-0 dump named SM8650 C-PHY per-lane rate words (A/B 0071)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Runs 40-48 closed every frequency spelling on BOTH sides of the
+link (host ko menu/:421 window/DTB cell 455/1050/840, runs
+36/46/47; sensor INCLK 19.2, run 46; sensor mode row
+vendor-verbatim, run 48) with the signature byte-equivalent
+throughout: CSIPHY4 settles (settle_cnt=0x1d, ctrl0=0xe) yet
+CSID4 sees zero packets (top=0x1 rx=0 buf_done=0, csid4 +1,
+raw 0 B). The remaining ranked surface (0070 evidence file) is
+the C-PHY PHYSICAL LAYER between settle and packets.
+
+Prior physical-layer probes covered only STATUS words: 0035
+(3ph-status0 r0 0x0340+lane*0x400 = 0x0), 0036 (named
+cphy_lane_status 0x0358/0x0758/0x0B58 = 0x0 at BOTH enable and
+disable, even on the streaming ov64b), 0037/0039 (0xb0 block +
+named 0x10B0+4n bank n=0..10: front latches b0=0x4 during
+lanes_enable, b1=0x1 b3=0x20 b6=0x4 b8=0x82 b9=0x40 at
+disable; rears b1=0x20 b4=0x24 b6=0x80 - all raw latches, none
+named). NEVER probed: the CONFIGURED side - the named SM8650
+C-PHY per-lane rate/tuning/settle words written by
+csiphy_gen2_config_lanes from the in-tree tables
+rate_regs_sm8650_cphy_1200 (:1590-1627, selected at
+link_freq<=1200000000, the 840 MHz path),
+rate_regs_sm8650_cphy_1500 (:1629-1666),
+rate_regs_sm8650_cphy_2500 (:1668) and lane_regs_sm8650_cphy
+(:1518): per-lane 0x0268/0x026c/0x0270/0x0274/0x0278/0x0288/
+0x028c/0x0294 (Ln0), 0x0668..0x0694 (Ln1), 0x0a68..0x0a94
+(Ln2) plus per-lane settle 0x0208/0x020c, 0x0608/0x060c,
+0x0a08/0x0a0c (SETTLE_CNT_HIGHER/LOWER_BYTE cells, written
+with settle_cnt=0x1d=29 at 840 MHz; the 1500 table spells 0x2e
+- the table constants pin the band choice). Upstream's 2.1.2
+map (20261212-research-csiphy-2x-status-map.out) names the
+global block these sit beside (CTRLn=0x1000+4n: CTRL5=0x1014
+CLK_ENABLE bit7 - our 0x2a print carries bit7 set; CTRL6=0x1018
+PWRDN_B; CTRL7=0x101C CONTROL=0x7a - matching the printed
+ctrl7=0x7a at offset 0x800+0x1c; vendor 2.3.0 globals
+{0x1000,0x0E} = the printed ctrl0=0x0e).
+
+0071 = one read-only observable: dump those named per-lane
+words at the two established sample points - immediately after
+the rate-regs loop in csiphy_gen2_config_lanes (enable side;
+the loop body only runs when is_cphy, :1757-1758) and at the
+end of csiphy_lanes_disable (guarded by is_cphy, mirroring
+0035/0036's post-stream-off point). If the reads return the
+table values verbatim, the host's C-PHY physical-layer
+programming is proven present on the wire and the fault moves
+irrevocably to the sensor's Tx side or the CSID rx path; if any
+word reads back different (0x0270=0x03 vs 0x00 band bit,
+0x0268=0xf1, 0x0288=0x20, settle 0x020c), the HW overrode or
+ignored the band choice - a new named host-side cell to fix.
+
+No behavior change: read-only dev_info, zero new writes; the
+0048 site-27/28 and site-72 prints stay byte-identical around
+the insertion points. Everything else is the run-48 boot:
+0069 host 840 trio, 0068 INCLK, 0070 completed 1856 row,
+0063 v2 diagnostics, 0061 v3 bus-type <1> + data-lanes <0 1 2>,
+0059 2-lane enable-loop cap (i < 2, :1887 - lane_mask 0x07
+comes from the separate is_cphy branch :1889-1890; the cap
+itself stays a separate untested axis).
+
+Gate: ko-only batch (no dtsi cell) - ko swap + reboot, NO
+flash; boot keeps DTB 1c2b49ef/50455726 (<0 840000000> +
+<19200000>). Observables: new 'CSIPHY4 enable cphy-rate' +
+'CSIPHY4 disable cphy-rate' lines (Ln0/Ln1/Ln2 words above);
+unchanged: 'enable settle: link_freq=840000000 settle_cnt=
+0x1d', 'CSIPHY4 enabled: ctrl0=0xe ctrl5=0x2a ctrl7=0x7a',
+CSID4 top/rx/buf_done, 0064 five-CSID csid4, raw bytes; rear
+control +11/201098240 unchanged (its own cphy-rate lines give
+the streaming-reference values of the same words for the first
+time).
+
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1788,11 +1788,48 @@
+ 	dev_info(csiphy->camss->dev,
+ 		 "CSIPHY%d site-28 %s irq-status0: b0=0x%x\n",
+ 		 csiphy->id,
+ 		 __func__,
+ 		 readl_relaxed(csiphy->base + 0x10B0));
++	/* FAP 0071 diagnostic (read-only): named SM8650 C-PHY
++	 * per-lane rate/tuning/settle words (rate_regs_sm8650_cphy_*
++	 * :1590-1666 + the 0x0208/0x020c-style SETTLE cells) read
++	 * back immediately after the rate-regs loop - the CONFIGURED
++	 * physical-layer side of the settle-without-packets wall,
++	 * never dumped by 0035 (3ph-status0)/0036 (cphy_lane_status)/
++	 * 0037+0039 (0xb0/0x10B0 status banks). Loop reached only
++	 * when is_cphy (:1757-1758 guard). 840 MHz takes the
++	 * <=1200000000 band: expect 0x0268=f1 0x026c=05 0x0270=03
++	 * 0x0274=03 0x0278=45 0x0288=20 0x028c=37 0x0294=01,
++	 * settle 0x0208=00 0x020c=1d (0x1d=29=0x1d printed at
++	 * enable; the 1500 table would spell 0x2e).
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable cphy-rate: Ln0 0268=%#x 026c=%#x 0270=%#x 0274=%#x 0278=%#x 0288=%#x 028c=%#x 0294=%#x settle08=%#x settle0c=%#x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0268), readl_relaxed(csiphy->base + 0x026c),
++		 readl_relaxed(csiphy->base + 0x0270), readl_relaxed(csiphy->base + 0x0274),
++		 readl_relaxed(csiphy->base + 0x0278), readl_relaxed(csiphy->base + 0x0288),
++		 readl_relaxed(csiphy->base + 0x028c), readl_relaxed(csiphy->base + 0x0294),
++		 readl_relaxed(csiphy->base + 0x0208), readl_relaxed(csiphy->base + 0x020c));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable cphy-rate: Ln1 0668=%#x 066c=%#x 0670=%#x 0674=%#x 0678=%#x 0688=%#x 068c=%#x 0694=%#x settle08=%#x settle0c=%#x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0668), readl_relaxed(csiphy->base + 0x066c),
++		 readl_relaxed(csiphy->base + 0x0670), readl_relaxed(csiphy->base + 0x0674),
++		 readl_relaxed(csiphy->base + 0x0678), readl_relaxed(csiphy->base + 0x0688),
++		 readl_relaxed(csiphy->base + 0x068c), readl_relaxed(csiphy->base + 0x0694),
++		 readl_relaxed(csiphy->base + 0x0608), readl_relaxed(csiphy->base + 0x060c));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d enable cphy-rate: Ln2 0a68=%#x 0a6c=%#x 0a70=%#x 0a74=%#x 0a78=%#x 0a88=%#x 0a8c=%#x 0a94=%#x settle08=%#x settle0c=%#x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0a68), readl_relaxed(csiphy->base + 0x0a6c),
++		 readl_relaxed(csiphy->base + 0x0a70), readl_relaxed(csiphy->base + 0x0a74),
++		 readl_relaxed(csiphy->base + 0x0a78), readl_relaxed(csiphy->base + 0x0a88),
++		 readl_relaxed(csiphy->base + 0x0a8c), readl_relaxed(csiphy->base + 0x0a94),
++		 readl_relaxed(csiphy->base + 0x0a08), readl_relaxed(csiphy->base + 0x0a0c));
+ 		if (r->delay_us)
+ 			udelay(r->delay_us);
+ 	}
+ }
+ 
+ static u8 csiphy_get_lane_mask(struct csiphy_lanes_cfg *lane_cfg)
+@@ -2868,8 +1825,42 @@
+ 	dev_info(csiphy->camss->dev,
+ 		 "CSIPHY%d site-72 %s irq-status0: b0=0x%x\n",
+ 		 csiphy->id,
+ 		 __func__,
+ 		 readl_relaxed(csiphy->base + 0x10B0));
++	/* FAP 0071 diagnostic (read-only): same named SM8650
++	 * C-PHY per-lane words at the 0035/0036 post-stream-off
++	 * sample point, guarded by is_cphy (0x02xx/0x06xx/0x0axx
++	 * are the 3PH C-PHY lane file; do not touch D-PHY paths).
++	 * Compare enable vs disable reads: a word that changed
++	 * across the stream window names an HW-side auto-action
++	 * on the C-PHY physical layer.
++	 */
++	if (csiphy->cfg.csi2->lane_cfg.is_cphy) {
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d disable cphy-rate: Ln0 0268=%#x 026c=%#x 0270=%#x 0274=%#x 0278=%#x 0288=%#x 028c=%#x 0294=%#x settle08=%#x settle0c=%#x\n",
++			 csiphy->id,
++			 readl_relaxed(csiphy->base + 0x0268), readl_relaxed(csiphy->base + 0x026c),
++			 readl_relaxed(csiphy->base + 0x0270), readl_relaxed(csiphy->base + 0x0274),
++			 readl_relaxed(csiphy->base + 0x0278), readl_relaxed(csiphy->base + 0x0288),
++			 readl_relaxed(csiphy->base + 0x028c), readl_relaxed(csiphy->base + 0x0294),
++			 readl_relaxed(csiphy->base + 0x0208), readl_relaxed(csiphy->base + 0x020c));
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d disable cphy-rate: Ln1 0668=%#x 066c=%#x 0670=%#x 0674=%#x 0678=%#x 0688=%#x 068c=%#x 0694=%#x settle08=%#x settle0c=%#x\n",
++			 csiphy->id,
++			 readl_relaxed(csiphy->base + 0x0668), readl_relaxed(csiphy->base + 0x066c),
++			 readl_relaxed(csiphy->base + 0x0670), readl_relaxed(csiphy->base + 0x0674),
++			 readl_relaxed(csiphy->base + 0x0678), readl_relaxed(csiphy->base + 0x0688),
++			 readl_relaxed(csiphy->base + 0x068c), readl_relaxed(csiphy->base + 0x0694),
++			 readl_relaxed(csiphy->base + 0x0608), readl_relaxed(csiphy->base + 0x060c));
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d disable cphy-rate: Ln2 0a68=%#x 0a6c=%#x 0a70=%#x 0a74=%#x 0a78=%#x 0a88=%#x 0a8c=%#x 0a94=%#x settle08=%#x settle0c=%#x\n",
++			 csiphy->id,
++			 readl_relaxed(csiphy->base + 0x0a68), readl_relaxed(csiphy->base + 0x0a6c),
++			 readl_relaxed(csiphy->base + 0x0a70), readl_relaxed(csiphy->base + 0x0a74),
++			 readl_relaxed(csiphy->base + 0x0a78), readl_relaxed(csiphy->base + 0x0a88),
++			 readl_relaxed(csiphy->base + 0x0a8c), readl_relaxed(csiphy->base + 0x0a94),
++			 readl_relaxed(csiphy->base + 0x0a08), readl_relaxed(csiphy->base + 0x0a0c));
++	}
+ }
+ 
+ static int csiphy_init(struct csiphy_device *csiphy)

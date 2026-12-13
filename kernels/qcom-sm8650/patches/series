@@ -43,3 +43,4 @@
 0068-media-imx615-inclk-rate-19p2-mhz-A-B.patch
 0069-media-imx615-link-freq-840mhz-reground-A-B.patch
 0070-media-imx615-1856-row-0x0305-0x0310-A-B.patch
+0071-media-camss-csiphy-3ph-cphy-rate-words-A-B.patch
