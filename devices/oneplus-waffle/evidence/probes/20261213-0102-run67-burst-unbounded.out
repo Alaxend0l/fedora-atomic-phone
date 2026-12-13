@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0102 run 67 (2026-12-13, boot 17, 17:07:37-17:07:52): ONE
+# unbounded 714-byte I2C burst per table (ko 87676a38, 58-patch).
+# Boot 17: uptime -s 17:05:30 > ~17:00 staging; disk md5
+# 87676a38; initstate live. Cold-boot ov64b -110 recurred
+# (first gate pass +1/0 B); pinned bind-only recovery
+# 'echo 6-0010 > /sys/bus/i2c/drivers/ov64b/bind' ->
+# 'OmniVision OV64B identified (id 0x6442)' -> SECOND gate pass
+# exact C5 (+11/201098240 B) before the front run.
+# Result: DELTA csid4 = 1, raw 0 B - AND a NEW readback
+# anomaly: '0093 mode-write/ctrls: 0x0303=0x06' (row writes
+# 0x04) and 'streamed: 0x0100=0x02' (driver wrote 0x01) +
+# '0x0303=0x02' - the unbounded burst MIS-APPLIES registers, so
+# the atomicity axis is NOT yet validly tested; the vendor's
+# 255 B chunk cap (imx615-mtk.c :675 I2C_BUFFER_LEN) is a
+# sensor-side limit. 0103 = vendor-faithful <=255 B chunking.
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=12 csid1=2 csid2=2 csid3=0 csid4=2
+AFTER:  csid0=12 csid1=2 csid2=2 csid3=0 csid4=3
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-13 17:07:37..2026-12-13 17:07:52
+raw 0 bytes
+== journal (key lines) ==
+Dec 13 17:07:37 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x00532103 cfg1=0x00000001 cphy=0 lanes=4 assign=0x3210 phy=4
+Dec 13 17:07:37 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 17:07:37 waffle kernel: imx615 3-0010: 0093 mode-write: 0x0303=0x06 (ret 0)
+Dec 13 17:07:37 waffle kernel: imx615 3-0010: 0093 ctrls: 0x0303=0x06 (ret 0)
+Dec 13 17:07:37 waffle kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 17:07:38 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x02 (ret 0) 0x0303=0x02 (ret 0)
+== readout ==
+For the first time in the ledger the 0093 readbacks DISAGREE
+with the written row (2448 row writes a single {0x0303,0x04}:
+reads give 0x06 at two sites, then 0x02 at streamed; the
+single-transaction 0x0100=0x01 (imx615_write_reg, untouched
+code) reads back 0x02). i2c_master_send returned len*3 (no
+-EIO abort), so the sensor ACKed the 714 B stream but its I2C
+front-end (FIFO) demonstrably cannot absorb an unbounded
+multi-triple burst: later cells land shifted/partial and the
+device ends in a confused state. The vendor's I2C_BUFFER_LEN
+= 255 chunk cap (:675, loop :697-701 '(I2C_BUFFER_LEN -
+tosend) < 3 || IDX == len -> iBurstWriteReg_multi') is
+therefore a SENSOR-side constraint, not an MTK-driver
+convenience. 0102's +1/0 B is INFORMATIVE but does NOT close
+the transaction-atomicity axis: the faithful vendor form
+(255 B chunks: init 238 cells -> 255+255+204; mode row 72
+pairs -> one 216 B burst) is 0103.

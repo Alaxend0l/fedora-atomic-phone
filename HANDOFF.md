@@ -2633,6 +2633,29 @@ snapshot + reboot.**
   rear gate, run `/home/phone/0098-stream-2448-row-cells.sh`
   (`139b87bd`) as run 67. 0103 (power-on TIMING) queued next as
   the 59-patch stack.**
+- **0102 CLOSED NEGATIVE-INFORMATIVE — one UNBOUNDED 714 B
+  burst per table gives `+1`/0 B AND breaks readback fidelity:
+  the vendor's 255 B cap is a SENSOR FIFO limit; the
+  transaction-atomicity axis stays OPEN until the
+  vendor-faithful chunked form runs (2026-12-13, run 67,
+  boot 17): `evidence/probes/20261213-0102-burst-unbounded-findings.md`
+  + `-run67-burst-unbounded.out`.** 58-patch build
+  `1797177833` (ko `87676a38`, `qcom-camss ad85b9d5`
+  byte-identical); cold-boot ov64b `-110` re-confirmed the
+  bind-only recovery, rear gate FIRST exact C5 on the second
+  pass. First ledger readback DISAGREEMENT: `0x0303=0x06`
+  (written `0x04`) at mode-write/ctrls, then `0x02` at
+  streamed, `0x0100=0x02` (written `0x01`) — the sensor ACKed
+  the stream but mis-parsed triples beyond its FIFO
+  (`i2c_master_send` returned `len*3`, no `-EIO`), proving
+  `imx615-mtk.c :675 I2C_BUFFER_LEN=255 /* trans# max is 255,
+  each 3 bytes */` is HARDWARE, not style. Reads stayed
+  faithful to the sensor's real (garbage) state — extra
+  support for 0098. **0103 = vendor-faithful ≤255 B chunking
+  (init 238 cells → 255+255+204 B; mode row 72 pairs → one
+  216 B atomic burst); if readbacks return faithful and still
+  `+1`/0 B, the transaction axis CLOSES, leaving only
+  power-on/standby TIMING.**
   **EBUSY pitfall:** 0097 left `csiphy4→csid2` enabled;
   `csiphy_link_setup` (`camss-csiphy.c :1183-1186`) returns
   `-EBUSY` on `[1]` while ANY cross-link from `csiphy4` is
