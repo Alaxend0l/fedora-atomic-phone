@@ -2827,6 +2827,25 @@ snapshot + reboot.**
   point: continue permutations (0108) or declare the
   sensor-side search closed and pivot (Waydroid 0081,
   sensors, C6).**
+- **0108 BUILT+STAGED 2026-12-13 ~19:35: 63-patch build
+  `1797181799` (`applied: 0108` at log line 63, ko
+  `87f9dfed`, `qcom-camss ad85b9d5` byte-identical); live
+  swapped, prior saved as `/home/phone/imx615-0107-live.ko`
+  (`d7b1b600`, reversible). OWNER REBOOT PENDING — then disk
+  ko md5 + `initstate live`, rear gate exact C5, then
+  `/home/phone/0098-stream-2448-row-cells.sh` (`139b87bd`) as
+  run 72. **Second power-ORDER permutation: `gpiod_set_value
+  (reset, 1)` as the FIRST `imx615_power_on` statement —
+  XCLR asserted while rails ramp (brownout/latch
+  hypothesis).** Record correction (0107 findings addendum,
+  `f5173ec`): the 0107 hunk had DROPPED the assert statement
+  rather than moving it, so run 71 measured
+  'no-assert-inside-power_on' — verdict stands; 0108 tests
+  the assert-first slot explicitly. `DELTA csid4 > 1` +
+  `raw > 0 B` -> reset-during-rail-ramp was the missing
+  cell; `+1`/0 B -> second order guess closed, leaving
+  release-before-inclk and rail-internal order as the last
+  stageable permutations.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
