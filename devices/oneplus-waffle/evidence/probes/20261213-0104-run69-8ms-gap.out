@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0104 run 69 (2026-12-13, boot 19, 17:27:53-17:28:08):
+# 8 ms gap inserted right after the mode-table write, before
+# the 0x0100 release (ko 3357502b, 60-patch; vendor preview()
+# = preview_setting(); mdelay(8), imx615-mtk.c :2170-2172).
+# Boot 19: uptime -s 17:26:14 > ~18:05 staging AND disk ko
+# md5 3357502b on the loaded path + initstate live. Rear gate
+# FIRST pass exact C5 (+11/201098240 B).
+# Result: DELTA csid4 = 1, raw 0 B - the vendor-revealed
+# table-to-release gap is NOT the missing cell.
+# NOTE: '0x0303=0x02' at all three 0093 sites is the 0103-
+# INHERITED chunked-burst artifact (series 60 stacks the 0103
+# write_regs hunk); the ko-vs-ko single-variable delta vs run
+# 68 (a6e412c8 -> 3357502b) is ONLY the usleep insertion.
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=1
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=2
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-13 17:27:53..2026-12-13 17:28:08
+raw 0 bytes
+== journal (key lines) ==
+Dec 13 17:27:53 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x00532103 cfg1=0x00000001 cphy=0 lanes=4 assign=0x3210 phy=4
+Dec 13 17:27:53 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 17:27:54 waffle kernel: imx615 3-0010: 0093 mode-write: 0x0303=0x02 (ret 0)
+Dec 13 17:27:54 waffle kernel: imx615 3-0010: 0093 ctrls: 0x0303=0x02 (ret 0)
+Dec 13 17:27:54 waffle kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 17:27:54 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+== notes ==
+CSID4 configure-rx byte-identical cell; 0x0100=0x01 faithful.
+'line 76: other: command not found' = pinned harmless 0098
+comment slip. Build lineage: 1797179049, 60 'applied:' lines,
+'applied: 0104-...' at line 60 (line 55 'applied: 0094-...
+0104-hold...' is the unrelated 0x0104 register patch).

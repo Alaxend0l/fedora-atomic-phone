@@ -2687,6 +2687,34 @@ snapshot + reboot.**
   the timing axis' only vendor-evidenced gap closes and the
   named-value + write-transaction + timing space is fully
   exhausted.**
+- **0104 CLOSED NEGATIVE — the vendor-revealed 8 ms
+  mode-table→`0x0100`-release gap (`preview():
+  preview_setting(); mdelay(8)`, `imx615-mtk.c :2170-2172`)
+  gives the identical `+1`/0 B; the space NAMED in the vendor
+  source is now EXHAUSTED (2026-12-13, run 69, boot 19):
+  `evidence/probes/20261213-0104-8ms-gap-findings.md`
+  + `-run69-8ms-gap.out`.** 60-patch build `1797179049`
+  (`applied: 0104` at line 60; line 55's `0094-...0x0104-
+  hold...` is the unrelated `0x0104` register patch), ko
+  `3357502b`, `qcom-camss ad85b9d5` byte-identical; boot 19
+  dual-verified, rear gate FIRST pass exact C5. Stacking
+  note: series 60 includes the 0103 hunk, so `0x0303=0x02`
+  readbacks are the inherited burst artifact — the ko-vs-ko
+  delta `a6e412c8`→`3357502b` is exactly the one `usleep`
+  insertion. Timing gaps now all closed: t0 (0052), t4
+  (0062), post-`0x0100` (0051), table→release (0104).
+  **Full exhaustion map in the findings file: init content,
+  all mode-row flavors × CSIDs, `0x0114`/`0x0303`/`0x0104`/
+  `0x0100`/rails, both burst forms, all vendor-anchored
+  gaps, host protocol/timer/lanes/CSID-instance. What the
+  vendor file evidences is fully A/B'ed. Remaining candidates
+  are NOT vendor-named: (i) unnamed power-order permutations,
+  (ii) host-side `i2c_speed`/CSIPHY-settle tuning (needs a
+  `qcom-camss` ko variable — `ad85b9d5` unchanged through
+  the whole ledger), (iii) MTK-HAL framework behavior outside
+  `imx615-mtk.c`. Decision point: probe (i)/(ii) or declare
+  the register/timing search closed and pivot (Waydroid
+  re-test, sensors, C6).**
 - **0102 CLOSED NEGATIVE-INFORMATIVE — one UNBOUNDED 714 B
   burst per table gives `+1`/0 B AND breaks readback fidelity:
   the vendor's 255 B cap is a SENSOR FIFO limit; the
