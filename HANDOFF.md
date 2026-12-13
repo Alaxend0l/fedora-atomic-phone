@@ -2906,17 +2906,32 @@ snapshot + reboot.**
   `evidence/probes/20261213-0109-min-10ms-dwell-0x20-findings.md`.**
   65-patch build `1797185188` (`applied: 0105` line 61 +
   `applied: 0109` line 65, ko `5bbc8e60`, `qcom-camss
-  ad85b9d5` byte-identical). **Collateral pinned (neither
-  ko-caused, verify boot 26): black console despite
-  `card1-DSI-1 connected/enabled/dpms On` + `fbcon Taking
-  over console` + no failed units (`setterm`/`chvt` no
-  help, dpms write Permission denied, `/sys/class/
-  backlight` empty), AND `fap-home` (sda15) not mounted
-  (fsck unit never ran; `/home/phone` showed the stale
-  rootfs dir, hiding the backup-ko chain).** Disk ko
+  ad85b9d5` byte-identical). **Collateral root-caused
+  (neither ko-caused, verify boot 26): black console =
+  NO `fb0` device node this boot** (`/sys/class/graphics/`
+  only `fbcon`, vtcon0 `(S) dummy` bind 0, `/dev/fb*`
+  absent; panel `connected/enabled/dpms On`, backlight
+  `ae94000.dsi.0` brightness 615/4094), AND `fap-home`
+  NOT MOUNTED because **fsck exit 4 on ext4 corruption**
+  ('Directory inode 14417975... directory corrupted'; the
+  fsck unit DID run at 19:11:14 - the 'never ran' note is
+  superseded - after boots 23 AND 24 fscked `clean` with
+  orderly `Unmounted home.mount` + `Syncing filesystems`):
+  **2nd corruption event** (0089 repaired the 1st, boot 8
+  clean). Mechanism candidate pinned in
+  RESETS-GPS-RESEARCH.md item 4: `systemd-shutdown`
+  'Failed to set watchdog hardware timeout to 10min:
+  Invalid argument' on loadable `gunyah_wdt` (`timeout =
+  32`) leaves the VM watchdog armed at 32 s through
+  shutdown - racy mid-shutdown bite before UFS flush
+  (`bootstatus = 0` caveated: driver may not implement
+  WDIOF_CARDRESET). Reversible A/B candidate: blacklist
+  `gunyah_wdt`; repair needs owner-approved offline
+  `e2fsck -f -y` (disk write).** Disk ko
   already reverted to `87f9dfed` from the workstation copy
   (md5 verified) — **ONE owner reboot pending** restores
-  the `0x10` baseline + fap-home + console. **Owner-queued
+  the `0x10` baseline + console (fap-home stays unmounted
+  until the owner-approved offline `e2fsck` repair). **Owner-queued
   next A/Bs: 0111 = host `link_freq`/`Datarate` (358.15
   MHz/716300000 vs fap 840000000), 0112 = CSIPHY4
   `timer_clk_rate` 400 MHz (re-ground 0079's 480 against
