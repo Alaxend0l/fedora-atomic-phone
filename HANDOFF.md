@@ -2458,6 +2458,19 @@ snapshot + reboot.**
   confirmed for 0x0303, 0058's readback premise formally
   falsified, PLL-family probe (`0x0305` MISSING/`0x0307`, audit
   `:58/:60`) moves up the queue.
+- **0094 staged — vendor `0x0104` hold/commit wrap of
+  `imx615_write_regs`, ko `8ec4b2cd` on disk, owner reboot pending
+  → run 61 (2026-12-13).** Build 1797172419: `(55 patches)` +
+  `applied: 0094` verified; single-variable proof from the build
+  output (qcom-camss byte-identical `ad85b9d5`, `ov64b.ko`
+  untouched `e82325d0`); previous live backed up
+  `/home/phone/imx615-0093-live.ko` (`6a4006bb`); run script
+  `/home/phone/0094-front-stream-cells.sh` (`37292683` — repo
+  `0094-imx615-0104-hold-cells.sh`). Rear gate first (expect exact
+  C5), then expect either `0093 mode-write: 0x0303=0x04` ((c)
+  confirmed+fixed — frames may follow via 0092's divider) or all
+  sites `0x02` ((a) confirmed for 0x0303 — 0058's readback premise
+  formally falsified, PLL `0x0305/0x0307` probe next).
 - **Mainline Sony imx* research re-grounds the register semantics
   (2026-12-13): `evidence/probes/20261213-sony-imx-mainline-regmap-research.md`.**
   D20 scope clause allows the kernel's `imx*` drivers as a knowledge
