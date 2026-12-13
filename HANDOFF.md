@@ -3018,6 +3018,32 @@ snapshot + reboot.**
   signature, the agreed stop rule fires: declare the
   0110-named host/row cell set closed in
   `docs/decisions.md`, pivot to Waydroid 0081 re-test/C6.**
+  **0113 BUILT+STAGED 2026-12-13 ~20:45: 66-patch build
+  `1797189656` (`applied: 0113` log line 66): live
+  `imx615.ko 78b43bd3` (0x034d 0xc0->0xd0 + .width 3280 +
+  hblank derived), prior live saved as
+  `/home/phone/imx615-0112-live.ko 0e785df7`; `qcom-camss
+  08c1b5c7` + `ov64b e82325d0` UNCHANGED on disk (build
+  hashes match live / ov64b d4d39664 not staged) -
+  single ko variable. NOTE: the stock 0098 script
+  hardcodes `SRGGB10_1X10/3264x2448` (modes[0]) and
+  NEVER writes the 1856 row, so run 76 uses the
+  adapted copy `0113-stream-3280-row-cells.sh`
+  (md5 d59dfe8a, staged at /home/phone/: set-format
+  3280x1856 on sensor+csid4+rdi0 + `--set-fmt-video
+  3280x1856` on the video node; everything else
+  verbatim 0098 139b87bd) - mode selection is 0072's
+  already-closed axis, pinned in the script header.
+  OWNER REBOOT PENDING -> boot 29 run 76: cold-boot
+  ov64b -110 check + bind-only recovery (re-scp
+  /tmp/ov64b-recover.sh!), rear gate C5 FIRST, then
+  0113-stream-3280-row-cells.sh; readout = CSID4
+  cfg0/en_vc/rx + raw bytes under the 0110-named
+  0xcd0 row vs the 0112 400 MHz `+1`/0 B signature.
+  If NEGATIVE with the identical signature: STOP RULE
+  fires (0111/0112/0113 all closed) - declare the
+  0110-named host/row cell set closed in
+  `docs/decisions.md`, pivot.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
