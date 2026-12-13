@@ -2674,6 +2674,19 @@ snapshot + reboot.**
   is not yet synced (`uptime -s 2026-11-05`), boot freshness
   is proven by the disk ko md5 on the loaded path +
   `initstate live` (a reboot cannot restore an unstaged md5).
+- **0104 BUILT+STAGED 2026-12-13 ~18:05: 60-patch build
+  `1797179049` (`applied: 0104` at log line 60, ko
+  `3357502b`, `qcom-camss ad85b9d5` byte-identical); live
+  swapped, prior saved as `/home/phone/imx615-0103-live.ko`
+  (`a6e412c8`, reversible). OWNER REBOOT PENDING — then disk
+  ko md5 + `initstate live` check (RTC may lag post-reboot),
+  rear gate (C5; bind-only recovery if cold-boot `-110`), run
+  `/home/phone/0098-stream-2448-row-cells.sh` (`139b87bd`) as
+  run 69. `DELTA csid4 > 1` + `raw > 0 B` → the vendor-
+  revealed table→release gap was the missing cell; `+1`/0 B →
+  the timing axis' only vendor-evidenced gap closes and the
+  named-value + write-transaction + timing space is fully
+  exhausted.**
 - **0102 CLOSED NEGATIVE-INFORMATIVE — one UNBOUNDED 714 B
   burst per table gives `+1`/0 B AND breaks readback fidelity:
   the vendor's 255 B cap is a SENSOR FIFO limit; the
