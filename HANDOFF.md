@@ -2232,6 +2232,43 @@ snapshot + reboot.**
   NOT change both at once. cells phase VOID (vendor
   STRICT_DEVMEM); irqs captured (csid2 active). Live ko
   fccb8c3e untouched; slot B restored by owner flip-back.
+- **0087 run 55 — 2ph hw_ops NEGATIVE as configured, gap NAMED
+  (2026-12-13, boot 7, ko `dd4cc426`): `evidence/probes/
+  20261213-0087-front-2ph-ab-findings.md` + `-run55-…-ab.out`.**
+  Patch a385c970 (`replayed=49`, APPLY-OK both sides) flipped ONLY
+  `csiphy_res_sm8650[4].hw_ops = &csiphy_ops_2ph_1_0`; live 2ph ops
+  confirmed by their OWN dev_dbg `CSIPHY HW Version = 0x00` (offset
+  0x188, dyndbg on) and the now-explained 0048 `b0=0xff` (3ph
+  status window absent on a 2ph block). But front stayed `+1`/0 B:
+  `CSID4 configure-rx: cphy=1 lanes=3 assign=0x210` — the CSID
+  protocol cell comes from a SEPARATE parse of the **ISP node's
+  port endpoints** (`camss.c :4703 is_cphy = vep.bus_type ==
+  V4L2_MBUS_CSI2_CPHY`, fap-full.dts `bus-type = <0x1>` :4467-4489),
+  which 0087 didn't touch — a named flaw of that patch. **0088
+  queued (ko-only): force `is_cphy=false` at :4703 for the CSID4
+  interface → expect `cphy=0 lanes=4 assign=0x3210` (the vendor's
+  exact value) + `link_freq/4` clock math; imx615 `0x0303=0x02`
+  lane-count coherence stays a SEPARATE variable.** Rear gate
+  exact C5 (`+11`/201098240 B) same boot; prior ko kept at
+  `/home/phone/qcom-camss-0079-live.ko` (fccb8c3e). Fresh
+  pitfalls pinned: no `devmem`/`busybox` on the fap image (cell
+  readbacks need ko prints); `/proc/interrupts` col 1 = IRQ NUMBER
+  (sum cols 2-9 for counts); V0 via `msm_vfe0_video0` scan.
+- **Boot-7 incident — fap-home corruption MATERIALIZED (owner
+  decision open):** owner reboot 13:16 → black screen ~2 min:
+  `systemd-fsck@fap-home` exit **4** in a retry loop (`Directory
+  inode 14417975 … directory corrupted`) spawned a unit storm →
+  `pam_systemd … UnitAllocationFailed` delayed the sddm session;
+  it self-recovered (session 74/tty1, DSI-1 connected). **fap-home
+  did NOT mount**: `/home/phone` is the empty root-fs scaffold —
+  all /home/phone scripts/kos invisible (data intact on disk;
+  run scripts re-pushed to /tmp, `rear-verify-sfmt.sh` restored
+  byte-exact `b5500c47` from `~/Develop/fap-backups/
+  20261212-phone-home/`). This is the named c1-alignment risk
+  (`64039788` = 81,920 B off a 256-LBA boundary) REALIZED. Agent
+  did NOT fsck (disk write = owner call): an owner-run
+  `e2fsck -f /dev/disk/by-label/fap-home` while unmounted is the
+  open action before the next boot.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
