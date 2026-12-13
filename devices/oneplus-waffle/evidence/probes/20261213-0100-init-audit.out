@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0100 (2026-12-13): cell-by-cell re-audit of the CURRENT
+# built-tree imx615_init_regs[] vs the vendor imx615_init_setting.
+# Zero build, zero run: static audit closing the 0095
+# patch-generation pitfall for the init block (0024-era audits
+# predate the 56-patch tree).
+# Tree: mini-vm working tree post-0096 (series 6b33c19b, 56
+# patches), drivers/media/i2c/imx615.c md5 cd5cf6b55469247a516f85950fdd92a1,
+# init array :139, written at :965-966 via imx615_write_regs.
+# imx615_fab2_init_regs[] (:395, __maybe_unused) is NEVER streamed.
+# Vendor: /tmp/opencode/imx615-mtk.c imx615_init_setting[] :751-:998.
+# Script: /tmp/opencode/0100-init-audit.py (0095 audit methodology).
+== init audit: tree pairs 238  vendor init_setting pairs 239
+0x0100 tree=MISSING  ven=0x0000
+0x3c7e tree=0x0001  ven=0x0002
+0x3c7f tree=0x0001  ven=0x0009
+0x3c17 tree=0x0001  ven=0x0000
+0x9004 tree=0x001f  ven=0x0015
+== total diverging cells: 5 ==
+
+== Context lines (pair-count delta 239-238 == the one 0x0100 pair) ==
+Vendor mtk :751-758:            Fap tree :139-143:
+  imx615_init_setting[] {        imx615_init_regs[] {
+    0x0100,0x00,                   { 0x0136, 0x18 },
+    //External Clock Setting       { 0x0137, 0x00 },
+    0x0136,0x18,                   { 0x3C7E, 0x01 },
+    0x0137,0x00,                   { 0x3C7F, 0x01 },
+    //register version             { 0x0111, 0x02 },
+    0x3C7E,0x02,
+    0x3C7F,0x09,
+Vendor mtk :780-786 (signaling block, all neighbors equal):
+    0x3C11,0x20,  0x3C15,0x00,  0x3C16,0x00,  0x3C17,0x00,  0x3C18,0x00,  0x3C19,0x01,
+Fap tree :163-167:
+    { 0x3C11, 0x20 }, { 0x3C15, 0x00 }, { 0x3C16, 0x00 }, { 0x3C17, 0x01 }, { 0x3C18, 0x00 },
+Vendor mtk :860-868 (896B/9200 block, neighbors equal):
+    0x896B,0x24, 0x896F,0x34, 0x8976,0x00, 0x8977,0x00, 0x9004,0x15, 0x9200,0xB7, 0x9201,0x34,
+Fap tree :244-248:
+    { 0x896F, 0x34 }, { 0x8976, 0x00 }, { 0x8977, 0x00 }, { 0x9004, 0x1F }, { 0x9200, 0xB7 },
+
+== Readout ============================================================
+4 genuine value divergences on the CURRENT 56-patch tree:
+  0x3C7E 0x01->0x02, 0x3C7F 0x01->0x09 ('register version' pair,
+    mtk :757-758 comment)
+  0x3C17 0x01->0x00 (signaling-mode block 0x3C11-0x3C1A, every
+    neighbor cell identical)
+  0x9004 0x1F->0x15 (Sony-family group-hold-adjacent register;
+    mainline names 0x9004 in the group/commit family - relevant
+    to the (c') transaction-semantics residual)
+The '0x0100 tree=MISSING ven=0x0000' entry is NOT a cell
+divergence: fap drives the standby register in code
+(IMX615_REG_MODE_SELECT :26, standby enter/release around table
+writes - A/B'ed by 0083 value + 0094 hold); the 239-238 pair
+delta is exactly this one pair.
+0x3C17/0x9004/0x3C7E/0x3C7F were never touched by any ledger
+entry (0024 covered the block wholesale pre-0096; 0058-0099
+touched mode rows, clocks, routing, 0x0104, 0x0114, 0x0303).
+0101 candidate: one imx615.ko variable = align these 4 cells in
+imx615_init_regs[] (init-block content axis, single A/B).

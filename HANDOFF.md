@@ -2574,6 +2574,22 @@ snapshot + reboot.**
   not ordering/gaps); also re-audit the CURRENT init array
   cell-by-cell vs `imx615-mtk.c :999-:1171` post-0096 (0095
   patch-generation pitfall).**
+- **0100 CLOSED OBSERVATIONAL — init-block re-audit of the
+  CURRENT 56-patch tree finds 4 never-A/B'ed vendor-diverging
+  cells (2026-12-13, no build/no run):
+  `evidence/probes/20261213-0100-init-audit.out` +
+  `-findings.md`.** `imx615_init_regs[]` (tree md5 `cd5cf6b5`,
+  written `:965-966`; `imx615_fab2_init_regs` `:395` is
+  `__maybe_unused`, never streamed) vs vendor `init_setting`
+  (`imx615-mtk.c :751-:998`): `0x3C7E 0x01→0x02`, `0x3C7F
+  0x01→0x09` (vendor `//register version` `:757-758`), `0x3C17
+  0x01→0x00` (neighbors `0x3C11/15/16/18/19` all equal), `0x9004
+  0x1F→0x15` (Sony group/commit family — relevant to the (c')
+  transaction residual). The `0x0100 tree=MISSING ven=0x0000`
+  line is fap's by-design code-driven standby (`IMX615_REG_MODE_SELECT`),
+  exactly the 239−238 pair delta. **0101 = align these 4 cells
+  as one init-block ko variable (57-patch build + owner reboot +
+  rerun the 0098 script).**
   **EBUSY pitfall:** 0097 left `csiphy4→csid2` enabled;
   `csiphy_link_setup` (`camss-csiphy.c :1183-1186`) returns
   `-EBUSY` on `[1]` while ANY cross-link from `csiphy4` is
