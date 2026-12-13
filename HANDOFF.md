@@ -2895,23 +2895,33 @@ snapshot + reboot.**
   `clk_summary` shows CSIPHY4 timer **400 MHz** (vs 0079's
   480 MHz); `com.qti.sensor.imx615.so`/`camera.ko` pulled
   for offline disassembly.**
-- **0109 BUILT+STAGED 2026-12-13 ~19:20: 65-patch build
-  `1797185188` (`applied: 0105` log line 61 + `applied:
-  0109` line 65, ko `5bbc8e60`, `qcom-camss ad85b9d5`
-  byte-identical); live swapped, 0108 live saved as
-  `/home/phone/imx615-0108-live.ko` (`87f9dfed`, reversible
-  chain 0058/…/0104-live2/0107/0108). OWNER REBOOT PENDING
-  — boot 25 PRIMARY readout is the probe detect: `id
-  0x0615, fab 0xb4` on the `3-0020` entity (0x20!) means
-  the vendor-named 10 ms power-down dwell fixed the 0105
-  `-5` NAK; `failed to read sensor ID from 0x0016: -5`
-  closes 0109 NEGATIVE (revert ko `87f9dfed` + ONE owner
-  reboot). If detect passes: rear gate C5 first (bind-only
-  recovery if `-110`), then `0098-stream-2448-row-cells.sh`
-  (`139b87bd`) as run 73. Single variable vs 0105 build
-  `4f8be019`: `msleep(10)` floor at the end of `power_off`
-  (0110-named `power_down_advance`→`power_up_advance`
-  10 ms gap).**
+- **0109 CLOSED NEGATIVE (2026-12-13, run 73, boot 25):
+  re-adding 0105 (`0x20` detect) with the 0110-vendor-named
+  **≥10 ms `power_off` dwell** (`msleep(10)` last
+  statement) still gives `failed to read sensor ID from
+  0x0016: -5` — the dwell is NOT the missing condition;
+  the address cell stays closed under fap sequencing (the
+  vendor's first-try `0x20` failure best explained by its
+  differing init content, 0101 axis):
+  `evidence/probes/20261213-0109-min-10ms-dwell-0x20-findings.md`.**
+  65-patch build `1797185188` (`applied: 0105` line 61 +
+  `applied: 0109` line 65, ko `5bbc8e60`, `qcom-camss
+  ad85b9d5` byte-identical). **Collateral pinned (neither
+  ko-caused, verify boot 26): black console despite
+  `card1-DSI-1 connected/enabled/dpms On` + `fbcon Taking
+  over console` + no failed units (`setterm`/`chvt` no
+  help, dpms write Permission denied, `/sys/class/
+  backlight` empty), AND `fap-home` (sda15) not mounted
+  (fsck unit never ran; `/home/phone` showed the stale
+  rootfs dir, hiding the backup-ko chain).** Disk ko
+  already reverted to `87f9dfed` from the workstation copy
+  (md5 verified) — **ONE owner reboot pending** restores
+  the `0x10` baseline + fap-home + console. **Owner-queued
+  next A/Bs: 0111 = host `link_freq`/`Datarate` (358.15
+  MHz/716300000 vs fap 840000000), 0112 = CSIPHY4
+  `timer_clk_rate` 400 MHz (re-ground 0079's 480 against
+  6.1 `clk_summary`), 0113 = mode row width 3280 (QC
+  `0xcd0` row vs `mode_3264x1856`).**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
