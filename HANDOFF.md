@@ -2163,6 +2163,27 @@ snapshot + reboot.**
   fully closed; remaining named off-register candidates:
   C6 periphery/vendor-DT triplets, sensors workstream, and
   Waydroid `0 devices` upstream gap (0077-0081).
+- **0084 C-PHY activity differential + CCI ACK audit
+  (2026-12-13, boot 5, live ko fccb8c3e, NO build/reboot):
+  `evidence/probes/20261213-0084-cphy-activity-differential.md`.**
+  Re-reading the 0035-series `cmn-status`/`cphy-lane-status`
+  prints already in run 54's journal: front CSIPHY4 records
+  ZERO activity words across two stream windows (s0-s5=0,
+  Ln0-2=0, s6-s10=0; only delta s1=0x40 at disable = the
+  0041-family lane-enable settling stage — inference, not a
+  named macro; no STATUS0 bit macros exist in our 3ph file);
+  the working rear's disable pass shows s2=0x19 s4=0x20
+  s5=0x3 s7=0x64. Then the live CCI audit (script 29af4f29,
+  `timeout 20` on v4l2-ctl — without it the dead link blocks
+  forever): `imx615 streamed: readback 0x0100=0x01 (ret 0)
+  0x0303=0x02 (ret 0)`, no CCI errors, rails 1, inclk
+  19.2 MHz. Closes 'sensor never accepted STREAM_ON': the
+  imx615 believes it is streaming while the PHY sees no
+  triad activity — fault domain is now between the sensor's
+  MIPI pads and the PHY input (triad wiring/OTP lane map,
+  rail sequencing TIMING, or a vendor-only register). Next
+  named: s2/s3/s4/s5/s7 bit decoding, vendor-DT front
+  triad/clock triplet mining.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
