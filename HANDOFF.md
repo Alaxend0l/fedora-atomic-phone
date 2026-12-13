@@ -2607,6 +2607,24 @@ snapshot + reboot.**
   before `waffle-build`, and verify the `applied:` line for the
   new patch number in the log — not just exit 0 or a ko
   timestamp.**
+- **0101 CLOSED NEGATIVE — the 4 vendor-aligned init cells
+  (`0x3C7E=0x02 0x3C7F=0x09 0x3C17=0x00 0x9004=0x15`) give the
+  identical `+1`/0 B; init-block CONTENT axis CLOSED (2026-12-13,
+  run 66, boot 16): `evidence/probes/20261213-0101-init-4-cells-findings.md`
+  + `-run66-init-4-cells.out`.** 57-patch build `1797176591`
+  (`applied: 0101` verified; `1797176458` VOID per the
+  rsync-mirror pitfall), ko `00a816be`, `qcom-camss ad85b9d5`
+  byte-identical; owner reboot + `uptime -s` check + rear gate
+  FIRST exact C5. **Every named register-value axis on BOTH
+  sides is now exhausted** (host: protocol/timer/lanes/CSID
+  instance; sensor: init content, all mode-row flavors × both
+  CSIDs, `0x0114`, `0x0303`, `0x0104`, `0x0100`, rails/inclk).
+  Only two UN-NAMED mechanistic axes remain: **0102 = batched
+  multi-register I2C writes (`iBurstWriteReg_multi` single-
+  transaction semantics, `imx615-mtk.c :673` — 0100 flagged
+  `0x9004` group/commit family and 0101 proves the VALUE isn't
+  it, leaving the TRANSACTION WRAPPING), then power-on/standby
+  sequence TIMING (gaps/order, not values).**
   **EBUSY pitfall:** 0097 left `csiphy4→csid2` enabled;
   `csiphy_link_setup` (`camss-csiphy.c :1183-1186`) returns
   `-EBUSY` on `[1]` while ANY cross-link from `csiphy4` is
