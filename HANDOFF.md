@@ -2518,6 +2518,21 @@ EFS/IMEI copies and OEM firmware; never commit or upload):
    clock save/restore (`fap-clock`), modem at boot (from `oneplus12-tel`).
    Still to merge: `oneplus12-hw` (speakers/sensors/cameras) and the branches into main.
 2. **Waydroid polish**: first-run checks, `fap-waydroid-init`, network (nftables NAT), GPU in the container.
+    **Goal addition 2026-12-13 (owner): get the cameras working under
+    Waydroid as a point of comparison before pushing camera apps
+    through Andrun/ATL.** Current state probed same day: waydroid
+    1.6.3-2.fc45 installed, `waydroid-container.service` active,
+    `vendor_type = MAINLINE` (upstream-friendly generic HAL stack),
+    binderfs live (`/dev/binder|/dev/hwbinder|/dev/vndbinder`
+    symlinks from the waffle kernel's built-in binder), lxc 7.0.0.
+    Session start from ssh needs `XDG_RUNTIME_DIR=/run/user/1000
+    WAYLAND_DISPLAY=wayland-1` (this boot's compositor exposes
+    wayland-1, not wayland-0; without it `waydroid session start`
+    says "Wayland socket ... doesn't exist" and stays STOPPED).
+    Open: camera HAL inside the MAINLINE vendor image (V4L2
+    passthrough of the camss `msm_vfe0_video0` nodes vs the
+    Android camera provider), `waydroid shell` query blocked until
+    the session runs.
 3. userdata alignment (mkfs warned 80 KiB offset): measure I/O; repartitioning only with a plan.
 3a. **Full live vendor-DT dump — DONE 2026-12-12** (`evidence/dt/
     20261212-vendor-dt-full-slotA.md`): one read-only `adb exec-out
