@@ -1919,11 +1919,31 @@ snapshot + reboot.**
   `e0f4e00f` backed up as `/home/phone/qcom-camss-0071-live.ko`
   (restore = copy back + reboot); companions re-verified same
   boot: `imx615.ko 583b1076`, `ov64b.ko e82325d0`, DTB untouched
-  (single variable = the camss ko). **Awaiting the owner's
-  reboot** (agents never reboot the phone; kos carry no
-  srcversion); then run `probes/0074-front-csid-cells.sh`
-  (dynamic `SEN`, standard 1856 format) and grep
-  `CSID4 (stream|reset|configure-rx|ISR|isr)` from the journal.
+  (single variable = the camss ko). **Run 51 part 1 measured
+  2026-12-13 09:18 after the owner's reboot** (`probes/
+  20261213-0074-csid4-named-cells-ab.out`): four reset-path cells
+  proven exactly as written — `rst-cfg=0x11`
+  (`RST_LOCATION|RST_MODE`), `rst-cmd=0x0` (the 0x5 strobe is
+  **self-clearing in hardware**, reset_done still fired),
+  `top-mask=0x2001` (`RESET_DONE|BUF_DONE`), `rdi0 cfg0=0x802b2140`
+  at stream=1 vs `0x002b2140` at stream=0 (`RDI_CFG0_EN=BIT(31)`
+  toggles correctly). **Retracted mid-analysis:** the initial
+  `buf-mask=0x2`-vs-`BIT(14)` "discrepancy" was wrong —
+  `BUF_DONE_IRQ_STATUS_RDI_OFFSET` (gen3 :52-54) is `is_lite ? 1 :
+  14` and `camss.c csid_res_sm8650` marks **CSID4 as lite**
+  (`/* CSID4 lite */`, `.is_lite=true`), so `BIT(1)=0x2` matches.
+  Signature byte-identical to runs 44-50 (`top=1 rx=0 buf_done=0
+  rdi0-status=0`, csid4 +1, raw 0 B). **Caveat pinned:** the live
+  a813c22c ko came from patch v2 6be2c898 whose `stream=` format
+  string lacks the two new fields (`strings` on the ko proves it;
+  `-Wformat-extra-args` was a warning), and the earlier v3 build
+  (1797149136, exit 0) never restaged `modroot-waffle` (ko mtime
+  03:04 < log finish 03:18) — a fresh v3 build 1797150275 is
+  running (`applied: 0074` verified; one interim build 1797150006
+  died on a transient amdgpu missing-`.o` parallel glitch, exit 2).
+  Part 2 = boot the v3 ko (owner reboot again) for the two
+  stream-time cells: `rdi-ctrl=0x504` (does `RDI_CTRL_START_CMD=
+  BIT(0)` latch at stream=1?) and top-mask at stream time.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
@@ -2326,7 +2346,7 @@ rewrite slot b. Re-enable: `adb shell pm enable org.lineageos.updater`.
 | Feature | Status |
 |---|---|
 | Display (msm DSI, BOE AA545), touch, GPU (Adreno 750, freedreno) | works |
-| Plasma Mobile on the GPU | works, "smooth and excellent" |
+| Plasma Mobile on the GPU | works, "smooth and excellent". **Black screen after the 2026-12-13 run-51 reboot, root-caused + fixed same day:** the Dec-8 partial `dnf upgrade` left a split KF6 stack (**63 pkgs at 6.32.0, 37 at 6.33.0-2**; `libKF6CoreAddons.so.6.32.0` dated Nov 8 vs `libKF6KIOWidgets.so.6.33.0` Dec 8). The pre-existing session kept running across the ko swap, but the reboot exec'd new Plasma binaries: `plasmashell: symbol lookup error: /lib64/libKF6KIOWidgets.so.6: undefined symbol: _ZNK7KFormat14formatByteSizeEdi...ByteSizeFormatOptionEE` (KIO 6.33 calls the KFormat overload that only kcoreaddons >= 6.33 exports) -> SIGABRT storm (`kded6`, `kwin_wayland`, `ksplash`, `powerdevil`) -> `plasma-plasmashell.service: start-limit-hit` -> black screen (`pgrep plasmashell` empty while kwin + `card1-DSI-1 status=connected dpms=On` + backlight 615 were healthy; zero failed system units, `imx615/ov64b/qcom-camss` probed normally - NOT the ko swap). Fix: `dnf -y upgrade kf6-kcoreaddons` then `dnf -y distro-sync` (**100 kf6 pkgs all 6.33.0-2**, 244 rpm transactions) + `systemctl --user reset-failed` + restart of `plasma-kwin_wayland/ksmserver/plasmashell/kded6`; the screen came on ~09:20. **Second pitfall pinned:** restarting `plasma-plasmashell.service` by hand puts the **desktop** shell on screen - `startplasmamobile` exports `PLASMA_PLATFORM=phone:handset` + `PLASMA_DEFAULT_SHELL=org.kde.plasma.mobileshell` (:17/:32) only into the session's generated units, and `loginctl terminate-session` does NOT tear down the persistent user manager (session 2 pid 950) holding the old desktop plasmashell. Correct recovery: `loginctl terminate-user phone` -> sddm autologin re-runs `startplasmamobile` with a fresh user manager (verified `/proc/<pid>/environ` shows `mobileshell`/`phone:handset`, 0 failed user units). Residual: `ksplashqml` exit 127 (cosmetic); helpers log a benign `From 6.5.0, xcb-cursor0...` hint (`xcb-util-cursor-0.1.6-3` present; transient xcb probe). Lesson: check `rpm -qa 'kf6-*'` version histogram before rebooting after any partial dnf run. |
 | 15 GB RAM, battery %, cpufreq | works |
 | Wi‑Fi (ath12k WCN7850), Bluetooth, warm reboot keeps Wi‑Fi | works (RAM boot); join Wi‑Fi in Settings |
 | Iris video, haptics, microphones | works (RAM boot) |

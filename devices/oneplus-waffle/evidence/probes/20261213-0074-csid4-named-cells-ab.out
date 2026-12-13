@@ -1,0 +1,105 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Run 51 (measured) - probe 0074: named CSID4 gen3 control cells on the live boot, part 1 (reset strobes + rdi0 cfg0)
+Date: 2026-12-13 (boot 09:04, run 09:18, slot b, 7.4.0-rc3-fap-waffle+)
+Tree: camss-csid-gen3.c with patch 0074-media-camss-csid-gen3-rx-cells-A-B.patch
+      (v2 6be2c898 built as qcom-camss.ko a813c22c - see the format-string
+      note at the bottom; the v3 3f7f4df9 rebuild adds the two stream=
+      fields and is pending its own boot)
+
+== What ran =================================================================
+Owner reboot after the agent's module-only file swap (HANDOFF 95b76bf):
+  /usr/lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/platform/qcom/camss/qcom-camss.ko
+  md5 a813c22c741dc6e2eaec01642c6b7269 (verified live 09:1x), previous
+  ko e0f4e00f preserved at /home/phone/qcom-camss-0071-live.ko;
+  imx615.ko 583b1076, ov64b.ko e82325d0, DTB 1c2b49ef (<0 840000000> +
+  <19200000>) all unchanged from runs 49-50 - single variable = camss ko.
+Probes: /home/phone/0074-front-csid-cells.sh (md5 8f6bcafd both sides,
+  0064-lineage dynamic SEN resolved 'imx615 3-0010', standard
+  3264x1856 format).
+
+== The new named cells (journal -b, CSID4) ==================================
+Dec 13 09:18:24 kernel: qcom-camss acb6000.isp: CSID4 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 13 09:18:24 kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 09:18:24 kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 13 09:18:24 kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+Dec 13 09:18:24 kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002
+Dec 13 09:18:39 kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+Dec 13 09:18:39 kernel: qcom-camss acb6000.isp: CSID4 stream=0 rdi0 cfg0=0x002b2140 rx-mask=0x00000000 buf-mask=0x00000002
+
+Counters (0074-front-csid-cells.sh): BEFORE csid0..4 all 0; AFTER
+csid4=1, DELTA csid4=+1, csid0/1/2/3=0; raw rv-imx615.raw 0 bytes.
+The classic run-44-50 signature is unchanged on the new ko.
+
+== New facts, each grounded to the writing site =============================
+(1) CSID_RST_CFG=0xC reads 0x00000011 = RST_LOCATION(BIT(4))|RST_MODE
+    (BIT(0)) exactly as :355 writes (macros :27-29). The "preserve
+    registers" reset mode IS latched.
+(2) CSID_RST_CMD=0x10 reads 0x00000000 right after writel of
+    SELECT_HW_RST(BIT(0))|SELECT_IRQ_RST(BIT(2))=0x5 (:358, macros
+    :31-32): the reset strobe is SELF-CLEARING in hardware. Not a
+    failure - the reset_completed completion fired (ISR top=0x1
+    RESET_DONE at 09:18:24, same second).
+(3) CSID_TOP_IRQ_MASK=0x80 reads 0x00002001 =
+    TOP_IRQ_STATUS_RESET_DONE(BIT(0))|TOP_IRQ_BUF_DONE(BIT(13))
+    exactly as csid_reset :341-342 writes (macros :37-39). The top
+    interrupt path IS unmasked - matching the observed top=0x1 ISR.
+(4) CSID_RDI_CFG0(0)=0x500 reads 0x802b2140 at stream=1 and
+    0x002b2140 at stream=0: bit31 RDI_CFG0_EN (:88) toggles exactly
+    with enable (:227-230 read-modify-write), the remaining
+    0x002b2140 = DT_ID(0)<<27 | VC(0)<<22 | DT(0x2b data_type
+    RAW10)<<16 | DECODE_FORMAT<<12 | TIMESTAMP_STB_SEL(BIT8) |
+    TIMESTAMP_EN(BIT6). The RDI0 stream config cell IS programmed
+    and enable-gated correctly.
+(5) CSID_CSI2_RX_IRQ_MASK=0xA0 reads 0x00000000 (gen3 csid_reset
+    never writes it - writes go only to TOP_IRQ_MASK :341-342 and
+    BUF_DONE_IRQ_MASK :346-347) and CSID_BUF_DONE_IRQ_MASK=0x90
+    reads 0x00000002. Grounded: BUF_DONE_IRQ_STATUS_RDI_OFFSET
+    (gen3 :52-54) = csid_is_lite(csid) ? (IS_CSID_690 ? 0 : 1) :
+    (IS_CSID_690 ? 13 : 14), and camss.c csid_res_sm8650 (:3426,
+    entry comment '/* CSID4 lite */' at +70, .is_lite = true) says
+    CSID4 IS the lite instance -> csid_reset :346-347 writes
+    BIT(1+0) = 0x2, exactly the observed buf-mask=0x00000002.
+    Initial suspicion of a 0x2-vs-BIT(14) discrepancy was WRONG
+    and is retracted here: the 14 offset applies only to non-lite
+    instances. All four reset-path cells reconcile with the source.
+(6) The gen3 map has NO CSID_CSI2_RDIN_IRQ_MASK register (:59-63
+    define only STATUS 0xEC/CLEAR 0xF4/SET 0xF8) - the v1 build's
+    -Wimplicit-function-declaration proved it; the "RDI0 irq masked
+    at reset" hypothesis is closed by construction.
+
+== Format-string slip + v3 rebuild ==========================================
+The live a813c22c ko was built from patch v2 (6be2c898): its
+'stream=%u rdi%u' format lacks the two new %08x fields, so
+rdi-ctrl(0x504)/top-mask at stream time are NOT in these prints
+(strings of the ko prove the old format; -Wformat-extra-args was a
+warning, not an error). v3 3f7f4df9 moves the format line to a -/+
+hunk pair and rebuilds; that ko's boot will supply the two
+stream-time cells (does __csid_ctrl_rdi :156 latch
+RDI_CTRL_START_CMD=BIT(0) at stream=1?). The earlier v3 build
+(1797149136, exit 0) did not restage modroot-waffle (staged ko
+mtime 03:04 predates the log's 03:18 finish) - a fresh build
+1797150275 is running with 'applied: 0074' verified.
+
+== Black-screen aside (same boot, userspace, NOT the ko) ===================
+Reboot exposed a Dec-8 partial dnf upgrade: 63 kf6 pkgs at 6.32.0 vs
+37 at 6.33.0-2; new plasmashell hit 'symbol lookup error:
+libKF6KIOWidgets.so.6 undefined symbol _ZNK7KFormat14formatByteSize
+...ByteSizeFormatOptionEE' -> SIGABRT storm -> start-limit-hit ->
+black screen (DSI-1 connected/dpms On/backlight 615 healthy). Fixed
+with dnf distro-sync (100 kf6 -> 6.33.0-2) + session restart;
+manual 'systemctl --user restart plasma-plasmashell' then showed the
+DESKTOP shell (startplasmamobile's PLASMA_DEFAULT_SHELL=
+org.kde.plasma.mobileshell :32 only lands in session-generated
+units; loginctl terminate-user phone restored mobile). Full note in
+HANDOFF status table.
+
+== Verdict ==================================================================
+PART 1 POSITIVE (no regression, four cells proven): the CSID4 reset
+path (rst-cfg 0x11, self-clearing rst-cmd, top-mask 0x2001) and the
+RDI0 cfg0 EN toggle + buf-mask BIT(1) (lite instance, offset 1) are
+proven programmed exactly as the source writes; rx-mask=0x0 is the
+gen3 default (never written). The fault signature is byte-identical
+to runs 44-50 (cfg0/cfg1/cphy/lanes/assign, top=1 rx=0 buf_done=0,
+rdi0-status=0, csid4=+1, raw 0 B). Open thread: the two stream-time
+cells (rdi-ctrl, top-mask-at-stream) awaiting the v3 ko boot
+(1797150275, 'applied: 0074' verified).
