@@ -55,9 +55,15 @@ Owner reboot 13:16:34 -> black screen reported. Remote diagnosis:
 - This is the named corruption-risk candidate from the ledger
   (c1 `fap_home` start `64039788` = 81,920 B off a 256-LBA boundary)
   now REALIZED: a real ext4 directory-inode corruption. Agent did
-  NOT fsck the unmounted partition (repair is an owner call - it
-  writes to the disk); report only. fap_home may need an owner-run
-  `e2fsck -f` while unmounted, or it will keep failing boots.
+  NOT fsck the unmounted partition unprompted (disk write = owner
+  call); the owner authorized it the same day ("write the disk") -
+  repair executed and pinned in `20261213-0089-fap-home-fsck-repair.md`
+  (`e2fsck -f -y` exit 1, corrupted dir was a
+  `/phone/.cache/mesa_shader_cache/84` cache subdir, one orphan to
+  lost+found, no data loss; `/home` remounted live, all /home/phone
+  files byte-exact). Named pitfall: the retrying `activating (start)`
+  `systemd-fsck@…` unit itself holds the device EBUSY -
+  `systemctl stop` it before any manual e2fsck.
 
 == Run 55 result: NEGATIVE as configured, journal names the gap ========
 Output 20261213-0087-run55-front-2ph-ab.out. Rear gate FIRST on the

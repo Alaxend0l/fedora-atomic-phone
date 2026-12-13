@@ -2266,9 +2266,18 @@ snapshot + reboot.**
   byte-exact `b5500c47` from `~/Develop/fap-backups/
   20261212-phone-home/`). This is the named c1-alignment risk
   (`64039788` = 81,920 B off a 256-LBA boundary) REALIZED. Agent
-  did NOT fsck (disk write = owner call): an owner-run
-  `e2fsck -f /dev/disk/by-label/fap-home` while unmounted is the
-  open action before the next boot.
+  did NOT fsck (disk write = owner call): **RESOLVED by 0089
+  (same day, owner said "write the disk") — `evidence/probes/
+  20261213-0089-fap-home-fsck-repair.md`: `e2fsck -f -y` exit 1
+  repaired directory inode 14417975 (a
+  `/phone/.cache/mesa_shader_cache/84` cache dir; one orphan to
+  lost+found, no data loss), `/home` (sda15) remounted live,
+  all 120 /home/phone scripts/kos byte-exact (rear-verify
+  `b5500c47`, 0079-live `fccb8c3e`, 0087 `dd4cc426`). Named
+  pitfall: the retrying `activating (start)` `systemd-fsck@…`
+  unit itself holds the device **EBUSY** (lsof/findmnt/namespace
+  scans all idle) — `systemctl stop` it first; `/dev/block/sda15`
+  doesn't exist on this image (ENOENT). Boot 8 expected clean.**
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
