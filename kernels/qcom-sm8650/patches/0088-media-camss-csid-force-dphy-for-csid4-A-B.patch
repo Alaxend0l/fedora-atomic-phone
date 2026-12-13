@@ -1,0 +1,53 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0088] media: camss: force D-PHY (is_cphy=false) for the CSID4 endpoint parse
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Premise from probe 0086 + the 0087 run-55 gap (20261213-0087-front-2ph-ab-findings.md):
+run 55 proved the CSID4 configure-rx protocol cell (cphy=1 lanes=3
+assign=0x210) and the CSIPHY clock math (camss-csiphy.c :162
+link_freq/14 vs link_freq/4) BOTH derive from ONE DT parse -
+camss_parse_endpoint_node() lncfg->is_cphy = vep.bus_type ==
+V4L2_MBUS_CSI2_CPHY at :4703 - reading the ISP node port endpoints
+(bus-type = <1>), which 0087 hw_ops-only flip never touched. The
+vendor KMD (0086 slot-A dmesg) streams this same front imx615 on
+CSIPHY4 as Type: DPHY, lane_assign 0x3210, lane_enable 0xd5, 4
+lanes, 716.3 Mbps. Single-variable ko-only A/B: force is_cphy
+false ONLY for csiphy_id == 4 after the bus_type validation and
+before the is_cphy && num_data != 3 check, so the DT 4-lane
+endpoint (data-lanes = <0 1 2 3>) parses as D-PHY and
+csid_get_lane_assign() yields the vendor 0x3210; rear ports 0..3
+keep bus_type as parsed. CSID2 routing and imx615 0x0303=0x02
+lane-count coherence stay SEPARATE named variables.
+
+diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
+index 4c67ac531..5d5f0afb6 100644
+--- a/drivers/media/platform/qcom/camss/camss.c
++++ b/drivers/media/platform/qcom/camss/camss.c
+@@ -4709,6 +4709,26 @@ static int camss_parse_endpoint_node(struct camss *camss,
+ 
+ 	csd->interface.csiphy_id = vep.base.port;
+ 
++	/* 0088 A/B single variable (follows 0087 run 55): the vendor KMD
++	 * (0086 slot-A dmesg) streams the front imx615 on CSIPHY4 as
++	 * Type: DPHY - lane_assign 0x3210, lane_enable 0xd5, 4 lanes,
++	 * 716.3 Mbps - while our ISP node's port endpoints all say
++	 * bus-type = <1> (C-PHY). Run 55 proved ONE parse (this line's
++	 * function) feeds BOTH the CSID4 configure-rx cphy= cell
++	 * (cphy=1 lanes=3 assign=0x210) and the csiphy clock math
++	 * (camss-csiphy.c :162 link_freq/14 vs link_freq/4); 0087's
++	 * hw_ops flip never touched it. Force D-PHY ONLY for the
++	 * port-4/CSID4 interface; ports 0..3 (rear ov64b/lyt808/
++	 * imx581 C-PHY) keep bus_type exactly as parsed. Placed after
++	 * the bus_type validation (:4704-4709, which must still accept
++	 * bus-type=<1> on the DT) and BEFORE the is_cphy && num_data
++	 * != 3 check below, so the DT's 4-lane endpoint
++	 * (data-lanes = <0 1 2 3>) passes as D-PHY and
++	 * csid_get_lane_assign() yields the vendor's 0x3210.
++	 */
++	if (csd->interface.csiphy_id == 4)
++		lncfg->is_cphy = false;
++
+ 	mipi_csi2 = &vep.bus.mipi_csi2;
+ 	lncfg->clk.pos = mipi_csi2->clock_lane;
+ 	lncfg->clk.pol = mipi_csi2->lane_polarities[0];
