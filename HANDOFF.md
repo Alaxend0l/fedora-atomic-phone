@@ -2089,6 +2089,37 @@ snapshot + reboot.**
   `0x020c=0x35`. Rear control identical to the C5 gate
   (`+11`/201098240 B). Next: off-register-axis hypotheses
   (vendor-DT timing/triplet mining, C6) + Waydroid comparison.
+  **0079 staged (2026-12-13, patch `a26cbcc`, build `1797158582`):**
+  patch `0079-media-camss-csiphy-csiphy4-timer-480mhz-A-B.patch`
+  md5 **11c80b12** — ko-only single variable named by the 0078
+  static mining: force `csiphy->id == 4` `timer_clk_rate` to
+  the vendor DT's `csi4phytimer_clk_src` = 480 MHz
+  (`0x1c9c3800`) instead of the upstream table's 400 MHz
+  (timer tick scales every tick-measured C-PHY window;
+  settled `0x020c=0x35` = 53 ticks = 110 ns vs 132.5 ns).
+  Hunk diff-generated on the 0001-0076-replayed tree
+  (`replayed=47` + APPLY-OK, md5 identical both sides; series
+  `7142024e`, mirror synced, `replayed=48`). Build exit 0
+  (`applied: 0079` at launch), restaging verified (ko mtime
+  06:01:50 < log 06:01:57), `strings` shows the `0079 timer`
+  print; staged `qcom-camss.ko` **fccb8c3e** -> workstation ->
+  phone md5-identical -> **live file-copy swap only**: now
+  **fccb8c3e**; run-53 ko `e0c49479` kept at
+  `/home/phone/qcom-camss-0076-live.ko`. Staged `imx615.ko`
+  remained **6c384e11** (run-52 0075 ko, bit-identical since
+  0076/0079 never touch `imx615.c`) - clean single-variable
+  A/B vs run 53. Full ko inventory re-verified
+  (`qcom-camss-0075-live 1d1cd669`, `0074-v3 1d1cd669`,
+  `0074 a813c22c`, `0071-live e0f4e00f`, `imx615-0075
+  6c384e11`, `imx615-0070-live 583b1076`, live `imx615.ko
+  6c384e11`, `ov64b.ko e82325d0`). **Awaiting the owner's next
+  reboot** to load 0079, then re-run
+  `0075-front-stream-cells.sh` + `rear-verify-sfmt.sh` and
+  grep `journalctl -b | grep -E '0079 timer|enable settle'`
+  for `forced timer_clk_rate=480000000` /
+  `timer_clk=480000000` (or the `clk set rate failed: %d`
+  error path if the clock tree cannot produce it) + the
+  `0x020c`/`rx`/`buf_done` cells and rear control.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
