@@ -125,3 +125,49 @@ cam_vio; (4) MCLK-before-reset gpio-req-tbl order; (5) mode
 row 3280x1856/3280x2464 width. Owner still needs to flip
 back to slot b; then re-verify fap baseline (ko 87f9dfed +
 rear gate C5) before running these as A/Bs.
+
+== ADDENDUM (same boot, pre-reboot pulls) ===================
+Additional artifacts captured while Android was up:
+- **QSH sensor-hub JSON** /vendor/etc/sensors/config/
+  qsh_camera_imx615_3.json (md5 9ccd3e1e..., full copy as
+  20261213-0110-lineage-qsh-camera-json.txt): a THIRD
+  vendor-named path (SMEC/QSH, not MTK, not CamX) names
+  **slave_config 16 = 0x10** and **min/max_bus_speed_khz
+  1000** - independently grounding BOTH contested fap
+  cells: the 0x10 address (0105: fap's only working
+  address) AND the 1000 kHz i2c_speed (0106's flash-gated
+  host cell, matching MTK imx615-mtk.c :228). Also names
+  rails by the SAME labels fap uses - vana->aoc_avdd_enzo,
+  vio->aoc_dovdd, vdig->aoc_dvdd_enzo, custom1->aoc_avdd2 -
+  plus GPIOs: reset_pin 28, aux_pin 29, **dri_pin 153
+  (chip pin; the data-ready-interrupt line fap's driver
+  never touches)**, bus_instance 10, csid_phy_sel 1,
+  csid_fit_scheme 1, motion_detect delay_ms 1,
+  min_als_settle_time_ms 66.
+- **CSIPHY4 timer clock = 400 MHz** (clk_summary:
+  cam_cc_csi4phytimer_clk_src 400000000 on acec000) -
+  contradicts fap probe 0079's forced 480000000 'vendor
+  csi4phytimer_clk_src 480 MHz': the 6.1 QC stack streams
+  with the PHY timer at **400 MHz**. New host-side named
+  A/B candidate (0079 re-grounding).
+- CCI1 DT clock-rates 0x023c3460 = 37.5 MHz (clk_src cell;
+  20261213-0110-lineage-dt-cci1-hex.txt) while the runtime
+  cam_cc_cci_1_clk = 19200000 during streaming;
+  qcom,i2c_*_mode cells present but empty (speeds come
+  from driver, not DT).
+- Binaries pulled to the workstation (NOT committed,
+  /tmp/opencode/lineage-0110/): `com.qti.sensor.imx615.so`
+  md5 72d32176fc5c432d8410563b500bedb2 (15 KB CamX
+  per-sensor driver: power-up sequence + mode register
+  tables, disassemblable offline), `camera.ko` md5
+  83f36d51e21b02d87b97280663c25328 (17,340,608 B techpack:
+  imx615_power_up_settings/cam_power_settings arrays),
+  `imx615_3.pb` md5 4e8951feabddc4d1af2ba1f97590cc0c
+  (CamX param blob). /proc/config.gz absent on this build.
+- Additional on-device paths inventoried:
+  /odm/lib64/camera/com.qti.sensormodule.qtech_imx615.bin
+  (+ _Fab2 variant - module EEPROM calibration blobs),
+  /odm/lib64/camera/awb_parameter_qtech_imx615_front.bin,
+  /vendor/lib64/camera/imx615_2.pb + imx615_3.pb (two
+  module instances: sensor 2 AND 3 - same dual-fab pattern
+  as the MTK driver's fab 0xb4 readout).

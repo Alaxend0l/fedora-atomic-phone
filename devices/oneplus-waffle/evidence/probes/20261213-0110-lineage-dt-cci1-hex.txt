@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+qcom,i2c_standard_mode: 
+qcom,i2c_fast_mode: 
+qcom,i2c_fast_plus_mode: 
+qcom,i2c_custom_mode: 
+clock-rates:  02 3c 34 60 00 00 00 00
+clock-names:  63 63 69 5f 31 5f 63 6c 6b 5f 73 72 63 00 63 63 69 5f 31 5f 63 6c 6b 00
+cell-index:  00 00 00 01

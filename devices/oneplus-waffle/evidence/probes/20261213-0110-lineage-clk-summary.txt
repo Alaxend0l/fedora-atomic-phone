@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+/odm/etc/camera/config/imx615
+===cfg===
+===clk===
+          cam_cc_cci_1_clk_src       0       0        0        19200000    0          0     50000      N            ac16000.qcom,cci1               cci_1_clk_src            
+             cam_cc_cci_1_clk        0       0        0        19200000    0          0     50000      N               ac16000.qcom,cci1               cci_1_clk                
+          cam_cc_cci_0_clk_src       0       0        0        19200000    0          0     50000      N            ac15000.qcom,cci0               cci_0_clk_src            
+             cam_cc_cci_0_clk        0       0        0        19200000    0          0     50000      N               ac15000.qcom,cci0               cci_0_clk                
+             cam_cc_csi4phytimer_clk_src 2       2        0        400000000   0          0     50000      Y               acec000.qcom,csiphy4            csi4phytimer_clk_src     
+                cam_cc_csi4phytimer_clk 1       1        0        400000000   0          0     50000      Y                  acec000.qcom,csiphy4            csi4phytimer_clk         
+                                                                                                                       acee000.qcom,csiphy5            cphy_rx_clk_src          
+                                                                                                                       acec000.qcom,csiphy4            cphy_rx_clk_src          
+                                                                                                                       acea000.qcom,csiphy3            cphy_rx_clk_src          
+                                                                                                                       ace8000.qcom,csiphy2            cphy_rx_clk_src          
+                                                                                                                       ace6000.qcom,csiphy1            cphy_rx_clk_src          
+                                                                                                                       ace4000.qcom,csiphy0            cphy_rx_clk_src          
+                                                                                                                          acd0000.qcom,csid-lite1         ife_lite_cphy_rx_clk     
+                                                                                                                          accb000.qcom,csid-lite0         ife_lite_cphy_rx_clk     
+                cam_cc_csiphy7_clk   0       0        0        400000000   0          0     50000      Y                  deviceless                      no_connection_id         
+                cam_cc_csiphy6_clk   0       0        0        400000000   0          0     50000      Y                  deviceless                      no_connection_id         
+                cam_cc_csiphy5_clk   0       0        0        400000000   0          0     50000      Y                  acee000.qcom,csiphy5            csiphy5_clk              
+                cam_cc_csiphy4_clk   1       1        0        400000000   0          0     50000      Y                  acec000.qcom,csiphy4            csiphy4_clk              
+                cam_cc_csiphy3_clk   0       0        0        400000000   0          0     50000      Y                  acea000.qcom,csiphy3            csiphy3_clk              
+                cam_cc_csiphy2_clk   0       0        0        400000000   0          0     50000      Y                  ace8000.qcom,csiphy2            csiphy2_clk              
