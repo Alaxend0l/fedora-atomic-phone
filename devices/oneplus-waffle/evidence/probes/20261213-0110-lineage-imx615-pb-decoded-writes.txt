@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0110 ADDENDUM (2026-12-13): vendor /vendor/lib64/camera/imx615_3.pb
+# (md5 4e8951feabddc4d1af2ba1f97590cc0c) decoded with protoc 33.5
+# --decode_raw + indentation-tree parser; fields interpreted as
+# QC CamX sensor override schema (power-up 11, power-down 12,
+# stream-on 6, stream-off 7, group-hold 8/9, reg-name map 3,
+# mode table 4->2).
+# Provenance DOUBLE-CHECKED offline: M9 super.img (sha256
+# ec05dcc9..., pinned in evidence/gpt/SHA256SUMS) -> lpunpack ->
+# vendor_a.img (EROFS) -> fsck.erofs --extract -> the same
+# imx615_3.pb md5 4e8951fe byte-for-byte (no network pull needed).
+# imx615_2.pb (md5 5e9c87c1) differs ONLY in slot index field
+# (2 vs 3) and one double (0x40033333.. vs 0x40039999..,
+# ~3.2 vs 4.2 mm metadata): ONE shared register table.
+# name="imx615" slave_addr=0x20 f7=[22] f8=[1557] f9=[4294967295] f10=[4]
+== POWER-UP (field 11) ==
+  type=2 arg=1 delay=0ms
+  type=4 arg=1 delay=0ms
+  type=3 arg=1 delay=0ms
+  type=1 arg=19200000 delay=1ms
+  type=9 arg=1 delay=3ms
+== POWER-DOWN (field 12) ==
+  type=1 arg=0 delay=1ms
+  type=9 arg=0 delay=3ms
+  type=3 arg=0 delay=0ms
+  type=4 arg=0 delay=0ms
+  type=2 arg=0 delay=0ms
+== STREAM-ON ==
+  on: reg=0x0100 vals=0x1 type=2 delay=1ms
+== STREAM-OFF ==
+  off: reg=0x0100 vals=0x0 type=2 delay=1ms
+== GROUP-HOLD-ON ==
+  hold: reg=0x0104 vals=0x1 type=2 delay=1ms
+== GROUP-HOLD-OFF ==
+  unhold: reg=0x0104 vals=0x0 type=2 delay=1ms
+== REG-NAME MAP (field 3) ==
+  semantic 1 -> 0x034C
+  semantic 2 -> 0x034E
+  semantic 3 -> 0x0340
+  semantic 4 -> 0x0342
+  semantic 5 -> 0x0202
+  semantic 8 -> 0x0204
+  semantic 18 -> 0x0602
+  semantic 19 -> 0x0604
+  semantic 20 -> 0x0606
+  semantic 21 -> 0x0608
+== MODE 0: w=4496 h=4582 f7=98 f9=159360000 lane_cnt_field16=5 f10=4 f14=2 ==
+  m0: reg=0x0112 vals=0xa,0xa,0x1 type=2 delay=1ms
+  m0: reg=0x0342 vals=0x11,0x90 type=2 delay=1ms
+  m0: reg=0x0340 vals=0x11,0xe6 type=2 delay=1ms
+  m0: reg=0x0344 vals=0x0,0x0,0x0,0x0,0x19,0x9f,0x13,0x3f type=2 delay=1ms
+  m0: reg=0x0900 vals=0x1,0x44,0x8 type=2 delay=1ms
+  m0: reg=0x3246 vals=0x89,0x89 type=2 delay=1ms
+  m0: reg=0x0401 vals=0x0 type=2 delay=1ms
+  m0: reg=0x0404 vals=0x0,0x10 type=2 delay=1ms
+  m0: reg=0x0408 vals=0x0,0x0,0x0,0x0,0x6,0x68,0x4,0xd0 type=2 delay=1ms
+  m0: reg=0x034C vals=0x6,0x68,0x4,0xd0 type=2 delay=1ms
+  m0: reg=0x0301 vals=0x5 type=2 delay=1ms
+  m0: reg=0x0303 vals=0x4 type=2 delay=1ms
+  m0: reg=0x0305 vals=0x3,0x1,0x42 type=2 delay=1ms
+  m0: reg=0x030B vals=0x2 type=2 delay=1ms
+  m0: reg=0x030D vals=0x4,0x1,0x4c,0x1 type=2 delay=1ms
+  m0: reg=0x3620 vals=0x0,0x0 type=2 delay=1ms
+  m0: reg=0x3C12 vals=0x3e,0x3a,0x22 type=2 delay=1ms
+  m0: reg=0x3F0C vals=0x0 type=2 delay=1ms
+  m0: reg=0x3F14 vals=0x0 type=2 delay=1ms
+  m0: reg=0x3F80 vals=0x3,0x84 type=2 delay=1ms
+  m0: reg=0x3F8C vals=0x0,0x0 type=2 delay=1ms
+  m0: reg=0x3FFC vals=0x0,0xaf,0x0,0x46 type=2 delay=1ms
+  m0: reg=0x0202 vals=0x11,0xb6,0x0,0x70 type=2 delay=1ms
+  m0: reg=0x020E vals=0x1,0x0,0x1,0x0,0x1,0x0,0x1,0x0 type=2 delay=1ms
+== MODE 1: w=4496 h=4582 f7=98 f9=159360000 lane_cnt_field16=5 f10=4 f14=2 ==
+  m1: reg=0x0112 vals=0xa,0xa,0x1 type=2 delay=1ms
+  m1: reg=0x0342 vals=0x11,0x90 type=2 delay=1ms
+  m1: reg=0x0340 vals=0x11,0xe6 type=2 delay=1ms
+  m1: reg=0x0344 vals=0x0,0x0,0x0,0x0,0x19,0x9f,0x13,0x3f type=2 delay=1ms
+  m1: reg=0x0900 vals=0x1,0x44,0x8 type=2 delay=1ms
+  m1: reg=0x3246 vals=0x89,0x89 type=2 delay=1ms
+  m1: reg=0x0401 vals=0x0 type=2 delay=1ms
+  m1: reg=0x0404 vals=0x0,0x10 type=2 delay=1ms
+  m1: reg=0x0408 vals=0x0,0x0,0x0,0x0,0x6,0x68,0x4,0xd0 type=2 delay=1ms
+  m1: reg=0x034C vals=0x6,0x68,0x4,0xd0 type=2 delay=1ms
+  m1: reg=0x0301 vals=0x5 type=2 delay=1ms
+  m1: reg=0x0303 vals=0x4 type=2 delay=1ms
+  m1: reg=0x0305 vals=0x3,0x1,0x42 type=2 delay=1ms
+  m1: reg=0x030B vals=0x2 type=2 delay=1ms
+  m1: reg=0x030D vals=0x4,0x1,0x4c,0x1 type=2 delay=1ms
+  m1: reg=0x3620 vals=0x0,0x0 type=2 delay=1ms
+  m1: reg=0x3C12 vals=0x3e,0x3a,0x22 type=2 delay=1ms
+  m1: reg=0x3F0C vals=0x0 type=2 delay=1ms
+  m1: reg=0x3F14 vals=0x0 type=2 delay=1ms
+  m1: reg=0x3F80 vals=0x3,0x84 type=2 delay=1ms
+  m1: reg=0x3F8C vals=0x0,0x0 type=2 delay=1ms
+  m1: reg=0x3FFC vals=0x0,0xaf,0x0,0x46 type=2 delay=1ms
+  m1: reg=0x0202 vals=0x11,0xb6,0x0,0x70 type=2 delay=1ms
+  m1: reg=0x020E vals=0x1,0x0,0x1,0x0,0x1,0x0,0x1,0x0 type=2 delay=1ms

@@ -171,3 +171,54 @@ Additional artifacts captured while Android was up:
   /vendor/lib64/camera/imx615_2.pb + imx615_3.pb (two
   module instances: sensor 2 AND 3 - same dual-fab pattern
   as the MTK driver's fab 0xb4 readout).
+
+== ADDENDUM 2026-12-13: imx615_3.pb DECODED OFFLINE - new named
+   0101-axis cells (this is the 'NEW evidence naming a changed
+   condition' that docs/decisions/0005 requires; the closed cells
+   link_freq/timer_clk/mode-width stay closed) ==
+- Decoded `imx615_3.pb` (md5 4e8951fe) with `protoc 33.5
+  --decode_raw` + an indentation-tree parser (schema cracked:
+  field 11 power-up, 12 power-down, 6 stream-on `0x0100=1`,
+  7 stream-off `0x0100=0`, 8/9 group-hold `0x0104=1/0`,
+  3 semantic->reg map, 4->2 mode table). Full dump:
+  `20261213-0110-lineage-imx615-pb-decoded-writes.txt`.
+- Provenance DOUBLE-CONFIRMED WITHOUT THE PHONE: M9 `super.img`
+  (sha256 ec05dcc9..., pinned in `evidence/gpt/SHA256SUMS`) ->
+  `lpunpack` -> `vendor_a.img` (EROFS) -> `fsck.erofs --extract`
+  (erofs-utils 1.9.4, run from a locally unpacked RPM, no root)
+  -> the SAME `imx615_3.pb` md5 4e8951fe byte-for-byte as the
+  0110 network pull. `imx615_2.pb` md5 5e9c87c1 differs ONLY in
+  the slot-index field (2 vs 3) + one double (3.2 vs 4.2, lens
+  metadata): ONE shared register table - correcting 0110's
+  'two module instances' guess (it is the same front sensor
+  under two CamX slot ids, not a second fab variant).
+- Vendor mode 0 = `0x034C=0x0668, 0x034E=0x04D0` =
+  **3280x2464 = the exact 0110-QSH `0xcd0x09a0` row**, and
+  power-up names type=1 arg=19200000 delay=1ms + type=9 arg=1
+  delay=3ms (MCLK 19.2 MHz + reset 3 ms) - both corroborate
+  closed cells, nothing contradicts them.
+- Value diff vs mainline `imx615.c` (mode_3264x1856_regs,
+  extracted from the mini-vm podman volume `/work/linux-waffle`,
+  66-patch tree): geometry registers (0x034x/0x040x/0x0202/
+  0x0305/0x030D/0x0900/0x3C12/0x3FFC) differ legitimately
+  between 3280x2464 and 3264x1856; `0x0301=05`, `0x0303=04`,
+  `0x030B=02`, `0x020E`, `0x0401/0404`, `0x3620`, `0x3F0C`,
+  `0x3F8C` are IDENTICAL (0x0303 is NOT a cell - the 0x02
+  readback was only the 0103 artifact). The genuinely
+  mode-independent DIFFERENCES, new named A/B candidates for
+  the 0101 init-content axis:
+  | reg | vendor | mainline | class |
+  |-----|--------|----------|-------|
+  | 0x0112-0x0114 | 0A,0A,01 | 0A,0A,03 | Sony clock-lane timing |
+  | 0x3246-0x3247 | 89,89    | 81,81    | vendor pad/PLL block |
+  | 0x3F14        | 00       | 01       | vendor block |
+  | 0x3F80-0x3F81 | 03,84    | 00,A0    | vendor timing block |
+  A silent MIPI pad/timing bit matches the en_vc=0x1/rx=0
+  signature class exactly.
+- REAR camera asked about mid-session: there is NO
+  `ov64b*.pb` in the vendor partition (full M9 extract
+  inventoried: only imx480/imx615/imx709/imx809/s5k3p9 .pb
+  exist) - the rear `ov64b40` init table is compiled into
+  `com.qti.sensor.ov64b40.so` (md5 in the 0086-era inventory).
+  Since rear ov64b already streams (C5 PASS), no action;
+  .so rodata mining stays a candidate if a rear gap appears.
