@@ -1,0 +1,107 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0096] media: imx615: 2448 mode row -> vendor capture_setting values (A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0095 re-grounding (20261213-0095-mode-row-reground-audit.out):
+the current 55-patch mode_3264x2448_regs equals the vendor
+normal_video_setting row value-for-value (72/72 pairs, same
+order, zero diffs) - the 20261212 audit tree= lines were the
+patch-0026-era tree. The ONLY remaining named sensor-side
+divergence for this mode is the OTHER legitimate vendor 2448
+row: imx615-mtk.c imx615_capture_setting (:999), which differs
+from normal_video in exactly 20 cells (verified same 72-address
+order, zero absent/extra regs): PLL details 0x0306=0x00
+0x0307=0xf1 0x030d=0x0d 0x030e=0x02 0x030f=0xd4, frame
+0x0340/41=0x09FE, line time 0x0346/47=0, max frame
+0x034a/b=0x133F, ROI/out-size 0x034d-034f/0x040d-040f,
+exposure default 0x0202/03=0x09CE, 0x0409=0x00.
+This patch rewrites exactly those 20 cells (4 hunks) - one
+table-family variable on top of 0092 (0x0303=0x04, same in
+both vendor rows), 0093 (read sites kept as observers) and
+0094 (0x0104 hold); qcom-camss.ko stays ad85b9d5. Run 62:
+csid4 delta > 1 + raw > 0 B would show the capture-row PLL
+frame timing is what the sensor needs at link_freq=840000000;
++1/0 B keeps the host-side CSID2 routing as the next probe.
+
+diff --git a/a/drivers/media/i2c/imx615.c b/b/drivers/media/i2c/imx615.c
+index 34e7394..5ac585a 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -415,16 +415,16 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ 	{ 0x0114, 0x03 },
+ 	{ 0x0342, 0x0e },
+ 	{ 0x0343, 0xb8 },
+-	{ 0x0340, 0x0c },
+-	{ 0x0341, 0x1a },
++	{ 0x0340, 0x09 },
++	{ 0x0341, 0xfe },
+ 	{ 0x0344, 0x00 },
+ 	{ 0x0345, 0x00 },
+-	{ 0x0346, 0x02 },
+-	{ 0x0347, 0x60 },
++	{ 0x0346, 0x00 },
++	{ 0x0347, 0x00 },
+ 	{ 0x0348, 0x19 },
+ 	{ 0x0349, 0x9f },
+-	{ 0x034a, 0x10 },
+-	{ 0x034b, 0xdf },
++	{ 0x034a, 0x13 },
++	{ 0x034b, 0x3f },
+ 	{ 0x0900, 0x01 },
+ 	{ 0x0901, 0x22 },
+ 	{ 0x0902, 0x08 },
+@@ -434,17 +434,17 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ 	{ 0x0404, 0x00 },
+ 	{ 0x0405, 0x10 },
+ 	{ 0x0408, 0x00 },
+-	{ 0x0409, 0x08 },
++	{ 0x0409, 0x00 },
+ 	{ 0x040a, 0x00 },
+ 	{ 0x040b, 0x00 },
+ 	{ 0x040c, 0x0c },
+-	{ 0x040d, 0xc0 },
+-	{ 0x040e, 0x07 },
+-	{ 0x040f, 0x40 },
++	{ 0x040d, 0xd0 },
++	{ 0x040e, 0x09 },
++	{ 0x040f, 0xa0 },
+ 	{ 0x034c, 0x0c },
+-	{ 0x034d, 0xc0 },
+-	{ 0x034e, 0x07 },
+-	{ 0x034f, 0x40 },
++	{ 0x034d, 0xd0 },
++	{ 0x034e, 0x09 },
++	{ 0x034f, 0xa0 },
+ 	{ 0x0301, 0x05 },
+ 	{ 0x0303, 0x04 }, /* FAP 0092 A/B (revises 0058): vendor mode-row
+ 	 * audit 20261212-imx615-mode-table-audit.out :57/:79 shows
+@@ -459,12 +459,12 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ 	 * last named lane divergence. Single imx615.ko variable;
+ 	 * 1856 row untouched. */
+ 	{ 0x0305, 0x04 },
+-	{ 0x0306, 0x01 },
+-	{ 0x0307, 0x24 },
++	{ 0x0306, 0x00 },
++	{ 0x0307, 0xf1 },
+ 	{ 0x030b, 0x02 },
+-	{ 0x030d, 0x06 },
+-	{ 0x030e, 0x01 },
+-	{ 0x030f, 0xc7 },
++	{ 0x030d, 0x0d },
++	{ 0x030e, 0x02 },
++	{ 0x030f, 0xd4 },
+ 	{ 0x0310, 0x01 },
+ 	{ 0x3620, 0x00 },
+ 	{ 0x3621, 0x00 },
+@@ -481,8 +481,8 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ 	{ 0x3ffd, 0x1e },
+ 	{ 0x3ffe, 0x00 },
+ 	{ 0x3fff, 0xdc },
+-	{ 0x0202, 0x0b },
+-	{ 0x0203, 0xea },
++	{ 0x0202, 0x09 },
++	{ 0x0203, 0xce },
+ 	{ 0x0204, 0x00 },
+ 	{ 0x0205, 0x70 },
+ 	{ 0x020e, 0x01 },
