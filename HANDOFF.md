@@ -2065,6 +2065,30 @@ snapshot + reboot.**
   `0075-front-stream-cells.sh` and grep
   `journalctl -b | grep 'enable cphy-rate'` for the `0210/0214`
   cells + rear control.
+  **0076 CLOSED POSITIVE (run 53, 2026-12-13 11:08, `evidence/
+  probes/20261213-0076-front-cphy-rate-neighbors-ab.out`):**
+  owner reboot 4 loaded `qcom-camss.ko e0c49479` (md5 verified
+  live before the run; both sensors identified, no `-110`,
+  `/dev/v4l-subdev*` present). Every `cphy-rate` dump reads
+  `0210=0x0 0214=0x9` (Ln0), `0610=0x0 0614=0x9` (Ln1),
+  `0a10=0x0 0a14=0x9` (Ln2) — exactly as
+  `rate_regs_sm8650_cphy_1200` :1617-1618/:1621-1622/:1625-1626
+  writes them (first two of three enable-loop passes read
+  `0a14=0x0`: `readl_relaxed` posted-write visibility
+  transient, final state 0x9). With 0071/0074/0075 already
+  closed, the ENTIRE named register surface of the front
+  C-PHY link — CSIPHY rate row, CSID4 control cells, sensor
+  power tree — is proven programmed while `rx=0 buf_done=0
+  rdi0-status=0`, csid4 `+1`, raw 0 B stands; register-readback
+  axis exhausted. Settle-cell divergence also reconciled
+  statically (no probe): the 0040 print shows `0x1d` from its
+  own cphy override, `csiphy_settle_cnt_calc` computes 0x2b,
+  then `csiphy_lanes_enable` :1905-1911 re-overwrites
+  `settle_cnt=0x35` for the <=1200 MHz C-PHY band before the
+  SETTLE_CNT_LOWER_BYTE write — matching the latched
+  `0x020c=0x35`. Rear control identical to the C5 gate
+  (`+11`/201098240 B). Next: off-register-axis hypotheses
+  (vendor-DT timing/triplet mining, C6) + Waydroid comparison.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
