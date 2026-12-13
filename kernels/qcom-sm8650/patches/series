@@ -51,3 +51,4 @@
 0087-media-camss-csiphy-csiphy4-2ph-ops-A-B.patch
 0088-media-camss-csid-force-dphy-for-csid4-A-B.patch
 0090-media-camss-csid-force-4-lanes-for-csid4-A-B.patch
+0091-media-camss-csid-data-pos-uses-forced-lane-A-B.patch

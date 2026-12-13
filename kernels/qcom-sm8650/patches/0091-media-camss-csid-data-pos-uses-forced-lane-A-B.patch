@@ -1,0 +1,40 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0091] media: camss: use the forced lane for data[i].pos in the CSID4 parse
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Fixes a named flaw of 0090 (run 57, ko 079ed1c6, boot 9): forcing
+num_data=4 and the conditional u8 lane = i grew the lane_cnt
+cell (configure-rx lanes=4, cfg0 0x00502102 -> 0x00502103) but
+assign stayed 0x210 - the very next line re-reads the DT array:
+lncfg->data[i].pos = mipi_csi2->data_lanes[i] - lane_base, and
+data_lanes[3] is unset (0 with legacy_phy lane_base 0), so
+pos[3] = 0 and csid_get_lane_assign() nibble 3 = 0, not the
+vendor 0x3210 (0086 lane_assign, lane_enable 0xd5).
+Single ko-only variable on top of 0087+0088+0090: use the
+already-computed lane (conditional i for port 4, DT value for
+ports 0..3 - byte-identical elsewhere). Expect configure-rx
+cphy=0 lanes=4 assign=0x3210.
+
+diff --git a/a/drivers/media/platform/qcom/camss/camss.c b/b/drivers/media/platform/qcom/camss/camss.c
+index fe36d0b..380e7b2 100644
+--- a/drivers/media/platform/qcom/camss/camss.c
++++ b/drivers/media/platform/qcom/camss/camss.c
+@@ -4771,7 +4771,16 @@ static int camss_parse_endpoint_node(struct camss *camss,
+ 			return -EINVAL;
+ 		}
+ 
+-		lncfg->data[i].pos = mipi_csi2->data_lanes[i] - lane_base;
++		/* 0091 A/B (fixes a named flaw of 0090): the loop above
++		 * computes 'lane' (0090 forces it to index i = 0,1,2,3
++		 * for port 4) but this line RE-READS the DT array -
++		 * run 57 showed 'lanes=4 assign=0x210': data_lanes[3]
++		 * is unset (0, legacy_phy lane_base=0) so pos[3]=0
++		 * and csid_get_lane_assign() nibble 3 = 0. Use the
++		 * already-computed lane (identical to the DT value
++		 * for every other port).
++		 */
++		lncfg->data[i].pos = lane - lane_base;
+ 		lncfg->data[i].pol = mipi_csi2->lane_polarities[i + 1];
+ 	}
+ 
