@@ -1734,23 +1734,24 @@ snapshot + reboot.**
   `stage/sm8650-oneplus-waffle-fap-install.dtb` `ef2c5c91…`
   (images/parts/), exactly the pair the 0053 batch flashed
   (`install.dtb 19840b1f…`).
-- **0068 flash batch PREPARED - awaiting OWNER **reboot** (no
-  flash; 2026-12-12, `probes/20261212-0068-flash-prepared.out`):**
-  the ko mirror of the 0067 DTB (patch 0068, `IMX615_INCLK_RATE`
-  24000000 -> 19200000) built via the atlh `waffle-build`/
-  `waffle-wait` Rust tools (verdict `build exit 0`): the phone
-  now stages imx615 `ce0eaac6` (run-45 `fc08601e` backed up as
-  `.bak-run45`) while qcom-camss `4899826b` + ov64b `ec5b799b`
-  stay byte-identical (the fresh `4b1a7a0d`/`56a18a72` rebuilds
-  deliberately NOT installed - one variable); DTB `ef2c5c91`
-  already carries the 19.2 MHz cell. A cold boot loads the new
-  ko (kos carry no srcversion -> reboot is the gate, owner
-  action). Run 46 observables: no `inclk frequency mismatch`/
-  -22 at probe, 0063-v2 settle ladder, CSID4 `top>1`/`rx`/
-  `buf_done`, 0064 five-CSID counters, raw bytes, rear
-  `+11/201098240 B` control; any positive CSID activity makes
-  the consistent (19.2, 840 MHz) re-grounding (0069) the
-  PASS-spelling candidate.
+- **0068 A/B run 46 MEASURED (2026-12-13, owner reboot, no flash;
+  `probes/20261213-0068-inclk19p2-ab.out`):** the **probe gate is
+  cleared** - dmesg `Sony IMX615 sensor identified successfully (id
+  0x0615, fab 0xb4)`, no `inclk frequency mismatch`, no `-22`: the
+  0067 DTB (19.2 MHz cell) + 0068 ko (`IMX615_INCLK_RATE 19200000`)
+  pair closes the inclk axis on the vendor-grounded cell. But
+  streaming stays byte-identical to runs 40-43: CSIPHY4 settles
+  (`settle_cnt=0x1d`, `ctrl5=0x2a`), CSID4 `top=0x1 rx=0 buf_done=0`,
+  five-CSID deltas csid0..3=0/csid4=+1, raw 0 B - while the rear
+  ov64b PASSes `+11`/201098240 B on the same boots (kos sha-verified
+  on the boot: imx615 `ce0eaac6`, camss `4899826b`, ov64b
+  `ec5b799b`). The fault surface narrows to **between CSIPHY4 settle
+  and CSID4 rx**: with the mode rows still 24 MHz-grounded
+  (`enable settle: link_freq=1050000000 timer_clk=400000000`), the
+  real lane rate under 19.2 MHz XCLK is ~840 MHz - the consistent
+  (19.2, 840) re-grounding (**0069**) is now the leading grounded
+  candidate for the settle-without-data gap. Restore: cp
+  `imx615.ko.bak-run45` (fc08601e) back + reboot (no flash).
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack

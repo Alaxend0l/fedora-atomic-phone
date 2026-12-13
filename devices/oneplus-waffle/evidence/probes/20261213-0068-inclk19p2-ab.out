@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+================================================================================
+0068 A/B run 46 (2026-12-13, atl-oneplus12, OWNER reboot to slot b, no flash):
+front imx615 PROBE GATE CLEARED at 19.2 MHz XCLK (id 0x0615 read, no -22) -
+0067+0068 close the inclk axis - but CSID4 stays reset-only (+1, rx=0,
+buf_done=0, raw 0 B) while the rear ov64b PASSes (+11 / 201098240 B)
+================================================================================
+Flash gate: no flash - the 0067 boot (boot_b 1b4a5e94, install.dtb ef2c5c91,
+assigned-clock-rates <19200000>) + ko swap staged yesterday
+(probes/20261212-0068-flash-prepared.out), cold boot loads it.
+bootargs 'fap.slot=b'; kos sha256 verified ON the running boot:
+  imx615.ko   ce0eaac67b4cc6a8... (0068, IMX615_INCLK_RATE 19200000) - the ONE variable
+  qcom-camss  4899826b27606dfc... (run-40 accepted 0063 v2, byte-identical)
+  ov64b.ko    ec5b799b8b93858e... (C5 accepted, byte-identical)
+
+== The one variable proved its cell: probe binds at 19.2 MHz ==
+dmesg:
+  [    6.077062] imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+NO 'inclk frequency mismatch' line (run 45's rejection string), NO
+'HW configuration is not supported: -22', NO 'probe with driver imx615
+failed' - the run-45 probe-time equality gate (imx615.c :67 +
+:1096-1099) is satisfied by ko 19200000 == DTB 19200000. I2C alive:
+chip id 0x0615 / fab 0xb4 read over 3-0010. The 19.2 MHz cell pair
+(0067 DTB + 0068 ko) is now a CLOSED axis: grounded on the vendor
+cam-sensor3 clock-rates = <0x124f800>.
+
+== Streaming signature UNCHANGED from runs 40-43 (0064 ladder, one attempt) ==
+/proc/interrupts five-CSID (msm_csid0..4, sum of CPU columns):
+  BEFORE: csid0=0 csid1=0 csid2=0 csid3=0 csid4=0
+  AFTER:  csid0=0 csid1=0 csid2=0 csid3=0 csid4=1
+  DELTAS: csid0..3 = 0, csid4 = 1 (the reset-done alone)
+  raw 0 bytes (/home/phone/rv-imx615.raw, v4l2-ctl 10-frame attempt, timeout 15)
+0063-v2 journal/dmesg ladder:
+  [  146.165790] CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+  [  146.169118] CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+  [  146.169134] CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002
+  [  146.169153] CSIPHY4 enable settle: link_freq=1050000000 timer_clk=400000000 settle_cnt=0x1d cphy=1
+  [  146.178431] CSIPHY4 enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a ctrl7=0x7a
+CSIPHY4 settles (settle_cnt=0x1d/53, ctrl5=0x2a - byte-identical to
+runs 40-43), CSID4 gets ZERO packet words (rx=0, buf_done=0), full
+csid0..3 stay at 0 (run 42/43 CSID-instance axis re-confirmed with
+the sensor now bound). Disable ladder: all irq-status0/1-15 words 0x0.
+
+== Rear control SAME boots: PASS unchanged ==
+rear-verify-sfmt.sh:
+  ov64b 6-0010: csid0 irq 0 -> 11 (delta 11), raw 201098240 bytes  [C5 spelling]
+  lyt808 5-001a: csid1 0 -> 1, raw 0 bytes; imx581 4-001a: csid2 0 -> 1, raw 0 bytes
+  imx615 3-0010: csid4 1 -> 2 (delta 1), raw 0 bytes (second attempt, same +1)
+
+== Verdict ==
+0068 (ko mirror of 0067): the 19.2 MHz XCLK hypothesis is now TESTED
+at the sensor boundary - the sensor powers, answers I2C, passes the
+inclk equality, and the mode/CSIPHY/CSID stack behaves exactly as in
+runs 40-43: PHY settles, digitizer sees no packets. The remaining
+grounded-cell space on the sensor side is exhausted for probe-time
+rejections; the fault sits between CSIPHY4 settle and CSID4 rx
+(packet-word absence with a settled C-PHY lane state).
+Pinned caveat re-confirmed by the observed words: enable settle
+prints link_freq=1050000000 timer_clk=400000000 - the mode rows are
+still the 24 MHz-grounded vendor spellings, so the real lane rate
+under a 19.2 MHz XCLK is 1050*19.2/24 = 840 MHz while settle_cnt is
+computed from 1050/400 MHz. The consistent (19.2, 840) re-grounding
+(0069) is now the leading grounded candidate for the settle-vs-data
+gap: a PHY timed for 1050 MHz sampling a 840 MHz signal can settle
+(D-PHY/C-PHY settle is rate-tolerant) yet mis-time HS deskew/LP
+counters so no packet word ever fires.
+Restore: cp /usr/lib/modules/.../imx615.ko.bak-run45 (fc08601e) back
++ reboot (no flash; DTB ef2c5c91 stays).
