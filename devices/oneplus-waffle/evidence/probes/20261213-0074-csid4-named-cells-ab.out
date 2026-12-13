@@ -1,5 +1,5 @@
 SPDX-License-Identifier: AGPL-3.0-or-later
-Run 51 (measured) - probe 0074: named CSID4 gen3 control cells on the live boot, part 1 (reset strobes + rdi0 cfg0)
+Run 51 (measured) - probe 0074: named CSID4 gen3 control cells on the live boot, parts 1+2 (v2 ko then v3 ko, same day)
 Date: 2026-12-13 (boot 09:04, run 09:18, slot b, 7.4.0-rc3-fap-waffle+)
 Tree: camss-csid-gen3.c with patch 0074-media-camss-csid-gen3-rx-cells-A-B.patch
       (v2 6be2c898 built as qcom-camss.ko a813c22c - see the format-string
@@ -103,3 +103,81 @@ to runs 44-50 (cfg0/cfg1/cphy/lanes/assign, top=1 rx=0 buf_done=0,
 rdi0-status=0, csid4=+1, raw 0 B). Open thread: the two stream-time
 cells (rdi-ctrl, top-mask-at-stream) awaiting the v3 ko boot
 (1797150275, 'applied: 0074' verified).
+
+== Part 2 (v3 ko 1d1cd669, same day, second boot) ==========================
+Owner reboot 2 at ~09:31 loaded the v3 ko (live md5 1d1cd669
+verified, uname 7.4.0-rc3-fap-waffle+, same cmdline slot b).
+
+First attempts (09:32, 09:34) FAILED EARLIER than the classic
+signature: yavta 'Unable to setup formats: No such file or
+directory (2)' and 'VIDIOC_STREAMON returned -1 (Broken pipe)',
+with only the probe-time CSID4 reset trio in the journal (no
+configure-rx/stream=). Root cause pinned with a named kernel
+mechanism, NOT a 0074 regression (the v3 patch is purely
+additive dev_info/readl hunks):
+  - camss.c :5251 calls v4l2_device_register_subdev_nodes() from
+    camss_subdev_notifier_complete() - the async-notifier COMPLETE
+    callback, which only runs once ALL async subdevs (BOTH
+    sensors) have bound.
+  - This boot ov64b hit the documented cold-boot transient:
+    'ov64b 6-0010: Error reading reg 0x300b: -110' -> 'failed to
+    find sensor: -110' -> 'probe with driver ov64b failed with
+    error -110' (09:31:49). imx615 alone bound; the notifier never
+    completed -> no /dev/v4l-subdevN nodes at all
+    (/sys/class/video4linux showed only video0-18).
+  - media-ctl --set-format prints 'Unable to setup formats: No
+    such file or directory (2)' ON STDOUT when the entity's
+    devnode is empty (get_entity/open of '' -> ENOENT); kernel-side
+    S_FMT failures instead print 'Invalid argument (22)'
+    (verified by a deliberate bad-quote control). yavta's video-node
+    S_FMT then hit camss-video.c video_get_subdev_format:
+    video_remote_subdev NULL -> -ENOENT, no ACTIVE formats ->
+    link-validate EPIPE at STREAMON -> csid_set_stream never
+    called -> no configure-rx/stream= prints.
+  - Fix (documented rebind, no reboot): echo 6-0010 >
+    /sys/bus/i2c/drivers/ov64b/{unbind,bind} -> 'OmniVision OV64B
+    identified (id 0x6442)' 09:45:35 -> /dev/v4l-subdev* appeared,
+    --set-format rc=0.
+
+Clean run 09:45:46/09:46:01 (third attempt same boot; BEFORE
+csid4=3 AFTER csid4=4, DELTA +1, raw 0 B, zero yavta errors):
+Dec 13 09:45:46 kernel: qcom-camss acb6000.isp: CSID4 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 13 09:45:46 kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 09:45:46 kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 13 09:45:46 kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+Dec 13 09:45:46 kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 13 09:46:01 kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+Dec 13 09:46:01 kernel: qcom-camss acb6000.isp: CSID4 stream=0 rdi0 cfg0=0x002b2140 rx-mask=0x00000000 buf-mask=0x00000002 rdi-ctrl=0x00000000 top-mask=0x00002001
+
+The two open stream-time cells, grounded to __csid_ctrl_rdi
+:149-157 (val = RDI_CTRL_START_CMD=BIT(0) when enabling, 0
+otherwise, writel :156):
+  rdi-ctrl (CSID_RDI_CTRL(0)=0x504) = 0x00000001 at stream=1 and
+  0x00000000 at stream=0 -> the RDI0 start command DID latch at
+  stream-on and clear at stream-off.
+  top-mask at stream time = 0x00002001 unchanged from reset.
+Rear control same boot (rear-verify-sfmt.sh): ov64b 6-0010 csid0
+delta +11, raw 201098240 bytes - identical to the C5 gate values;
+lyt808 +1/0 B, imx581 +1/0 B, front imx615 +1/0 B. No regression
+from the v3 ko.
+
+== Final verdict (0074 CLOSED, candidate (b) driver-side closed) ============
+POSITIVE: every CSID4 control cell the driver writes is now proven
+programmed - configure-rx cfg0=0x01502102/cfg1=1 (runs 44-50,
+decoded verbatim), reset strobes rst-cfg=0x11 + self-clearing
+rst-cmd, top-mask=0x2001 (at reset AND at stream time), RDI0
+cfg0=0x802b2140 (EN=BIT31 toggling), buf-mask=BIT(1) (lite
+offset), rx-mask=0x0 (never written default), and rdi-ctrl=0x1 at
+stream=1 / 0x0 at stream=0. Yet rx=0 buf_done=0 rdi0-status=0,
+csid4=+1, raw 0 B: the CSID accepts the settled C-PHY link at the
+register level and still sees ZERO packets. Candidate (b) as
+'driver writes the wrong CSID cell' is CLOSED NEGATIVE for all
+named cells; remaining ranked candidate (c) = stream-time
+regulator/XCLK sequencing between csiphy settle and s_stream,
+plus unprobed gen3 rate neighbors 0x0210/0x0214
+(rate_regs_sm8650_cphy_1200 :1617-1618).
+New environment lesson pinned: on cold boots where ov64b fails
+with -110, camss's async notifier never completes and NO
+/dev/v4l-subdev nodes exist -> media-ctl --set-format fails
+ENOENT (stdout) long before the classic EPIPE; check
+'journalctl -b | grep ov64b' and rebind 6-0010 first.

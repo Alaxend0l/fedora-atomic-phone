@@ -1954,10 +1954,39 @@ snapshot + reboot.**
   **1d1cd669**; run-51 ko `a813c22c` kept at
   `/home/phone/qcom-camss-0074.ko`, run-49/50 ko `e0f4e00f` at
   `/home/phone/qcom-camss-0071-live.ko`; `imx615.ko 583b1076`,
-  `ov64b.ko e82325d0` re-verified unchanged. **Awaiting the
-  owner's reboot** to load it, then re-run
-  `probes/0074-front-csid-cells.sh` and grep
-  `CSID4 (stream|reset|configure-rx|ISR|isr)` for part 2.
+  `ov64b.ko e82325d0` re-verified unchanged.
+  **0074 CLOSED POSITIVE (run 51 part 2, 09:45, same pinned
+  file):** first attempts on reboot 2 failed EARLIER than the
+  classic signature (yavta `Unable to setup formats: ENOENT`,
+  `STREAMON -EPIPE`, no `configure-rx`/`stream=` at all) —
+  root-caused to a **named kernel mechanism, not the ko**:
+  `v4l2_device_register_subdev_nodes()` lives in
+  `camss_subdev_notifier_complete()` (camss.c :5251), which runs
+  only when BOTH sensors bind; this boot hit the documented ov64b
+  cold transient (`Error reading reg 0x300b: -110` -> probe failed
+  -110) so the async notifier never completed and **no
+  `/dev/v4l-subdev*` nodes existed** — `--set-format` prints
+  ENOENT on *stdout* when the entity's devnode is empty (kernel
+  S_FMT failures instead say `Invalid argument (22)`, verified by
+  a bad-quote control). Fix = documented rebind
+  `echo 6-0010 > /sys/bus/i2c/drivers/ov64b/{unbind,bind}` (no
+  reboot) -> nodes appeared, `--set-format rc=0`. Clean run:
+  `stream=1 ... rdi-ctrl=0x00000001 top-mask=0x00002001` and
+  `stream=0 ... rdi-ctrl=0x00000000` — `RDI_CTRL_START_CMD=BIT(0)`
+  (`__csid_ctrl_rdi :156`) latches at stream-on exactly as
+  written; top-mask stays `0x2001`. Rear control same boot:
+  ov64b csid0 `+11`/201098240 B (C5 gate values), front `+1`/0 B —
+  no regression. **All named CSID4 cells now proven programmed**
+  (cfg0/cfg1, rst-cfg/rst-cmd, top-mask at reset+stream, RDI0
+  cfg0 EN, buf-mask BIT(1) lite-offset, rx-mask 0x0, rdi-ctrl
+  0x1/0x0) while `rx=0 buf_done=0 raw 0 B` stands — candidate (b)
+  "driver writes the wrong CSID cell" CLOSED negative for every
+  cell; next ranked (c) = stream-time regulator/XCLK sequencing
+  between csiphy settle and `s_stream`, plus unprobed gen3 rate
+  neighbors `0x0210`/`0x0214` (`rate_regs_sm8650_cphy_1200
+  :1617-1618`). New env lesson: if `--set-format` says ENOENT,
+  check `journalctl -b | grep ov64b` for the -110 probe failure
+  and rebind before touching kos.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
