@@ -1987,6 +1987,43 @@ snapshot + reboot.**
   :1617-1618`). New env lesson: if `--set-format` says ENOENT,
   check `journalctl -b | grep ov64b` for the -110 probe failure
   and rebind before touching kos.
+  **0075 staged for run 52 (2026-12-13, candidate (c) sensor
+  side):** patch `0075-media-imx615-stream-time-cells-A-B.patch`
+  md5 **d73f568a** (commit `2be5a49`) — read-only `dev_info` inside
+  `imx615_start_streaming` immediately before the `0x0100`
+  MODE_SELECT write, printing `pre-stream cells: inclk=%lu
+  dovdd=%d avdd=%d dvdd=%d xclr=%d` via `clk_get_rate` (probe
+  :1131-1136 only checks the UNPREPARED clock; `clk_prepare_enable`
+  :1220 could re-parent), `regulator_is_enabled` on dovdd/avdd/dvdd
+  (:100-102, bulk enable :1210 never read back) and
+  `gpiod_get_value_cansleep` on reset_gpio (:1121 GPIOD_OUT_HIGH,
+  released :1232, never read back). Expect `inclk=19200000
+  dovdd=1 avdd=1 dvdd=1 xclr=0`; any other value names the failing
+  rail. Host-side ordering already closed by run-51 timestamps
+  (sensor s_stream runs LAST). Diff generated via `git diff` on the
+  0001-0074-replayed mini-vm tree (not hand-written hunks);
+  verified `replayed=45` + `git apply --check` APPLY-OK + md5
+  identical both sides. **Series pinning fix in the same commit:**
+  0048d17 claimed '+ series' but its stat touched no series file —
+  the 0074 line existed only as an uncommitted mini-vm-mirror edit,
+  so the committed series did not reproduce run 51; 0074+0075
+  lines now pinned (`27a6ba52`, mirror synced). Build
+  `1797152615` exit 0 (`applied: 0075` verified at launch, 46
+  patches), restaging verified (ko mtime 04:22:22 < log 04:22:30);
+  staged `imx615.ko` **6c384e11** (`strings` shows the format) ->
+  workstation `/tmp/opencode/stage/imx615-0075.ko` -> phone
+  `/home/phone/imx615-0075.ko` (md5 identical all three hops) ->
+  **live swap file-copy only**: `imx615.ko` now **6c384e11**,
+  previous run-48-51 ko `583b1076` kept at
+  `/home/phone/imx615-0070-live.ko`; `qcom-camss.ko 1d1cd669` and
+  `ov64b.ko e82325d0` re-verified unchanged. Probe script
+  `probes/0075-front-stream-cells.sh` md5 **1bf64feb** (0074
+  lineage, dynamic `SEN`, header pins the ov64b -110
+  async-notifier check). **Awaiting the owner's reboot** to load
+  the new imx615.ko, then run it and grep
+  `journalctl -b | grep -aE 'imx615 .*pre-stream cells|streamed'`
+  + the 0074 CSID4 lines for the same-boot correlation, with the
+  `rear-verify-sfmt.sh` control.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
