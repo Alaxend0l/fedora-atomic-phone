@@ -77,3 +77,10 @@ SM8650 under this fork, sharpening the remaining question to
 what differs between csiphy0@1050 (works) and csiphy4@840
 (dead) - the zero-vs-nonzero rate cells above are the newest
 named delta on our side of that gap.
+
+== Addendum (2026-12-13, owner ruling) =====================================
+Scope corrected same day: D20 covers the **ATL repository** only.
+Nura's kernel-side C-PHY findings are a valid FIX source for the
+fap kernel series (atl-harness docs/decisions.md D20 scope
+clause). This note's measurements are unchanged - all cells come
+from our own boot-4 journal regardless.

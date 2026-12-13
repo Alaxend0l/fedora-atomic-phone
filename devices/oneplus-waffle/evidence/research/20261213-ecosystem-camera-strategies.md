@@ -84,3 +84,13 @@ December 2026 external C-PHY milestone says the whole ecosystem
 is at the frontier of exactly the wall our ledger documents.
 The Waydroid comparison point (0077) is constrained by a
 separate upstream gap (#2365/missing provider binary, 0081).
+
+== Addendum (2026-12-13, owner ruling) =====================================
+D20's no-code/no-knowledge flow binds to the **ATL repository
+only** (the hard fork for Andrun, per atl-harness
+docs/decisions.md D20 scope clause). Nura/postmarketOS' other
+software - the Linux kernel qcom-camss driver included - IS a
+legitimate knowledge AND fix source for non-ATL components like
+the fap kernel patch series. This note's earlier "not used as a
+design knowledge source" framing was an over-broad reading;
+measurements and citations unchanged.
