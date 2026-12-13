@@ -2997,6 +2997,27 @@ snapshot + reboot.**
   closes (one variable per boot); the 0098 script's
   hardcoded `3264x1856` set-format lines need an adapted
   `3280x1856` copy at that stage.**
+  **0112 CLOSED NEGATIVE (2026-12-13, run 75, boot 28):
+  65-patch build `1797188001`, qcom-camss `08c1b5c7`
+  live printed `CSIPHY4 0112 timer: forced
+  timer_clk_rate=400000000` (both power paths) - the
+  6.1-watched tick value reaches the hardware - yet
+  CSID4 `cfg0=0x00532103`, `en_vc=0x1`,
+  `rx=0x00000000`, `+1`/0 B byte-identical:
+  `evidence/probes/20261213-0112-csiphy4-timer-400mhz-findings.md`
+  + `-run75-csiphy4-timer-400mhz.out`. Prior live
+  qcom-camss backed up as `/home/phone/qcom-camss-0111-live.ko`
+  (`ad85b9d5`). Boot 28: 3rd consecutive cold-boot
+  ov64b `-110` (garbage first gate pass: `Unable to
+  parse link (22)` + `irq 0 -> 1`; bind-only recovery ->
+  exact C5 `+11`/201098240 B); fap-home fsck repair held
+  across 2nd boot; NEW pitfall: phone `/tmp` is tmpfs -
+  re-scp `/tmp/ov64b-recover.sh` after EVERY reboot.
+  Remaining named 0110 cell: 0113 (patch `1260fb4`,
+  series 66) - if it closes NEGATIVE with the identical
+  signature, the agreed stop rule fires: declare the
+  0110-named host/row cell set closed in
+  `docs/decisions.md`, pivot to Waydroid 0081 re-test/C6.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
