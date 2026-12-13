@@ -1,0 +1,67 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0090] media: camss: force 4 data lanes (0,1,2,3) for the CSID4 endpoint parse
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Follows 0088 run 56 (20261213-0088-front-dphy-ab-findings.md): the protocol
+cell flipped exactly as designed (CSID4 configure-rx cfg0 0x01502102 ->
+0x00502102, cphy=1 -> cphy=0) but the line still read lanes=3
+assign=0x210, not the vendor 0x3210 - our fap DT front endpoint
+declares 3 data lanes (authored for C-PHY, whose is_cphy &&
+num_data != 3 check at :4716 mandates exactly 3) and 0088 cannot
+invent a lane the DT never names. The vendor KMD (0086 slot-A
+dmesg) streams this same imx615 on CSIPHY4 with 4 data lanes:
+lane_assign 0x3210, lane_enable 0xd5, Datarate 716300000.
+Single ko-only variable on top of 0087+0088: force num_data = 4
+ONLY for csiphy_id == 4 before the devm_kzalloc_objs(num_data)
+allocation, and take data lane POSITIONS 0,1,2,3 (index i) for
+port 4 since mipi_csi2->data_lanes[3] is not DT-backed -
+csid_get_lane_assign() must then yield the vendor exact 0x3210
+with cphy=0 lanes=4. Ports 0..3 (rear ov64b/lyt808/imx581)
+keep the DT count and list verbatim. imx615 0x0303=0x02
+sensor-side coherence and vendor CSID2 routing stay SEPARATE
+named variables.
+
+diff --git a/a/drivers/media/platform/qcom/camss/camss.c b/b/drivers/media/platform/qcom/camss/camss.c
+index 5e7cde6..fe36d0b 100644
+--- a/drivers/media/platform/qcom/camss/camss.c
++++ b/drivers/media/platform/qcom/camss/camss.c
+@@ -4733,6 +4733,23 @@ static int camss_parse_endpoint_node(struct camss *camss,
+ 	lncfg->clk.pos = mipi_csi2->clock_lane;
+ 	lncfg->clk.pol = mipi_csi2->lane_polarities[0];
+ 	lncfg->num_data = mipi_csi2->num_data_lanes;
++
++	/* 0090 A/B single variable (follows 0088 run 55/56): run 56
++	 * flipped the protocol cell (cphy=0, cfg0 0x01502102 ->
++	 * 0x00502102) but left 'lanes=3 assign=0x210' - our fap DT
++	 * front endpoint declares 3 data lanes (authored for C-PHY,
++	 * whose is_cphy && num_data != 3 check at :4716 mandates
++	 * exactly 3), while the vendor KMD (0086 slot-A dmesg)
++	 * streams this same imx615 with 4 data lanes
++	 * (lane_assign 0x3210, lane_enable 0xd5, 716.3 Mbps).
++	 * Force num_data = 4 ONLY for the port-4/CSID4 interface,
++	 * BEFORE the devm_kzalloc_objs(lncfg->num_data) allocation
++	 * and the fill loop below; ports 0..3 keep the DT count.
++	 * (The 0x0303=0x02 sensor readback and vendor CSID2 routing
++	 * remain SEPARATE named variables.)
++	 */
++	if (csd->interface.csiphy_id == 4)
++		lncfg->num_data = 4;
+ 	if (lncfg->is_cphy && lncfg->num_data != 3)
+ 		return -EINVAL;
+ 
+@@ -4741,7 +4758,13 @@ static int camss_parse_endpoint_node(struct camss *camss,
+ 		return -ENOMEM;
+ 
+ 	for (i = 0; i < lncfg->num_data; i++) {
+-		u8 lane = mipi_csi2->data_lanes[i];
++		/* 0090: positions 0,1,2,3 for port 4 (the DT names only
++		 * 3, so mipi_csi2->data_lanes[3] is not DT-backed);
++		 * csid_get_lane_assign() must yield the vendor's
++		 * exact 0x3210. Other ports read the DT list.
++		 */
++		u8 lane = csd->interface.csiphy_id == 4 ? (u8)i :
++			mipi_csi2->data_lanes[i];
+ 
+ 		if (lane < lane_base || lane - lane_base >= MSM_CSIPHY_MAX_DATA_LANE) {
+ 			dev_err(dev, "invalid data-lane %u\n", lane);
