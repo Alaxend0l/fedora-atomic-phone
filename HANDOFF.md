@@ -2120,6 +2120,20 @@ snapshot + reboot.**
   `timer_clk=480000000` (or the `clk set rate failed: %d`
   error path if the clock tree cannot produce it) + the
   `0x020c`/`rx`/`buf_done` cells and rear control.
+  **0083 (2026-12-13, `evidence/probes/20261213-0083-rear-cphy-live-confirmation.md`):**
+  owner premise confirmed on the live boot-4 journal — rear
+  ov64b IS C-PHY (`CSIPHY0 enable settle ... cphy=1`
+  @1050 MHz, `CSID0 configure-rx ... cphy=1 lanes=3`), so the
+  0071:106/0073:43 'D-PHY is_cphy=0' parentheticals are
+  superseded mislabels (numeric cells stand). C-PHY capture
+  is therefore proven working on this SoC+driver — the front
+  wall is front-specific. NEW named divergence on the closed
+  register axis: the working rear reads rate cells ALL ZERO
+  (`026c=0 0270=0 ... 0214=0 settle0c=0`, `0268=0xf1`) while
+  the dead front reads the non-zero `cphy_1200` row — next
+  ko-only A/B candidate after 0079: mirror the rear's zero
+  row onto CSIPHY4. (Nura's Dec-2026 mainline-C-PHY news is
+  corroboration only per D20 — nothing from their tree used.)
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
