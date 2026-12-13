@@ -1,0 +1,109 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0102] media: imx615: land mode/init tables in ONE I2C burst transaction (A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0101 run 66 (fc84b47) closed the LAST named register-value axis
+(init-block content, 20261213-0101-init-4-cells-findings.md):
+every named value on BOTH sides now gives +1/0 B. The only
+un-named sensor-side mechanism left is the vendor's write
+TRANSACTION wrapping: iBurstWriteReg_multi (imx615-mtk.c :673,
+called from imx615_table_write_cmos_sensor :676-709) puts the
+whole table on ONE I2C transaction - single START, consecutive
+[addr_hi addr_lo val] triples (255-byte chunks, :675
+I2C_BUFFER_LEN), single STOP - so the sensor never observes an
+intermediate per-cell commit boundary while the PLL family
+(0x0305/0x0307/0x030d/0x030e) is being written.
+
+The fork's imx615_write_reg (:647) issues one i2c_master_send
+per cell; 0094 wrapped them in 0x0104 hold/commit and got the
+identical +1/0 B (run 61), proving the HOLD bits are not the
+variable. This probe removes the transaction BOUNDARIES
+instead: single-variable change of imx615_write_regs - drop
+the 0x0104 wrap (its values are already A/B'ed) and emit each
+table as ONE i2c_master_send of len*3 bytes (init 238 cells =
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index fac8a56..86b1e87 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -669,37 +669,55 @@ static int imx615_write_regs(struct imx615 *imx615,
+ 	unsigned int i;
+ 	int ret;
+ 
+-	/* FAP 0094 A/B (single write-SEQUENCE variable): the
+-	 * run-60 bracket (0093) excluded stream-on revert (b);
+-	 * (a) register-specific stale read vs (c) silently-dropped
+-	 * write remain. The vendor wraps writes in 0x0104 hold/
+-	 * commit (imx615-mtk.c :347/:354 pattern throughout;
+-	 * mainline imx412.c :48/:454/:462 REG_HOLD 0x0104 around
+-	 * control writes) and lands tables via
+-	 * iBurstWriteReg_multi (:673); the fork writes each
+-	 * register as an individual 16-bit-addr transaction with
+-	 * no hold. Wrap EVERY table write (init + mode) with
+-	 * 0x0104=0x01 before and 0x0104=0x00 after; the 0093
+-	 * readback sites stay as observers: mode-write=0x04 ->
+-	 * (c) confirmed+fixed; all 0x02 -> (a) confirmed for
+-	 * 0x0303. */
+-	ret = imx615_write_reg(imx615, 0x0104, 1, 0x01);
+-	if (ret)
+-		return ret;
++	/* FAP 0102 A/B (single write-TRANSACTION variable): every
++	 * named register-VALUE axis is closed (0101 run 66 ledger:
++	 * host protocol/timer/lanes/CSID-instance, sensor init
++	 * content + all mode-row flavors + 0x0114/0x0303/0x0104/
++	 * 0x0100/rails). The only un-named sensor-side mechanism
++	 * left is the vendor's iBurstWriteReg_multi (imx615-mtk.c
++	 * :673, via imx615_table_write_cmos_sensor :676-709): the
++	 * whole table lands in ONE I2C transaction - single START,
++	 * consecutive [addr_hi addr_lo val] triples (255-byte
++	 * chunks), single STOP - so the sensor never sees an
++	 * intermediate per-cell commit. The fork writes each cell
++	 * as its own addr+data transaction (imx615_write_reg)
++	 * inside an 0x0104 hold (0094) - 0094's negative shows
++	 * the HOLD bits don't matter, so this probe removes the
++	 * per-transaction boundaries themselves instead: drop
++	 * 0094's 0x0104 wrap (0x0104 values already A/B'ed) and
++	 * emit each table as ONE i2c_master_send of len*3 bytes.
++	 * init (238 cells -> 714 B) exceeds the vendor's 255 B
++	 * chunk cap, but the vendor chunks only at 255 while the
++	 * I2C core tolerates longer single transactions; keep a
++	 * single burst as the strongest form of the variable.
++	 * Reads (0093 sites) stay per-register observers. */
++	{
++		struct i2c_client *client = v4l2_get_subdevdata(&imx615->sd);
++		u8 *buf;
+ 
+-	for (i = 0; i < len; i++) {
+-		ret = imx615_write_reg(imx615, regs[i].address, 1, regs[i].val);
+-		if (ret)
+-			return ret;
+-	}
++		if (!len)
++			return 0;
+ 
+-	ret = imx615_write_reg(imx615, 0x0104, 1, 0x00);
+-	if (ret)
+-		return ret;
++		buf = kmalloc_array(len, 3, GFP_KERNEL);
++		if (!buf)
++			return -ENOMEM;
++
++		for (i = 0; i < len; i++) {
++			buf[i * 3] = regs[i].address >> 8;
++			buf[i * 3 + 1] = regs[i].address & 0xff;
++			buf[i * 3 + 2] = regs[i].val;
++		}
++
++		ret = i2c_master_send(client, buf, len * 3);
++		kfree(buf);
++		if (ret != len * 3)
++			return ret < 0 ? ret : -EIO;
++	}
+ 
+ 	return 0;
+ }
+ 
++
+ static int imx615_update_controls(struct imx615 *imx615,
+ 				  const struct imx615_mode *mode)
+ {
