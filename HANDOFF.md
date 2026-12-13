@@ -2947,15 +2947,27 @@ snapshot + reboot.**
   `/home/phone/imx615-0108-live.ko`; `qcom-camss
   ad85b9d5` + on-disk `ov64b e82325d0` untouched - note
   the 64-patch build's ov64b ko hashed `d4d39664` but was
-  NOT staged, rear gate baseline intact). OWNER REBOOT
-  PENDING -> boot 27 run 74: `0098-stream-2448-row-cells.sh`
-  (`139b87bd`); readout = CSIPHY/CSID timing words under
-  `link_freq=358150000` (cfg0/`en_vc`/`rx` + frame bytes)
-  vs the 0108 `840000000`/`cfg0=0x00532103` +1/0 B
-  signature; rear gate C5 first (bind-only recovery if
-  `-110`). Then 0112 = CSIPHY4 `timer_clk_rate` 400 MHz
-  (re-ground 0079's 480 against 6.1 `clk_summary`),
-  0113 = mode row width 3280 (QC `0xcd0` row vs
+  NOT staged, rear gate baseline intact). **0111 CLOSED
+  NEGATIVE (2026-12-13, run 74, boot 27): ko menu
+  `link_freq 358150000` (0110 vendor `Datarate
+  716300000`/2) gives the byte-identical CSID4 signature
+  (`cfg0=0x00532103`, `en_vc=0x1`, `rx=0x00000000`,
+  `+1`/0 B; run 74b with camss dyndbg re-confirmed): the
+  largest named host-side discrepancy is NOT the missing
+  condition - consistent with the sensor never driving the
+  lanes (0086/0110 family):
+  `evidence/probes/20261213-0111-link-freq-358mhz-findings.md`
+  + `-run74-link-freq-358mhz.out`.** Boot 27 cold-boot
+  ov64b `-110` recurrence (entity absent ->
+  `Unable to parse link: Invalid argument (22)` +
+  `csid0 irq 0 -> 1` garbage): bind-only recovery
+  (`echo 6-0010 > …/ov64b/bind` -> `id 0x6442`) -> rear
+  gate FIRST pass exact C5 `+11`/201098240 B on the
+  second gate run. **Next: 0112 = CSIPHY4 forced
+  `timer_clk_rate` 480000000 (0079) -> 400000000 (6.1
+  `clk_summary` `cam_cc_csi4phytimer_clk` while streaming;
+  touches qcom-camss.ko, ad85b9d5 -> new hash), 0113 =
+  mode row width 3280 (QC `0xcd0x09a0` vs
   `mode_3264x1856`).**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
