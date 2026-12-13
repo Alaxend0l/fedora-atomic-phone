@@ -2788,6 +2788,25 @@ snapshot + reboot.**
   search closed and pivot (Waydroid 0081, sensors, C6).**
   Live phone untouched at the 0104 baseline (`3357502b`/
   `ad85b9d5`/`e82325d0`, boot 21 rear C5).
+- **0107 BUILT+STAGED 2026-12-13 ~19:05: 62-patch build
+  `1797181054` (`applied: 0107` at log line 62, ko
+  `d7b1b600`, `qcom-camss ad85b9d5` byte-identical); live
+  swapped, prior saved as `/home/phone/imx615-0104-live2.ko`
+  (`3357502b`, reversible). OWNER REBOOT PENDING — then disk
+  ko md5 + `initstate live`, rear gate exact C5, then
+  `/home/phone/0098-stream-2448-row-cells.sh` (`139b87bd`) as
+  run 71. **Single power-ORDER permutation (the last
+  stageable sensor-side axis after 0106's built-in
+  blockage): `imx615_power_on` swaps only
+  `clk_prepare_enable(inclk)` before `gpiod_set_value(reset,
+  1)` — XCLR now falls while MCLK already runs (MTK HAL
+  drives rails+XCLR before clocks; fap asserts XCLR across
+  the MCLK enable). Rails, t0/t4 gaps, release order and all
+  values unchanged; series replays 0001–0104+0106+0107 (0105
+  stays dropped).** `DELTA csid4 > 1` + `raw > 0 B` -> the
+  XCLR-across-MCLK-ramp window was the missing cell;
+  `+1`/0 B -> the order-permutation family narrows one
+  named-order guess closer to closure.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
