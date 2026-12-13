@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0077 (2026-12-13, boot 4) - Waydroid MAINLINE camera HAL
+# baseline: the owner's new comparison point for the front imx615
+# under Andrun/ATL. Records how the generic v4l2 HAL sees the
+# SAME waffle-kernel camss nodes that runs 44-53 drive directly.
+
+== Environment ============================================================
+Phone boot 4 (owner reboot 4, ~11:07; live qcom-camss.ko e0c49479
+verified for run 53). Fedora side: waydroid 1.6.3-2.fc45
+(rpm -qa), lxc 7.0.0, vendor_type = MAINLINE
+(waydroid.vendor_ota=https://ota.waydro.id/vendor/waydroid_arm64/MAINLINE.json).
+binderfs live: /dev/binder, /dev/hwbinder, /dev/vndbinder
+(built-in binder in the waffle kernel, symlinked by
+waydroid-container). SELinux inside the container: `getenforce` = **Disabled**. No waydroid-hal* rpms - all HALs come from the
+MAINLINE vendor image.
+
+== Session lifecycle pitfalls (both measured) ==============================
+1. From ssh, 'waydroid session start' dies with the ssh
+   connection: 'waydroid status' then says 'Session: STOPPED'
+   and lxc-attach says 'Failed to get init pid'. Fix: enable
+   user lingering first, then start detached:
+     loginctl enable-linger phone   -> Linger=yes
+     setsid nohup waydroid session start > ~/waydroid-session.log 2>&1 &
+   With XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1
+   exported (this boot's compositor exposes wayland-1, NOT
+   wayland-0), the result is 'Session: RUNNING / Container:
+   RUNNING / Session user: phone(1000) / Wayland display:
+   wayland-1'.
+2. 'waydroid shell' as the phone user errors '[ERROR] Action
+   "shell" needs root access'. Root 'lxc-attach -n waydroid'
+   (default lxcpath) fails 'Connection refused - Failed to get
+   init pid' because the container config lives under lxc's
+   waydroid path: use
+     sudo lxc-attach -P /var/lib/waydroid/lxc -n waydroid -- ...
+   which works ('lxc-ls -P /var/lib/waydroid/lxc -f' shows
+   waydroid RUNNING, unprivileged=false, 192.168.240.112).
+
+== What the MAINLINE HAL sees ==============================================
+Inside the container (Android 13, 'getprop ro.build.version.release'
+= 13):
+  ro.hardware.camera = v4l2          (generic upstream-friendly
+                                     V4L2 camera HAL, the
+                                     MAINLINE image's documented
+                                     choice)
+  /dev/video0 .. /dev/video17       crwxrwxrwx root:video(39),
+                                     major 81 - the host's
+                                     camss VFE RDI capture
+                                     nodes, passed through
+                                     verbatim (same numbering
+                                     our rear/front probes use).
+  ps -A: cameraserver (108) running, mediaserver/media.*
+     running; lshal lists only
+     android.frameworks.cameraservice.service@2.0/2.1/2.2
+     ::ICameraService/default (pid 108) - no
+     android.hardware.camera.provider instance registered
+     in this image build.
+  dumpsys media.camera:
+     Number of camera devices: 0
+     Number of normal camera devices: 0
+     Number of public camera devices visible to API1: 0
+
+== Comparison verdict (baseline, not an A/B) =================================
+Waydroid MAINLINE = 0 enumerated cameras on this kernel/DT,
+despite the exact /dev/videoN nodes our camss probes drive: the
+v4l2 HAL enumerates sensors through media-controller graph
+discovery (v4l2-utils media topology of sensor subdevs ->
+funnels -> VFE video nodes), and the MAINLINE image registers
+no camera.provider (FM lshal: only ICameraService). So the
+comparison point today shows the SAME bottom wall from a second,
+stock-Android stack: nothing streams because nothing is even
+enumerated. Two named next steps for this workstream:
+(a) ground why the v4l2 provider is absent (image's
+manifest/VINTF or ro.vendor.build fingerprint; upstream
+waydroid issue #519 documents the v4l2 +
+'android.hardware.camera.provider@2.7-external-service'
+pattern and libcamera->v4l2loopback feeding);
+(b) make the media topology self-describing (our DT/camss
+graph) so the generic HAL enumerates at all - which is the
+same prerequisite ATL/Andrun camera apps will hit.
+
+== Follow-up measurement (same session) - WHY 0: host-AIDL gap ============
+  /vendor/etc/vintf/manifest.xml DOES declare
+  <name>android.hardware.camera.provider</name>
+  <transport>hwbinder</transport> <version>2.7</version>.
+  But 'ls /vendor/bin/hw | grep camera' = EMPTY: the MAINLINE
+  image ships no local camera provider binary at all, and
+  'getprop | grep init.svc.*camera' shows only
+  init.svc.cameraserver=running (108) - no provider service.
+  logcat names the actual mechanism: repeated
+  'ServiceManager: Waydroid: host-AIDL whitelisted:
+  android.hardware.camera.provider.ICameraProvider' (pids
+  29/70/119/93/108/117/116/96 = every client). Waydroid's
+  MAINLINE architecture proxies that AIDL interface from the
+  HOST side, and the Fedora host runs no AIDL camera provider
+  daemon (no waydroid-hal* rpms installed). So the enumeration
+  wall is precisely named: client -> framework -> host AIDL
+  ICameraProvider -> (nothing). The named fix path for this
+  workstream: provide a host-side AIDL camera provider on
+  Fedora (upstream waydroid packaging or a v4l2/libcamera
+  backed service, cf. waydroid issue #519), which then sees
+  the same /dev/videoN + media-ctl topology our camss probes
+  drive - making '0 devices -> N devices' a clean A/B for the
+  ATL/Andrun comparison.

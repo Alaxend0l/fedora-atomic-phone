@@ -2582,6 +2582,27 @@ EFS/IMEI copies and OEM firmware; never commit or upload):
     passthrough of the camss `msm_vfe0_video0` nodes vs the
     Android camera provider), `waydroid shell` query blocked until
     the session runs.
+    **Waydroid camera baseline measured 2026-12-13 (`evidence/
+    probes/20261213-0077-waydroid-mainline-camera-baseline.out`):**
+    session kept RUNNING across ssh teardown via `loginctl
+    enable-linger phone` + `setsid nohup waydroid session start`
+    (with `WAYLAND_DISPLAY=wayland-1`); root access inside is
+    `sudo lxc-attach -P /var/lib/waydroid/lxc -n waydroid`
+    (default lxcpath says "Failed to get init pid"; `waydroid
+    shell` needs root). Android 13 container, `ro.hardware.camera
+    = v4l2`, host camss `/dev/video0-17` passed through verbatim,
+    SELinux `Disabled`, `cameraserver` live — but `dumpsys
+    media.camera` = **Number of camera devices: 0** and lshal
+    lists no `android.hardware.camera.provider` instance (only
+    `ICameraService` 2.0/2.1/2.2). So the stock MAINLINE stack
+    hits the same bottom from above: nothing enumerates, because
+    the generic v4l2 HAL discovers cameras through the
+    media-controller sensor->funnel->VFE topology that our DT
+    doesn't self-describe. Next named steps: (a) ground the
+    missing provider (image VINTF/manifest; upstream waydroid
+    #519 documents the v4l2 + provider@2.7-external-service
+    pattern), (b) make the camss media topology self-describing
+    — the same prerequisite ATL/Andrun camera apps will need.
 3. userdata alignment (mkfs warned 80 KiB offset): measure I/O; repartitioning only with a plan.
 3a. **Full live vendor-DT dump — DONE 2026-12-12** (`evidence/dt/
     20261212-vendor-dt-full-slotA.md`): one read-only `adb exec-out
