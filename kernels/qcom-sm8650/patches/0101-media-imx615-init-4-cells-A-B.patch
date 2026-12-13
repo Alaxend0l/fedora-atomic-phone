@@ -1,0 +1,60 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0101] media: imx615: init block -> 4 vendor init_setting cell values (A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0100 re-audit (20261213-0100-init-audit.out): the CURRENT
+56-patch tree's imx615_init_regs[] (:139, written :965-966;
+fab2 variant :395 is __maybe_unused, never streamed) vs the
+vendor imx615_init_setting (imx615-mtk.c :751-:998) shows pair
+counts 238 vs 239 - the delta being exactly the vendor's
+leading 0x0100,0x00 standby pair, which fap drives in code
+(IMX615_REG_MODE_SELECT; 0083 value A/B, 0094 hold A/B) - plus
+FOUR value divergences never touched by any ledger entry, each
+isolated against byte-identical neighbor cells:
+  0x3C7E 0x01->0x02, 0x3C7F 0x01->0x09 ('//register version'
+    block, mtk :757-758, tree :142-143)
+  0x3C17 0x01->0x00 (signaling block 0x3C11/15/16/18/19 all
+    equal, mtk :783, tree :166)
+  0x9004 0x1F->0x15 (mtk :864, tree :247; Sony group/commit
+    register family per the D20-allowed mainline research
+    20261213-sony-imx-mainline-regmap-research.md - relevant
+    to the (c') write-transaction residual)
+Single variable: init-block CONTENT cells only - table order,
+mode rows, clocks, routing, 0x0104, power sequence untouched.
+Gate: rear ov64b C5 first, then 0098 script (139b87bd) as run
+66; +1/0 B there closes the init-block-content axis.
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 5ac585a..fac8a56 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -139,8 +139,8 @@ static const char * const imx615_test_pattern_menu[] = {
+ static const struct imx615_reg imx615_init_regs[] = {
+ 	{ 0x0136, 0x18 },
+ 	{ 0x0137, 0x00 },
+-	{ 0x3C7E, 0x01 },
+-	{ 0x3C7F, 0x01 },
++	{ 0x3C7E, 0x02 },
++	{ 0x3C7F, 0x09 },
+ 	{ 0x0111, 0x02 },
+ 	{ 0x380C, 0x00 },
+ 	{ 0x3C00, 0x01 },
+@@ -163,7 +163,7 @@ static const struct imx615_reg imx615_init_regs[] = {
+ 	{ 0x3C11, 0x20 },
+ 	{ 0x3C15, 0x00 },
+ 	{ 0x3C16, 0x00 },
+-	{ 0x3C17, 0x01 },
++	{ 0x3C17, 0x00 },
+ 	{ 0x3C18, 0x00 },
+ 	{ 0x3C19, 0x01 },
+ 	{ 0x3C1A, 0x00 },
+@@ -244,7 +244,7 @@ static const struct imx615_reg imx615_init_regs[] = {
+ 	{ 0x896F, 0x34 },
+ 	{ 0x8976, 0x00 },
+ 	{ 0x8977, 0x00 },
+-	{ 0x9004, 0x1F },
++	{ 0x9004, 0x15 },
+ 	{ 0x9200, 0xB7 },
+ 	{ 0x9201, 0x34 },
+ 	{ 0x9202, 0xB7 },
