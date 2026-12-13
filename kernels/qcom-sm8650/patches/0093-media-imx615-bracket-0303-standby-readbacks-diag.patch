@@ -1,0 +1,63 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0093] media: imx615: bracket the 0x0303 write with standby readbacks
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Run 59 (imx615.ko df61638b): the 0092 2448-row final {0x0303,0x04}
+write (mode-table audit ven=0x04; vendor MTK
+imx615_capture_setting :1044 / normal_video_setting :1208 - the
+3264x2448 rows matching the fap 2448 mode; preview_setting
+:1130=0x02 is a DIFFERENT 2-lane row) ACKed ret 0 yet the
+post-stream readback still said 0x0303=0x02 - the 0057 anomaly
+reproduced on the new ko. Three hypotheses remain and this
+read-only patch discriminates them with zero write variables:
+(a) the 0x0303 READ is stale/unimplemented, falsifying FAP
+0058's readback-matching premise; (b) the write sticks in
+standby and 0x0100=0x01 stream-on reverts it; (c) the write is
+silently dropped (the vendor wraps group writes in 0x0104
+hold/commit imx615-mtk.c :347/:354, the fork never does).
+Site 1 prints 0x0303 right after the mode table lands
+(standby); site 2 re-confirms after __v4l2_ctrl_handler_setup;
+the existing 0057 site prints again post-stream. qcom-camss.ko
+stays ad85b9d5 (53-patch replay unchanged).
+
+diff --git a/a/drivers/media/i2c/imx615.c b/b/drivers/media/i2c/imx615.c
+index 034b65b..0fef619 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -960,11 +960,35 @@ static int imx615_start_streaming(struct imx615 *imx615)
+ 		return ret;
+ 	}
+ 
++	/* FAP 0093 diagnostic (read-only, zero write variables):
++	 * bracket the 0x0303 write to discriminate the run-59/0057
++	 * anomaly (final mode-row write {0x0303,0x04} ACKs ret 0 but
++	 * the post-stream readback says 0x02): (a) 0x0303 READ is
++	 * stale/unimplemented (0058's readback-matching premise
++	 * falsified), (b) the write sticks in standby and 0x0100=
++	 * 0x01 stream-on reverts it, or (c) the write is silently
++	 * dropped (vendor wraps group writes in 0x0104 hold/commit
++	 * :347/:354; the fork does not). Site 1 = standby, right
++	 * after the mode table lands. */
++	{
++		u32 rb = 0xdead;
++		int r = imx615_read_reg(imx615, 0x0303, 1, &rb);
++		dev_info(imx615->dev, "0093 mode-write: 0x0303=0x%02x (ret %d)\n", rb, r);
++	}
++
+ 	/* Set V4L2 controls */
+ 	ret = __v4l2_ctrl_handler_setup(&imx615->ctrl_handler);
+ 	if (ret)
+ 		return ret;
+ 
++	/* FAP 0093 site 2: standby, post control setup (controls
++	 * must not touch 0x0301/0x0303; re-confirm). */
++	{
++		u32 rb = 0xdead;
++		int r = imx615_read_reg(imx615, 0x0303, 1, &rb);
++		dev_info(imx615->dev, "0093 ctrls: 0x0303=0x%02x (ret %d)\n", rb, r);
++	}
++
+ 	/* FAP 0075 diagnostic (read-only): candidate (c) sensor-side
+ 	 * cells at stream time. The run-51 journal already pins the
+ 	 * host-side order (CSIPHY4 power-pm/regulators/clk-rates/
