@@ -2508,6 +2508,27 @@ snapshot + reboot.**
   0097 — needs a qcom-camss rebuild, so the rear gate becomes the
   regression control. Residual unnamed (c') `iBurstWriteReg_multi`
   write semantics deprioritized.
+- **0097 CLOSED NEGATIVE — CSIPHY4→CSID2 routing (vendor `:1683`)
+  gives the identical `+1`/0 B — AND the run scripts were streaming
+  the NEVER-AUDITED 1856 row (2026-12-13, run 63, boot 14):
+  `evidence/probes/20261213-0097-csid2-routing-findings.md` +
+  `-run63-csid2-routing.out`.** Runtime media-ctl variable on the
+  unchanged kos (`ae712abe`/`ad85b9d5`, no rebuild/reboot):
+  `CSID2 configure-rx: cfg0=0x00532103 cphy=0 lanes=4
+  assign=0x3210 phy=4` byte-identical cell, `DELTA csid2 = 1`,
+  raw 0 B; rear gate FIRST exact C5 same boot. **RE-GROUNDING:
+  every run (51–63) selected 3264x1856 → `mode_3264x1856_regs`,
+  whose verbatim tail ends `{0x0303,0x02}` with `0x0307=0xf9
+  0x030d=0x13 0x030e=0x04` (built-tree :498+38-47) — the
+  "mysterious" `0x0303=0x02` readback was FAITHFUL to the actual
+  streamed row (hypothesis (a) superseded for those runs; 0058's
+  premise rehabilitated), and the sensor's real lane bit-rate
+  diverges from the vendor's while all host cells match. All
+  0092/0095/0096 work touched the UNSTREAMED 2448 row.**
+  **0098 = align the streamed 1856 row's PLL cells to vendor
+  (`0x0303` final `0x04`, `0x0307=0x24`, `0x030d=0x06`,
+  `0x030e=0x01`), or cheapest: run scripts switch to
+  `3264x2448` (already vendor-aligned row, zero ko change).**
 - **Mainline Sony imx* research re-grounds the register semantics
   (2026-12-13): `evidence/probes/20261213-sony-imx-mainline-regmap-research.md`.**
   D20 scope clause allows the kernel's `imx*` drivers as a knowledge

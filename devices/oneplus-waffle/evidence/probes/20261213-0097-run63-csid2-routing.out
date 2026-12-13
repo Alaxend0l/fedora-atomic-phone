@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0097 run 63 (2026-12-13, boot 14, 16:12:16-16:12:31):
+# host-side CSID2 routing via the media-ctl link
+# msm_csiphy4 -> msm_csid2 -> msm_vfe0_rdi0 (vendor KMD ground
+# truth 0086 :1683 'CAM_START_PHYDEV: 4, CSID:2') on the UNCHANGED
+# 0096 ko ae712abe (56-patch tree, qcom-camss ad85b9d5) - the route
+# is a runtime media-controller variable, no rebuild/reboot needed.
+# Result: DELTA csid2 = 1, DELTA csid4 = 0, raw 0 bytes - CSID2
+# receives the identical vendor-shaped configure-rx cell and still
+# sees no packets: the named CSID-instance variable is CLOSED
+# NEGATIVE.
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=22 csid1=2 csid2=2 csid3=0 csid4=3
+AFTER:  csid0=22 csid1=2 csid2=3 csid3=0 csid4=3
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 1
+DELTA csid3 = 0
+DELTA csid4 = 0
+STREAM window 2026-12-13 16:12:16..2026-12-13 16:12:31
+raw 0 bytes
+== journal (CSID2 configure-rx + imx615 read sites) ==
+Dec 13 16:12:16 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0079 timer: forced timer_clk_rate=480000000 (vendor csi4phytimer_clk_rate 480 MHz)
+Dec 13 16:12:16 waffle kernel: qcom-camss acb6000.isp: CSIPHY HW Version = 0x00
+Dec 13 16:12:16 waffle kernel: qcom-camss acb6000.isp: CSID2 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 13 16:12:16 waffle kernel: qcom-camss acb6000.isp: CSID2 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 16:12:16 waffle kernel: qcom-camss acb6000.isp: CSID2 isr rdi0-status: 0x00000000
+Dec 13 16:12:16 waffle kernel: qcom-camss acb6000.isp: CSID2 configure-rx: cfg0=0x00532103 cfg1=0x00000001 cphy=0 lanes=4 assign=0x3210 phy=4
+Dec 13 16:12:16 waffle kernel: qcom-camss acb6000.isp: CSID2 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00004000 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 13 16:12:17 waffle kernel: imx615 3-0010: 0093 mode-write: 0x0303=0x02 (ret 0)
+Dec 13 16:12:17 waffle kernel: imx615 3-0010: 0093 ctrls: 0x0303=0x02 (ret 0)
+Dec 13 16:12:17 waffle kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 16:12:17 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+== boot 14 notes ==
+Same boot as run 62 (uptime -s 16:02:38): no reboot needed (ko
+ae712abe + qcom-camss ad85b9d5 unchanged - routing lives in the
+run script's media-ctl links, camss_link_entities creates every
+csiphyN->csidM link with mutable flags 0). Rear gate FIRST on this
+boot exact C5 (+11 / 201098240 B, counters continuing from run 62:
+csid0 11->22). 0x00532103 identical on CSID2 and CSID4
+(__csid_configure_rx camss-csid-gen3.c :127 phy_sel=csiphy_id+1
+is instance-independent); rdi-ctrl cfg differs only in the per-
+instance buf-mask bit (0x4000 vs 0x2).
