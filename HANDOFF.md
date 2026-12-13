@@ -2311,6 +2311,31 @@ snapshot + reboot.**
   class pinned again (stale mini-vm repo mirror → `(49 patches)`
   false-positive exit 0; always verify the `(N patches)` marker +
   ko md5 after `waffle-wait`).
+- **0090 staged — 4-lane override at the CSID4 parse (2026-12-13,
+  ko `079ed1c6` live, AWAITING OWNER REBOOT):** patch
+  `0090-media-camss-csid-force-4-lanes-for-csid4-A-B.patch` md5
+  `b180b068` (2 hunks `@@ -4733,6 +4733,23 @@` + `@@ -4741,7
+  +4758,13 @@`, series 51 entries `89553da2`, `applied: 0090` in
+  build log `1797168137`, stage marker `(51 patches)` verified
+  before staging — 0088 slip rule held). Single ko-only variable
+  on top of 0087+0088: `num_data = 4` for `csiphy_id == 4` before
+  the `devm_kzalloc_objs` allocation + lane POSITIONS from index
+  `i` (0,1,2,3; `data_lanes[3]` is not DT-backed) → expect
+  `CSID4 configure-rx: cphy=0 lanes=4 assign=0x3210` (the vendor
+  exact cell). **Diff-generation pitfall pinned:** the
+  `_data/linux-waffle` artifact's ` M` state is a build leftover —
+  `git checkout -- file` resets it to HEAD and a plain `git diff`
+  then folds 0087+0088 back into the new patch (and `git diff
+  --no-index a/x b/x` prefixes `a/a/`+`b/b/`); rebuild the base
+  (apply 0087+0088 from the repo series to a HEAD copy) and diff
+  before/after, then normalize path headers. Phone: live path
+  `079ed1c6` (mtime 14:23); 0088 ko backed up
+  `/home/phone/qcom-camss-0088-live.ko` (`a381c766`);
+  `/home/phone/qcom-camss-0090.ko` md5-verified both hops; live
+  imx615.ko `6c384e11`, ov64b.ko `e82325d0` untouched. Run script
+  `0090-front-dphy-4lane-cells.sh` md5 `d1c55715` pushed to
+  `/home/phone/0090-front-stream-cells.sh`. **Owner reboot
+  needed, then run 57: front A/B + rear gate exact C5.**
 - **Boot-7 incident — fap-home corruption MATERIALIZED (owner
   decision open):** owner reboot 13:16 → black screen ~2 min:
   `systemd-fsck@fap-home` exit **4** in a retry loop (`Directory
