@@ -2590,6 +2590,23 @@ snapshot + reboot.**
   exactly the 239−238 pair delta. **0101 = align these 4 cells
   as one init-block ko variable (57-patch build + owner reboot +
   rerun the 0098 script).**
+  **0101 BUILT+STAGED 2026-12-13 ~17:05: 57-patch build
+  `1797176591` (`applied: 0101` line verified, ko `00a816be`,
+  `qcom-camss.ko ad85b9d5` byte-identical); live `imx615.ko`
+  swapped to `00a816be`, prior live saved as
+  `/home/phone/imx615-0099-live.ko` (`8ec4b2cd`, reversible).
+  OWNER REBOOT PENDING — then `uptime -s` check, rear gate,
+  run `/home/phone/0098-stream-2448-row-cells.sh` (`139b87bd`)
+  as run 66. PITFALL PINED: `atlh waffle-build` replays the
+  **rsync mirror** `~/Develop/fedora-atomic-phone` on the
+  mini-vm (not a git clone) — the first launch (`1797176458`)
+  silently applied only 56 patches (no `applied: 0101` line,
+  ko md5 unchanged, exit 0!) because the mirror lacked the new
+  series entry. ALWAYS `rsync -a kernels/qcom-sm8650/patches/
+  atl-mini-vm:~/Develop/fedora-atomic-phone/kernels/qcom-sm8650/patches/`
+  before `waffle-build`, and verify the `applied:` line for the
+  new patch number in the log — not just exit 0 or a ko
+  timestamp.**
   **EBUSY pitfall:** 0097 left `csiphy4→csid2` enabled;
   `csiphy_link_setup` (`camss-csiphy.c :1183-1186`) returns
   `-EBUSY` on `[1]` while ANY cross-link from `csiphy4` is
