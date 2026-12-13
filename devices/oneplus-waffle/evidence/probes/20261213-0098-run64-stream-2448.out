@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0098 run 64 (2026-12-13, boot 14, 16:21:36-16:21:51): stream
+# the vendor-aligned 2448 row (set-format 3264x2448 ->
+# mode_3264x2448_regs, 0095: == vendor normal_video value-for-value)
+# on the UNCHANGED ko ae712abe + qcom-camss ad85b9d5.
+# Results: (1) '0093 mode-write/ctrls/streamed: 0x0303=0x04' at ALL
+# three read sites - hypothesis (a) 'register-specific stale READ'
+# REFUTED outright; every readback of runs 51-63 was faithful to
+# the streamed 1856 row (which ends {0x0303,0x02}).
+# (2) DELTA csid4 = 1, raw 0 bytes - the vendor-aligned bit-rate
+# cells (0x0307=0x24 0x030d=0x06 0x030e=0x01) do NOT produce
+# frames: +1/0 B persists with the sensor row value-for-value
+# equal to the vendor's.
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=33 csid1=3 csid2=4 csid3=0 csid4=6
+AFTER:  csid0=33 csid1=3 csid2=4 csid3=0 csid4=7
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-13 16:21:36..2026-12-13 16:21:51
+raw 0 bytes
+== journal (CSID4 configure-rx + imx615 read sites) ==
+Dec 13 16:21:36 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0079 timer: forced timer_clk_rate=480000000 (vendor csi4phytimer_clk_rate 480 MHz)
+Dec 13 16:21:36 waffle kernel: qcom-camss acb6000.isp: CSIPHY HW Version = 0x00
+Dec 13 16:21:36 waffle kernel: qcom-camss acb6000.isp: CSID4 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 13 16:21:36 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 16:21:36 waffle kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 13 16:21:36 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x00532103 cfg1=0x00000001 cphy=0 lanes=4 assign=0x3210 phy=4
+Dec 13 16:21:36 waffle kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 13 16:21:37 waffle kernel: imx615 3-0010: 0093 mode-write: 0x0303=0x04 (ret 0)
+Dec 13 16:21:37 waffle kernel: imx615 3-0010: 0093 ctrls: 0x0303=0x04 (ret 0)
+Dec 13 16:21:37 waffle kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 16:21:37 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x04 (ret 0)
+== boot 14 notes + attempt history ==
+Same boot as runs 62/63 (uptime -s 16:02:38); no reboot (format is
+a runtime variable). Rear gate FIRST this boot exact C5
+(+11/201098240 B at the 16:17 pass; counters csid0 22->33).
+Attempts 64a/64b (16:18:50, 16:19:28) failed with 'Unable to parse
+link: Device or resource busy (16)' + 'VIDIOC_STREAMON returned -1
+(Link has been severed)': 0097 had left msm_csiphy4:1->msm_csid2:0
+ENABLED, and the 0096-inherited per-c clear loop (csiphy$c->csid$c,
+c in 0 1 2 4) never clears CROSS-links; csiphy_link_setup
+(camss-csiphy.c :1183-1186 'if (media_pad_remote_pad_first(local))
+return -EBUSY') refuses [1] while any other csiphy4 source link is
+enabled. Fixed by clearing csiphy4->csid0..4 explicitly (script
+md5 139b87bd); attempt 64c clean. (64c printed a harmless
+'line 76: other: command not found' - an unescaped comment line in
+the fix block; no effect on cells or journal.)

@@ -2529,6 +2529,30 @@ snapshot + reboot.**
   (`0x0303` final `0x04`, `0x0307=0x24`, `0x030d=0x06`,
   `0x030e=0x01`), or cheapest: run scripts switch to
   `3264x2448` (already vendor-aligned row, zero ko change).**
+- **0098 CLOSED NEGATIVE — hypothesis (a) REFUTED: readbacks were
+  always faithful to the *streamed* row; 0058's premise fully
+  rehabilitated (2026-12-13, run 64c, boot 14):
+  `evidence/probes/20261213-0098-stream-2448-findings.md` +
+  `-run64-stream-2448.out`.** Zero-build runtime A/B (`set-format
+  3264x2448` on the same `ae712abe`/`ad85b9d5`): `0093 mode-write/
+  ctrls/streamed: 0x0303=0x04` at all three sites (the 2448 row's
+  single `{0x0303,0x04}`) — the run-59 "write ACKed / readback
+  0x02" contradiction dissolves (runs 51–63 wrote the 1856 row's
+  tail `{0x0303,0x02}`); (a) "stale READ" is DEAD and 0094's
+  "(a) elevated" is corrected in hindsight (0094's own hold-
+  negative stands). Frames: `+1`/0 B — run 64 is the FIRST real
+  stream of the 0096 capture-family 2448 row (run 62 patched it
+  yet streamed 1856). True coverage matrix pinned: 1856×CSID4
+  (51–61), 1856×CSID2 (63), capture-2448×CSID4 (64) all `+1`/0 B;
+  **`normal_video`-2448×CSID4 never streamed** — 0099 =
+  file-copy the backed-up `imx615-0094-live.ko` (`8ec4b2cd`,
+  55-patch, 0095-proven vendor-identical row) back to live +
+  owner reboot + rerun the 0098 script (zero new build).
+  **EBUSY pitfall:** 0097 left `csiphy4→csid2` enabled;
+  `csiphy_link_setup` (`camss-csiphy.c :1183-1186`) returns
+  `-EBUSY` on `[1]` while ANY cross-link from `csiphy4` is
+  enabled — routing scripts must clear `csiphy4→csid0..4`
+  explicitly (fixed script `139b87bd`).
 - **Mainline Sony imx* research re-grounds the register semantics
   (2026-12-13): `evidence/probes/20261213-sony-imx-mainline-regmap-research.md`.**
   D20 scope clause allows the kernel's `imx*` drivers as a knowledge
