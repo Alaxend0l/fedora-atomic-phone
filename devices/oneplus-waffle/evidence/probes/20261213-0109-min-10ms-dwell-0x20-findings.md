@@ -62,3 +62,32 @@ link_freq/Datarate (358.15 MHz / 716300000 vs 840000000),
 0112 = CSIPHY4 timer_clk 400 MHz (re-ground 0079's 480
 against 6.1 clk_summary), 0113 = mode row width 3280
 (0xcd0-era QC row vs mode_3264x1856).
+
+== ADDENDUM: boot 26 verification + owner-approved fsck =====
+Boot 26 (uptime -s 2026-12-13 19:28:26, ko 87f9dfed on
+disk): detect baseline restored ('id 0x0615, fab 0xb4' at
+3-0010). fsck STILL exit 4 (same 'Directory inode
+14417975' - corruption persistent, not transient).
+**fb0 STILL absent on boot 26** (/dev/fb* missing,
+/sys/class/graphics only 'fbcon') - black console
+persists across reboots: fap_boot/display-bringup suspect
+(chronic, not a one-boot race); headless A/B unaffected.
+
+Owner-authorized offline repair (boot 26): the failed
+systemd-fsck@ unit sat in an auto-restart loop
+(home.mount queued job re-spawning fsck.ext4 -> 'is in
+use' exit 8 three times); clearing required
+'systemctl cancel <job>' + mask/stop/unmask around
+'e2fsck -f -y /dev/disk/by-label/fap-home' (exit 1,
+'FILE SYSTEM WAS MODIFIED'). Corruption localized:
+/phone/.cache/mesa_shader_cache/84 (inode 14417975) -
+'.'/'..' entries + rec_len/illegal-char damage salvaged,
+2 inodes reconnected to lost+found, refcounts fixed.
+mesa_shader_cache (GPU-written, boot-critical? no) fits a
+mid-shutdown UFS flush-loss window. After repair
+home.mount starts clean; backup chain verified:
+imx615-0108-live.ko 87f9dfed, imx615-0109.ko 5bbc8e60,
+imx615-0108.ko 87f9dfed (41 kos visible under /home/phone
+again). Pitfall pinned: systemd-fsck@ failure loop needs
+job cancel + mask, not just stop; 'mount | grep fap-home'
+misses the '/dev/sda15 on /home' line - use findmnt.

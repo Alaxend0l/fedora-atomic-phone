@@ -101,6 +101,22 @@ is running and idle therefore does not reset the phone on its own every time.
    `gunyah_wdt` (module, not built-in) for one owner reboot and A/B
    whether fap-home stays clean across shutdowns; also explains the
    0089-class fap-home repair recurrence if bites are chronic.
+    **2026-12-13 repair data point [fact]:** owner-approved offline
+    `e2fsck -f -y` (boot 26, exit 1, 'FILE SYSTEM WAS MODIFIED')
+    localized the damage to `/phone/.cache/mesa_shader_cache/84`
+    (inode 14417975) - `.`/`..` entries, rec_len and name bytes
+    half-written (illegal chars, `block #0`), 2 inodes reconnected
+    to lost+found, refcounts fixed. A GPU-shader-cache directory
+    with torn directory entries is the signature of writes
+    acknowledged into the UFS write cache then lost on an abrupt
+    reset - same failure class as the 0089 boot-7 incident (2nd
+    recurrence). Operational pitfall: the failed `systemd-fsck@`
+    unit auto-restarts while `home.mount` waits, holding the
+    device (`/dev/disk/by-label/fap-home is in use`, fsck exit 8,
+    three attempts); clearing needs `systemctl cancel <job>` +
+    mask/stop around the manual fsck, then unmask +
+    `systemctl start home.mount`. (`mount | grep fap-home` misses
+    the `/dev/sda15 on /home` line - use `findmnt`.)
 5. **PCIe/ath12k (audit F1)** [guess]. Wi‑Fi was up but not joined in R2.
    ath12k firmware crashes normally recover through MHI, but an AER/link-down
    fault on PCIe can give an SError, which is a panic. A panic would leave a

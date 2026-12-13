@@ -2926,8 +2926,18 @@ snapshot + reboot.**
   shutdown - racy mid-shutdown bite before UFS flush
   (`bootstatus = 0` caveated: driver may not implement
   WDIOF_CARDRESET). Reversible A/B candidate: blacklist
-  `gunyah_wdt`; repair needs owner-approved offline
-  `e2fsck -f -y` (disk write).** Disk ko
+  `gunyah_wdt`. **REPAIR DONE (boot 26, owner-approved):
+  offline `e2fsck -f -y` exit 1 - damage localized to
+  `/phone/.cache/mesa_shader_cache/84` (torn dir entries,
+  2 inodes to lost+found); needed cancel-queued-job +
+  mask/stop around the fsck (failed unit auto-restart
+  holds the device, exit 8 'is in use'); home.mount now
+  clean, 41-ko backup chain verified (0108-live 87f9dfed,
+  0109 5bbc8e60).** Boot 26 baseline re-verified (detect
+  `id 0x0615, fab 0xb4` at 3-0010, ko 87f9dfed) but
+  **fb0 STILL absent -> black console persists across
+  boots 25+26**: chronic fap_boot/display bring-up
+  suspect (headless A/B unaffected).** Disk ko
   already reverted to `87f9dfed` from the workstation copy
   (md5 verified) — **ONE owner reboot pending** restores
   the `0x10` baseline + console (fap-home stays unmounted
