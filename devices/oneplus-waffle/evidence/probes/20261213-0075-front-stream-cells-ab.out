@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Run 52 (measured) - probe 0075: named imx615 sensor-side stream-time
+# cells (inclk/rails/reset) at the 0x0100 write, on the live boot.
+
+== What is under test ======================================================
+imx615.ko 6c384e118524a736d64734ffd4879614 from patch
+0075-media-imx615-stream-time-cells-A-B.patch md5
+d73f568a93674c3fe7065eb12268bf29 (repo commit 2be5a49; diff generated
+by git diff on the 0001-0074-replayed mini-vm tree, 'replayed=45'
+then 'git apply --check' = APPLY-OK, md5 identical mini-vm <->
+workstation). Build /tmp/waffle-kernel-1797152615.log via
+'atlh waffle-build --detach': 'applied: 0075' verified at launch
+(46 patches), exit 0 via 'atlh waffle-wait', restaging verified per
+the run-50 pitfall (staged ko mtime 04:22:22 < log finish 04:22:30),
+'strings' on the staged ko shows
+'pre-stream cells: inclk=%lu dovdd=%d avdd=%d dvdd=%d xclr=%d'.
+Chain md5-identical mini-vm stage -> workstation
+/tmp/opencode/stage/imx615-0075.ko -> phone /home/phone/imx615-0075.ko
+-> live file-copy swap (commit 0fecbb5); previous run-48-51 ko
+583b1076 kept at /home/phone/imx615-0070-live.ko. qcom-camss.ko
+1d1cd669 (0074 v3), ov64b.ko e82325d0 and DTB 1c2b49ef unchanged
+from run 51 part 2.
+
+Candidate under test: (c) of the run-51 ranking - stream-time
+regulator/XCLK sequencing between csiphy settle and s_stream. The
+0074 part-2 host-side ordering (sensor s_stream runs LAST in the
+v4l2 graph) is already pinned by timestamps, so 0075 measures the
+sensor's own state at the instant imx615_start_streaming writes
+0x0100 MODE_SELECT: inclk via clk_get_rate (probe :1131-1136 only
+checks the UNPREPARED clock at probe; clk_prepare_enable :1220 at
+power-on could re-parent or gate it), regulator_is_enabled on
+dovdd/avdd/dvdd (:100-102; regulator_bulk_enable :1210 is
+return-checked but never read back), and gpiod_get_value_cansleep
+on reset_gpio (:1121 GPIOD_OUT_HIGH, asserted :1225, released
+:1232, never read back).
+
+== Boot ==================================================================
+Owner reboot 3 at ~10:26 (slot b, same cmdline, uname
+7.4.0-rc3-fap-waffle+). Both sensors identified at probe -
+'imx615 3-0010: Sony IMX615 sensor identified successfully (id
+0x0615, fab 0xb4)' 10:26:00 and 'ov64b 6-0010: OmniVision OV64B
+identified (id 0x6442)' 10:26:01 - so the async notifier completed
+and /dev/v4l-subdev* nodes exist (the run-51 -110 pitfall did not
+recur; checked before running, per the pinned lesson).
+
+== Front A/B (0075-front-stream-cells.sh, md5 1bf64feb, 10:27:52) ========
+BEFORE: csid0=0 csid1=0 csid2=0 csid3=0 csid4=0
+AFTER:  csid0=0 csid1=0 csid2=0 csid3=0 csid4=1
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+raw 0 bytes
+
+Named prints, same-boot interleaving (journalctl -b), the full
+ordered sequence in one stream-on:
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSIPHY4 power-pm irq-status0: b0=0xff
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSIPHY4 power-regulators irq-status0: b0=0xff
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSIPHY4 power-clk-rates irq-status0: b0=0xff
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSIPHY4 power-clks irq-status0: b0=0xff
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSIPHY4 power-irq irq-status0: b0=0xff
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSID4 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 13 10:27:52 kernel: qcom-camss acb6000.isp: CSIPHY4 enable settle: link_freq=840000000 timer_clk=400000000 settle_cnt=0x1d cphy=1
+Dec 13 10:27:52 kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 10:27:53 kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+Dec 13 10:28:07 kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+Dec 13 10:28:07 kernel: qcom-camss acb6000.isp: CSID4 stream=0 rdi0 cfg0=0x002b2140 rx-mask=0x00000000 buf-mask=0x00000002 rdi-ctrl=0x00000000 top-mask=0x00002001
+
+The named sensor-side cells, all at their expected values at the
+instant 0x0100 is written:
+  inclk = 19200000 (clk_get_rate AFTER clk_prepare_enable :1220 -
+    the prepared-clock rate equals IMX615_INCLK_RATE, no
+    re-parenting or gating).
+  dovdd = 1, avdd = 1, dvdd = 1 (regulator_is_enabled on all three
+    supplies - the bulk enable :1210 result is not just checked,
+    the rails are actually up at stream time).
+  xclr = 0 (gpiod_get_value_cansleep on reset_gpio - de-asserted
+    as :1232 releases it).
+The sensor is alive: 'streamed: readback 0x0100=0x01 (ret 0)' and
+0x0303=0x02 (lane-clock-ready, 0057 diagnostic) i2c read-backs
+succeed.
+
+== Rear control, same boot (rear-verify-sfmt.sh) ==========================
+== ov64b 6-0010: csid0 irq 0 -> 11 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 0 -> 1 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 0 -> 1 (delta 1), raw 0 bytes ==
+== imx615 3-0010: csid4 irq 1 -> 2 (delta 1), raw 0 bytes ==
+ov64b +11 / 201098240 B = the C5 gate values exactly; no
+regression from the 0075 ko.
+
+== Verdict =================================================================
+CLOSED NEGATIVE for candidate (c) 'stream-time regulator/XCLK
+sequencing': every sensor-side cell the driver controls at the
+0x0100 write is proven in the expected state - prepared inclk
+19200000, all three rails enabled, reset de-asserted - while the
+signature stands byte-identical to runs 44-51 (configure-rx
+cfg0=0x01502102 cfg1=1, cphy=1 lanes=3 assign=0x210,
+settle_cnt=0x1d, top=0x1 rx=0 buf_done=0 rdi0-status=0,
+rdi-ctrl=0x1/0x0, csid4=+1, raw 0 B).
+
+Ledger state after runs 51+52: candidates (a) link-freq/XCLK pair
+(0067-0069 closed), mode-row cells (0070/0072 closed), CSID
+instance (0042/0043), CSIPHY rate words (0071 closed positive as
+programmed), CSID4 cells (0074 closed for all named cells) and
+sensor stream-time rails/clock/reset (0075) are all proven
+programmed/correct. Remaining unprobed named cells: gen3 CSIPHY
+rate-register neighbors 0x0210/0x0214 alongside the proven 0x020c
+(rate_regs_sm8650_cphy_1200 :1617-1618), and the 0x020c=0x35 vs
+computed settle_cnt=0x1d reconciliation (0073 noted ctrl5=0x2a).
+Next probe should target the CSIPHY C-PHY timing/rate word
+neighbors and the settle/lp-timing cells.

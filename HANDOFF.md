@@ -2024,6 +2024,22 @@ snapshot + reboot.**
   `journalctl -b | grep -aE 'imx615 .*pre-stream cells|streamed'`
   + the 0074 CSID4 lines for the same-boot correlation, with the
   `rear-verify-sfmt.sh` control.
+  **0075 CLOSED NEGATIVE (run 52, 2026-12-13 10:27, `evidence/
+  probes/20261213-0075-front-stream-cells-ab.out`):** owner
+  reboot 3 loaded `imx615.ko 6c384e11` (both sensors identified,
+  `-110` pitfall checked and absent this boot). The named
+  sensor-side cells at the instant `0x0100` is written all read
+  exactly as expected — `pre-stream cells: inclk=19200000
+  dovdd=1 avdd=1 dvdd=1 xclr=0` (prepared inclk not re-parented,
+  all three rails enabled, reset de-asserted) — while the
+  signature stays byte-identical to runs 44-51 (`cfg0=0x01502102`,
+  `settle_cnt=0x1d`, `top=1 rx=0 buf_done=0 rdi0-status=0`,
+  `rdi-ctrl=0x1/0x0`, csid4 `+1`, raw 0 B). Rear control same
+  boot `+11`/201098240 B (C5 values) — no regression. Candidate
+  (c) closed; remaining unprobed named cells: gen3 CSIPHY rate
+  neighbors `0x0210`/`0x0214` (`rate_regs_sm8650_cphy_1200
+  :1617-1618`) and the `0x020c=0x35` vs `settle_cnt=0x1d`
+  reconciliation.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
