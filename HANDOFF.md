@@ -1811,6 +1811,37 @@ snapshot + reboot.**
   2448 row (which always HAD 0x0305/0x0310) as the active mode;
   (3) stream-time regulator/XCLK sequencing (PLL brown-out).
   Restore: `imx615.ko.bak-run47b` (`d5036a0e`) + reboot.
+- **0071 run 49 MEASURED - CLOSED POSITIVE (2026-12-13,
+  `probes/20261213-0071-cphy-rate-words-ab.out`):** patch 0071
+  dumped the never-probed CONFIGURED side of the C-PHY physical
+  layer - the named SM8650 per-lane rate/tuning/settle words
+  `rate_regs_sm8650_cphy_1200` writes (`0x0268/026c/0270/0274/
+  0278/0288/028c/0294` + `0x0208/0x020c` settle, +0x400/+0x800
+  per lane) at both sample points. Ko-only camss swap `efcb86f0`
+  + reboot, NO flash (imx615 `026b3d01`/ov64b `56a18a72`
+  byte-identical). **All three lanes read the 1200-table values
+  VERBATIM** (`0268=f1 026c=5 0270=3 0274=3 0278=45 0288=20
+  028c=37 0294=1 settle0c=35`) - band bit `0x0270=0x03` proves
+  the `<=1200000000` branch is live in silicon - and every word
+  is **byte-stable across the whole stream window** (enable-trace
+  shows them landing in table order; disable re-reads identical).
+  New named fact: the HW settle cell carries the TABLE constant
+  `0x020c=0x35` (53, `:1615`), NOT the computed `settle_cnt=0x1d`
+  the 0051 print shows - the final `enabled: settle_cnt=53`
+  re-read confirms the table won; nothing overwrites it. So the
+  host C-PHY physical-layer programming is PROVEN present and
+  static: the fault moves to the sensor's C-PHY Tx side, the
+  CSID4 rx path, or the untested 0059 `i<2` enable-loop cap.
+  Signature unchanged (CSID4 `top=0x1 rx=0 buf_done=0`,
+  `rdi0-status=0`, five-CSID `csid4=+1`, raw 0 B, sensor
+  `0x0100=0x01`); rear control `+11`/201098240 PASS x2 same
+  boot. Rear (D-PHY) prints no cphy-rate lines - both dumps are
+  `is_cphy`-guarded, confirming the words are C-PHY-only.
+  Unprobed neighbor cells `0x0210=0x00`/`0x0214=0x09` noted for
+  a future round. Next: candidate (2) 2448-row-as-active-mode
+  or (3) stream-time regulator/XCLK sequencing, plus the 0059
+  cap as a cheap ko-only A/B. Restore: `qcom-camss.ko.bak-run48`
+  (`bf109520`) + reboot.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack

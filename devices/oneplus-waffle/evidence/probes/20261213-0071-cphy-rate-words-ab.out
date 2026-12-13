@@ -1,0 +1,111 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Run 49 - patch 0071: named SM8650 C-PHY per-lane rate words read back at enable/disable (A/B)
+Date: 2026-12-13 (boot Dec 13 07:36 local, slot b)
+Ko: qcom-camss.ko efcb86f026d550f3c8d7169e7e3b71fbfde5d954bfa661e3eb217ce310cc5aca (0071)
+    imx615.ko    026b3d01bb3ebb060f00d0044295c27712cc674f441b2a4986148a8f24ed5aaa (0070, byte-identical to run 48)
+    ov64b.ko     56a18a72cfb07c1d6b74debb3c66c8a2ae82e402027549245a221b3416733152 (unchanged)
+Patch: 0071-media-camss-csiphy-3ph-cphy-rate-words-A-B.patch md5 35b811c8fed949b0568304610951c1b0, series md5 f5a3af413d0ddeca9567dcd489a70b94, forward git apply --check OK on the mini-vm tree (state 0001-0070).
+Method: ko-only batch - cp -a backup qcom-camss.ko.bak-run48 (bf109520cfad976f96dba6a06476a32403c8fcea31620db35a65eac6f129ba3d), install new ko, depmod, ONE owner reboot, NO flash. DTB unchanged (1c2b49ef/50455726, <0 840000000> + <19200000>). All three ko sha256 verified on the live boot before any streaming.
+
+== Verdict: 0071 POSITIVE (new named fact) ======================================
+The SM8650 C-PHY per-lane PHYSICAL-LAYER programming is PROSENT on the wire:
+every dumped word reads back the in-tree rate_regs_sm8650_cphy_1200 table
+values VERBATIM, on ALL THREE lanes, at BOTH sample points (end of the
+gen2_config_lanes rate loop and end of csiphy_lanes_disable):
+
+  Ln0 0268=0xf1 026c=0x5 0270=0x3 0274=0x3 0278=0x45 0288=0x20 028c=0x37 0294=0x1 settle08=0x0 settle0c=0x35
+  Ln1 0668=0xf1 066c=0x5 0670=0x3 0674=0x3 0678=0x45 0688=0x20 068c=0x37 0694=0x1 settle08=0x0 settle0c=0x35
+  Ln2 0a68=0xf1 0a6c=0x5 0a70=0x3 0a74=0x3 0a78=0x45 0a88=0x20 0a8c=0x37 0a94=0x1 settle08=0x0 settle0c=0x35
+
+Cross-check against the table (mini-vm tree camss-csiphy-3ph-1-0.c):
+  rate_regs_sm8650_cphy_1200 :1590-1627 -
+    :1591 {0x0268, 0xf1}  :1592 {0x0294, 0x01}  :1593 {0x0278, 0x45}  :1594 {0x0288, 0x20}
+    :1595 {0x026c, 0x05}   :1596 {0x028c, 0x37}  :1597 {0x0270, 0x03}  :1598 {0x0274, 0x03}
+    :1615 {0x020c, 0x35, CSIPHY_SETTLE_CNT_LOWER_BYTE}  :1616 {0x0208, 0x00, ..._HIGHER_BYTE}
+    :1617 {0x0210, 0x00}   :1618 {0x0214, 0x09}   (Ln1 :1599-1606/:1619-1622, Ln2 :1607-1614/:1623-1626 - same values +0x400/+0x800)
+Every read matches its table line exactly, including the band/tuning word
+0x0270=0x03 (the 1200 band; the 1500 table spells 0x0270=0x00) and the
+TABLE-CONSTANT settle 0x020c=0x35.
+
+NEW NAMED FACT (settle discrepancy): the computed settle printed by the
+0051-era diagnostic is 'link_freq=840000000 timer_clk=400000000
+settle_cnt=0x1d' (29), but the HW cell 0x020c/0x060c/0x0a0c carries the
+rate_regs table's OWN constant 0x35 (53) - csiphy_gen2_config_lanes
+writes the table's SETTLE_CNT_LOWER/LOWER_BYTE entries (:1615-1616,
+:1619-1620, :1623-1624) and NOTHING later overwrites them; the final
+'CSIPHY4 enabled: settle_cnt=53' print re-reads the same cell. So the
+computed 0x1d is informational only - the settle actually latched in
+silicon on all three lanes is 0x35, the 1200-table value. Same on the
+disable-side read: unchanged 0x35. This closes the "did the HW override
+the band/settle" question: NO override, the table values are live.
+
+Consequence for the ledger: the CONFIGURED host C-PHY physical layer
+(band bits 0x0270/0x0274, limits 0x0268/026c/0288/028c, settle
+0x020c=0x35) is proven programmed on CSIPHY4 at 840 MHz, and it stays
+byte-stable across the whole stream window (enable-trace -> disable).
+Combined with 0057 (sensor latches 0x0100=0x01) and the 0035/0036/0037/
+0039 status-word closures, the fault surface narrows to:
+  (a) the sensor's C-PHY Tx side (mode row timing at 840 Msym/s), or
+  (b) the CSID4 rx path accepting a settled C-PHY link, or
+  (c) the 0059 i<2 enable-loop cap (still an untested axis).
+Ranked next candidates after 0071: (2) run the 2448 row as active mode
+(0070 evidence ranking), (3) stream-time regulator/XCLK sequencing,
+plus the 0059 cap as a ko-only A/B.
+
+== Boot state ================================================================
+Dec 13 07:36:32 waffle kernel: ov64b 6-0010: OmniVision OV64B identified (id 0x6442)
+Dec 13 07:36:32 waffle kernel: imx615 3-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+(i2c bus back to 3-0010 this boot - 0064 script resolves SEN dynamically, no hardcode.)
+
+== Front ladder: /home/phone/0064-front-five-csid.sh (07:37:57 -> 07:38:12) ===
+BEFORE: csid0=0 csid1=0 csid2=0 csid3=0 csid4=0
+AFTER:  csid0=0 csid1=0 csid2=0 csid3=0 csid4=1
+DELTA csid0 = 0 / csid1 = 0 / csid2 = 0 / csid3 = 0 / csid4 = 1
+raw 0 bytes
+
+== CSIPHY4 enable sequence (0071 traces, enable-side, in write order) =========
+CSIPHY4 enable settle: link_freq=840000000 timer_clk=400000000 settle_cnt=0x1d cphy=1
+(site-27 x54 b0=0xff unchanged from 0048; then site-28 + 3-lane dumps interleaved with each writel, abridged to the state after each lane's block:)
+enable cphy-rate: Ln0 0268=0xf1 ... 0294=0x0  settle0c=0x0   (pre-write)
+enable cphy-rate: Ln0 0268=0xf1 026c=0x0 0270=0x0 0274=0x0 0278=0x0 0288=0x0 028c=0x0 0294=0x1 settle0c=0x0  (:1592 lands)
+enable cphy-rate: Ln0 ... 0278=0x45 ...                                   (:1593)
+enable cphy-rate: Ln0 ... 0288=0x20 ...                                   (:1594)
+enable cphy-rate: Ln0 ... 026c=0x5 ...                                    (:1595)
+enable cphy-rate: Ln0 ... 028c=0x37 ...                                   (:1596)
+enable cphy-rate: Ln0 ... 0270=0x3 ...                                    (:1597)
+enable cphy-rate: Ln0 ... 0274=0x3 ...                                    (:1598, Ln0 block complete)
+enable cphy-rate: Ln1 0668=0xf1 ... 0694=0x1 (066c/0670/0674/0678/0688/068c land in :1599-1606 order, final Ln1 0668=0xf1 066c=0x5 0670=0x3 0674=0x3 0678=0x45 0688=0x20 068c=0x37 0694=0x1)
+enable cphy-rate: Ln2 0a68=0xf1 ... (same order :1607-1614, final Ln2 complete)
+enable cphy-rate: Ln0 settle0c=0x35 (0x0)                                 (:1615 SETTLE_CNT_LOWER_BYTE)
+enable cphy-rate: Ln1 settle0c=0x35                                       (:1619)
+enable cphy-rate: Ln2 settle0c=0x35                                       (:1623, loop complete; :1617/1618/1621/1622/1625/1626 0x0210/0x0214 not dumped - 0x0214=0x09 unprobed cell noted for a future round)
+CSIPHY4 enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a ctrl7=0x7a
+  (settle_cnt=53=0x35 re-read from 0x020c: the TABLE constant won over the computed 0x1d - see verdict)
+imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+
+== CSID4 words (0063 v2, unchanged from run 48) ==============================
+CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+CSID4 isr rdi0-status: 0x00000000
+CSID4 configure-rx: cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002
+CSID4 configure-rx (stream-off): cfg0=0x01502102 cfg1=0x00000001 cphy=1 lanes=3 assign=0x210 phy=4
+CSID4 stream=0 rdi0 cfg0=0x002b2140 rx-mask=0x00000000 buf-mask=0x00000002
+
+== CSIPHY4 disable sequence (07:38:12) =======================================
+CSIPHY4 site-72 csiphy_lanes_disable irq-status0: b0=0x0 (clean, as run 48)
+CSIPHY4 disable cphy-rate: Ln0 0268=0xf1 026c=0x5 0270=0x3 0274=0x3 0278=0x45 0288=0x20 028c=0x37 0294=0x1 settle08=0x0 settle0c=0x35
+CSIPHY4 disable cphy-rate: Ln1 0668=0xf1 066c=0x5 0670=0x3 0674=0x3 0678=0x45 0688=0x20 068c=0x37 0694=0x1 settle08=0x0 settle0c=0x35
+CSIPHY4 disable cphy-rate: Ln2 0a68=0xf1 0a6c=0x5 0a70=0x3 0a74=0x3 0a78=0x45 0a88=0x20 0a8c=0x37 0a94=0x1 settle08=0x0 settle0c=0x35
+=> NO word changed across the stream window: the physical-layer config is
+byte-stable from settle to stream-off; no HW auto-action observed.
+
+== Rear control (rear-verify-sfmt.sh, same boot) =============================
+run 1: ov64b 6-0010: csid0 irq 0 -> 11 (delta 11), raw 201098240 bytes  PASS
+run 2: ov64b 6-0010: csid0 irq 11 -> 22 (delta 11), raw 201098240 bytes  PASS
+(lyt808 csid1 +1/0 B, imx581 csid2 +1/0 B, front imx615 csid4 +1/0 B - cumulative counters, same +1-reset-done signature.)
+Note: the rear (ov64b, csiphy0, D-PHY is_cphy=0) prints NO cphy-rate lines at
+either point - gen2_config_lanes' rate loop and the disable dump are both
+is_cphy-guarded, confirming these words belong exclusively to the C-PHY path.
+
+== Restore ===================================================================
+qcom-camss.ko.bak-run48 (bf109520) restorable by file copy + reboot (owner).
