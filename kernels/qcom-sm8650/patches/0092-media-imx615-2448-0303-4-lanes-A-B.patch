@@ -1,0 +1,48 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0092] media: imx615: 2448 mode row final 0x0303 = 0x04 (vendor lane count)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Next single variable after 0091 run 58 (ko ad85b9d5, boot 10): the
+CSID4 configure-rx cell is now EXACTLY vendor-shaped (cphy=0
+lanes=4 assign=0x3210, 0086 ground truth) yet the front stream
+is still +1 irq / 0 B. The remaining named lane divergence is
+the sensor itself: mode_3264x2448_regs (the streamed row,
+link_freq=840000000) ends its 0x0303 (Sony CSI-2 lane-count)
+write at 0x02 per FAP 0058, whose readback-matching rationale
+predates 0086. Vendor mode-row audit
+20261212-imx615-mode-table-audit.out :57/:79: ven=0x04 for
+0x0303 in BOTH rows; vendor slot-A DT (0086 fap-full.dts
+:2097) declares this sensor endpoint data-lanes = <0 1 2 3>,
+corroborated by 0086 KMD dmesg lane_assign 0x3210 /
+lane_enable 0xd5. Single imx615.ko variable vs 0058;
+mode_3264x1856_regs and init block untouched; qcom-camss.ko
+stays ad85b9d5 (byte-identical replay of 0087+0088+0090+0091).
+
+diff --git a/a/drivers/media/i2c/imx615.c b/b/drivers/media/i2c/imx615.c
+index 1e6f6fa..034b65b 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -446,10 +446,18 @@ static const struct imx615_reg mode_3264x2448_regs[] = {
+ 	{ 0x034e, 0x07 },
+ 	{ 0x034f, 0x40 },
+ 	{ 0x0301, 0x05 },
+-	{ 0x0303, 0x02 }, /* FAP 0058: match THIS module's own read-back
+-	 * (0057 journal: 0x0303=0x02 ret 0 despite this 0x04 write)
+-	 * - sensor-2-vs-host-4 lane mismatch test; 1856 row
+-	 * already ends on 0x02 via its duplicate pair. */
++	{ 0x0303, 0x04 }, /* FAP 0092 A/B (revises 0058): vendor mode-row
++	 * audit 20261212-imx615-mode-table-audit.out :57/:79 shows
++	 * ven=0x04 for 0x0303 in BOTH rows, and the vendor slot-A
++	 * DT (0086 fap-full.dts :2097) declares this sensor's
++	 * endpoint data-lanes = <0 1 2 3> (4 lanes, corroborated
++	 * by 0086 KMD dmesg lane_assign 0x3210/lane_enable 0xd5).
++	 * 0058's readback-matching rationale predates 0086's
++	 * protocol finding; with the CSID4 cell now fully
++	 * vendor-shaped (0091 run 58: cphy=0 lanes=4
++	 * assign=0x3210) the sensor's final 0x0303=0x02 is the
++	 * last named lane divergence. Single imx615.ko variable;
++	 * 1856 row untouched. */
+ 	{ 0x0305, 0x04 },
+ 	{ 0x0306, 0x01 },
+ 	{ 0x0307, 0x24 },
