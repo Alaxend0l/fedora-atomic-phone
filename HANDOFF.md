@@ -2889,7 +2889,29 @@ snapshot + reboot.**
   **3280x2464 / 3280x1856** (fap row is 3264x1856);
   orientation roll 90 yaw 180. Owner must flip back to slot
   b (fap ko chain 87f9dfed staged); re-verify baseline +
-  rear C5, then run these as fap A/Bs.**
+  rear C5, then run these as fap A/Bs. **Addendum `9d3741b`:
+  QSH JSON names `slave_config 16` (0x10) + 1000 kHz +
+  `aoc_avdd/aoc_dovdd/aoc_dvdd` + `dri_pin 153`; live
+  `clk_summary` shows CSIPHY4 timer **400 MHz** (vs 0079's
+  480 MHz); `com.qti.sensor.imx615.so`/`camera.ko` pulled
+  for offline disassembly.**
+- **0109 BUILT+STAGED 2026-12-13 ~19:20: 65-patch build
+  `1797185188` (`applied: 0105` log line 61 + `applied:
+  0109` line 65, ko `5bbc8e60`, `qcom-camss ad85b9d5`
+  byte-identical); live swapped, 0108 live saved as
+  `/home/phone/imx615-0108-live.ko` (`87f9dfed`, reversible
+  chain 0058/…/0104-live2/0107/0108). OWNER REBOOT PENDING
+  — boot 25 PRIMARY readout is the probe detect: `id
+  0x0615, fab 0xb4` on the `3-0020` entity (0x20!) means
+  the vendor-named 10 ms power-down dwell fixed the 0105
+  `-5` NAK; `failed to read sensor ID from 0x0016: -5`
+  closes 0109 NEGATIVE (revert ko `87f9dfed` + ONE owner
+  reboot). If detect passes: rear gate C5 first (bind-only
+  recovery if `-110`), then `0098-stream-2448-row-cells.sh`
+  (`139b87bd`) as run 73. Single variable vs 0105 build
+  `4f8be019`: `msleep(10)` floor at the end of `power_off`
+  (0110-named `power_down_advance`→`power_up_advance`
+  10 ms gap).**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
