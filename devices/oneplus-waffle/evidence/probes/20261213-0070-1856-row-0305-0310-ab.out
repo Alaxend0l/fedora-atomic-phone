@@ -1,0 +1,90 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+================================================================================
+RUN 48 MEASURED (2026-12-13, patch 0070: sensor mode_3264x1856_regs
+completed with the vendor's dropped 0x0305=0x04 / 0x0310=0x01 cells;
+ko-only swap 026b3d01 + reboot, NO flash): the sensor-side frequency
+row is NOT the fault either - signature byte-equivalent to runs 40-47b.
+================================================================================
+Boot identity (cold boot, owner reboot, no flash this batch):
+  uname -r: 7.4.0-rc3-fap-waffle+
+  dmesg 'Kernel command line': ... androidboot.slot_suffix=_b
+    fap.slot=b fap.root=lp:fap_root ... imx615.dyndbg=+p
+  kos sha-verified ON the boot:
+    imx615.ko   026b3d01bb3ebb060f00d0044295c27712cc674f441b2a4986148a8f24ed5aaa (0070: 0x0305=0x04 + 0x0310=0x01 restored in the 1856 row)
+    qcom-camss  bf109520cfad976f96dba6a06476a32403c8fcea31620db35a65eac6f129ba3d (byte-identical to run 47b - untouched, single-variable intact)
+    ov64b       56a18a72cfb07c1d6b74debb3c66c8a2ae82e402027549245a221b3416733152 (byte-identical)
+  DTB leg: same flashed boot_b 1c2b49ef / install.dtb 50455726
+    (endpoint <0 840000000>, assigned-clock-rates <19200000>) -
+    no flash this batch, exactly as the 0070 ko-only plan pinned.
+
+Probe gate:
+  [    6.463857] imx615 7-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+  (bus 7-0010 again, as run 47b)
+
+0070 cell presence proof (indirect, no new diagnostic): the ko sha
+  026b3d01 is the build of the 0001-0070 replay ('applied: 0070-...'
+  in /tmp/waffle-kernel-1797142105.log), so the two added I2C writes
+  { 0x0305, 0x04 } and { 0x0310, 0x01 } are in the compiled mode row
+  and go out on every s_stream, like every other row cell. No
+  per-write CCI journal line exists; the 0057 read-back diagnostic
+  covers 0x0100/0x0303 only.
+
+Sensor latched streaming (journal, attempt 07:11:40-41):
+  imx615 7-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+Host-side spelling unchanged (0069 kept live):
+  qcom-camss acb6000.isp: CSIPHY4 enable settle: link_freq=840000000 timer_clk=400000000 settle_cnt=0x1d cphy=1
+  qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a ctrl7=0x7a
+CSID4 stays reset-only:
+  qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+  qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+  no 'Failed to start' / error words; the full CSIPHY4 disable
+  sequence (site-65..72 irq-status0: b0=0x0, banks all 0) completes
+  cleanly at teardown, as in 47b.
+0064 five-CSID /proc/interrupts ladder (0064-front-five-csid.sh):
+  BEFORE: csid0=0 csid1=0 csid2=0 csid3=0 csid4=0
+  AFTER:  csid0=0 csid1=0 csid2=0 csid3=0 csid4=1
+  DELTA csid0..3 = 0, DELTA csid4 = 1 (reset-done word alone)
+  raw 0 bytes
+Rear control (rear-verify-sfmt.sh, same boot, run twice):
+  == ov64b 6-0010: csid0 irq 0 -> 11 (delta 11), raw 201098240 bytes ==
+  == ov64b 6-0010: csid0 irq 11 -> 22 (delta 11), raw 201098240 bytes ==
+  PASS - C5 rear path undisturbed.
+
+== Observation-side note (same fragility as pinned in 47b) ==
+rear-verify-sfmt.sh still hardcodes 'imx615 3-0010' for its front
+leg; on this boot the entity is 7-0010, so its media-ctl lines print
+'Unable to parse link: Invalid argument (22)' and its front csid4
+line counts whatever the dynamic 0064 run had already started
+(csid4 2 -> 3). The ov64b control line is the observable that
+matters; the fixed dynamic-SEN script is the one to trust for the
+front leg.
+
+== Verdict ==
+0070 CLOSED (negative): the sensor mode row now matches the vendor
+imx615_preview_setting VERBATIM (every 0x0301-0x0310 cell present,
+final writes 0x0303=0x02 0x0305=0x04 0x0306=0x00 0x0307=0xf9
+0x030b=0x01 0x030d=0x13 0x030e=0x04 0x030f=0x63 0x0310=0x01) and
+the sensor demonstrably streams (0x0100=0x01 readback), yet CSID4
+sees zero CSI-2 packets (top=0x1 rx=0 buf_done=0, csid4 +1, raw 0 B)
+- byte-equivalent to runs 40-47b.
+
+Frequency-axis closure is now COMPLETE on both sides of the link:
+  host ko menu + :421 window + DTB endpoint cell (0069, run 47: 840)
+  host 1050 (0066 lineage, run 46) and 455 (run 36)
+  sensor inclk/INCLK_RATE 19.2 (0067/0068, run 46)
+  sensor mode-row freq family completed to vendor verbatim (0070, run 48)
+No frequency spelling on either side moves the symptom. Remaining
+untested surfaces (rank for 0071 candidates):
+  (1) C-PHY physical layer: ctrl5=0x2a/ctrl0=0xe settle programming
+      vs the sensor's actual Trio-voltage/skew expectations - the
+      0063 v2 CSIPHY site words show b0=0x0 on every lane at
+      stream-on (no LP-11/ULPS transitions logged).
+  (2) The 2448 vs 1856 mode choice / lane-count cells 0x0303=0x02
+      vs host csiphy data-lanes <0 1 2> (0061) - retest the 2448
+      row (which always HAD 0x0305/0x0310) as the active mode.
+  (3) regulator/XCLK sequencing at stream time (lav/pclk GPIO
+      ordering) - probe-time I2C works, but analog rails at
+      stream-on could brown-out the PLL.
+
+Restore: cp /usr/lib/modules/.../imx615.ko.bak-run47b (d5036a0e)
+back + reboot. DTB stays 840 (1c2b49ef).

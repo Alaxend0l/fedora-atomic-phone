@@ -1791,6 +1791,26 @@ snapshot + reboot.**
   subdev.c :1332-1377) -EPIPE'd STREAMON (`Failed to start media
   pipeline: -32`, no settle word); fixed zero-rebuild via
   `SEN=$(media-ctl -p | grep -oE 'imx615 [0-9]+-0010')`.
+- **0070 run 48 MEASURED - CLOSED negative (2026-12-13,
+  `probes/20261213-0070-1856-row-0305-0310-ab.out`):** patch 0070
+  restored the two cells the fork's 1856-row transcription had
+  dropped (`{0x0305,0x04}`, `{0x0310,0x01}` at the vendor
+  `preview_setting` positions, `:1131`/`:1138`) - ko-only swap
+  `026b3d01` + reboot, NO flash (DTB stays `1c2b49ef`/840). The
+  1856 row is now **vendor-verbatim** across the whole
+  0x0301-0x0310 frequency family, the sensor again latched
+  streaming (`0x0100=0x01 ret 0`), yet CSID4 stays reset-only
+  (`top=0x1 rx=0 buf_done=0`, five-CSID `csid4=+1`, raw 0 B;
+  rear `+11`/201098240 PASS x2 same boot). **The frequency axis
+  is now closed on BOTH sides of the link** - host 455/1050/840
+  (runs 36/46/47), sensor INCLK 19.2 (46), sensor mode row
+  completed (48): no frequency spelling moves the symptom.
+  Next candidates (0071), ranked in the evidence file: (1) C-PHY
+  physical-layer settle words (CSIPHY site `b0=0x0` on every
+  lane at stream-on - no LP-11 transitions logged); (2) run the
+  2448 row (which always HAD 0x0305/0x0310) as the active mode;
+  (3) stream-time regulator/XCLK sequencing (PLL brown-out).
+  Restore: `imx615.ko.bak-run47b` (`d5036a0e`) + reboot.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
