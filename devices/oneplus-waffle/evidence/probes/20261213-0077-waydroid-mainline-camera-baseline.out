@@ -79,6 +79,24 @@ graph) so the generic HAL enumerates at all - which is the
 same prerequisite ATL/Andrun camera apps will hit.
 
 == Follow-up measurement (same session) - WHY 0: host-AIDL gap ============
+  /system/etc/hostaidls.conf (read verbatim) is the framework's
+  host-AIDL passthrough whitelist, "analogous to hosthals.xml
+  for HIDL. One service name per line ... Consumed by
+  frameworks/native libbinder (host-AIDL passthrough patch)":
+    android.hardware.camera.provider.ICameraProvider
+    android.hardware.graphics.allocator.IAllocator
+  The graphics.allocator line proves the mechanism is exercised
+  in this image (lshal:
+  android.hardware.graphics.allocator@4.0::IAllocator/default
+  DM,FC Y pid 82 - served by the image's gbm_mesa manifest
+  /vendor/etc/vintf/manifest/gbm_mesa.allocator@4.0.xml), while
+  for camera nothing serves it: no local binary and no host
+  registration.
+  Transport is verified live: /dev/vndbinder ->
+  /dev/binderfs/vndbinder symlink (crw-rw-rw- 506,3
+  anbox-vndbinder; binderfs mounted rw, kernel built-in binder,
+  no binder module) - an earlier 'No such file' reading was an
+  ssh-quoting artifact, re-verified with a clean command line.
   /vendor/etc/vintf/manifest.xml DOES declare
   <name>android.hardware.camera.provider</name>
   <transport>hwbinder</transport> <version>2.7</version>.
