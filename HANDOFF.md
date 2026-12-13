@@ -3074,6 +3074,39 @@ snapshot + reboot.**
   deterministic); e2fsck repair held across boots 28+29;
   live kos now imx615 `78b43bd3` + qcom-camss
   `08c1b5c7` + ov64b `e82325d0`.**
+- **0110 ADDENDUM: `imx615_3.pb` DECODED OFFLINE - the 0101
+  init-content axis now has NAMED cells (2026-12-13, `e637d79`,
+  zero phone time, `evidence/probes/20261213-0110-lineage-
+  imx615-pb-decoded-writes.txt` + 0110 findings addendum).**
+  `protoc 33.5 --decode_raw` + tree parser cracked the QC
+  CamX override schema (11 power-up, 12 power-down, 6/7
+  stream on/off `0x0100`, 8/9 group-hold `0x0104`, 3 reg-map,
+  4->2 mode table). Provenance re-verified WITHOUT the phone:
+  M9 `super.img` (sha256 `ec05dcc9`, pinned in
+  `evidence/gpt/SHA256SUMS`) -> `lpunpack` -> EROFS
+  `vendor_a.img` -> `fsck.erofs --extract` (erofs-utils
+  rpm2cpio'd locally, no root) -> SAME `imx615_3.pb`
+  md5 `4e8951fe`. `imx615_2.pb` (`5e9c87c1`) = same table,
+  slot-index field only (corrects 0110's 'two instances'
+  guess). Vendor mode 0 = `0x034C 0x0668`/`0x034E 0x04D0`
+  = 3280x2464 = the 0110-QSH `0xcd0x09a0` row; power-up
+  names MCLK 19200000@1ms + reset@3ms. Value diff vs
+  mainline `imx615.c` (podman volume `/work/linux-waffle`,
+  66-patch tree): geometry regs differ legitimately between
+  the two modes; `0x0303=04` IDENTICAL (the 0x02 readback
+  was only the 0103 artifact - NOT a cell). NEW named
+  mode-independent 0101-axis A/B candidates: **`0x0114`
+  vendor 01 vs mainline 03 (Sony clock-lane timing),
+  `0x3246/47` 89 vs 81, `0x3F14` 00 vs 01, `0x3F80/81`
+  03,84 vs 00,A0** - silent-pad/timing class matches the
+  `en_vc=0x1`/`rx=0` signature; next probes pick from
+  these (docs/decisions/0005's 'new evidence naming a
+  changed condition' bar is met - closed cells stay
+  closed). REAR camera: no `ov64b*.pb` exists (full M9
+  vendor extract inventoried: only imx480/imx615/imx709/
+  imx809/s5k3p9) - rear init lives in
+  `com.qti.sensor.ov64b40.so`; rear already C5 PASS, no
+  action, .so rodata mining stays a candidate.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
