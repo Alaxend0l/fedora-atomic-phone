@@ -61,3 +61,4 @@
 0103-media-imx615-burst-255b-chunked-A-B.patch
 0104-media-imx615-8ms-table-to-stream-gap-A-B.patch
 0106-i2c-qcom-geni-1mhz-bus-speed-A-B.patch
+0107-media-imx615-inclk-before-xclr-assert-A-B.patch

@@ -1,0 +1,57 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0107] media: imx615: enable inclk before asserting XCLR (A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+All vendor-NAMED sensor cells are now A/B'ed: values (0101),
+mode rows (0092-0099), transactions (0102/0103), timing
+gaps (0051/0052/0062/0104), bus address (0105 named
+negative 7803890); the host i2c_speed cell (0106) patches
+and builds but is CONFIG_I2C_QCOM_GENI=y built-in, not
+agent-stageable without an owner Image flash (633b463). The
+remaining un-probed sensor-side axis is the power-ORDER
+permutation family, whose ground truth lives in the closed
+MTK HAL cam_custom_power_on.
+
+fap's imx615_power_on: rails -> XCLR ASSERT -> inclk ->
+t0 (1 ms) -> XCLR release -> t4 (100 ms). The MTK HAL
+energizes rails and drives XCLR before clocks are handed
+out - no window of reset asserted across an MCLK enable.
+Swap ONLY the two statements: clk_prepare_enable(inclk)
+FIRST, then gpiod_set_value(reset, 1) - XCLR now falls while
+MCLK already runs. Rails, t0/t4 gaps, release order,
+register values and the rest of the 0104 baseline
+(3357502b) are untouched (0105 hunk dropped from the
+series, ab6999).
+
+Gate: rear ov64b C5 first, then 0098 script (139b87bd) as
+run 71. DELTA csid4 > 1 + raw > 0 B -> the XCLR-across-MCLK-
+ramp window was the missing cell; +1/0 B -> the order
+permutation axis narrows one more named-order guess closer
+to closure.
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 74a09d2..2873d68 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -1325,9 +1325,18 @@ static int imx615_power_on(struct device *dev)
+ 		return ret;
+ 	}
+ 
+-	/* Keep reset asserted while turning on clock */
+-	gpiod_set_value_cansleep(imx615->reset_gpio, 1);
+-
++	/* FAP 0107 A/B (single power-ORDER permutation): fap's
++	 * sequence is rails -> XCLR ASSERT -> inclk -> t0 ->
++	 * XCLR release -> t4. The MTK HAL (cam_custom_power_on,
++	 * closed code) energizes rails AND asserts/drives XCLR
++	 * before clocks are handed out, with no window of XCLR
++	 * asserted across an MCLK ramp. Swap only the two
++	 * GPIO/clk statements: inclk is prepared+enabled FIRST,
++	 * then reset is asserted - XCLR now goes low while
++	 * MCLK is already running, and the t0/t4 gaps, rail
++	 * set, values and release order are untouched (0104
++	 * baseline 3357502b otherwise byte-identical; the 0105
++	 * hunk is dropped from the series, ab6999/633b463). */
+ 	ret = clk_prepare_enable(imx615->inclk);
+ 	if (ret) {
+ 		dev_err(imx615->dev, "fail to enable inclk: %d\n", ret);
