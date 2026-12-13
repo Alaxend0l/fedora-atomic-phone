@@ -2554,6 +2554,26 @@ snapshot + reboot.**
   REBOOT PENDING — then verify `uptime -s` > staging time,
   rear gate, and run `/home/phone/0098-stream-2448-row-cells.sh`
   (md5 `139b87bd`) as run 65.**
+- **0099 CLOSED NEGATIVE — `normal_video`-aligned 2448 row ×
+  CSID4 also `+1`/0 B; sensor MODE-ROW axis CLOSED across all
+  three vendor row flavors × both CSIDs (2026-12-13, run 65,
+  boot 15): `evidence/probes/20261213-0099-normal-video-2448-findings.md`
+  + `-run65-normal-video-2448.out`.** Zero-new-build file-copy
+  swap to the backed-up 0094 ko (`8ec4b2cd`, 55-patch, 0095-proven
+  vendor-identical `0x0303=0x04 0x0305=0x04 0x0307=0x24
+  0x030d=0x06 0x030e=0x01` row) + owner reboot (`uptime -s
+  16:28:53` verified) + rear gate FIRST exact C5. Full matrix
+  now `+1`/0 B: 1856×CSID4 (51–61), 1856×CSID2 (63),
+  capture-2448×CSID4 (64), normal_video-2448×CSID4 (65); all
+  `0x0303` readbacks matched the *streamed* row's last write
+  throughout (0098 confirmation, no stale-read anomaly).
+  **Next: mode table is exhausted — 0100 = vendor-style BATCHED
+  I2C writes (`iBurstWriteReg_multi` semantics,
+  `imx615-mtk.c :673`, single `imx615.ko` variable) or
+  power-on/standby sequence TIMING (0083 tested the xclr value,
+  not ordering/gaps); also re-audit the CURRENT init array
+  cell-by-cell vs `imx615-mtk.c :999-:1171` post-0096 (0095
+  patch-generation pitfall).**
   **EBUSY pitfall:** 0097 left `csiphy4→csid2` enabled;
   `csiphy_link_setup` (`camss-csiphy.c :1183-1186`) returns
   `-EBUSY` on `[1]` while ANY cross-link from `csiphy4` is

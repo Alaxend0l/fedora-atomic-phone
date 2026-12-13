@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0099 run 65 (2026-12-13, boot 15, 16:33:35-16:33:50): stream
+# the 0095-proven vendor-normal_video-aligned 2448 row on the
+# file-copy-swapped 0094 ko (imx615.ko 8ec4b2cd, 55-patch;
+# qcom-camss ad85b9d5 + ov64b e82325d0 untouched).
+# Boot verification: uptime -s 16:28:53 > ~16:25 staging time;
+# disk md5 8ec4b2cd; /sys/module/imx615/initstate live.
+# Rear gate FIRST this boot exact C5: ov64b +11 / 201098240 B.
+# Result: 0x0303=0x04 at all three 0093 read sites (mode-write,
+# ctrls, streamed) + DELTA csid4 = 1, raw 0 bytes - the LAST
+# untested 2448 flavor also yields +1/0 B. Sensor mode-row axis
+# CLOSED across all three vendor row flavors on both CSIDs.
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=1
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=2
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-13 16:33:35..2026-12-13 16:33:50
+raw 0 bytes
+== journal (CSID4 configure-rx + imx615 read sites) ==
+Dec 13 16:33:35 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0079 timer: forced timer_clk_rate=480000000 (vendor csi4phytimer_clk_src 480 MHz)
+Dec 13 16:33:35 waffle kernel: qcom-camss acb6000.isp: CSIPHY HW Version = 0x00
+Dec 13 16:33:35 waffle kernel: qcom-camss acb6000.isp: CSID4 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 13 16:33:35 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 16:33:35 waffle kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 13 16:33:35 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x00532103 cfg1=0x00000001 cphy=0 lanes=4 assign=0x3210 phy=4
+Dec 13 16:33:35 waffle kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 13 16:33:35 waffle kernel: imx615 3-0010: 0093 mode-write: 0x0303=0x04 (ret 0)
+Dec 13 16:33:35 waffle kernel: imx615 3-0010: 0093 ctrls: 0x0303=0x04 (ret 0)
+Dec 13 16:33:35 waffle kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 16:33:35 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x04 (ret 0)
+== notes ==
+Clean boot 15: no csiphy4 cross-link residue (reboot cleared the
+0097 state), single attempt, no EBUSY. The 'line 76: other:
+command not found' is the pinned harmless comment-continuation
+slip in the 0098 fix block (0098 findings).
