@@ -1,0 +1,61 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0104] media: imx615: 8 ms gap between mode table and 0x0100 release (A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0103 run 68 (2dadbbd) closed the write-TRANSACTION axis for
+both burst forms: the unbounded 714 B burst (0102) mis-parses
+triples and the vendor-chunked 216 B burst (0103) drops the
+mode row's 0x0303 cell (reads the init value 0x02 at all
+three 0093 sites) - I2C_BUFFER_LEN 255 (imx615-mtk.c :675)
+is the MTK host controller's transfer-count cap, not the
+sensor's true tolerance, which is far below 216 B. Per-cell
+CCI transactions are the maximally faithful form; the only
+un-named mechanistic axis left is power-on/standby TIMING.
+
+The vendor file reveals one concrete gap the fork never
+tested: preview() calls preview_setting() (the mode-table
+write, the MTK analogue of imx615_start_streaming's
+reg_list write) then mdelay(8) (:2170-2172) before the HAL
+proceeds to streaming_control (:664-670, 0x0100=0x01). fap
+writes init -> mode table -> controls -> 0x0100 back to
+back; 0051 A/B-ed 30 ms AFTER 0x0100, 0052 the t0 >= 0.5 us
+MCLK gap, 0062 the t4 >= 10 ms reset-release boot delay -
+never the table-to-release gap itself.
+
+Single timing variable: usleep_range(8000, 8500) inserted
+immediately after the mode table lands in
+imx615_start_streaming; 0093 site 1 (post-gap read), all
+write values and every other delay keep their current
+A/B-pinned values.
+
+Gate: rear ov64b C5 first, then 0098 script (139b87bd) as
+run 69. DELTA csid4 > 1 + raw > 0 B -> the table-to-release
+gap was the missing cell; +1/0 B -> the timing axis'
+vendor-revealed gap closes and the register/timing space is
+fully exhausted.
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 356cbfb..74a09d2 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -999,6 +999,20 @@ static int imx615_start_streaming(struct imx615 *imx615)
+ 		return ret;
+ 	}
+ 
++	/* FAP 0104 A/B (single timing variable): the vendor reveals
++	 * an 8 ms gap between landing the mode table and every
++	 * later bus action - preview() calls preview_setting()
++	 * then mdelay(8) (imx615-mtk.c :2170-2172) before the MTK
++	 * HAL reaches streaming_control (:664-670, 0x0100=0x01).
++	 * The fork writes init, mode table, controls and 0x0100
++	 * back to back; 0051 A/B-ed 30 ms AFTER 0x0100 and
++	 * 0052/0062 the t0/t4 power_on gaps - the table-to-
++	 * release gap was never tested (0103 findings 2dadbbd:
++	 * both write-transaction forms are closed, this is the
++	 * last un-named axis). Insert usleep_range(8000, 8500)
++	 * right after the mode table lands; 0093 site 1 below
++	 * stays as the post-gap observer. */
++	usleep_range(8000, 8500);
+ 	/* FAP 0093 diagnostic (read-only, zero write variables):
+ 	 * bracket the 0x0303 write to discriminate the run-59/0057
+ 	 * anomaly (final mode-row write {0x0303,0x04} ACKs ret 0 but

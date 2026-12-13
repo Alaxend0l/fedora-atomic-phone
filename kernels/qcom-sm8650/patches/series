@@ -59,3 +59,4 @@
 0101-media-imx615-init-4-cells-A-B.patch
 0102-media-imx615-burst-table-writes-A-B.patch
 0103-media-imx615-burst-255b-chunked-A-B.patch
+0104-media-imx615-8ms-table-to-stream-gap-A-B.patch
