@@ -2291,6 +2291,26 @@ snapshot + reboot.**
   /home/phone paths back after the 0089 remount). **Owner reboot
   needed (kos carry no srcversion), then run 56: front A/B + rear
   gate exact C5.**
+- **0088 run 56 — CSID D-PHY flip MECHANICALLY POSITIVE, frames still
+  NEGATIVE; DT lane count now the named wall (2026-12-13, boot 8,
+  ko `a381c766`): `evidence/probes/20261213-0088-front-dphy-ab-findings.md`
+  + `-run56-front-dphy-ab.out`.** Rear gate FIRST exact C5
+  (`+11`/201098240 B); front `+1`/0 B, BUT the 0087-named gap
+  closed mechanically: `CSID4 configure-rx: cfg0=0x01502102 →
+  0x00502102, cphy=1 → cphy=0` (bit 24 = C-PHY select), with 0087's
+  2ph ops live (`CSIPHY HW Version = 0x00`). Remaining gap NAMED:
+  `lanes=3 assign=0x210` ≠ vendor `0x3210` — our fap DT front
+  endpoint declares 3 data lanes (authored for C-PHY, where
+  camss.c's `is_cphy && num_data != 3` check mandates 3); 0088
+  bypassed the check but can't invent a lane the DT never names.
+  **0090 queued (ko-only): force `num_data=4` + lane positions
+  0,1,2,3 for `csiphy_id == 4` at the same parse → expect
+  `assign=0x3210`; DTB alternative needs an owner flash.** imx615
+  `0x0303=0x02` coherence and vendor CSID2 routing stay SEPARATE.
+  Boot 8 `fap-home` fsck-CLEAN — the 0089 repair held; build slip
+  class pinned again (stale mini-vm repo mirror → `(49 patches)`
+  false-positive exit 0; always verify the `(N patches)` marker +
+  ko md5 after `waffle-wait`).
 - **Boot-7 incident — fap-home corruption MATERIALIZED (owner
   decision open):** owner reboot 13:16 → black screen ~2 min:
   `systemd-fsck@fap-home` exit **4** in a retry loop (`Directory

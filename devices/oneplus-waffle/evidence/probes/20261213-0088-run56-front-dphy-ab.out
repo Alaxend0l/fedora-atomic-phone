@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0088 run 56 (2026-12-13, boot 8, 14:13:37-14:13:52): front
+# imx615 stream with camss_parse_endpoint_node forcing is_cphy=false
+# for csiphy_id==4 (ko a381c766, patch 0088 md5 85cfad44, series
+# f15ac420, build epoch 1797166862, stage marker 50 patches).
+# Rear gate ran FIRST on the same boot: EXACT C5 (ov64b +11/
+# 201098240 B, others +1/0 B, fresh counters 0-based).
+# fap-home fsck-clean boot (0089 repair held): /home mounted,
+# fsck unit inactive.
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=1
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=2
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-13 14:13:37..2026-12-13 14:13:52
+raw 0 bytes
+== journal (CSID4 configure-rx cphy/assign + 2ph hw_version + imx615 streamed) ==
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-pm irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-1 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-regulators irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-2 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0079 timer: forced timer_clk_rate=480000000 (vendor csi4phytimer_clk_src 480 MHz)
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0079 timer: forced timer_clk_rate=480000000 (vendor csi4phytimer_clk_src 480 MHz)
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-clk-rates irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-3 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-clks irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-4 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-irq irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-5 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY HW Version = 0x00
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSID4 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x00502102 cfg1=0x00000001 cphy=0 lanes=3 assign=0x210 phy=4
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x00000000 buf-mask=0x00000002 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 pre-enable irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-10 csiphy_stream_on_legacy irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 pre-enable2 irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-11 csiphy_stream_on_legacy irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 post-enable irq-status0: b0=0xff
+Dec 13 14:13:37 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-12 csiphy_stream_on_legacy irq-status0: b0=0xff
+Dec 13 14:13:38 waffle kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 14:13:38 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
