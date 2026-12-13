@@ -1,0 +1,63 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0108] media: imx615: assert XCLR before enabling rails (A/B)
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Second power-ORDER permutation (0107 run 71 closed the
+first as NEGATIVE, 54a22af). fap's power_on never asserts
+XCLR - only power_off (:1364 gpiod_set_value(reset, 1) +
+1-2 ms + clk/rail disable) - and the 0107 hunk dropped the
+original 'Keep reset asserted' statement rather than moving
+it, so run 71 measured 'no assert inside power_on'. The
+closed MTK HAL cam_custom_power_on's separate
+main_power_id/backup_power_id args are the only order hint
+in the vendor corpus.
+
+This hunk inserts gpiod_set_value(reset, 1) as the FIRST
+statement of imx615_power_on: XCLR is asserted while rails
+ramp (brownout/latch hypothesis - the sensor sees reset
+during the analog/digital supply rise instead of after).
+Everything else follows the 0107 sequence unchanged: inclk
+-> t0 (1 ms) -> release -> t4 (100 ms); rails set, gaps,
+register values and release order identical to the stacked
+0001-0104+0106+0107 baseline (imx615.ko 2873d68 -> c9dd22b,
+qcom-camss ad85b9d5 byte-identical).
+
+Gate: rear ov64b C5 first, then 0098 script (139b87bd) as
+run 72. DELTA csid4 > 1 + raw > 0 B -> reset-during-rail-
+ramp was the missing cell; +1/0 B -> second order guess
+closed, leaving release-before-inclk and rail-internal
+order as the last stageable permutations.
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 2873d68..c9dd22b 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -1318,6 +1318,28 @@ static int imx615_power_on(struct device *dev)
+ 	struct imx615 *imx615 = to_imx615(sd);
+ 	int ret;
+ 
++	/* FAP 0108 A/B (second power-ORDER permutation): assert
++	 * XCLR BEFORE the rail ramp. fap/0107 power_on asserts
++	 * reset only in power_off (:1364 gpiod_set_value(reset,
++	 * 1) + 1-2 ms + clk/rail disable); the cold-boot probe
++	 * never asserts it inside power_on at all. The closed
++	 * MTK HAL cam_custom_power_on takes separate
++	 * main_power_id/backup_power_id args - the only order
++	 * hint in the vendor corpus (0107 findings accounting).
++	 * This hunk inserts gpiod_set_value(reset, 1) as the
++	 * FIRST statement: XCLR is low while rails ramp
++	 * (brownout/latch hypothesis), then the 0107 sequence
++	 * (inclk -> t0 -> release -> t4) is untouched, as are
++	 * rails set, gaps, values and release order. Series
++	 * 0001-0104+0106+0107+0108; qcom-camss stays ad85b9d5.
++	 * NOTE (record correction): the 0107 hunk DROPPED the
++	 * original 'Keep reset asserted' statement rather than
++	 * moving it below inclk - run 71 therefore measured
++	 * 'no assert inside power_on'; both readings were
++	 * negative, and 0108 now tests the assert-first slot
++	 * explicitly. */
++	gpiod_set_value_cansleep(imx615->reset_gpio, 1);
++
+ 	ret = regulator_bulk_enable(ARRAY_SIZE(imx615_supply_names),
+ 				    imx615->supplies);
+ 	if (ret < 0) {

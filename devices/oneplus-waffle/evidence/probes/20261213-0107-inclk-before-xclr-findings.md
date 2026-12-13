@@ -39,8 +39,7 @@ the MCLK enable edge confuses the sensor's boot latching'.
 
 == Order-space accounting =============================================
 Order permutations probed: 0107 (inclk before XCLR-assert)
-NEGATIVE. Still unprobed in the unnamed order family:
-- XCLR ASSERT before regulator_bulk_enable (reset low
+NEGATIVE. Still unprobed in the unnamed order family:- XCLR ASSERT before regulator_bulk_enable (reset low
   during rail ramp - tests brownout/latch behavior),
 - XCLR release BEFORE inclk enable (clock after boot),
 - rail ORDER within the bulk set (avdd/dovdd/dvdd sequence;
@@ -67,3 +66,20 @@ permutations above; remaining host-side space: flash-gated
 assert before rails, or rail-internal order) or declare the
 sensor-side search closed and pivot (Waydroid 0081,
 qcom,qmi-sensors, C6).
+
+== ADDENDUM (0108 assembly, same day) - what 0107 actually tested ====
+The 0107 hunk replaced the 'Keep reset asserted while
+turning on clock' block (gpiod_set_value(reset, 1) +
+clk_prepare_enable(inclk)) with the comment +
+clk_prepare_enable(inclk) - i.e. it DROPPED the assert
+statement instead of moving it below inclk. Run 71
+therefore measured the permutation 'rails -> inclk -> t0 ->
+release -> t4 with NO assert inside power_on' (power_off
+:1364 still asserts on the previous cycle; on cold boot the
+gpio never sees an assert in power_on at all). The 0107
+comment's wording ('then reset is asserted') was imprecise;
+the verdict stands as 'no-assert-in-power_on NEGATIVE'. The
+0108 hunk (index 2873d68..c9dd22b, series 63 entries
+321b5da4) now tests the assert-first slot explicitly:
+gpiod_set_value(reset, 1) as the FIRST statement, XCLR low
+during the rail ramp.
