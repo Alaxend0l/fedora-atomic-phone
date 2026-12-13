@@ -51,6 +51,29 @@ Restore: snapshot 20261212-0067-mclk19p2 (boot_b 1b4a5e94 + dtb
 ef2c5c91) re-flashed, or ko-only back to 0068 shas (ce0eaac6/
 4899826b) + reboot while keeping DTB ef2c5c91.
 
+== Flash-batch leg 2 gap caught on the first run-47 boot (pin it) ==
+Run 47a (owner flash 1c2b49ef + reboot): dmesg 'HW configuration is
+not supported: -22' + 'probe failed with error -22', and the boot's
+kos sha = run-46 ce0eaac6/4899826b/ec5b799b. The uniLoader
+fap-boot_b.img is the kernel-only boot partition (header v4,
+cmd_images): the kos live in /usr/lib/modules on fap_root, which no
+boot_b flash touches - fap-waffle-build.sh stages the modroot into
+images/parts/modules-<kver>.tar.gz (:562) or a rootfs image (:629/
+:808), neither of which is the boot_a/b flash path. The -22 is the
+EXPECTED mechanical rejection of the half-batch: flashed DTB
+endpoint cell = <0 840000000> vs still-running ko menu
+IMX615_LINK_FREQ 1050000000, probe :1168-1174 membership equality -
+exactly the coupling 0069 pins. Lesson for future flash batches:
+boot_b flash + SEPARATE ko copy onto fap_root (scp + install +
+depmod, kos carry no srcversion -> reboot loads them), then one
+reboot covers both legs.
+Run 47b staging (/tmp/0069-ko-swap.sh, sudo): imx615 d5036a0e +
+qcom-camss bf109520 + ov64b 56a18a72 (byte-identical to the run-46
+56a18a72; only timestamp moves) installed, run-46 pair backed up as
+*.bak-run46 (ce0eaac6/4899826b, restore = cp back + reboot).
+OWNER action for run 47b: ONE reboot (no flash - the DTB 840 cell
+is already on the boot).
+
 Observables (same ladder, run 47):
   probe: binds (no -22; INCLK 19200000 equality kept by 0068 line);
   0063-v2 journal: 'enable settle: link_freq=840000000 timer_clk=...'
