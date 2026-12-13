@@ -1913,11 +1913,17 @@ snapshot + reboot.**
   (`/tmp/waffle-kernel-1797149136.log`, `applied: 0074` verified
   at launch). New `qcom-camss.ko` md5 **a813c22c** staged on the
   phone as `/home/phone/qcom-camss-0074.ko`; imx615/ov64b/DTB
-  1c2b49ef untouched from runs 49-50. **Awaiting the owner's ko
-  swap + reboot** (agents never reboot the phone); then run
-  `probes/0074-front-csid-cells.sh` (dynamic `SEN`, standard
-  1856 format) and grep `CSID4 (stream|reset|configure-rx|ISR|
-  isr)` from the journal.
+  1c2b49ef untouched from runs 49-50. **ko swap performed
+  2026-12-13 09:10** (file copy only, no flash): live
+  `qcom-camss.ko` now **a813c22c**, previous run-49/50 ko
+  `e0f4e00f` backed up as `/home/phone/qcom-camss-0071-live.ko`
+  (restore = copy back + reboot); companions re-verified same
+  boot: `imx615.ko 583b1076`, `ov64b.ko e82325d0`, DTB untouched
+  (single variable = the camss ko). **Awaiting the owner's
+  reboot** (agents never reboot the phone; kos carry no
+  srcversion); then run `probes/0074-front-csid-cells.sh`
+  (dynamic `SEN`, standard 1856 format) and grep
+  `CSID4 (stream|reset|configure-rx|ISR|isr)` from the journal.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
