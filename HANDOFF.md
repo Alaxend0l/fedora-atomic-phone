@@ -2648,6 +2648,32 @@ snapshot + reboot.**
   `#define I2C_BUFFER_LEN 255 ... */` line and the inner `*/`
   closed the comment early: build `1797178304` died exit 2
   (`missing terminating ' character`, `FIFO undeclared`, VOID).
+- **0103 CLOSED NEGATIVE — the vendor-faithful ≤255 B chunked
+  burst (mode row = ONE 216 B transaction) still leaves
+  `0x0303=0x02` (init value) at all three 0093 sites instead
+  of the written `0x04`: the write-TRANSACTION/burst-atomicity
+  axis is CLOSED for both forms (2026-12-13, run 68, boot 18):
+  `evidence/probes/20261213-0103-burst-chunked-findings.md`
+  + `-run68-burst-chunked.out`.** 59-patch build `1797178416`
+  (ko `a6e412c8`, `qcom-camss ad85b9d5` byte-identical); rear
+  gate FIRST pass exact C5; `0x0100=0x01` faithful, frames
+  `+1`/0 B. Readbacks self-consistent across sites (no run-67
+  drift) but not with the row: the burst's `0x0303` triple
+  never commits. `I2C_BUFFER_LEN 255 /* trans# max is 255 */`
+  (`imx615-mtk.c :675`) is the MTK host controller's 8-bit
+  transfer-count cap, not the sensor FIFO depth — the true
+  sensor tolerance is far below 216 B, so no vendor-shaped
+  burst form is faithful and fap's per-cell CCI transactions
+  are the maximally-faithful form. **0104 = the final un-named
+  axis: power-on/standby TIMING — insert `usleep_range(8000,
+  8500)` after the mode table lands in `imx615_start_streaming`
+  (vendor `preview(): preview_setting(); mdelay(8)`
+  `imx615-mtk.c :2170-2172`; 0051/0052/0062 tested other
+  individual gaps, never the table→release gap).**
+  **Reboot-verification addendum:** when the post-reboot RTC
+  is not yet synced (`uptime -s 2026-11-05`), boot freshness
+  is proven by the disk ko md5 on the loaded path +
+  `initstate live` (a reboot cannot restore an unstaged md5).
 - **0102 CLOSED NEGATIVE-INFORMATIVE — one UNBOUNDED 714 B
   burst per table gives `+1`/0 B AND breaks readback fidelity:
   the vendor's 255 B cap is a SENSOR FIFO limit; the

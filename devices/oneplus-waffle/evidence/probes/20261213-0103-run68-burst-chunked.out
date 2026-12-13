@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Probe 0103 run 68 (2026-12-13, boot 18, 17:18:01-17:18:16):
+# tables land in vendor-faithful <=255 B chunked I2C bursts
+# (ko a6e412c8, 59-patch; init 238 cells = 255+255+204 B,
+# mode row 72 pairs = ONE 216 B burst).
+# Boot: uptime -s shows unsynced RTC (2026-11-05 00:59:55 -
+# clock not yet re-synced post-reboot), but the disk ko md5 on
+# the loaded path is a6e412c8 + initstate live: the 0103 image
+# is proven running. Rear gate FIRST exact C5 (+11/201098240 B)
+# on the FIRST pass (no cold-boot -110 this boot).
+# Result: DELTA csid4 = 1, raw 0 B AND the 0093 readbacks are
+# self-consistent but UNFAITHFUL to the written row:
+# 0x0303=0x02 (the init-block value) at ALL three sites though
+# the 2448 row writes {0x0303,0x04} - the 216 B burst's
+# 0x0303 cell did not commit. Transaction/burst axis CLOSED
+# NEGATIVE: the sensor front-end tolerates fewer triples than
+# the vendor's 255 B host-side cap.
+V0=/dev/video0 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=1
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=2
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-13 17:18:01..2026-12-13 17:18:16
+raw 0 bytes
+== journal (key lines) ==
+Dec 13 17:18:01 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x00532103 cfg1=0x00000001 cphy=0 lanes=4 assign=0x3210 phy=4
+Dec 13 17:18:01 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 13 17:18:01 waffle kernel: imx615 3-0010: 0093 mode-write: 0x0303=0x02 (ret 0)
+Dec 13 17:18:01 waffle kernel: imx615 3-0010: 0093 ctrls: 0x0303=0x02 (ret 0)
+Dec 13 17:18:01 waffle kernel: imx615 3-0010: pre-stream cells: inclk=19200000 dovdd=1 avdd=1 dvdd=1 xclr=0
+Dec 13 17:18:01 waffle kernel: imx615 3-0010: streamed: readback 0x0100=0x01 (ret 0) 0x0303=0x02 (ret 0)
+== notes ==
+CSID4 configure-rx byte-identical cell; 0x0100=0x01 faithful
+(unchanged single-transaction write). 'line 76: other: command
+not found' = pinned harmless 0098 comment slip. Build lineage:
+1797178416, 59 'applied:' lines; prior VOID launch 1797178304
+(comment-embedded */ pitfall, 851fbb9).
