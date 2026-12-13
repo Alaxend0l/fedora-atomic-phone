@@ -3044,6 +3044,36 @@ snapshot + reboot.**
   fires (0111/0112/0113 all closed) - declare the
   0110-named host/row cell set closed in
   `docs/decisions.md`, pivot.**
+  **0113 CLOSED NEGATIVE — STOP RULE FIRED (2026-12-13,
+  run 76, boot 29): 66-patch build `1797189656`, live
+  `imx615.ko 78b43bd3` (`0x034d 0xc0 -> 0xd0` +
+  `.width 3280`), streamed via the adapted
+  `0113-stream-3280-row-cells.sh` (md5 `d59dfe8a`) so
+  mode[1] genuinely bound (`streamed: 0x0100=0x01`) ->
+  `cfg0=0x00532103`, `en_vc=0x1`, `rx=0x00000000`,
+  `+1`/0 B identical:
+  `evidence/probes/20261213-0113-mode-row-width-3280-findings.md`
+  +
+  `-run76-mode-row-width-3280.out`. All three 0110-named
+  host/row cells (0111 link_freq, 0112 timer_clk, 0113
+  row width) now close NEGATIVE with the identical
+  signature -> the set is DECLARED CLOSED in
+  `docs/decisions/0005-imx615-0110-named-cell-set-closed.md`
+  (new ADR). PIVOT: Waydroid 0081 re-test on the next
+  mainline OTA carrying `provider@2.7-external-service`
+  or host-side AIDL `ICameraProvider`/`v4l2loopback`
+  (0077-0081), C6 auto-rotation via `qcom,qmi-sensors`;
+  non-nameable axes remain open (0101 init-content,
+  flash-gated DT mirror + `i2c_speed` 1000 kHz 0106
+  class = owner `Image-waffle` flash, vendor HAL blob
+  power-sequence disassembly). Reversible: prior live
+  at `/home/phone/imx615-0112-live.ko 0e785df7`,
+  `qcom-camss-0111-live.ko ad85b9d5`. Boot 29 notes:
+  cold-boot ov64b `-110` ABSENT (clean `id 0x6442`, rear
+  gate exact C5 on FIRST pass - the -110 is racy, not
+  deterministic); e2fsck repair held across boots 28+29;
+  live kos now imx615 `78b43bd3` + qcom-camss
+  `08c1b5c7` + ov64b `e82325d0`.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
