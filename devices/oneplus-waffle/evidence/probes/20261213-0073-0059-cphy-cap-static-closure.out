@@ -1,0 +1,76 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Run 51 (static) - probe 0073: the 0059 i<2 enable-loop cap is DEAD CODE on the C-PHY path - CLOSED without a new A/B
+Date: 2026-12-13 (analysis on the mini-vm build tree; journal quotes from the run-49/50 boot, slot b)
+Tree: drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c (state 0001-0072 applied; imx615.c at 0070)
+
+== Verdict: candidate (a) of the run-49/50 ranking is CLOSED statically ========
+The run-49 ranking left "the untested 0059 i<2 enable-loop cap" as the
+cheapest ko-only A/B. Reading the built source shows the cap CANNOT affect
+the front CSIPHY4 at all, and every live ctrl5 value is now fully
+reconciled with the source arithmetic - no unexplained bits remain:
+
+  csiphy_get_lane_mask :1835-1852:
+    :1840 if (lane_cfg->is_cphy) { lane_mask = 0;
+    :1843   lane_mask |= BIT(lane_cfg->data[i].pos * 2 + 1);
+    :1844   return lane_mask;              <- C-PHY branch, returns BEFORE
+                                            the D-PHY 0x80-seed loop (:1846-1851)
+  The flashed DTB (1c2b49ef) imx615 endpoint carries data-lanes <0 1 2 3>
+  (0053; sm8650-oneplus-waffle.dts :1705 for the pre-0053 shape), so
+  num_data=4, pos=0,1,2,3 and the C-PHY formula yields
+  BIT(1)|BIT(3)|BIT(5)|BIT(7) = 0x2A.
+
+  csiphy_lanes_enable :1879-1930:
+    :1911 val = CSIPHY_3PH_CMN_CSI_COMMON_CTRL5_CLK_ENABLE (BIT(7)=0x80, :46)
+    :1924 for (i = 0; i < c->num_data && (csiphy->id != 4 || i < 2); i++)
+    :1925   val |= BIT(c->data[i].pos * 2);      <- the 0059 i<2 cap
+              (D-PHY semantics: 4 lanes -> 0x80|BIT(0)|BIT(2)|BIT(4)|BIT(6)
+               = 0xD5; id==4 cap -> 0x80|BIT(0)|BIT(2) = 0x85)
+    :1926 if (c->is_cphy)
+    :1927   val = lane_mask;                     <- UNCONDITIONAL overwrite
+    :1929-1930 writel_relaxed(val, ... CTRLn(regs->offset, 5))
+  csiphy_init :2946-2996: CAMSS_8650 case :2992-2995 sets regs->offset =
+  0x1000, so CTRLn(5) = 0x1000 + 0x4*5 = 0x1014 - the same cell named by
+  the 2.1.2 status map (20261212-research-csiphy-2x-status-map.out,
+  CTRLn = 0x1000+4n).
+  The gen2 block re-writes the SAME val again at :2077-2078 (val is not
+  reassigned between :1927 and :2077 - verified by scanning every
+  assignment in :1911-:2090), and the 0051-era print at :2176-2181 reads
+  CTRL0/5/7 back after :2155 writes 0x0e (is_cphy) to CTRL0 and :2019-2020
+  writes 0x7a to CTRL7.
+
+  Live cross-check (this boot, journalctl -b 'ctrl5=0x'):
+    CSIPHY4 enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a ctrl7=0x7a  (07:37:57, 07:40:01, 08:04:27)
+    CSIPHY0/1/2 enabled: ctrl0=0xe ctrl5=0x2a ctrl7=0x7a            (rear D-PHY PHYs, same boot)
+  - ctrl0=0x0e matches :2155 (is_cphy constant);
+  - ctrl7=0x7a matches :2019;
+  - ctrl5=0x2A matches the C-PHY get_lane_mask value for data-lanes
+    <0 1 2 3> exactly (BIT(1)|BIT(3)|BIT(5)|BIT(7)).
+
+== Reconciliation of the historical ctrl5 values =================================
+  0xD5 (runs pre-0059 and the rear CSIPHY0, 14x in 20261212-0059-ab.out):
+      D-PHY branch, data-lanes <0 1 2 3> -> 0x80|BIT(0)|BIT(2)|BIT(4)|BIT(6).
+  0x85 (20261212-0059-csiphy4-2-lane-mask-ab.out :93, run 30 v2):
+      D-PHY branch WITH the id==4 i<2 cap -> 0x80|BIT(0)|BIT(2); the patch
+      comment's "= 0x81" was a comment-only slip (pinned at :95).
+  0x2A (all runs since the DTB moved to C-PHY bus-type=1, incl. 44-50):
+      C-PHY branch get_lane_mask -> BIT(1)|BIT(3)|BIT(5)|BIT(7).
+  The v1-closure note (0059 evidence :17-21) already recorded that "the
+  D-PHY path recomputes [val] locally and only the C-PHY branch consumes
+  lane_mask" - the 0073 reading completes the picture: for is_cphy, the
+  cap loop at :1924-:1925 writes val, and :1926-:1927 throws it away
+  unconditionally before the only CTRL5 writel (:1929-:1930, repeated
+  :2077-:2078).
+
+=> Consequence: the 0059 i<2 cap provably never reaches the C-PHY
+   lane-enable cell, so it cannot be the front imx615 fault - candidate
+   (a) is CLOSED with no ko build, no reboot and no phone run (the
+   ctrl5=0x2a already present in runs 44-50 is the predicted value).
+   This also re-confirms the 0038/0039 named 0x10B0+4n bank readings and
+   the 0071 rate-word story are about DIFFERENT cells (lane 0x02xx vs
+   common 0x10xx), all consistent.
+
+Remaining ranked surface (from run 50): (b) the CSID4 rx path accepting
+a settled C-PHY link (cfg0=0x01502102 decode vs the vendor 340 config)
+and (c) stream-time regulator/XCLK sequencing between settle and
+s_stream. Unprobed neighbor cells 0x0210=0x00/0x0214=0x09
+(rate_regs_sm8650_cphy_1200 :1617-1618) stay noted for a dump round.

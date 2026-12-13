@@ -1869,6 +1869,28 @@ snapshot + reboot.**
   link; (c) stream-time regulator/XCLK sequencing. No restore
   needed (nothing changed on disk); `qcom-camss.ko.bak-run48`
   stays staged.
+- **0073 static closure - 0059 `i<2` cap DEAD on the C-PHY path
+  (2026-12-13, `probes/
+  20261213-0073-0059-cphy-cap-static-closure.out`):** the run-50
+  ranking's candidate (a) closed WITHOUT a ko build or phone run.
+  Source reading: `csiphy_get_lane_mask` :1840-:1844 returns the
+  C-PHY mask (`BIT(pos*2+1)` over DT `data-lanes <0 1 2 3>` =
+  `BIT(1)|BIT(3)|BIT(5)|BIT(7)` = **0x2A**) before the D-PHY
+  0x80-seed loop; `csiphy_lanes_enable` computes the capped D-PHY
+  `val` at :1924-:1925 then **unconditionally overwrites it** with
+  `lane_mask` at :1926-:1927 before the only CTRL5 writel
+  (:1929-:1930, repeated :2077-:2078). `csiphy_init` :2992-:2995
+  sets SM8650 `regs->offset=0x1000`, so CTRL5 = 0x1014 - the cell
+  the 2.1.2 map names. Every live `ctrl5` is now fully
+  reconciled: 0xD5 = D-PHY 4 lanes, 0x85 = 0059-capped D-PHY
+  (0059 evidence :93), 0x2A = C-PHY mask (runs 44-50) - exactly
+  the printed value, as predicted; `ctrl0=0x0e` matches :2155,
+  `ctrl7=0x7a` matches :2019. So the cap can never reach the
+  front lane-enable cell and is CLOSED as a fault candidate.
+  Remaining surface: (b) CSID4 rx path accepting a settled link
+  (`cfg0=0x01502102` decode vs vendor 340 config), (c)
+  stream-time regulator/XCLK sequencing; neighbor cells
+  `0x0210`/`0x0214` (:1617-1618) still unprobed.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
