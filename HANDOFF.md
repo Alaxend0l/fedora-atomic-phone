@@ -2625,6 +2625,14 @@ snapshot + reboot.**
   `0x9004` group/commit family and 0101 proves the VALUE isn't
   it, leaving the TRANSACTION WRAPPING), then power-on/standby
   sequence TIMING (gaps/order, not values).**
+  **0102 BUILT+STAGED 2026-12-13 ~17:25: 58-patch build
+  `1797177833` (`applied: 0102` at log line 58, ko `87676a38`,
+  `qcom-camss ad85b9d5` byte-identical); live swapped, prior
+  saved as `/home/phone/imx615-0101-live.ko` (`00a816be`,
+  reversible). OWNER REBOOT PENDING — then `uptime -s` check,
+  rear gate, run `/home/phone/0098-stream-2448-row-cells.sh`
+  (`139b87bd`) as run 67. 0103 (power-on TIMING) queued next as
+  the 59-patch stack.**
   **EBUSY pitfall:** 0097 left `csiphy4→csid2` enabled;
   `csiphy_link_setup` (`camss-csiphy.c :1183-1186`) returns
   `-EBUSY` on `[1]` while ANY cross-link from `csiphy4` is
