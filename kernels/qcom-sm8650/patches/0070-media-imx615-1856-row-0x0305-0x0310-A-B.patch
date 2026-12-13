@@ -1,0 +1,74 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: restore missing 0x0305/0x0310 freq cells in the 1856 mode row (A/B 0070)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Run 47b (probes/20261213-0069-reground840-ab.out) CLOSED the
+host-side (19.2, 840) re-grounding negative: all three host
+cells proven live ('enable settle: link_freq=840000000', :421
+floor 700000000, flashed DTB <0 840000000>) with the signature
+byte-equivalent to runs 40-46, and the 0057 diagnostic pins the
+sensor DID latch streaming (post-stream readback 0x0100=0x01
+ret 0, 0x0303=0x02 ret 0). With inclk (0067/0068), CSID instance
+(42/43) and host link_freq spelling (46/47) all closed, the last
+untested frequency cell is the SENSOR's own row.
+
+Mode-table audit (probes/20261212-imx615-mode-table-audit.out)
+pinned the built mode_3264x1856_regs == vendor
+imx615_preview_setting (:1129-1138 of /tmp/opencode/imx615-mtk.c,
+mt6893 imx615mipiraw_Sensor.c) at EVERY final write
+(0x0303=0x02 [also 0058's read-back match], 0x0306=0x00,
+0x0307=0xf9, 0x030b=0x01, 0x030d=0x13, 0x030e=0x04, 0x030f=0x63)
+- but the fork's table transcription DROPPED two cells of that
+same frequency block: 0x0305 (vendor writes 0x04 between 0x0303
+and 0x0306 in ALL THREE settings: init-family :1045, preview
+:1131, normal_video :1209) and 0x0310 (vendor writes 0x01 right
+after 0x030f in all: :1052/:1138/:1216; the built 2448 row HAS
+0x0310 at :460, only the 1856 row lost both).
+
+0070 = one row-completion variable: write the two missing cells
+at the vendor's exact positions so the 1856 row matches the
+vendor preview_setting verbatim. If 0x0305/0x0310 encode the
+MCLK-grounded link-frequency extension/timing the C-PHY PLL
+needs (Sony 0x0301-0x0310 family), the sensor's actual lane rate
+has been unspecified (register left at reset) under every mode
+row tried so far - the one frequency gap no host A/B (455/1050/
+840, runs 36/46/47) could compensate for.
+
+Everything else byte-identical to the run-47b boot: 0069 host
+spelling (ko IMX615_LINK_FREQ 840000000, csiphy :421 floor
+700000000, flashed DTB <0 840000000>), 0068 INCLK_RATE 19200000,
+0067 DTB clock cell, 0061 v3 bus-type <1>/data-lanes <0 1 2>,
+0059 2-lane mask, 0058 0x0303=0x02, 0054-0056 init fixes,
+0063 v2 diagnostics.
+
+Gate: ko-only batch (no dtsi cell changes) - ko swap + reboot,
+NO flash; the boot keeps DTB 1c2b49ef/50455726 (840 cell).
+Observables: probe bind unchanged; 'streamed: readback
+0x0303=0x02' kept; new: read-back confirmations for 0x0305/0x0310
+come from the existing CCI writes (no new diagnostic); CSID4
+top>1 / rx / buf_done packet words, 0064 five-CSID csid4 > 1,
+raw bytes > 0; rear control +11/201098240 unchanged.
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -524,16 +524,18 @@
+ 	{ 0x034e, 0x07 },
+ 	{ 0x034f, 0x40 },
+ 	{ 0x0301, 0x05 },
+ 	{ 0x0303, 0x04 },
+ 	{ 0x0303, 0x02 },
++	{ 0x0305, 0x04 }, /* A/B 0070: vendor preview_setting :1131 writes 0x04 here (init :1045, normal_video :1209 too); the fork's 1856 transcription dropped this cell (mode-table audit 20261212-imx615-mode-table-audit.out: '0x0305 tree=MISSING ven=0x04') - the only freq-family register never specified under any row tried */
+ 	{ 0x0306, 0x01 },
+ 	{ 0x0306, 0x00 },
+ 	{ 0x0307, 0xf9 },
+ 	{ 0x030b, 0x02 },
+ 	{ 0x030b, 0x01 },
+ 	{ 0x030d, 0x13 },
+ 	{ 0x030e, 0x04 },
+ 	{ 0x030f, 0xc7 },
+ 	{ 0x030f, 0x63 },
++	{ 0x0310, 0x01 }, /* A/B 0070: vendor writes 0x01 after 0x030f in all three settings (:1052/:1138/:1216); the 2448 row has it (:460), the 1856 row lost it */
+ 	{ 0x3620, 0x00 },
+ 	{ 0x3621, 0x00 },
