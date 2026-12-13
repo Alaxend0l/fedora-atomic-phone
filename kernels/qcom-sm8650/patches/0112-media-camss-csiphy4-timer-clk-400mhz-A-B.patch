@@ -1,0 +1,36 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0112] media: camss: csiphy: force CSIPHY4 timer_clk_rate 400 MHz (0110 6.1 clk_summary re-ground of 0079)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy.c b/drivers/media/platform/qcom/camss/camss-csiphy.c
+index 17eb2b6..8c7f609 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
+@@ -203,10 +203,23 @@
+ 			 * existing clk_set_rate error path reports
+ 			 * ret if the clock tree cannot produce it.
+ 			 */
++			/* FAP 0112 A/B (single variable, ko-only): re-ground
++			 * the 0079 force. 0079 took 480 MHz from the 0078
++			 * slot-A DT mining (csi4phytimer_clk_src 0x1c9c3800);
++			 * probe 0110 then WATCHED the working 6.1 QC stack
++			 * stream this same front imx615 with
++			 * cam_cc_csi4phytimer_clk = 400000000 in clk_summary
++			 * (20261213-0110-lineage-clk-summary.txt), matching
++			 * upstreams own table selection. Flip the force to
++			 * 400000000 for CSIPHY4 only: settle 0x35 = 53 ticks
++			 * = 132.5 ns window (0079 ran 110 ns at 480 MHz).
++			 * qcom-camss.ko hash leaves ad85b9d5 by construction
++			 * - expected, single changed file.
++			 */
+ 			if (csiphy->id == 4) {
+-				csiphy->timer_clk_rate = 480000000;
++				csiphy->timer_clk_rate = 400000000;
+ 				dev_info(dev,
+-					 "CSIPHY%d 0079 timer: forced timer_clk_rate=%u (vendor csi4phytimer_clk_src 480 MHz)\n",
++					 "CSIPHY%d 0112 timer: forced timer_clk_rate=%u (6.1 clk_summary cam_cc_csi4phytimer_clk 400 MHz)\n",
+ 					 csiphy->id, csiphy->timer_clk_rate);
+ 			}
+ 
