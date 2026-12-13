@@ -2715,6 +2715,27 @@ snapshot + reboot.**
   `imx615-mtk.c`. Decision point: probe (i)/(ii) or declare
   the register/timing search closed and pivot (Waydroid
   re-test, sensors, C6).**
+- **0104 map CORRECTED by a same-day re-mine (2026-12-13,
+  zero build): `evidence/probes/20261213-0105-research-
+  i2c-address-findings.md`.** 'Vendor-named space exhausted'
+  covered values/transactions/timings — the file ALSO names
+  the bus **address** (`i2c_addr_table = {0x20, 0xff}` `:224`,
+  comment 'sensor have two i2c address 0x34 & 0x20' `:1976`,
+  `i2c_write_id = 0x20` `:246`) and bus **speed**
+  (`i2c_speed = 1000` kHz `:228`), never A/B'ed: fap binds
+  the DT `0x10` (`imx615 3-0010`; probe ID-read proves the
+  sensor ACKs there too) and the host CCI runs 400 kHz.
+  All 0092/0102/0103 write anomalies happened behind the
+  `0x10` alias — the address dimension is un-probed ground.
+  **0105 = `client->addr 0x10 → 0x20` (single imx615.ko
+  variable; the ID read at `0x20` is itself the gate: failure
+  = named negative that the alias is absent; success +
+  faithful 0093 readbacks + `+1`/0 B closes the address
+  axis).** `i2c_speed` 1000 kHz stays a deferred HOST-side
+  candidate (would be the first `qcom-camss`/DT variable).
+  Rejected as MTK-only: `mipi_data_lp2hs_settle_dc = 85`
+  (all scenarios `:67-:184`), `SettleDelayMode = 0` `:219`,
+  `SensorResetDelayCount = 5` 'not use' `:2481`.
 - **0102 CLOSED NEGATIVE-INFORMATIVE — one UNBOUNDED 714 B
   burst per table gives `+1`/0 B AND breaks readback fidelity:
   the vendor's 255 B cap is a SENSOR FIFO limit; the
