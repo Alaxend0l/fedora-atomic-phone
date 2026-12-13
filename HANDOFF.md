@@ -1770,6 +1770,27 @@ snapshot + reboot.**
   link_freq=840000000` word + CSID4 `top>1`/`rx`/`buf_done` +
   raw bytes, rear `+11/201098240` control; restore = re-flash
   `20261212-0067-mclk19p2` artifacts.
+- **0069 run 47b MEASURED - CLOSED negative (2026-12-13,
+  `probes/20261213-0069-reground840-ab.out`):** the three-cell
+  batch (owner flash boot_b `1c2b49ef` + ko swap `d5036a0e`/
+  `bf109520` + reboot) is **proven live on the wire** - `CSIPHY4
+  enable settle: link_freq=840000000 timer_clk=400000000
+  settle_cnt=0x1d` (the :421 floor `700000000` accepted 840) -
+  yet the signature is byte-equivalent to runs 40-46 (`ctrl5=
+  0x2a`, CSID4 `top=0x1 rx=0 buf_done=0`, five-CSID `csid4=+1`,
+  raw 0 B; rear control `+11`/201098240 PASS same boot). With
+  run 46 (host 1050, same result), the **host-side lane-rate
+  spelling does not influence the symptom**; the fault surface
+  narrows to the sensor-side output (vendor 24 MHz-grounded
+  register rows, or stream-on never latching). Next candidate
+  **0070**: re-ground the sensor mode-table frequency registers
+  (0x0303-0x0307 family) by 19.2/24. Mid-run confounder pinned:
+  the i2c bus number shifts across boots (`3-0010`→`7-0010`), so
+  the script's hardcoded media-ctl name silently no-oped its
+  set-format and `v4l2_subdev_link_validate_default` (v4l2-
+  subdev.c :1332-1377) -EPIPE'd STREAMON (`Failed to start media
+  pipeline: -32`, no settle word); fixed zero-rebuild via
+  `SEN=$(media-ctl -p | grep -oE 'imx615 [0-9]+-0010')`.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack

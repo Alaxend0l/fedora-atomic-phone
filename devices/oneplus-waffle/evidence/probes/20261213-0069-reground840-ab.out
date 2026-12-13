@@ -1,0 +1,88 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+================================================================================
+RUN 47b MEASURED (2026-12-13, 0069 three-cell batch FULLY applied;
+owner flash 1c2b49ef boot_b + ko swap + reboot): the consistent
+(19.2 MHz XCLK, 840 MHz C-PHY lane) host-side re-grounding is
+PROVEN PRESENT on the wire and the streaming signature is
+UNCHANGED - the host-side frequency spelling is NOT the fault.
+================================================================================
+Boot identity (cold boot, no relaunch of kos):
+  uname -r: 7.4.0-rc3-fap-waffle+
+  dmesg 'Kernel command line': ... androidboot.slot_suffix=_b
+    fap.slot=b fap.root=lp:fap_root ... imx615.dyndbg=+p
+  kos sha-verified ON the boot (not just staged):
+    imx615.ko   d5036a0e924a5429d1120ed2333bf0ee71af3a852b099c44062ac2d083bdbd55 (0069: IMX615_LINK_FREQ 840000000)
+    qcom-camss  bf109520cfad976f96dba6a06476a32403c8fcea31620db35a65eac6f129ba3d (0069: camss-csiphy.c :421 floor 700000000)
+  DTB leg: flashed boot_b 1c2b49ef (sha256sum -c SHA256SUMS OK before
+    flash) embeds install.dtb 50455726 fdtget-decoded at staging:
+    camera@10/port/endpoint link-frequencies = <0 840000000>,
+    camera@10 assigned-clock-rates = <19200000> (0067 kept).
+
+Probe gate (imx615 ko + DTB membership, 0068 INCLK line kept):
+  [    5.965799] imx615 7-0010: Sony IMX615 sensor identified successfully (id 0x0615, fab 0xb4)
+  no -22, no inclk mismatch. NOTE the bus number: 7-0010 (runs
+  40-46/47a were 3-0010) - i2c adapter enumeration shifts across
+  boots.
+
+0069 hypothesis DIRECT PRINT (journal, attempt at 06:52:15):
+  qcom-camss acb6000.isp: CSIPHY4 enable settle: link_freq=840000000 timer_clk=400000000 settle_cnt=0x1d cphy=1
+  qcom-camss acb6000.isp: CSIPHY4 enabled: settle_cnt=53 ctrl0=0xe ctrl5=0x2a ctrl7=0x7a
+  => the ko menu (V4L2_CID_LINK_FREQ), the DTB endpoint cell AND
+  the :421-424 window floor (700000000) are ALL live: 840 MHz
+  passes the guard and reaches the settle programming. settle_cnt
+  0x1d/53, ctrl5=0x2a are byte-identical to runs 40-46 (the settle
+  timer is computed from timer_clk=400000000, not link_freq).
+
+CSID4 stays reset-only (both attempts 06:49:03 and 06:52:15):
+  qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+  qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+0064 five-CSID /proc/interrupts ladder (0064-front-five-csid.sh,
+run twice on this boot):
+  BEFORE: csid0=0 csid1=0 csid2=0 csid3=0 csid4=1
+  AFTER:  csid0=0 csid1=0 csid2=0 csid3=0 csid4=2
+  DELTA csid0..3 = 0, DELTA csid4 = 1 (the reset-done word alone)
+  raw 0 bytes
+Rear control (same boot, rear-verify-sfmt.sh):
+  == ov64b 6-0010: csid0 irq 0 -> 11 (delta 11), raw 201098240 bytes ==
+  PASS - the 0069 camss ko (window floor only) does not disturb
+  the C5 rear path.
+
+== Confounder caught + fixed mid-run (pin it) ==
+First 47b attempt died EARLIER than run 46: 'Failed to start media
+pipeline: -32' (EPIPE) at camss-video.c :262 video_device_pipeline_
+alloc_start, with NO 'enable settle' word. Root cause: the script
+hardcoded media-ctl entity name 'imx615 3-0010', which on this
+boot does not exist (sensor bound 7-0010) - the --set-format line
+is 2>/dev/null'd so it silently no-ops, and then
+v4l2_subdev_link_validate_default (v4l2-subdev.c :1332-1377,
+verified in the built tree: the ONLY -EPIPE reachable from
+media_pipeline_alloc_start; the mc core itself contains none)
+-EPIPEs the enabled imx615:0->csiphy4:0 link on an ACTIVE-format
+mismatch. Fix (zero rebuild): the script now resolves
+SEN=$(media-ctl -p | grep -oE 'imx615 [0-9]+-0010' | head -1).
+The rear script shows the same 'Unable to parse link: Invalid
+argument (22)' on its hardcoded 5-001a/4-001a/3-0010 names -
+harmless for the ov64b control line but a known observation-side
+fragility. Run 47a's probe -22 (half-batch, ko menu 1050 vs DTB
+840) remains pinned in 20261213-0069-flash-prepared.out.
+
+== Verdict ==
+0069 CLOSED (negative as sufficient cause): the consistent
+(19.2, 840) re-grounding of ALL HOST-SIDE spellings (ko menu,
+DTB endpoint cell, csiphy :421 window) is proven present and the
+signature (settle_cnt=0x1d ctrl5=0x2a, CSID4 top=0x1 rx=0
+buf_done=0, csid4 +1, raw 0 B) is byte-equivalent to runs 40-46.
+Combined with run 46 (host 1050, same result), the host-side
+lane-rate spelling does not influence the symptom AT ALL. The
+fault surface narrows to the SENSOR-SIDE output: the sensor
+register tables are still the vendor 24 MHz-grounded rows, so
+either the 'HW PLL re-scales by 19.2/24' assumption is false and
+the sensor transmits a rate no host tuning matches, or stream-on
+(0x0100) never takes effect at the sensor. Next grounded
+candidate (0070): re-ground the SENSOR mode-table frequency
+registers (0x0303-0x0307 family) by the same 19.2/24 factor -
+the last untested cell of the (XCLK, link_freq) pair.
+
+Restore: cp *.bak-run46 (ce0eaac6/4899826b) back + reboot (ko
+leg); DTB stays 840 unless 20261212-0067-mclk19p2 boot_b
+1b4a5e94 is re-flashed (half-batch then -22s at probe, run 47a).
