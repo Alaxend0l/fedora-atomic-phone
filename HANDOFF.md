@@ -2548,6 +2548,12 @@ snapshot + reboot.**
   file-copy the backed-up `imx615-0094-live.ko` (`8ec4b2cd`,
   55-patch, 0095-proven vendor-identical row) back to live +
   owner reboot + rerun the 0098 script (zero new build).
+  **STAGED 2026-12-13 ~16:25: live `imx615.ko` is now
+  `8ec4b2cd`; prior live `ae712abe` saved as
+  `/home/phone/imx615-0098-live.ko` (reversible). OWNER
+  REBOOT PENDING — then verify `uptime -s` > staging time,
+  rear gate, and run `/home/phone/0098-stream-2448-row-cells.sh`
+  (md5 `139b87bd`) as run 65.**
   **EBUSY pitfall:** 0097 left `csiphy4→csid2` enabled;
   `csiphy_link_setup` (`camss-csiphy.c :1183-1186`) returns
   `-EBUSY` on `[1]` while ANY cross-link from `csiphy4` is
