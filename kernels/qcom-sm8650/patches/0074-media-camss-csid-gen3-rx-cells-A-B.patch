@@ -1,0 +1,82 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [fap 0074] media: camss: csid-gen3: named read-back of the CSID4 rx/rdi control cells
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Read-only diagnostic (0074, v2): the CSID-side analog of 0071. Runs
+44-50 report CSID4 configure-rx cfg0=0x01502102 cfg1=0x00000001 and
+ISR top=0x1 rx=0x0 buf_done=0x0 rdi0-status=0x0, but three gen3
+control cells are still never read back: CSID_RDI_CTRL(0)=0x504
+(whether RDI_CTRL_START_CMD=BIT(0) latched at stream-on, written by
+__csid_ctrl_rdi :149-157), CSID_TOP_IRQ_MASK=0x80 (csid_reset writes
+TOP_IRQ_STATUS_RESET_DONE|TOP_IRQ_BUF_DONE = 0x2001, unproven), and
+the reset strobes CSID_RST_CFG=0xC / CSID_RST_CMD=0x10
+(RST_LOCATION|RST_MODE=0x11, SELECT_HW_RST|SELECT_IRQ_RST=0x5).
+
+Named fact found while building v1 (-Wimplicit-function-declaration
+at CSID_CSI2_RDIN_IRQ_MASK): the gen3 map (:59-63) defines ONLY
+CSID_CSI2_RDIN_IRQ_STATUS(0xEC)/_CLEAR(0xF4)/_SET(0xF8) - there is
+NO per-RDI IRQ MASK register in this generation, unlike gen2
+(:34 CSID_CSI2_RDIN_IRQ_MASK(rdi)=0x44+0x10*rdi). So the RDI0 line
+cannot be "masked at its reset value"; per-VC enablement is the
+en_vc bitfield already printed by the ISR. v1's rdin-mask read is
+dropped in v2.
+
+cfg0=0x01502102 decodes VERBATIM from the gen3 macros (:65-72):
+lane_cnt=3 -> (3-1)<<0=0x2, lane_assign=0x210<<4=0x2100,
+csiphy_id=4 -> (4+1)<<20=0x500000, is_cphy -> BIT(24)=0x1000000.
+No behaviour change: only dev_info + readl added at the existing
+0071-era print sites in csid_configure_stream and csid_reset;
+__csid_configure_rx and __csid_configure_rdi_stream are untouched.
+
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -236,10 +236,24 @@ static void csid_configure_stream(struct
+ 			__csid_configure_rx(csid, &csid->phy, 0);
+ 			__csid_ctrl_rdi(csid, enable, i);
+ 			dev_info(csid->camss->dev,
+-				 "CSID%d stream=%u rdi%u cfg0=0x%08x rx-mask=0x%08x buf-mask=0x%08x\n",
++				 "CSID%d stream=%u rdi%u cfg0=0x%08x rx-mask=0x%08x buf-mask=0x%08x rdi-ctrl=0x%08x top-mask=0x%08x\n",
+ 				 csid->id, enable, i,
+ 				 readl(csid->base + CSID_RDI_CFG0(i)),
+ 				 readl(csid->base + CSID_CSI2_RX_IRQ_MASK),
+-				 readl(csid->base + CSID_BUF_DONE_IRQ_MASK));
++				 readl(csid->base + CSID_BUF_DONE_IRQ_MASK),
++				 /* FAP diagnostic 0074 (read-only):
++				  * named CSID4 analog of 0071 -
++				  * CSID_RDI_CTRL(i) = 0x504+0x100*i
++				  * (:89-92, RDI_CTRL_START_CMD=BIT(0)
++				  * :93 written by __csid_ctrl_rdi
++				  * :149-157 as val = RDI_CTRL_START_CMD
++				  * when enabling, 0 otherwise, writel
++				  * at :156) and CSID_TOP_IRQ_MASK=0x80
++				  * (:40 written 0x2001 by csid_reset
++				  * :341-342), both read back here
++				  * after every stream configure.
++				  */
++				 readl(csid->base + CSID_RDI_CTRL(i)),
++				 readl(csid->base + CSID_TOP_IRQ_MASK));
+ 		}
+ }
+@@ -355,4 +367,21 @@ static int csid_reset(struct csid_device
+ 	val = SELECT_HW_RST | SELECT_IRQ_RST;
+ 	writel(val, csid->base + CSID_RST_CMD);
+ 
++	/* FAP diagnostic 0074 (read-only): read back the reset strobes
++	 * immediately after the writes: CSID_RST_CFG=0xC expects
++	 * RST_LOCATION(BIT(4))|RST_MODE(BIT(0))=0x11 (:27-29) and
++	 * CSID_RST_CMD=0x10 expects SELECT_HW_RST(BIT(0))|
++	 * SELECT_IRQ_RST(BIT(2))=0x5 (:31-32); CSID_TOP_IRQ_MASK=0x80
++	 * expects 0x2001 from :341-342. v1 also tried
++	 * CSID_CSI2_RDIN_IRQ_MASK but the gen3 map (:59-63) has no
++	 * such register (only STATUS 0xEC/CLEAR 0xF4/SET 0xF8), which
++	 * is itself the named fact closing the "RDI0 irq masked" idea.
++	 */
++	dev_info(csid->camss->dev,
++		 "CSID%d reset: rst-cfg=0x%08x rst-cmd=0x%08x top-mask=0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_RST_CFG),
++		 readl(csid->base + CSID_RST_CMD),
++		 readl(csid->base + CSID_TOP_IRQ_MASK));
++
+ 	time = wait_for_completion_timeout(&csid->reset_complete,

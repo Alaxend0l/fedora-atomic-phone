@@ -1888,9 +1888,36 @@ snapshot + reboot.**
   `ctrl7=0x7a` matches :2019. So the cap can never reach the
   front lane-enable cell and is CLOSED as a fault candidate.
   Remaining surface: (b) CSID4 rx path accepting a settled link
-  (`cfg0=0x01502102` decode vs vendor 340 config), (c)
+  (`cfg0=0x01502102 decode vs vendor 340 config), (c)
   stream-time regulator/XCLK sequencing; neighbor cells
   `0x0210`/`0x0214` (:1617-1618) still unprobed.
+- **0074 staged for run 51 - CSID4 gen3 named-cell read-backs
+  (2026-12-13):** candidate (b) instrumented read-only, the CSID
+  analog of 0071. `cfg0=0x01502102` decodes VERBATIM from the gen3
+  macros (`camss-csid-gen3.c` :65-72): `lane_cnt=3` → `(3-1)<<0`,
+  `lane_assign=0x210<<4`, `csiphy_id=4` → `(4+1)<<20`, `is_cphy` →
+  `BIT(24)` - so the configure-rx cell is proven programmed; the
+  unproven cells are `CSID_RDI_CTRL(0)=0x504` (did
+  `RDI_CTRL_START_CMD=BIT(0)` from `__csid_ctrl_rdi` :149-157
+  latch?), `CSID_TOP_IRQ_MASK=0x80` (expects `0x2001` from
+  csid_reset :341-342) and the `csid_reset` strobes `CSID_RST_CFG=0xC`
+  (expects 0x11)/`CSID_RST_CMD=0x10` (expects 0x5). **Named fact
+  from the v1 build:** `-Wimplicit-function-declaration` proved the
+  gen3 map (:59-63) defines NO `CSID_CSI2_RDIN_IRQ_MASK` at all
+  (only STATUS 0xEC/CLEAR 0xF4/SET 0xF8, unlike gen2 :34) - the
+  "RDI0 irq masked at reset" idea is closed by construction, v2
+  dropped the read. Patch `kernels/qcom-sm8650/patches/
+  0074-media-camss-csid-gen3-rx-cells-A-B.patch` md5 **3f7f4df9**
+  (series updated; v1 6be2c898 died on `-Wformat-extra-args` -
+  the format string needed the two new fields), built exit 0
+  (`/tmp/waffle-kernel-1797149136.log`, `applied: 0074` verified
+  at launch). New `qcom-camss.ko` md5 **a813c22c** staged on the
+  phone as `/home/phone/qcom-camss-0074.ko`; imx615/ov64b/DTB
+  1c2b49ef untouched from runs 49-50. **Awaiting the owner's ko
+  swap + reboot** (agents never reboot the phone); then run
+  `probes/0074-front-csid-cells.sh` (dynamic `SEN`, standard
+  1856 format) and grep `CSID4 (stream|reset|configure-rx|ISR|
+  isr)` from the journal.
 - **C6 opened - rear quality/behavior features from the dump
   (2026-12-12, plan §5 C6 + `evidence/dt/
   20261212-vendor-dt-rear-features.md`):** the vendor rear stack
