@@ -1,0 +1,27 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0115] media: imx615: mode row 0x3246/47 0x81 -> 0x89 (decoded vendor imx615_3.pb 2-byte write)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index e9a3d478d..cd54b0fa4 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -523,8 +523,14 @@ static const struct imx615_reg mode_3264x1856_regs[] = {
+ 	{ 0x0900, 0x01 },
+ 	{ 0x0901, 0x22 },
+ 	{ 0x0902, 0x08 },
+-	{ 0x3246, 0x81 },
+-	{ 0x3247, 0x81 },
++		/* A/B 0115: decoded vendor imx615_3.pb (0110 evidence
++		 * 20261213-0110-lineage-imx615-pb-decoded-writes.txt:53/:78
++		 * writes 0x3246 vals=0x89,0x89 - bytes 0x3246+0x3247 - in
++		 * BOTH m0/m1 (mode-independent); mainline writes 0x81,0x81
++		 * in both rows. Flip ONLY the streamed 1856 row pair to
++		 * 0x89,0x89 (single cell; 2448 row keeps 0x81,0x81). */
++		{ 0x3246, 0x89 },
++		{ 0x3247, 0x89 },
+ 	{ 0x0401, 0x00 },
+ 	{ 0x0404, 0x00 },
+ 	{ 0x0405, 0x10 },
