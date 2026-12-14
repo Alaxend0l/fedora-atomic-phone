@@ -1,0 +1,57 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0140] media: camss: csiphy-2ph-1-0 write remaining 0x0E00-block cells (named cell A/B, block completion)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 4b6224f0b..a2d6e5314 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -433,6 +433,46 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x0E14),
+ 		 readl_relaxed(csiphy->base + 0x0E38));
+ 
++	/* 0140 named-cell A/B (0139 run 100 ranking):
++	 * the REMAINING never-written cells of the
++	 * upstream-TESTED lane_regs_sm8650[]
++	 * 0x0E00 clock-lane block (mainline v3
++	 * Tested-by SM8650-QRD): 0x0E04=0x0C
++	 * 0x0E10=0x52 0x0E28=0x04 0x0E2C=0x01
++	 * 0x0E34=0x0F 0x0E1C=0x0A 0x0E3C=0xB8 +
++	 * write-0 pair 0x0E30/0x0E20 (latch
++	 * inconclusive-by-construction for the two
++	 * zero cells but completes the block - the
++	 * 7 non-zero cells carry the latch proof).
++	 * After this run the ENTIRE 0x0E00 block is
++	 * reproduced (0x0E90/94/98/EA0 0134, 0x0E08
++	 * 0136/0138, 0x0E00/0C/14/38 0139) and the
++	 * CSIPHY named-cell space from BOTH source
++	 * families is EXHAUSTED for the executed
++	 * 2ph path.
++	 */
++	writel_relaxed(0x0C, csiphy->base + 0x0E04);
++	writel_relaxed(0x52, csiphy->base + 0x0E10);
++	writel_relaxed(0x04, csiphy->base + 0x0E28);
++	writel_relaxed(0x01, csiphy->base + 0x0E2C);
++	writel_relaxed(0x0F, csiphy->base + 0x0E34);
++	writel_relaxed(0x0A, csiphy->base + 0x0E1C);
++	writel_relaxed(0xB8, csiphy->base + 0x0E3C);
++	writel_relaxed(0x00, csiphy->base + 0x0E30);
++	writel_relaxed(0x00, csiphy->base + 0x0E20);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0140 0x0EBLK2: 0x0E04=0x%x 0x0E10=0x%x 0x0E28=0x%x 0x0E2C=0x%x 0x0E34=0x%x 0x0E1C=0x%x 0x0E3C=0x%x 0x0E30=0x%x 0x0E20=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0E04),
++		 readl_relaxed(csiphy->base + 0x0E10),
++		 readl_relaxed(csiphy->base + 0x0E28),
++		 readl_relaxed(csiphy->base + 0x0E2C),
++		 readl_relaxed(csiphy->base + 0x0E34),
++		 readl_relaxed(csiphy->base + 0x0E1C),
++		 readl_relaxed(csiphy->base + 0x0E3C),
++		 readl_relaxed(csiphy->base + 0x0E30),
++		 readl_relaxed(csiphy->base + 0x0E20));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
