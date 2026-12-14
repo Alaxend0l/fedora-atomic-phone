@@ -3457,6 +3457,36 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0125 PREP - offline techpack->fork 2ph OFFSET RE-MAP
+  pinned (2026-12-14, source diff, no run): the
+  0124-demanded table (`evidence/probes/20261214-0125-
+  techpack-2ph-offset-remap-findings.md`). Techpack
+  `cam_csiphy_2_3_0_hwreg.h:2177` **`size_offset_betn_lanes
+  = 0x400`** (SAME in 2.1.0:906 and 2.2.0:2186 - the
+  0x400/0x1000 layout is constant across techpack gens,
+  so mainline's `2ph-1-0` v1.0 map matches NO techpack
+  generation) and globals live at 0x1000-family:
+  `0x1014 LANE_ENABLE` (techpack value 0xd5), `0x1018=0x01`/
+  `0x101C=0x7A` (T_INIT/T_WAKEUP candidates), `0x1000`
+  reset (enter 0x01/exit 0x02 @:38/:42), irq bank
+  `0x102c..0x1054` (@:48-58), clear0 `0x1058`, status0
+  `0x10B0`, glbl_irq_cmd `0x1028` (@:2174-2176); per-lane
+  family B (timing) `0x0000/0x0400/0x0800/0x0C00/0x0E00`
+  +0x04 (CFG2-equiv, 0x0C) +0x08 (`SETTLE_CNT_LOWER_BYTE`,
+  CFG3-equiv) - lane3 = **0x0C04/0x0C08**, NOT the fork's
+  0x0C4/0x0C8. Maps every 0124-confirmed RAZ/WI cell to a
+  source-named techpack offset. OPEN (pinned, not
+  resolved): lanes0-2 latch at 0x044/0x084 INSIDE the
+  lane0 0x400-block range while lane3 0x0C4 reads 0 -
+  partial-decode vs aliasing undiscriminated, don't build
+  on it. **0125 candidates (ranked, one/run on the
+  executed 2ph file): (1) `0x1014=0xd5` LANE_ENABLE (fork's
+  0x144/0x1F proven dead), (2) lane3 `0x0C04=0x10/0x0C08=
+  settle`, (3) `0x1018`/`0x101C` T_INIT/T_WAKEUP, (4)
+  `0x108C bit0` - the 0119 cell NOW on the executed file,
+  (5) `0x102c..0x1054` irq bank; each with 0122-style
+  inline readback proof.** Live kos unchanged: qcom-camss
+  `c9ab2714`, imx615 `7e9c998c`, ov64b `e82325d0`.**
 - **0124 OBSERVATIONAL - POSITIVE, DECISIVE (2026-12-14,
   boot 40, run 87): class (a) self-clearing REFUTED, class
   (b) UNIMPLEMENTED OFFSET (RAZ/WI) CONFIRMED on the
