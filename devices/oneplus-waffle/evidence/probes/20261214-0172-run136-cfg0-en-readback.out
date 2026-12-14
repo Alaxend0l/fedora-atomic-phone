@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 20:00:07 waffle kernel: qcom-camss acb6000.isp: CSID0 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:00:22 waffle kernel: qcom-camss acb6000.isp: CSID0 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:00:23 waffle kernel: qcom-camss acb6000.isp: CSID1 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:00:38 waffle kernel: qcom-camss acb6000.isp: CSID1 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:00:39 waffle kernel: qcom-camss acb6000.isp: CSID2 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:00:54 waffle kernel: qcom-camss acb6000.isp: CSID2 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:01:04 waffle kernel: qcom-camss acb6000.isp: CSID0 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:01:19 waffle kernel: qcom-camss acb6000.isp: CSID0 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:01:20 waffle kernel: qcom-camss acb6000.isp: CSID1 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:01:35 waffle kernel: qcom-camss acb6000.isp: CSID1 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:01:36 waffle kernel: qcom-camss acb6000.isp: CSID2 0172 CFG0-EN(0x504): read 0x082b2240
+Dec 14 20:01:51 waffle kernel: qcom-camss acb6000.isp: CSID2 0172 CFG0-EN(0x504): read 0x082b2240

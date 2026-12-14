@@ -3480,6 +3480,24 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0172 A/B - CONTROL REGRESSION, VERBATIM CFG0|EN REJECTED (2026-12-14,
+  run 136, boot 87, series 116, ko `f7f4827d`/`b1708d9757ff`): writing
+  the 0159 reference `0x2b2240|BIT31 = 0x82b2240` to RDI_CFG0
+  (0x504+0x100*rdi) at stream enable read back **`0x082b2240` - bit31
+  does NOT latch** on this fork lineage's CFG0 (`0dfdbe67`), and the
+  ov64b control REGRESSED +11/201098240 B -> +1/0 B all-four
+  (`8fe1d77f`, 2 gates, readbacks present = not the -110 fluke; boot
+  86 hit the known -110 fluke, plain reboot per 0166 lesson). Second
+  control regression after 0169: **verbatim reference WORDS are the
+  wrong transplant unit - CSID780(ver2) bit positions differ from the
+  fork gen3 macros in BOTH CFG0 (EN bit31) and CFG1 (crop-EN 12/13 vs
+  7/8); only the pre-EN field decomposition (0161 0x2b2240) ever
+  matched.** CFG0-EN axis CLOSED. 0173 = CSIPHY window
+  0x1084/0x0EA0/0x0E30/0xE20 on the REAR PHY1/PHY2 (0119-0130
+  covered the same cells on front PHY4). Patch pitfalls: `-` deleted
+  line counts in OLD budget (3+1+2=6), missing `+` on comment
+  opener/closer, trailing context re-anchor after 0171 block insert.
+  `evidence/probes/20261214-0172-run136-cfg0-en-findings.md`
 - **0171 A/B - CONCLUSIVE NEG, CSID NAMED PER-RDI WRITE MAP EXHAUSTED
   (2026-12-14, run 133, boot 85, series 115, ko `70dcce0c`/`6a612eaaf46d`):
   explicit `writel(0x0)` to vendor `camif_frame_cfg` (0x528+0x100*rdi,
