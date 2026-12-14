@@ -3457,6 +3457,36 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0148 OBSERVATIONAL (2026-12-14): the Oneplus 12 OTA's
+  OWN camera driver re-extracted and cross-checked -
+  ZERO table drift**
+  (`evidence/probes/20261214-0148-obs-ota-camera-ko-table-parity-findings.md)`**.
+  Provenance re-pinned against `/tmp/opencode` decay: M9
+  `~/Develop/fap-backups/super.img` sha256 `ec05dcc9...`
+  (exact 0110 match) -> surviving `m9-parts/vendor_dlkm_a.img`
+  (EROFS) -> `fsck.erofs 1.9.4` RPM unpacked root-less
+  (+`intel-qpl libqpl.so.1`) -> `camera.ko` md5
+  **`83f36d51` = byte-identical to 0110's live slot-a
+  pull**, ELF NOT stripped. Direct symbol dumps:
+  `csiphy_2ph_v2_3_0_reg` value/mask-for-value == the
+  d87faa4443 header (all 16 LATCH families' cells +
+  settle-0x19 type-4 rows + SKEW 0xD7/0xBD/0x7F;
+  ordering note: the compiled array groups
+  DEFAULT->SKEW->DEFAULT-repeat, same cells);
+  `csiphy_common_reg_2_3_0` rows 1-4 verbatim
+  (`0x1084/0x108C mask 0x01/0x101C=0x7A/0x1018=0x01`);
+  `cam_ife_csid_lite_780_csi2_reg_info` = CSID4's bank:
+  `irq_clear[0]=0xA4`, `irq_mask_all=0xFFFFFFF`,
+  `cfg0=0x200/cfg1=0x204`, `rst_done_shift=27` - the
+  **0148 patch's `0xA4=0xFFFFFFF` is now OTA-binary-named,
+  not merely source-named**. Verdict: no NEW unexecuted
+  named cell exists in the shipping driver (strengthens
+  the ADR 0005 stop-rule reading: static tables fully
+  reproduced => remaining suspects are non-table
+  dimensions). Red herring pinned: `oppo_decrypt/extract/
+  super.img` = 2020 OxygenOS 10.5 NORD (bengal/SM4350),
+  no camera.ko - not the Oneplus 12 OTA. Binary not
+  committed (17 MB, sha256/md5 pins + re-pull recipe).
 - **0147 named-cell A/B - NEGATIVE (2026-12-14, boot 62,
   run 108): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
   SKEW_CAL section rows `:149-:164` (0147 PREP `e657221`
