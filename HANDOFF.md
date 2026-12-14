@@ -3429,6 +3429,30 @@ snapshot + reboot.**
   `e82325d0`; revert `imx615-0116-live.ko 73af1bca`,
   `imx615-0115-live.ko eceb6d44`, `imx615-0113-live.ko
   78b43bd3`, phantom `d3ae74fa`.
+- **0119 CLOSED NEGATIVE (2026-12-14, boot 35, run 82):
+  CSIPHY4 gen2 enable `0x108C 0x00 -> 0x01` (techpack 2.3.0
+  `csiphy_common_reg_2_3_0` named cell, first host-ko A/B of
+  the hunt) keeps the identical signature (`evidence/probes/
+  20261214-0119-run82-0x108c-0x01-findings.md`, raw
+  `4293eca0`, gate `0584d47a`). Boot 35 fresh (`up 0 min` +
+  fresh RTC 08:20:39), cold boot clean (`3-0010`/`6-0010`),
+  disk ko `qcom-camss 1264714141` (hop-verified) + imx615
+  `7e9c998c` + ov64b `e82325d0`; ko gate `3280x1856
+  crop:(0,608)/6560x3712` FIRST; rear gate exact C5 `+11`/
+  201098240 B - doubles as host-ko validation (same ko
+  serves ov64b/lyt808/imx581, all baselines match);
+  readout full 15 s window, all power/enable sites
+  `b0=0xff` (0x10B0 latch unchanged by the cell),
+  `configure-rx cfg0=0x00532103`, `en_vc=0x1`/
+  `rx=0x00000000`, `+1`/0 B. 0118 axis: lane grid (a) +
+  `0x108C` (b) closed; OPEN named cells: `0x1014`
+  lane_enable value (techpack `0xd5`; fork needs a live
+  ctrl5 readback probe or direct-forcing A/B) and
+  `0x102c..0x1054` irq-mask bank; techpack CSID
+  `cam_ife_csid_hw_ver2.c` diff still queued. Revert:
+  `qcom-camss-0118-live.ko 08c1b5c7` (NEW). Live kos:
+  qcom-camss `12647141`, imx615 `7e9c998c`, ov64b
+  `e82325d0`.**
 - **0119 BUILT+STAGED 2026-12-14: FIRST A/B touching
   `qcom-camss.ko` since the cell hunt resumed - gen2 enable-path
   CSIPHY cell `0x108C 0x00 -> 0x01` (techpack 2.3.0
