@@ -3457,6 +3457,51 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0152 timing A/B - NEGATIVE (2026-12-14, boot 66,
+  run 112, qcom-camss `05ae717d`)**: CSIPHY4 2ph
+  DELAY-column VERBATIM REPLAY - the techpack's own
+  `usleep_range(209,214)` after the `0x0094=0x07`
+  family-A row (h30 delay 0xD1) + `usleep_range(1,6)`
+  after RESET_ENTER `0x1000=0x01` (delay 0x01), same
+  cells/values/order as 0141/0128 (0149 OBS correction 1
+  ranked #3; patch `afbdb640`, series `2eae115c` 100
+  entries, build `1797256812` `applied: 0152` 100/100) -
+  `0152 RESET_ENTER-D: read 0x1` + `0152 FAMILY-A-D:
+  0x0094=0x7 0x00A0=0x0 0x0090=0xf 0x0098=0x8` identical
+  readbacks to 0141/0128 = 20th LATCH family; EVIDENCE
+  LIMIT pinned: journal second-granularity hides the
+  209-us sleep, the label lines prove the path ran, no
+  crash proves benign scheduling. SIGNATURE UNCHANGED
+  (`top=1 rx=0 buf_done=0`, `+1`, raw 0 B) => the 0149
+  OBS table-execution dig is CLOSED at all three ranked
+  dimensions (#1 cutoff 0150, #2 SKEW values 0151, #3
+  DELAY pacing 0152). Controls: cold boot clean (both
+  ids, no `-110`), ko gate `crop:(0,608)/6560x3712`, rear
+  `+11`/201098240 B (`5e0be0ee` 12th sighting), stream
+  `311b8582`; revert head `qcom-camss-0151-live
+  13cdba8f`.
+  `evidence/probes/20261214-0152-run112-csiphy4-delay-replay-findings.md`
+- **0151 named-value A/B - NEGATIVE (2026-12-14, boot 65,
+  run 111, qcom-camss `13cdba8f`)**: CSIPHY4 2ph
+  SKEW_CAL DISABLED-PATH value set `0x00` to all SIXTEEN
+  cells (0xXX94/0xXX5C/0xXX60/0xXX64 x4, the verbatim
+  else-branch of `cam_csiphy_core.c:1585-1591`
+  `skew_cal_enable ? reg_data : 0x00`, 0149 OBS ranked
+  #2; patch `2f414d0a`, series `754627e1` 99 entries,
+  build `1797256461` `applied: 0151` 99/99) -
+  `0151 SKEW0/SKEW0b: all 16 cells = 0x0` (weakest
+  0x0-vs-0 readback class, no-bus-abort proves landing) =
+  19th LATCH family. SIGNATURE UNCHANGED (`top=1 rx=0
+  buf_done=0`, `+1`, raw 0 B): BOTH source-named SKEW
+  value sets (0147 enabled 0xD7/0x00/0xBD/0x7F, 0151
+  disabled all-0x00) now executed with zero movement =>
+  SKEW_CAL value dimension CLOSED. Controls: cold-boot
+  ov64b `-110` RACE 7th sighting (runs 103/105/108/111)
+  -> recover -> `id 0x6442` 14:56:27; ko gate
+  `crop:(0,608)/6560x3712`; rear `+11`/201098240 B
+  (`5e0be0ee` 11th sighting); stream `3704dfc7`; revert
+  head `qcom-camss-0150-live 4c0290c4`.
+  `evidence/probes/20261214-0151-run111-csiphy4-skew-disabled-0x00-findings.md`
 - **0150 named-cell A/B - NEGATIVE (2026-12-14, boot 64,
   run 110, qcom-camss `4c0290c4`)**: CSID4-side gen3
   pre-reset INPUT CUTOFF `0x200=0x00` + `0x204=0x00`
