@@ -1,0 +1,32 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0176] media: camss: csid-gen3 revert CFG0-EN to fork BIT31 heal control
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0175 (run 148, aef7813) proved the control-breaker carried by
+the stack since series 116 is NOT 0173's per-lens epoch (it
+was reverted, readback 0x02e70000, control still +1/0) but
+0172's verbatim `cfg0 0x2b2240|BIT31 = 0x82b2240`: the fork's
+healthy enable word is 0x802b2240 = BIT31|0x2b2240 (0161),
+while 0172's CSID780-bit-numbered word reads back 0x082b2240
+- the fork's BIT31 RDI enable is LOST, so no RDI ever
+enables (CSID0 ISR rx=0). 0176 = revert the enable write at
+csid_enable_rdi from `val = RDI_CFG0_REFSTACK_EN` back to
+`val |= RDI_CFG0_EN` (0161's 0x802b2240), one logical
+variable, the CONTROL RE-HEAL with every other probe live.
+
+Gate: ov64b control MUST recover to +11/201098240 B
+(reargate byte-identical to the 21a7d226 family); readback
+via the 0172 label expect 0x802b2240 per CSID. 0173's and
+0174's +1/0 outcomes were INHERITED from this word, so the
+per-lens epoch rows (0x6bf/0x5db) must be re-tested on the
+healed stack (0177) before EPOCH per-lens is declared CLOSED.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -454,2 +454,2 @@
+-		val = RDI_CFG0_REFSTACK_EN;
++		val |= RDI_CFG0_EN;
+ 	writel(val, csid->base + CSID_RDI_CFG0(port));
