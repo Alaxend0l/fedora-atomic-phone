@@ -3457,6 +3457,41 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0146 named-cell A/B - NEGATIVE (2026-12-14, boot 61,
+  run 107): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
+  lane-0 block rows `:101-:110 + :112` - the LAST gap in
+  the DEFAULT_PARAMS section per the 0143 PREP full map
+  - ALL LATCH (`0146 LANE0: 0x0030=0x0 0x0000=0x8e
+  0x0038=0xfe 0x002C=0x1 0x0034=0xf 0x001C=0xa
+  0x0014=0x60 0x003C=0xb8 0x0004=0xc 0x0020=0x0
+  0x0010=0x52` - 15th LATCH family) yet CSID4 stays
+  starved
+  (`evidence/probes/20261214-0146-run107-lane0-rows-findings.md)`**.
+  Same-visit chain intact (0134 -> ... -> 0145 LANE3 ->
+  **0146 LANE0** -> RESET_EXIT 0x02); signature
+  identical `top=1 rx=0 buf_done=0`, `+1`, `raw 0 B`.
+  **DEFAULT_PARAMS SECTION NOW FULLY CLOSED VERBATIM**
+  (0x0E00 0134/0139/0140 + 0x0000 0141/0146 + 0x0400
+  0143 + 0x0800 0144 + 0x0C00 0145 + every SETTLE row,
+  15 LATCH families, zero movement); the only remaining
+  named-cell dimension in `cam_csiphy_2_3_0_hwreg.h`'s
+  2ph table is the SKEW_CAL section (`0x0094=0xD7`
+  `:149-:152` + stride siblings - a distinct vendor
+  calib context, placement needs 0147 PREP). **Side
+  finding: the 0124-pinned "0x004-class RAZ/WI" entry
+  (`LNn_CFG2 = 0x004+0x40*n`) is REFUTED at `0x0004`
+  (`0x0004=0xc` LATCH; the 0126 `0x0C4` LATCH already
+  contradicted the class note - the 0135 map entry is
+  corrected here).** Self-reboot delegation; cold boot
+  clean (both ids, no `-110`); ko gate `crop:(0,608)/
+  6560x3712` first try; rear control reargate `5e0be0ee`
+  **8th byte-identical occurrence** (98-101 + 103-104 +
+  106-107); head-30 pitfall honored. Raw stream
+  `9443f10b`/reargate `5e0be0ee`; live qcom-camss
+  `570e1e3b`, imx615 `7a91d59e` (unchanged), ov64b
+  `e82325d0`, series `7200aeee` = 95 entries, revert
+  chain head `qcom-camss-0145-live b7786c9a`. No reboot
+  pending.
 - **0145 named-cell A/B - NEGATIVE (2026-12-14, boot 60,
   run 106): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
   lane-3 block (`:82-:86` + `:137-:148` in table order,
