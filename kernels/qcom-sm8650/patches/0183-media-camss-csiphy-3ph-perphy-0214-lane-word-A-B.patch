@@ -1,0 +1,51 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0183] media: camss: csiphy-3ph per-PHY 0214 lane word from vendor rows
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Cell-by-cell diff of the fork's live C-PHY tables against
+the 0159 BW-walk-selected vendor rows (data_rate_settings_
+2_3_0: lyt808 -> datarate_230_350Msps hwreg.h :533, ov64b
+-> _1p2Gsps :909, imx581 -> _1p5Gsps :956): the named
+lane-assignment word 0214 is the ONLY C-PHY cell never
+written with its vendor value on a rear across 0160-0182 -
+the rows name 0214=0x20 (350Msps, PHY1 lyt808) and 0x09
+(1p2/1p5Gsps, PHY0/PHY2 = identical to the healthy fork
+1200/1500 tables : cphy_1200/1500 write 0214=0x09,
+0210=0x00), while the fork's 2500-bucket (PHY1, DT
+link_freq 2412.8 MHz) writes 0214=0x00 and 0181 wrote
+0x09 there. 0183 = overwrite 0214/0614 in the live
+rate_regs loop (:1775-1778) keyed on csiphy->id with the
+named words PHY1 0x20, PHY0/PHY2 0x09 (no-ops where the
+healthy table already agrees); front CSIPHY4 keeps the
+fork table. One logical variable (the 0214 lane word).
+
+Gate: ov64b control +11/201098240 B must survive (its word
+0x09 equals the current healthy value, so PHY0 is a
+no-op-by-value); lyt808 expected to move off +1/0 B if the
+350Msps row's 0x20 lane word is what its CSID waits on.
+Readback via the existing `enable cphy-rate:` label
+expect 0214=0x20 (PHY1) / 0x09 (PHY0/PHY2).
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1775,4 +1775,17 @@
+ 			val = settle_cnt;
+ 		else if (r->csiphy_param_type == CSIPHY_SETTLE_CNT_HIGHER_BYTE)
+ 			val = 0;
++		/* 0183: the only named C-PHY cell never
++		 * written on a rear across 0160-0182 is
++		 * lane word 0214: the 0159 BW-walk rows
++		 * (350Msps/1p2Gsps/1p5Gsps, hwreg.h
++		 * :533/:909/:956) name 0214=0x20 PHY1
++		 * (lyt808) and 0x09 PHY0/PHY2 = the
++		 * healthy fork 1200/1500 value; fork
++		 * 2500-bucket wrote 0x00. Keyed on
++		 * csiphy->id; front CSIPHY4 keeps fork. */
++		if (csiphy->id == 1 || csiphy->id == 0 || csiphy->id == 2) {
++			if (r->reg_addr == 0x0214 || r->reg_addr == 0x0614)
++				val = (csiphy->id == 1) ? 0x20 : 0x09;
++		}
+ 		writel_relaxed(val, csiphy->base + r->reg_addr);
