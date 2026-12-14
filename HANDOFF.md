@@ -3457,57 +3457,45 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
-- **0136 BUILT+STAGED 2026-12-14: CSID4 deep-dive (0135
-  PREP) top-ranked mechanism A/B - the fork's COMPUTED
-  `settle_cnt` (`T_HS_SETTLE`, `csiphy_settle_cnt_calc
-  :73-94`) written to the LIVE clock-lane settle cell
-  `0x0E08` (upstream tested `lane_regs_sm8650[]` row
-  `{0x0e08, 0x19, CSIPHY_SETTLE_CNT_LOWER_BYTE}`),
-  inserted after the 0134 COMBO block, inline
-  `0136 SETTLE(0x0E08):` readback
-  (`kernels/qcom-sm8650/patches/
-  0136-media-camss-csiphy-2ph-0x0e08-live-settle-cnt-A-B.patch`,
-  commit `04da9a8`, md5 `4e3e7bc57e5dbb6a44518e59e03a248b`;
-  series `002d297a397a3a54879116a37137eef7` = **85
-  entries**, md5-verified both sides; forward `git apply
-  --check` APPLY-OK on the 0134 tip `301247697`; build
-  `1797245855` exit 0, `applied: 0136` line 85/85,
-  volume ko `qcom-camss.ko c6ed4d968175f44fcb80fa19d48d2e46`
-  hop-verified workstation -> `/home/phone/qcom-camss-0136.ko`
-  -> installed path, all `c6ed4d96`; imx615 `7e9c998c`/
-  ov64b `e82325d0` UNTOUCHED).** Mechanism (0135 PREP
-  `67794e4`): the fork writes settle_cnt ONLY to the
-  0124-proven RAZ/WI legacy offsets `LNn_CFG2/3 =
-  0x004/0x008 + 0x40*n`; the live SM8650 settle cells
-  are the stride-0x400 block cells (`0x0E08` clock lane -
-  inside the already-validated live 0x0E block per 0134,
-  no extrapolation) - without live HS-settle timing the
-  D-PHY RX never declares HS validity, CSID4 captures no
-  SOT/EOT (ver2 bits 0-12) -> the `rx=0`/`+1`/0 B
-  starvation. ONE new writel of the computed value (not
-  a spot value) = single variable. Replay quoting note:
-  the first apply-check attempt lost nested `$(...)`
-  escaping through ssh (grep: series: No such file);
-  re-run via `podman run -i ... sh` heredoc - REPLAYED
-  84 + APPLY-OK + tree reset `9359fc74` confirmed.
-  Revert: `qcom-camss-0134-live.ko
-  d8d5f150be2b0a5f82338475da9ec867` (backup pre-install)
-  + chain 0133 `75b49059`/0132 `0f34f106`/0131
-  `6e54adc9`/0130 `83973fa4`/0128 `a4fe9798`/0127
-  `2eb31de2`/0126 `5147b6e5`/0125 `067d4bed`/0124
-  `c9ab2714`/0123 `eff1b677`/0122 `514d4bfe`/0121
-  `8e1bec8b`/0120 `54250b8e`/0119 `12647141`/0118
-  `08c1b5c7` + imx615 chain. **Owner reboot pending ->
-  boot 51 run 97: verify `up 0 min` + RTC + disk ko
-  `c6ed4d96`; ko gate `--get-format 3280x1856`; rear
-  gate (control); 0113 stream + journal grep `0136`.
-  Verdict: `0136 SETTLE(0x0E08): wrote 0x19 read 0x19`
-  (or the computed value) = live settle cell latches;
-  csid4 `+N>1`/`rx!=0`/raw `>0` = **FIRST POSITIVE FIX,
-  the 0135 starvation mechanism confirmed**; `+1`/0 B =
-  clock-lane `0x0E08` CLOSED -> 0137 = data-lane settle
-  cells `0x0008/0x0408/0x0808/0x0C08` with the computed
-  value, then the 0x0E00-block remainder.**
+- **0136 named-cell A/B - NEGATIVE (2026-12-14, boot 51,
+  run 97): the fork's COMPUTED `settle_cnt` on the LIVE
+  clock-lane settle cell `0x0E08` LATCHES but does not
+  wake CSID4
+  (`evidence/probes/20261214-0136-run97-live-settle-clocklane-findings.md`)**.
+  `0136 SETTLE(0x0E08): wrote 0x31 read 0x31` - the
+  computed T_HS_SETTLE (0112 400 MHz timer; 49*2.5 ns =
+  122.5 ns, inside D-PHY spec window; mainline QRD row
+  0x19 for another link freq) stores in the live 0x0E
+  block cell upstream names `CSIPHY_SETTLE_CNT_LOWER_BYTE`
+  - but CSID4 keeps the exact starvation signature: ISR
+  `top=0x00000001 rx=0 buf_done=0 en_vc=0x1`,
+  `configure-rx cfg0=0x00532103`, `stream=1
+  cfg0=0x802b2140 top-mask=0x2001`, csid4 `+1`, `raw 0
+  B`; sequence intact (0128 ENTER -> 0124s -> 0125 ->
+  0133 -> 0134 COMBO -> **0136 SETTLE** -> 0128 EXIT
+  0x02). Controls green: ko gate `crop:(0,608)/6560x3712`
+  first try, rear ov64b `+11`/201098240 B known-good
+  streak, V0=video0; boot `up 0 min` + RTC `Dec 14
+  12:00` + disk ko `c6ed4d96`; no crash lines (rear-gate
+  front `STREAMON -1 (Broken pipe)` = usual +1-timeout
+  artifact). **Clock-lane 0x0E08 settle CLOSED -> 0137 =
+  DATA-lane settle cells 0x0008/0x0408/0x0808/0x0C08
+  with the computed value** (0126 proved the 0x0C04/
+  0x0C08 block siblings LATCH; upstream
+  lane_regs_sm8650[] rows), then 0138+ = upstream-TESTED
+  0x0E00-block remainder (0x0E00=0x80 0x0E0C=0xFF
+  0x0E14=0x60 0x0E38=0x1F..., non-default-first),
+  family-A 0x00-class queued, 0131b recorded. NEW
+  PITFALL pinned: the 0113 script's journal grep is
+  head-capped at 30 lines - with many inserted readbacks
+  the window ends at `0133 COMMON` and 0134/0136/
+  RESET_EXIT lines look "skipped" in the .out; ALWAYS
+  cross-check `journalctl -b 0 | grep -E '0136|COMBO'`
+  before concluding a write was missed. Raw stream
+  `b8fa7ea6`/reargate `16f5b5cc`; live qcom-camss
+  `c6ed4d96`, imx615 `7e9c998c`, ov64b `e82325d0`,
+  series `002d297a` = 85 entries, revert chain head
+  `qcom-camss-0134-live d8d5f150`. No reboot pending.
 - **0135 PREP 2026-12-14: CSID4 DEEP DIVE (offline +
   online, no phone run) - strongest CSID4-silence
   mechanism found so far
