@@ -3480,6 +3480,22 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0175 A/B - CONTROL NOT HEALED: STACK BREAKER RE-ATTRIBUTED TO 0172's
+  CFG0-EN (2026-12-14, run 148, boot 92, series 119, ko `c79f031e`/
+  `151fc938435f`): reverting EPOCH_IRQ_CFG to the 0166 constant read back
+  `0x02e70000` on CSID0/1/2 (`db6431d9`) yet the ov64b control stayed
+  +1/0 B (`8fe1d77f`, 2 gates, byte-identical to 0172/0173/0174) - the
+  stack breaker since series 116 is **0172's verbatim CFG0|EN: the fork's
+  healthy enable word 0x802b2240 (BIT31|0x2b2240) vs 0x082b2240 - the
+  fork's BIT31 enable is LOST, no RDI ever enables**. CORRECTION: 0173
+  (5a9c3f2) and 0174 (2d481c0) rode the same 0172-broken stack - their
+  +1/0 outcomes were INHERITED, so the per-lens epoch rows (0x6bf/0x5db)
+  were NEVER tested on a healthy control: EPOCH per-lens RE-OPENED.
+  0176 = revert 0172 at csid_enable_rdi (`val |= RDI_CFG0_EN`, restoring
+  0161's 0x802b2240) as the one-variable control re-heal, expect reargate
+  back to `21a7d226` (+11/201098240 B); 0177 = re-test per-lens epoch on
+  the healed stack. Boot 91 -110 fluke -> plain reboot (0166 lesson).
+  `evidence/probes/20261214-0175-run148-epoch-revert-findings.md`
 - **0174 A/B - INCONCLUSIVE (STACK-INHERITED CONTROL), NAMED CSID+CSIPHY WRITE
   MAP COMPLETE (2026-12-14, run 145, boot 90, series 118, ko `ee30c4e9`/
   `88ca0fa236db`): explicit `writel(0)` to the LAST never-written NAMED
