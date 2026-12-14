@@ -95,3 +95,4 @@
 0144-media-camss-csiphy-2ph-0x0800-lane2-block-A-B.patch
 0145-media-camss-csiphy-2ph-0x0c00-lane3-block-A-B.patch
 0146-media-camss-csiphy-2ph-0x0000-lane0-rows-A-B.patch
+0147-media-camss-csiphy-2ph-skew-cal-rows-A-B.patch

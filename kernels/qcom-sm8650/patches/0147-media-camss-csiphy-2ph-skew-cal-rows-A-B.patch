@@ -1,0 +1,70 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0147] media: camss: csiphy-2ph-1-0 write techpack SKEW_CAL rows 149-164 (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 5d2b9742e..c8d635730 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -693,6 +693,59 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x0020),
+ 		 readl_relaxed(csiphy->base + 0x0010));
+ 
++	/* 0147 named-cell A/B (0147 PREP e657221):
++	 * techpack 2ph SKEW_CAL section rows :149-:164
++	 * in table order - the LAST named-cell
++	 * dimension in csiphy_2ph_v2_3_0_reg[] after
++	 * 0146 closed DEFAULT_PARAMS verbatim. All
++	 * mask-0x00 (plain writel); the vendor array
++	 * applies SKEW_CAL after DEFAULT_PARAMS in the
++	 * SAME pass, so the 0xXX94 rewrite 0x07 ->
++	 * 0xD7 is table-faithful (last-write readback
++	 * 0xd7 expected). 12 non-default cells =>
++	 * latch conclusive (0133 lesson); 0xXX5C=0x00
++	 * cells inconclusive-by-construction (0140
++	 * precedent); one section = one variable.
++	 */
++	writel_relaxed(0xD7, csiphy->base + 0x0094);
++	writel_relaxed(0x00, csiphy->base + 0x005C);
++	writel_relaxed(0xBD, csiphy->base + 0x0060);
++	writel_relaxed(0x7F, csiphy->base + 0x0064);
++	writel_relaxed(0xD7, csiphy->base + 0x0494);
++	writel_relaxed(0x00, csiphy->base + 0x045C);
++	writel_relaxed(0xBD, csiphy->base + 0x0460);
++	writel_relaxed(0x7F, csiphy->base + 0x0464);
++	writel_relaxed(0xD7, csiphy->base + 0x0894);
++	writel_relaxed(0x00, csiphy->base + 0x085C);
++	writel_relaxed(0xBD, csiphy->base + 0x0860);
++	writel_relaxed(0x7F, csiphy->base + 0x0864);
++	writel_relaxed(0xD7, csiphy->base + 0x0C94);
++	writel_relaxed(0x00, csiphy->base + 0x0C5C);
++	writel_relaxed(0xBD, csiphy->base + 0x0C60);
++	writel_relaxed(0x7F, csiphy->base + 0x0C64);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0147 SKEW: 0x0094=0x%x 0x005C=0x%x 0x0060=0x%x 0x0064=0x%x 0x0494=0x%x 0x045C=0x%x 0x0460=0x%x 0x0464=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0094),
++		 readl_relaxed(csiphy->base + 0x005C),
++		 readl_relaxed(csiphy->base + 0x0060),
++		 readl_relaxed(csiphy->base + 0x0064),
++		 readl_relaxed(csiphy->base + 0x0494),
++		 readl_relaxed(csiphy->base + 0x045C),
++		 readl_relaxed(csiphy->base + 0x0460),
++		 readl_relaxed(csiphy->base + 0x0464));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0147 SKEWb: 0x0894=0x%x 0x085C=0x%x 0x0860=0x%x 0x0864=0x%x 0x0C94=0x%x 0x0C5C=0x%x 0x0C60=0x%x 0x0C64=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0894),
++		 readl_relaxed(csiphy->base + 0x085C),
++		 readl_relaxed(csiphy->base + 0x0860),
++		 readl_relaxed(csiphy->base + 0x0864),
++		 readl_relaxed(csiphy->base + 0x0C94),
++		 readl_relaxed(csiphy->base + 0x0C5C),
++		 readl_relaxed(csiphy->base + 0x0C60),
++		 readl_relaxed(csiphy->base + 0x0C64));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
