@@ -3457,6 +3457,47 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0130 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
+  45, run 92): POSITIVE as offset proof, NEGATIVE for
+  streaming - INT-bank-at-0x102c+ CLOSED and the 0125 PREP
+  executed-path source-named re-map list is now **EXHAUSTED**
+  (`evidence/probes/20261214-0130-run92-int-bank-findings.md`,
+  raw `143c628f`, gate `543d0b35`). Boot 45 fresh (`up 2 min`
+  + RTC 10:42:39), cold boot clean, imx615 back on the usual
+  `3-0010` (run 91's `4-0010` was the racy renumber).
+  `CSIPHY4 0130 INT_BANK: 0x102c=0xff 0x1034=0xfb
+  0x1048=0xef 0x1054=0xff status(0x10B0)=0xff` - all four
+  spot-checked bank cells LATCH: FIFTH and LAST
+  source-named re-map family validated (0x1000 0128,
+  0x1014 0125, 0x0C04/0x0C08 0126, 0x1018/0x101C 0127,
+  0x102c-0x1054+0x1058 0130). Techpack order confirmed in
+  the log (RESET_ENTER -> config -> LANE_ENABLE -> LN3 ->
+  T_INIT/T_WAKEUP -> INT_BANK -> RESET_EXIT). NEW
+  observation pinned: `status(0x10B0)=0xff` survives the
+  W1C clear (re-latch or default - not actionable without
+  the PHY irq line). Signature UNCHANGED: csid4 `+1`/0 B,
+  `en_vc=0x1`/`rx=0`, all 0124-0128 readbacks identical.
+  **Every cell the fork's 2ph file writes AND techpack
+  names has now been A/B'ed - the fork-in-the-road from
+  the 0128 findings arrived: remaining suspects are cells
+  the fork NEVER writes.** Re-ranked: 0131 = CSID
+  `CSID_CSI2_RX_IRQ_MASK=0xA0` write (upstream-named
+  `CSI2_RX_IRQ_ERROR_MASK 0x01bfb800`), 0132 = un-skip the
+  `is_lite` early return + write `CSID_IO_PATH_CFG0`
+  (working rear csid0 DOES - biggest live-vs-dead
+  asymmetry), 0133+ = PHY never-written cells
+  (`0x1084/0x108C` common, `0x0E94/0x0EA0/0x0E90/0x0E98`
+  combo, `0x0094/0x00A0/0x0090/0x0098` family A), one per
+  A/B. Gate md5 `543d0b35` break vs `0584d47a` = ORDERING
+  artifact pinned honestly (a plain `rear-verify.sh` call
+  without the S_FMT fix ran first, raising `before` counters
+  `0 -> 11` to `1 -> 12` - DELTAS +11/201098240 B and raw
+  bytes identical, no behavioral change). Build gotcha
+  pinned: `f096e87` `FAP_OFFLINE=1` default + volume HEAD
+  != `9359fc74` after replay = 3 VOID exit-128 builds
+  before `reset --hard` fixed it. Live kos: qcom-camss
+  `83973fa4`, imx615 `7e9c998c`, ov64b `e82325d0`; revert
+  `qcom-camss-0128-live a4fe9798` + chain.**
 - **0130 BUILT+STAGED 2026-12-14: 0125 PREP candidate 5 -
   the LAST source-named cell on the executed-path re-map
   list - INT bank `csiphy_irq_reg_2_3_0[]` :48-58
