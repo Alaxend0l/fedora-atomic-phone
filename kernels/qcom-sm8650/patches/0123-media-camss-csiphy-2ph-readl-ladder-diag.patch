@@ -1,0 +1,58 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0123] media: camss: csiphy-2ph-1-0 lanes_enable readl-after-writel ladder (observational diag)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index ff58c703d..5902bc0c4 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -106,17 +106,30 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 
+ 	settle_cnt = csiphy_settle_cnt_calc(link_freq, csiphy->timer_clk_rate);
+ 
++	/* 0123 observational: readl_relaxed after EVERY
++	 * writel_relaxed in this function (0048-style posted-write
++	 * ladder) - tests hypothesis (c) from probe 0122 (globals
++	 * 0x140/0x144/0x1EC/0x1F4, lane3 CFG2/CFG3 and the
++	 * INTERRUPT bank read 0x0 right after writes). The 0122
++	 * end-of-function dev_info is the readout; readl has no
++	 * hardware side effect.
++	 */
++
+ 	writel_relaxed(0x1, csiphy->base +
+ 		       CAMSS_CSI_PHY_GLBL_T_INIT_CFG0);
++	readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_T_INIT_CFG0);
+ 	writel_relaxed(0x1, csiphy->base +
+ 		       CAMSS_CSI_PHY_T_WAKEUP_CFG0);
++	readl_relaxed(csiphy->base + CAMSS_CSI_PHY_T_WAKEUP_CFG0);
+ 
+ 	val = 0x1;
+ 	val |= lane_mask << 1;
+ 	writel_relaxed(val, csiphy->base + CAMSS_CSI_PHY_GLBL_PWR_CFG);
++	readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_PWR_CFG);
+ 
+ 	val = cfg->combo_mode << 4;
+ 	writel_relaxed(val, csiphy->base + CAMSS_CSI_PHY_GLBL_RESET);
++	readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_RESET);
+ 
+ 	for (i = 0; i <= c->num_data; i++) {
+ 		if (i == c->num_data)
+@@ -126,12 +139,16 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 
+ 		writel_relaxed(0x10, csiphy->base +
+ 			       CAMSS_CSI_PHY_LNn_CFG2(l));
++		readl_relaxed(csiphy->base + CAMSS_CSI_PHY_LNn_CFG2(l));
+ 		writel_relaxed(settle_cnt, csiphy->base +
+ 			       CAMSS_CSI_PHY_LNn_CFG3(l));
++		readl_relaxed(csiphy->base + CAMSS_CSI_PHY_LNn_CFG3(l));
+ 		writel_relaxed(0x3f, csiphy->base +
+ 			       CAMSS_CSI_PHY_INTERRUPT_MASKn(l));
++		readl_relaxed(csiphy->base + CAMSS_CSI_PHY_INTERRUPT_MASKn(l));
+ 		writel_relaxed(0x3f, csiphy->base +
+ 			       CAMSS_CSI_PHY_INTERRUPT_CLEARn(l));
++		readl_relaxed(csiphy->base + CAMSS_CSI_PHY_INTERRUPT_CLEARn(l));
+ 	}
+ 	/* 0122 observational (read-only): name the live 2-phase
+ 	 * enable cells CSIPHY4 ACTUALLY writes - 0121 proved the
