@@ -3356,6 +3356,47 @@ snapshot + reboot.**
   `imx615-0115-live.ko eceb6d44`, `imx615-0114-live.ko
   ce63d867`, `imx615-0113-live.ko 78b43bd3`, phantom
   `d3ae74fa`.
+- **0117 BUILT+STAGED (2026-12-14): mode-row `0x3f80/81
+  0x00,0xa0 -> 0x03,0x84` - FINAL queued 0110-decode-named
+  cell (patch `b31abf8` md5 `5a2c2347`, series `9326364f`
+  70 entries both sides).** Evidence: decoded vendor
+  `imx615_3.pb` writes `reg=0x3F80 vals=0x3,0x84` (bytes
+  0x3F80+0x3F81) in BOTH m0/m1, mode-independent
+  (`20261213-0110-lineage-imx615-pb-decoded-writes.txt:67
+  /:92`); mainline writes `0x00,0xa0` in both mode rows
+  and `init_regs` never writes them. Single cell: ONLY
+  `mode_3264x1856_regs` pair flipped (2448 row keeps
+  `0x00,0xa0`). Hunk diff-generated on the 69-patch
+  replayed volume tree (`index 75af4a1ed..32056e8ce`,
+  `75af4a1ed` = post-0116 blob; diff md5 `4bb4e202`,
+  `APPLY-CHECK-OK` on the 69-patch state, python
+  script-file pattern `/out/fix.py`). Build `1797230548`
+  exit 0, `applied: 0117` line 70/70, source shows
+  exactly one `0x3f80, 0x03` (line 590) with the 2448
+  row `0x00,0xa0` kept (lines 477-478); volume ko
+  `7e9c998ca69db64ae052a67d79a10ca0` fetched hop-verified
+  (volume -> mini-vm -> host -> phone) and staged: live
+  `imx615.ko 7e9c998c`, revert `imx615-0116-live.ko
+  73af1bca` (prior) + `imx615-0115-live.ko eceb6d44` +
+  `imx615-0113-live.ko 78b43bd3`, `qcom-camss 08c1b5c7`
+  (build output identical) + `ov64b e82325d0` unchanged.
+  Pre-build `git reset --hard 9359fc74 + git clean -fdq`
+  applied as pinned (fetch-skip path).
+  **OWNER REBOOT PENDING -> boot 34 run 81: verify disk
+  ko md5 `7e9c998ca69db64ae052a67d79a10ca0` + fresh
+  `uptime -s`, re-scp bus-agnostic `/tmp/ov64b-recover.sh`
+  (`3064cce0`, tmpfs - bus numbers racy), cold-boot `-110`
+  check + bind recovery, ko-authenticity gate FIRST via
+  script-file pattern `/tmp/0116-gate.sh` (sensor
+  `--get-format` after set-format must show `3280x1856`
+  `crop:(0,608)/6560x3712`), rear gate C5 FIRST, then
+  `0113-stream-3280-row-cells.sh` (`d59dfe8a`); readout =
+  CSID4 `cfg0`/`en_vc`/`rx` + raw vs the `+1`/0 B
+  signature. If NEGATIVE, ALL four 0110-decode-named
+  cells (0x0114, 0x3246/47, 0x3F14, 0x3F80/81) are closed
+  and the decode axis is fully mined -> pivot per ADR
+  0005 (Waydroid 0081 re-test / host-side AIDL
+  `v4l2loopback`, C6 auto-rotation via `qcom,qmi-sensors`).**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
