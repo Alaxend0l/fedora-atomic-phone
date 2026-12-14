@@ -1,0 +1,40 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0150] media: camss: csid-gen3 write 0x0 to CSID_CSI2_RX_CFG0/CFG1 (0x200/0x204) pre-reset input cutoff (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+index 005613747..0cf837363 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -405,6 +405,29 @@ static int csid_reset(struct csid_device *csid)
+ 			       csid->base + CSID_BUF_DONE_IRQ_MASK);
+ 		}
+ 
++	/* 0150 named-cell A/B (0150 PREP, 0149 OBS ranked
++	 * #1): techpack writes 0x0 to csi2 cfg0_addr 0x200
++	 * + cfg1_addr 0x204 as 'Input cut off prior to SW
++	 * reset' BEFORE reset_cfg/reset_cmd
++	 * (cam_ife_csid_hw_ver2.c:2716-2719; cell names from
++	 * the 0148 OBS dump of the shipping camera.ko
++	 * cam_ife_csid_lite_780_csi2_reg_info). The fork's
++	 * gen3 :65/:74 CSID_CSI2_RX_CFG0/CFG1 are only ever
++	 * written the decode config (0113 cfg0=0x802b2140),
++	 * NEVER 0x0 pre-reset (no 0x200/0x204 in the LATCH
++	 * map). 0x0-vs-0 readback is WEAK by construction;
++	 * the signal is the signature. Same csid_reset spot
++	 * immediately before RST_CFG/RST_CMD. One cell
++	 * pair = one variable.
++	 */
++	writel(0x0, csid->base + CSID_CSI2_RX_CFG0);
++	writel(0x0, csid->base + CSID_CSI2_RX_CFG1);
++	dev_info(csid->camss->dev,
++		 "CSID%d 0150 CUTOFF(0x200/0x204): wrote 0x0/0x0 read 0x%x/0x%x\n",
++		 csid->id,
++		 readl(csid->base + CSID_CSI2_RX_CFG0),
++		 readl(csid->base + CSID_CSI2_RX_CFG1));
++
+ 	/* preserve registers */
+ 	val = RST_LOCATION | RST_MODE;
+ 	writel(val, csid->base + CSID_RST_CFG);

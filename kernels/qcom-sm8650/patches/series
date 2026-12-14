@@ -97,3 +97,4 @@
 0146-media-camss-csiphy-2ph-0x0000-lane0-rows-A-B.patch
 0147-media-camss-csiphy-2ph-skew-cal-rows-A-B.patch
 0148-media-camss-csid-gen3-0xa4-clear-all-A-B.patch
+0150-media-camss-csid-gen3-0x200-0x204-reset-cutoff-A-B.patch
