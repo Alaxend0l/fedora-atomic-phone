@@ -1,0 +1,34 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0177] media: camss: csid-gen3 per-lens epoch_cfg retest on healed stack
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0173 (run 141) keyed its per-lens EPOCH_IRQ_CFG ternary on
+`port` (the RDI loop var, always 0), writing 0x6bf0000 to
+every CSID - and 0175 (run 148, aef7813) proved that run's
++1/0 outcome rode 0172's broken CFG0 enable, so the per-lens
+rows were NEVER validly tested. 0176 (run 152, 3dce873)
+healed the control (val |= RDI_CFG0_EN, ov64b +11/201098240).
+0177 = re-run the 0159 per-lens table :134-:136 on the
+HEALED stack keyed on csid->id (the PHYSICAL unit): CSID0
+(ov64b) 0x6bf0000, CSID1 (lyt808) 0x2e70000, CSID2 (imx581)
+0x5db0000 at 0x52C + 0x100*rdi, front CSID4 keeps 0x2e70000.
+One logical variable (the epoch value source), replacing the
+0175 constant write.
+
+Gate: ov64b control +11/201098240 B must survive on its OWN
+reference row (0x6bf0000); lyt808/imx581 expected to move
+off +1/0 B if the per-lens epoch spacing is what the failing
+RDIs wait on. Readback via the 0166 label expect 0x06bf0000/
+0x02e70000/0x05db0000 per CSID.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -387,3 +387,3 @@
+-	writel(EPOCH_CFG_REFSTACK,
+-	       csid->base + CSID_RDI_EPOCH_IRQ_CFG(port));
++	writel(EPOCH_CFG_REFSTACK_PERLENS(csid->id) << 16,
++	       csid->base + CSID_RDI_EPOCH_IRQ_CFG(port));
+ 	dev_info(csid->camss->dev,
