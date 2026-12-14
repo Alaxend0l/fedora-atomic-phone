@@ -3457,6 +3457,39 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0121 CLOSED VOID-front #2 (2026-12-14, boot 37, run 84):
+  the DEEPER correction - SM8650 `csiphy_res_sm8650` binds
+  **CSIPHY4 to `csiphy_ops_2ph_1_0`** (`camss-csiphy-2ph-
+  1-0.c:97` lanes_enable, a file with NO 0048/0119/0120/0121
+  hunks), NOT `csiphy_ops_3ph_1_0` as 0118 claimed at
+  `camss.c:3321` (that line is another PHY's entry). 0119
+  AND 0121 both patched the dead 3ph file for the front;
+  0120's "CSIPHY4 takes the gen1 else-branch" reading is
+  also SUPERSEDED (the absent gen2 dev_info just reflects
+  the other file). `evidence/probes/20261214-0121-run84-
+  2ph-binding-findings.md`, raw `998f6f52`, gate `0584d47a`
+  (3rd byte-identical C5 run: ko healthy for the 3ph PHYs).
+  Boot 37 fresh (`up 0 min` + fresh RTC 08:39:49), cold boot
+  clean, ko gate FIRST; site census: 61 `site-34..45/
+  up-pwrdn` hits ALL CSIPHY0/1/2 (08:40:46), CSIPHY4 ZERO -
+  only core anchors (`set_power_legacy` 1-5,
+  `stream_on_legacy` pre/site-10..12, `b0=0xff`); `0121
+  gen1 cells`: no kernel line for any PHY; streaming `+1`/
+  0 B baseline (inert). The ACTUAL front enable writes
+  (2ph file :108-:136): `T_INIT_CFG0(0x1EC)=1`,
+  `T_WAKEUP_CFG0(0x1F4)=1`, `GLBL_PWR_CFG(0x144)=0x1|
+  lane_mask<<1`, `GLBL_RESET(0x140)=combo<<4`, per-lane
+  `CFG2=0x10 CFG3=settle INTERRUPT_MASKn=0x3f CLEARn=0x3f`;
+  0118's techpack-vs-fork cell inventory must be RE-MAPPED
+  against this file (mainline 2ph map 0x140/0x144/0x1EC/
+  0x1F4 vs techpack 0x1000/0x1014/0x108C). `0x108C` stays
+  OPEN-untested on the executed path. Next 0122: readback
+  instrumentation INSIDE `camss-csiphy-2ph-1-0.c` + fresh
+  techpack `cam_csiphy_2_3_0_hwreg.h` diff vs the CORRECT
+  file. Live kos: qcom-camss `8e1bec8b` (live for CSIPHY0/
+  1/2/3/5, inert for CSIPHY4), imx615 `7e9c998c`, ov64b
+  `e82325d0`; revert `qcom-camss-0120-live.ko 54250b8e` +
+  0119 `12647141` + 0118 `08c1b5c7`.**
 - **0121 BUILT+STAGED 2026-12-14: 0119's named cell MOVED to
   the EXECUTED gen1 branch - `csiphy_lanes_enable` else-side
   `writel_relaxed(0x01, ... + 0x8c)` after
@@ -3499,7 +3532,10 @@ snapshot + reboot.**
 - **0120 OBSERVATIONAL - POSITIVE as instrumentation, and
   it CORRECTS the ledger: CSIPHY4 never logs the gen2-cell
   `dev_info`; it executes the `csiphy_lanes_enable` gen1
-  (3ph) else-branch, so 0119's `0x108C=0x01` (gen2 branch
+  (3ph) else-branch [SUPERSEDED by 0121: CSIPHY4 never
+  calls the 3ph lanes_enable at all - it is bound to
+  `csiphy_ops_2ph_1_0`, a different file], so 0119's
+  `0x108C=0x01` (gen2 branch
   only) was DEAD CODE for the front - 0119 NEGATIVE is
   SUPERSEDED (VOID-front, 4th phantom-build-class event;
   the ko itself was authentic - rear C5 exact on it).**
@@ -3592,7 +3628,15 @@ snapshot + reboot.**
   queued.**
 - **0118 OBSERVATIONAL - 6.1 source diff CORRECTS an assumption
   and RE-OPENS the host axis (`evidence/probes/20261214-0118-
-  techpack-source-diff-findings.md`):** the running slot-a 6.1
+  techpack-source-diff-findings.md`): [fork-side file targeting
+  CORRECTED by 0121 - SM8650 `csiphy_res_sm8650` binds CSIPHY4
+  to `csiphy_ops_2ph_1_0`, not `csiphy_ops_3ph_1_0`
+  (`camss.c:3321` misread); the `lane_regs_sm8650`@3ph-1-0.c
+  grid match and the `0x108C`/`0x1014`/`0x102c..0x1054`
+  enable-path cells were drawn from the file CSIPHY4 does NOT
+  execute - techpack-side values stand, fork side must be
+  re-mapped against `camss-csiphy-2ph-1-0.c`:]** the running
+  slot-a 6.1
   stack is the DOWNSTREAM Qualcomm techpack (`camera.ko` md5
   `83f36d51`, `cam_csiphy_core_cfg`/`msm_csid2` naming), not
   the mainline `qcom/camss` also present in the common kernel
