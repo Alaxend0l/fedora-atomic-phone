@@ -3480,6 +3480,34 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0162 A/B - CONCLUSIVE NEG, RDI_CFG0 EXONERATED for lyt808
+  (2026-12-14, run 118, boot 72, series 106, ko `afc6f0a1`/
+  `96683c7a409d`): forcing the NAMED `RDI_CFG0_DT_ID` bits
+  [28:27] = 1 (`dt_id = 1` at :196) on the 0160+0161 base
+  (readback `cleared read cfg0=0x082b2240` + `stream=1 rdi0
+  cfg0=0x882b2240`, BIT(27) on CSID0/1/2) leaves the rear
+  `+1`/0 B signature unmoved** - `reargate.out` md5
+  `65dd9c54` byte-identical to the 0161 run (zero movement
+  on any lens; ov64b control `+11`/201098240 B; journal
+  `16a5c1c9`). **Verified full field table** (EN31/DT_ID
+  28:27/VC 26:22/DT 21:16/dec 12/STB 8/TS 6): vendor
+  lyt808+imx615 `0x02b2240` = DT_ID 0, VC 0, DT 0x2b, dec
+  2, low 0x240 = **BYTE-IDENTICAL to our 0161 configure
+  `0x002b2240`** -> RDI_CFG0 fully exonerated for lyt808;
+  imx581 row delta = DT 0x34 (RAW12 data_type), ov64b tele
+  delta = VC 0x06 (both format/route properties, not free
+  cells). LATCH: DT_ID axis closed; **next ranked #1 =
+  CSID top-IRQ bank (0x09C/0x0A8 unnamed, top-mask 0x2001)
+  + CSIPHY1 cells for lyt808/csid1**; 0163 forced-DT
+  low priority. CSID-instance DT cells verified CLEAN
+  (csid0 acb8000/601, csid1 acba000/603, csid2 acbc000/605
+  vs `csid_res_sm8650`; csid3/4 = `csid_lite0/1` - front
+  imx615 runs on a LITE CSID the vendor never uses).
+  Patch-format pitfall re-pinned: `@@ -193,8 +193,20 @@` -
+  old budget = leading+trailing context (5+3=8), new =
+  5+12+3; a 6 miscount reads `corrupt patch at :31`;
+  `apply --check` on the current container tree gates it.
+  `evidence/probes/20261214-0162-run118-cfg0-dt-id-1-findings.md`
 - **0161 A/B - CONCLUSIVE NEG, axis CLOSED (2026-12-14, run
   117, boot 71, series 105, ko `935ff525`/`f578bc798cd9`):
   setting the UNNAMED `RDI_CFG0` bit9 (`val |= BIT(9)`) on
