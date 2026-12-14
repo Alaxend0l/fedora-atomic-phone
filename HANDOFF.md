@@ -3457,6 +3457,40 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0123 BUILT+STAGED 2026-12-14: 0048-style posted-write
+  ladder INSIDE the executed 2ph `csiphy_lanes_enable` -
+  one `readl_relaxed` (same offset) after EVERY
+  `writel_relaxed` (globals T_INIT 0x1EC/T_WAKEUP 0x1F4/
+  PWR_CFG 0x144/RESET 0x140 + per-lane CFG2/CFG3/
+  INTERRUPT_MASKn/CLEARn; 14 readl sites in the built
+  source). Tests 0122 hypothesis (c) ordering; the 0122
+  end-of-function `0122 2ph` dev_info is the readout -
+  readl has no hardware side effect.** Patch `1001a80`
+  md5 `ae74964f`, series `fd3d4a70` 75 entries; hunk
+  diff-generated on the 74-patch replayed volume tree
+  (parent `318635a26` = 0122, blob `ff58c703d..5902bc0c4`,
+  diff md5 `fe122c8f`, reverse apply-check OK; first
+  attempt assert-failed on two-tab indentation -
+  function-body writes are single-tab). Build
+  `1797235261` exit 0, `applied: 0123` line **75/75**;
+  volume `qcom-camss.ko eff1b6773da3126caf4c184e1d591ba7`,
+  `imx615 7e9c998c` identical. Hop-verified staging;
+  on-disk `qcom-camss eff1b677`, NEW revert
+  `qcom-camss-0122-live.ko 514d4bfe` (chain: 0121
+  `8e1bec8b`, 0120 `54250b8e`, 0119 `12647141`, 0118
+  `08c1b5c7`); `ov64b e82325d0` unchanged. Pre-build
+  volume `reset --hard 9359fc74 + clean -fdq` as pinned.
+  **OWNER REBOOT PENDING -> boot 39 run 86: verify disk
+  `qcom-camss eff1b677` + `up 0 min`, re-scp tmpfs
+  helpers, cold-boot `-110` check, ko gate FIRST, rear
+  gate C5 FIRST, then 0113 stream + `journalctl | grep
+  0122` SEPARATELY. Verdict rule: `CSIPHY4 0122 2ph`
+  globals + `lane3` + INT bank NON-ZERO with the ladder =
+  hypothesis (c) ordering CONFIRMED (fix class trivial:
+  add ordering to the real write path); still 0x0 = (c)
+  REFUTED, (a) self-clearing / (b) unclocked sub-bank
+  remain. Streaming expected unchanged +1/0 B
+  (observational).**
 - **0122 OBSERVATIONAL - POSITIVE as instrumentation
   (2026-12-14, boot 38, run 85): first live readbacks INSIDE
   the executed front enable file + NEW source-named anomaly
