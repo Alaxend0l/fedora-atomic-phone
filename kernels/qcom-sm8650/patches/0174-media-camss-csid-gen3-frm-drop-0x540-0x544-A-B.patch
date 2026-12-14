@@ -1,0 +1,60 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0174] media: camss: csid-gen3 write vendor frm_drop 0x540/0x544 = 0
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0173 (run 141, 5a9c3f2) closed EPOCH_IRQ_CFG including the
+0159 per-lens rows: every named CSID+CSIPHY cell with a
+NON-ZERO reference value has now been A/B'd. The only
+never-written NAMED per-RDI cells left in the
+cam_ife_csid780.h :651-:683 table are the discard-frame
+recovery pair frm_drop0/frm_drop1 (:673-:674 offsets
+0x540/0x544 + 0x100*rdi), whose ver2 driver programs them
+only in error-recovery paths (cam_ife_csid_ver2_reset_
+discard_frame_cfg :705-:714) and the 0159 logs never show a
+non-zero value. 0174 = explicit writel(0x0) to both cells at
+configure with readback (expect 0x00000000): completeness of
+the named map with the reference value before re-ranking to
+the owner-gated DT link-freq mirror and the Waydroid
+host-AIDL route.
+
+Gate: ov64b control +11/201098240 B must survive (0 is the
+reset value, so zero movement is the expected weak outcome).
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -174,4 +174,14 @@
+ #define EPOCH_CFG_REFSTACK_PERLENS(rdi) \
+ 	((rdi) == 0 ? 0x6bful : (rdi) == 2 ? 0x5dbu : 0x2e7u)
+ 
++/* 0174: cam_ife_csid780.h :673-:674 name
++ * frm_drop0/frm_drop1 = 0x540/0x544 (+0x100*rdi),
++ * the LAST never-written NAMED per-RDI cells; ver2
++ * touches them only in discard-frame error recovery
++ * (:705-:714) and 0159 shows no non-zero value ->
++ * write the reference 0 explicitly at configure.
++ */
++#define CSID_RDI_FRM_DROP0(rdi)			(0x540 + 0x100 * (rdi))
++#define CSID_RDI_FRM_DROP1(rdi)			(0x544 + 0x100 * (rdi))
++
+ /* 0168: offline techpack cam_ife_csid780.h :655 names
+@@ -383,10 +393,17 @@
+ 	/* 0171: last named per-RDI write cell -
+ 	 * camif_frame_cfg 0x528 = 0159 reference 0x0.
+ 	 */
+ 	writel(CAMIF_FRAME_CFG_REFSTACK,
+ 	       csid->base + CSID_RDI_CAMIF_FRAME_CFG(port));
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0171 camif-frame-cfg(0x528): read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_CAMIF_FRAME_CFG(port)));
++	writel(0x0, csid->base + CSID_RDI_FRM_DROP0(port));
++	writel(0x0, csid->base + CSID_RDI_FRM_DROP1(port));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0174 frm-drop(0x540/0x544): read 0x%08x/0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_RDI_FRM_DROP0(port)),
++		 readl(csid->base + CSID_RDI_FRM_DROP1(port)));
+ 	/* 0167 read-only vendor debug cells (offline
