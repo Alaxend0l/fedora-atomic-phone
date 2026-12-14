@@ -3457,6 +3457,36 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0138 PREP 2026-12-14: TECHPACK SETTLE READOUT (offline,
+  no phone run) - the 0137 open sub-question answered:
+  the vendor's own 6.1 techpack table ships static
+  `0x19` for all five settle cells
+  (`evidence/probes/20261214-0138-prep-techpack-settle-readout-findings.md`)**.
+  `cam_csiphy_2_3_0_hwreg.h` `csiphy_2ph_v2_3_0_reg[]`
+  (:61, the exact array `cam_csiphy_core.c:1541-1546`
+  "2PHASE Non combo mode reg array selected" picks for
+  SM8650 D-PHY - the 0134 write point) rows :99/:111/
+  :123/:135/:147 = `{0x0E08/0x0008/0x0408/0x0808/0x0C08,
+  0x19, CSIPHY_SETTLE_CNT_LOWER_BYTE}` - agreeing with
+  mainline's tested `lane_regs_sm8650[]` 0x19 (two
+  independent source-named numbers). The techpack's
+  DYNAMIC override (`cam_csiphy_core.c:1563-1565`
+  `settle_time/200000000` from the camx HAL via
+  CAM_SENSOR_INIT, :829/:868/:1721; logged :938-943) is
+  NOT obtainable here: slot a's Fedora 6.1 stack loads
+  `camera.ko` (0118) but nothing issues CAM_SENSOR_INIT,
+  and neither offline mirror carries `sm8650-camera.dtsi`
+  (`find -name '*camera*.dts*'` empty); stock-OxygenOS
+  logcat = heavy owner route, unnecessary. **Updated
+  ranking: 0138 = settle VALUE A/B static 0x19 -> the 5
+  live settle cells (single VALUE variable; offsets/
+  latch proven by 0136/0137; if silent, the ENTIRE settle
+  dimension - offsets AND both source-named values - is
+  closed); 0139+ = 0x0E00-block remainder
+  (non-default-first); family-A queued; 0131b
+  recorded.** No ko/series change: live `06f8dbaf`/
+  `7e9c998c`/`e82325d0`, series `65ebebe2` = 86, revert
+  head `qcom-camss-0136-live c6ed4d96`.
 - **0137 named-cell A/B - NEGATIVE (2026-12-14, boot 52,
   run 98): the COMPUTED `settle_cnt` LATCHES on ALL FOUR
   live DATA-lane settle cells `0x0008/0x0408/0x0808/
