@@ -76,3 +76,4 @@
 0122-media-camss-csiphy-2ph-lanes-enable-diag.patch
 0123-media-camss-csiphy-2ph-readl-ladder-diag.patch
 0124-media-camss-csiphy-2ph-inline-readbacks-diag.patch
+0125-media-camss-csiphy-2ph-0x1014-lane-enable-A-B.patch

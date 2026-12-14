@@ -1,0 +1,35 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0125] media: camss: csiphy-2ph-1-0 write 0x1014 CSIPHY_LANE_ENABLE (techpack named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index a19dfde29..874d95c55 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -137,6 +137,24 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 "CSIPHY%d 0124 post-PWR_CFG(0x144): wrote 0x%x read 0x%x\n",
+ 		 csiphy->id, val, rd);
+ 
++	/* 0125 named-cell A/B (0124 class-(b) RAZ/WI + 0125
++	 * PREP re-map): techpack 2.3.0 csiphy_lane_en_reg_2_3_0
++	 * (0x1014 CSIPHY_LANE_ENABLE) with the techpack encoding
++	 * BIT7 | BIT(pos*2) per enabled lane - the live 6.1
++	 * techpack rear log value was 0xd5 (0118). The fork's
++	 * 0x144 GLBL_PWR_CFG write stays (proven RAZ/WI by 0124,
++	 * inert); the single new variable is the 0x1014 write.
++	 */
++	rd = BIT(7);
++	for (i = 0; i < c->num_data; i++)
++		rd |= BIT(2 * c->data[i].pos);
++	rd |= BIT(2 * CAMSS_CSI_PHY_LN_CLK);
++	writel_relaxed(rd, csiphy->base + 0x1014);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0125 LANE_ENABLE(0x1014): wrote 0x%x read 0x%x\n",
++		 csiphy->id, rd,
++		 readl_relaxed(csiphy->base + 0x1014));
++
+ 	val = cfg->combo_mode << 4;
+ 	writel_relaxed(val, csiphy->base + CAMSS_CSI_PHY_GLBL_RESET);
+ 	rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_RESET);
