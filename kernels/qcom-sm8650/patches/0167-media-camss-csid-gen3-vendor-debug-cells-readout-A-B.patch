@@ -1,0 +1,77 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0167] media: camss: csid-gen3 read-only vendor debug cells 0x520/0x524/0x538/0x53C/0x568
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0166 (run 124) closed EPOCH_IRQ_CFG (0x52C = 0x2e70000 readback
+on every instance, 5th byte-identical zero-movement gate
+21a7d226), so every NAMED per-RDI cell in the offline vendor
+table (cam_ife_csid780.h :651-:663: irq_status 0xEC, cfg0
+0x500, ctrl 0x504, cfg1 0x510, epoch_irq_cfg 0x52C, plus
+0x528 frame_cfg reset-0) has been A/B'd while 094 BUF_DONE /
+07C BIT13 / 0xEC RDIN status stay 0 on CSID1/2 despite the
+identical RX packet status 09C=0x400077 (0163). The same table
+names READ-ONLY debug cells the fork never samples:
+debug_byte_cntr_ping/pong 0x520/0x524, debug_camif_1/0
+0x538/0x53C and debug_halt_status 0x568. 0167 = dump them at
+configure (per port) and inside every ISR (RDI0) - the
+halt-status word should NAME the stuck CAMIF/RDI sub-stage
+on the failing instances. No writel: zero behavior change.
+
+Gate: identical to the 0166 capture (read-only); reargate
+md5 must stay 21a7d226-pattern (ov64b +11/201098240 B).
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -313,9 +313,26 @@
+ 	writel(EPOCH_CFG_REFSTACK, csid->base + CSID_RDI_EPOCH_IRQ_CFG(port));
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0166 epoch-irq-cfg(0x52C): read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_EPOCH_IRQ_CFG(port)));
++	/* 0167 read-only vendor debug cells (offline
++	 * techpack cam_ife_csid780.h :651-:663 per-RDI
++	 * map): debug_byte_cntr_ping/pong 0x520/0x524,
++	 * debug_camif_1/0 0x538/0x53C, debug_halt_status
++	 * 0x568 - the halt word should NAME the stuck
++	 * CAMIF/RDI sub-stage on CSID1/2 (0163-0166
++	 * localized the stall to 094/07C-BIT13/0xEC).
++	 * No writel: zero behavior change.
++	 */
++	dev_info(csid->camss->dev,
++		 "CSID%d 0167 dbg rdi%u: 520=%#08x 524=%#08x 538=%#08x 53C=%#08x 568=%#08x\n",
++		 csid->id, port,
++		 readl(csid->base + 0x520 + 0x100 * port),
++		 readl(csid->base + 0x524 + 0x100 * port),
++		 readl(csid->base + 0x538 + 0x100 * port),
++		 readl(csid->base + 0x53C + 0x100 * port),
++		 readl(csid->base + 0x568 + 0x100 * port));
+ 
+ 	val = 0;
+ 	writel(val, csid->base + CSID_RDI_IRQ_SUBSAMPLE_PERIOD(port));
+ 
+@@ -487,9 +487,22 @@
+ 		 csid->id,
+ 		 readl(csid->base + 0x07C), readl(csid->base + 0x080),
+ 		 readl(csid->base + 0x084), readl(csid->base + 0x088),
+ 		 readl(csid->base + 0x090), readl(csid->base + 0x094),
+ 		 readl(csid->base + 0x098), readl(csid->base + 0x09C),
+ 		 readl(csid->base + 0x0A0), readl(csid->base + 0x0A4),
+ 		 readl(csid->base + 0x0A8), readl(csid->base + 0x0B0));
++	/* 0167 per-ISR sample of the same vendor debug
++	 * cells (RDI0 window): the CSID0(PASS) vs
++	 * CSID1/2(FAIL) halt-status 0x568 delta names
++	 * the stuck sub-stage. Read-only.
++	 */
++	dev_info(csid->camss->dev,
++		 "CSID%d 0167 dbg isr: 520=%#08x 524=%#08x 538=%#08x 53C=%#08x 568=%#08x\n",
++		 csid->id,
++		 readl(csid->base + 0x520),
++		 readl(csid->base + 0x524),
++		 readl(csid->base + 0x538),
++		 readl(csid->base + 0x53C),
++		 readl(csid->base + 0x568));
+ 
+ 	/* Read and clear IRQ status for each enabled RDI channel */
