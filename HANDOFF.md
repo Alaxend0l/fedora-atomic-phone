@@ -3457,6 +3457,53 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0143 named-cell A/B - NEGATIVE (2026-12-14, boot 58,
+  run 104): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
+  lane-1 block (`:72-:76` + `:113-:124` in table order,
+  `:123 0x0408` skipped as 0137/0138-covered) ALL 16
+  cells LATCH (`0143 LANE1: 0x0494=0x7 0x04A0=0x0
+  0x0490=0xf 0x0498=0x8 0x0430=0x0 0x0400=0x8e
+  0x0438=0xfe 0x042C=0x1` + `LANE1b: 0x0434=0xf
+  0x041C=0xa 0x0414=0x60 0x043C=0xb8 0x0404=0xc
+  0x0420=0x0 0x0410=0x52` - 12th LATCH family) yet CSID4
+  stays starved
+  (`evidence/probes/20261214-0143-run104-lane1-0x0400-block-findings.md)`**.
+  Same-visit chain intact (0134 -> ... -> 0141 FAMILY-A
+  -> **0143 LANE1/LANE1b** -> RESET_EXIT 0x02);
+  signature identical `top=1 rx=0 buf_done=0`, `+1`,
+  `raw 0 B`. **Lane-1 0x0400 block CLOSED -> remaining
+  verbatim DEFAULT_PARAMS cells: 0144 = 0x0800 lane-2
+  block (`:77-:81` + `:125-:136`), 0145 = 0x0C00 lane-3
+  (`:82-:86` + `:137-:148`), then SKEW_CAL section
+  (`0xXX94=0xD7`, `0xXX5C/0x60=0xBD/0x64=0x7F`) as a
+  separate named dimension; ko-swap only throughout.**
+  Self-reboot delegation; cold boot clean (both ids, no
+  `-110`, 3rd clean in a row); ko gate `crop:(0,608)/
+  6560x3712` first try; rear control reargate `5e0be0ee`
+  **6th byte-identical occurrence** (98-101 + 103 +
+  104); head-30 pitfall honored. Raw stream `e792e862`/
+  reargate `5e0be0ee`; live qcom-camss `7e2bbb1d`,
+  imx615 `7a91d59e` (unchanged), ov64b `e82325d0`,
+  series `b463f72e` = 92 entries, revert chain head
+  `qcom-camss-0141-live 3d82c084`. No reboot pending.
+- **0143 PREP 2026-12-14: techpack 2ph DEFAULT_PARAMS
+  table FULL MAP (`f1744dc`,
+  `evidence/probes/20261214-0143-prep-techpack-2ph-block-map-findings.md`)**:
+  `csiphy_2ph_v2_3_0_reg[]` names FOUR complete
+  0x400-stride 14-row blocks (0x0E00 clock +
+  0x0000/0x0400/0x0800/0x0C00 lanes); the ledger had
+  reproduced only the 0x0E00 block (0134/0139/0140) +
+  the 0xXX90-0x00A0 sub-families (0141), so the
+  `0xXX00=0x8E/0xXX38=0xFE/0xXX14=0x60/0xXX3C=0xB8`
+  cells at the three data-lane strides are UNEXECUTED
+  verbatim non-default named cells (latch-conclusive
+  per 0133; 0x00-class writability proven by 0126/
+  0137/0138) - the "low-value completion" ranking
+  (0141 findings) is corrected. Row-by-row parity
+  pinned (incl. a self-correction: 0139 wrote
+  `:90 0x0E0C=0xFF` verbatim after all - the draft
+  "define map lacks 0x0E0C" claim retracted against
+  patch 0139's `writel_relaxed(0xFF, ... + 0x0E0C)`).
 - **0142 sensor-side A/B - NEGATIVE (2026-12-14, boot 57,
   run 103): the ONE table cell the 0142 re-audit found
   never written by any probe - vendor `imx615_init_setting`
