@@ -1,0 +1,39 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0131] media: camss: csid-gen3 write CSID_CSI2_RX_IRQ_MASK 0xA0 = 0x01bfb800 (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+index 5d429087d..a30121981 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -355,6 +355,28 @@ static int csid_reset(struct csid_device *csid)
+ 	writel(TOP_IRQ_STATUS_RESET_DONE | TOP_IRQ_BUF_DONE,
+ 	       csid->base + CSID_TOP_IRQ_MASK);
+ 
++	/* 0131 named-cell A/B (0129 PREP CSID candidate 1,
++	 * re-ranked list after 0130 EXHAUSTED the
++	 * executed-path PHY re-map cells): fork gen3 :45
++	 * CSID_CSI2_RX_IRQ_MASK = 0xA0 is NEVER written
++	 * in the RDI path (0110 rx-mask=0x00000000 = HW
++	 * default; 0129 confirmed mainline parity), but
++	 * upstream itself adds the write with the named
++	 * CSI2_RX_IRQ_ERROR_MASK = 0x01bfb800 (sa8775p
++	 * [PATCH 33/45]). Techpack 6.1 writes
++	 * irq_mask_all 0xFFFFFFF to 0xA4 clear at enable
++	 * (cam_ife_csid_hw_ver2.c:5207) and only 0x0 to
++	 * 0xA0 at stop (:5845) - 0x01bfb800 is the sole
++	 * source-named non-zero value for 0xA0. Written
++	 * in csid_reset where techpack touches the RX
++	 * bank; TOP_IRQ_MASK stays 0x2001 (no rx bit),
++	 * so no interrupt-storm risk.
++	 */
++	writel(0x01bfb800, csid->base + CSID_CSI2_RX_IRQ_MASK);
++	dev_info(csid->camss->dev,
++		 "CSID%d 0131 RX_IRQ_MASK(0xA0): wrote 0x01bfb800 read 0x%x\n",
++		 csid->id, readl(csid->base + CSID_CSI2_RX_IRQ_MASK));
++
+ 	for (i = 0; i < MSM_CSID_MAX_SRC_STREAMS; i++)
+ 		if (csid->phy.en_vc & BIT(i)) {
+ 			writel(BIT(BUF_DONE_IRQ_STATUS_RDI_OFFSET + i),

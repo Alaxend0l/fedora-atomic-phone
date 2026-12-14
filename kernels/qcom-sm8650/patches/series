@@ -81,3 +81,4 @@
 0127-media-camss-csiphy-2ph-0x1018-0x101c-t-init-t-wakeup-A-B.patch
 0128-media-camss-csiphy-2ph-0x1000-reset-enter-exit-A-B.patch
 0130-media-camss-csiphy-2ph-0x102c-0x1054-int-bank-A-B.patch
+0131-media-camss-csid-gen3-0xa0-rx-irq-mask-A-B.patch
