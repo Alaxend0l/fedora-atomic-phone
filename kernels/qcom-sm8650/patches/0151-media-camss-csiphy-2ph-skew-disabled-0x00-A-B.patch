@@ -1,0 +1,57 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0151] media: camss: csiphy-2ph write the SKEW_CAL disabled-path value set 0x00 to all 16 cells (named values A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index c8d635730..d974d6e76 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -707,24 +707,24 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 	 * cells inconclusive-by-construction (0140
+ 	 * precedent); one section = one variable.
+ 	 */
+-	writel_relaxed(0xD7, csiphy->base + 0x0094);
++	writel_relaxed(0x00, csiphy->base + 0x0094);
+ 	writel_relaxed(0x00, csiphy->base + 0x005C);
+-	writel_relaxed(0xBD, csiphy->base + 0x0060);
+-	writel_relaxed(0x7F, csiphy->base + 0x0064);
+-	writel_relaxed(0xD7, csiphy->base + 0x0494);
++	writel_relaxed(0x00, csiphy->base + 0x0060);
++	writel_relaxed(0x00, csiphy->base + 0x0064);
++	writel_relaxed(0x00, csiphy->base + 0x0494);
+ 	writel_relaxed(0x00, csiphy->base + 0x045C);
+-	writel_relaxed(0xBD, csiphy->base + 0x0460);
+-	writel_relaxed(0x7F, csiphy->base + 0x0464);
+-	writel_relaxed(0xD7, csiphy->base + 0x0894);
++	writel_relaxed(0x00, csiphy->base + 0x0460);
++	writel_relaxed(0x00, csiphy->base + 0x0464);
++	writel_relaxed(0x00, csiphy->base + 0x0894);
+ 	writel_relaxed(0x00, csiphy->base + 0x085C);
+-	writel_relaxed(0xBD, csiphy->base + 0x0860);
+-	writel_relaxed(0x7F, csiphy->base + 0x0864);
+-	writel_relaxed(0xD7, csiphy->base + 0x0C94);
++	writel_relaxed(0x00, csiphy->base + 0x0860);
++	writel_relaxed(0x00, csiphy->base + 0x0864);
++	writel_relaxed(0x00, csiphy->base + 0x0C94);
+ 	writel_relaxed(0x00, csiphy->base + 0x0C5C);
+-	writel_relaxed(0xBD, csiphy->base + 0x0C60);
+-	writel_relaxed(0x7F, csiphy->base + 0x0C64);
++	writel_relaxed(0x00, csiphy->base + 0x0C60);
++	writel_relaxed(0x00, csiphy->base + 0x0C64);
+ 	dev_info(csiphy->camss->dev,
+-		 "CSIPHY%d 0147 SKEW: 0x0094=0x%x 0x005C=0x%x 0x0060=0x%x 0x0064=0x%x 0x0494=0x%x 0x045C=0x%x 0x0460=0x%x 0x0464=0x%x\n",
++		 "CSIPHY%d 0151 SKEW0: 0x0094=0x%x 0x005C=0x%x 0x0060=0x%x 0x0064=0x%x 0x0494=0x%x 0x045C=0x%x 0x0460=0x%x 0x0464=0x%x\n",
+ 		 csiphy->id,
+ 		 readl_relaxed(csiphy->base + 0x0094),
+ 		 readl_relaxed(csiphy->base + 0x005C),
+@@ -735,7 +735,7 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x0460),
+ 		 readl_relaxed(csiphy->base + 0x0464));
+ 	dev_info(csiphy->camss->dev,
+-		 "CSIPHY%d 0147 SKEWb: 0x0894=0x%x 0x085C=0x%x 0x0860=0x%x 0x0864=0x%x 0x0C94=0x%x 0x0C5C=0x%x 0x0C60=0x%x 0x0C64=0x%x\n",
++		 "CSIPHY%d 0151 SKEW0b: 0x0894=0x%x 0x085C=0x%x 0x0860=0x%x 0x0864=0x%x 0x0C94=0x%x 0x0C5C=0x%x 0x0C60=0x%x 0x0C64=0x%x\n",
+ 		 csiphy->id,
+ 		 readl_relaxed(csiphy->base + 0x0894),
+ 		 readl_relaxed(csiphy->base + 0x085C),
