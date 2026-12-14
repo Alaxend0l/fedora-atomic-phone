@@ -1,0 +1,63 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0164] media: camss: csid-gen3 RUP_AUP_CMD add AUP BIT(0) per RDI (vendor 0x110011 form)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0163 (run 119, boot 73) narrowed the lyt808/imx581 +1/0 B
+signature to the RDI frame-end/BUF_DONE commit stage: the
+failing CSID1/2 reach the EXACT PASS RX packet status
+09C=0x400077 (wire + C-PHY decode work) yet 0x094 BUF_DONE,
+0x07C BIT13 and RDIN_IRQ_STATUS(0) 0xEC RUP_DONE BIT(23)
+stay 0 (CSID0: 0xEC=0x00e11ff8). The 0159 vendor reference
+logs every working CSID session committing
+`rup_aup_mup = 0x110011` for RDI0 = BIT(0)|BIT(4)|BIT(20)
+(AUP|RUP|MUP) while the fork's macro
+CSID_RUP_AUP_RDI(rdi) = (BIT(4)|BIT(20)) << rdi (:34)
+writes 0x10010 - MISSING the AUP BIT(rdi) cell. 0164 adds
+ONE named cell: AUP BIT(0) in the macro so the RDI0 commit
+= 0x110011 and the RDI1 commit = BIT(1)|BIT(5)|BIT(21);
+readback logs the committed reg_update value.
+
+Gate: ov64b control +11/201098240 B unchanged; lyt808/
+imx581/imx615 expected to move off +1/0 B if the AUP commit
+is the frame-end blocker.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -30,6 +30,15 @@
+ #define CSID_IRQ_CMD			0x14
+ #define		IRQ_CMD_CLEAR			BIT(0)
+ 
++/* 0164 named-cell A/B (0163 run 119 localized the stall
++ * to the RDI frame-end commit: CSID1/2 log the PASS RX
++ * status 09C=0x400077 but 0x094/0x07C BIT13/0xEC
++ * RUP_DONE stay 0): the 0159 vendor logs RUP_AUP_CMD
++ * (0x18) commits of rup_aup_mup=0x110011 for RDI0 =
++ * BIT(0) AUP | BIT(4) RUP | BIT(20) MUP, while the fork
++ * writes (BIT(4)|BIT(20)) << rdi = 0x10010 - ONE cell
++ * (AUP BIT(rdi)) missing. Add it; RDI0 -> 0x110011.
++ */
+ #define CSID_RUP_AUP_CMD		0x18
+-#define		CSID_RUP_AUP_RDI(rdi)		((BIT(4) | BIT(20)) << (rdi))
++#define		CSID_RUP_AUP_RDI(rdi)		((BIT(0) | BIT(4) | BIT(20)) << (rdi))
+ 
+@@ -386,8 +386,17 @@
+ {
+ 	if (clear) {
+ 		csid->reg_update &= ~CSID_RUP_AUP_RDI(port_id);
+ 	} else {
+ 		csid->reg_update |= CSID_RUP_AUP_RDI(port_id);
+ 		writel(csid->reg_update, csid->base + CSID_RUP_AUP_CMD);
++		/* 0164 readback: RUP_AUP_CMD is a self-
++		 * clearing commit register, so log the
++		 * accumulated value written (must show
++		 * BIT(0) for an RDI0 commit = 0x110011
++		 * form).
++		 */
++		dev_info(csid->camss->dev,
++			 "CSID%d 0164 rup-aup(0x18): wrote 0x%08x\n",
++			 csid->id, csid->reg_update);
+ 	}
+ }
