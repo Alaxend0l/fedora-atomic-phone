@@ -3480,6 +3480,19 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0180 A/B - CONCLUSIVE NEG, PER-PHY settle CLOSED WITH THE NAMED VENDOR FORMULA
+  (2026-12-14, run 170, boot 98, series 124, ko `e8455d70`/`8650d62ab040`):
+  0179's guessed base replaced by the techpack's NAMED derivation
+  (`cam_csiphy_core.c :1261-1263` `settle_time/200000000`) on the same
+  0159 per-lens settle_times: live readback `0x24` PHY0 / `0x3f` PHY1 /
+  `0x18` PHY2 (`1829b5f6`) - control +11/201098240 B, rears +1/0
+  (reargate `7b0aa69b` = 0178 capture byte-identical). **C-PHY settle
+  dimension CLOSED on the live 3ph path across THREE value families
+  (fork 0x1d/0x1c, guessed 0x03/0x06/0x02, vendor /2e8 0x24/0x3f/0x18).**
+  Next 0181 = vendor `drate_reg_array` C-PHY rate cells at the live
+  :1760-1769 bucket write (fork: PHY0 1200-table, PHY1 2500-table
+  `>1800000000`, PHY2 1500-table).
+  `evidence/probes/20261214-0180-run170-perphy-settle-vendor-formula-findings.md`
 - **0179 A/B - CONCLUSIVE NEG, PER-PHY C-PHY settle CLOSED ON THE LIVE 3ph PATH
   (2026-12-14, run 166, boot 97, series 123, ko `c450bc6e`/`9b848f6e32b9`):
   0178's wrong-file confounder fixed - override at `camss-csiphy-3ph-1-0.c`
