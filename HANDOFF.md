@@ -3429,6 +3429,34 @@ snapshot + reboot.**
   `e82325d0`; revert `imx615-0116-live.ko 73af1bca`,
   `imx615-0115-live.ko eceb6d44`, `imx615-0113-live.ko
   78b43bd3`, phantom `d3ae74fa`.
+- **0120 BUILT+STAGED 2026-12-14: observational `dev_info`
+  naming the fork's LIVE gen2 enable cells (`0118`'s missing
+  half for the `0x1014` candidate - techpack logs
+  `lane_enable 0xd5` for `assign 0x3210`, the fork's computed
+  value never read back live).** Patch `7549308` md5
+  `76ec14bd`, series `40ae23d0` 72 entries; hunk diff-generated
+  on the 71-patch replayed volume tree (parent `2e65bfac6` =
+  0119, blob `17c9ddb2d..6b77f4686`, diff md5 `f654ebd5`,
+  reverse apply-check OK). Build `1797233196` exit 0,
+  `applied: 0120` line **72/72**, source `CSIPHY%d 0120 gen2
+  cells:` @2122; volume `qcom-camss.ko
+  54250b8e5b28dc82224ac30dafcd8037`, `imx615 7e9c998c`
+  identical. Hop-verified staging (md5 match all hops);
+  on-disk `qcom-camss 54250b8e`, revert
+  `qcom-camss-0119-live.ko 12647141` (0119 cell kept:
+  `0x108C=0x01` stays live, 0120 is read-only on top) +
+  `qcom-camss-0118-live.ko 08c1b5c7`; `ov64b e82325d0`
+  unchanged. Pre-build volume `reset --hard 9359fc74 +
+  clean -fdq` as pinned. **OWNER REBOOT PENDING -> boot 36
+  run 83: verify `qcom-camss 54250b8e` + `imx615 7e9c998c` +
+  fresh boot, re-scp tmpfs helpers, cold-boot `-110` check,
+  ko gate FIRST, rear gate C5 FIRST (expect its own `CSIPHY0
+  0120 gen2 cells:` line naming the WORKING C-PHY ctrl5 for
+  reference), then `0113-stream-3280-row-cells.sh`; readout =
+  the 0119 `+1`/0 B signature PLUS `CSIPHY4 0120 gen2 cells:
+  ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
+  against techpack `0xd5` (0110 dmesg:1820) to name the next
+  single-variable A/B.**
 - **0119 CLOSED NEGATIVE (2026-12-14, boot 35, run 82):
   CSIPHY4 gen2 enable `0x108C 0x00 -> 0x01` (techpack 2.3.0
   `csiphy_common_reg_2_3_0` named cell, first host-ko A/B of
