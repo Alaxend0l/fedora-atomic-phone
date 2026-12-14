@@ -1,0 +1,45 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0141] media: camss: csiphy-2ph-1-0 write family-A data-lane block 0x0094/0x00a0/0x0090/0x0098 (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index a2d6e5314..eec8e5084 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -473,6 +473,34 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x0E30),
+ 		 readl_relaxed(csiphy->base + 0x0E20));
+ 
++	/* 0141 named-cell A/B (0141 PREP 3bae3fd):
++	 * family-A data-lane block - techpack
++	 * csiphy_2ph_v2_3_0_reg[] :66-:70 verbatim
++	 * in table order (the 0x0000 stride-block
++	 * mirror of the 0x0E00 pattern 0134
++	 * reproduced): 0x0094=0x00, 0x00A0=0x00,
++	 * 0x0090=0x0F, 0x0098=0x08, then second
++	 * 0x0094=0x07 (techpack mask 0xD1 row -
++	 * plain writel deviation per 0134
++	 * precedent). 0x00-class writability proven
++	 * by 0126/0137/0138 LATCH; 0x0090/0x0098
++	 * non-default => latch conclusive. Family
++	 * = one variable (0134/0139/0140
++	 * precedent).
++	 */
++	writel_relaxed(0x00, csiphy->base + 0x0094);
++	writel_relaxed(0x00, csiphy->base + 0x00A0);
++	writel_relaxed(0x0F, csiphy->base + 0x0090);
++	writel_relaxed(0x08, csiphy->base + 0x0098);
++	writel_relaxed(0x07, csiphy->base + 0x0094);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0141 FAMILY-A: 0x0094=0x%x 0x00A0=0x%x 0x0090=0x%x 0x0098=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0094),
++		 readl_relaxed(csiphy->base + 0x00A0),
++		 readl_relaxed(csiphy->base + 0x0090),
++		 readl_relaxed(csiphy->base + 0x0098));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
