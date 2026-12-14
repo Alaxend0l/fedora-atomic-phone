@@ -12,39 +12,39 @@ steps:
   specs: [systemd, systemd-udev, dbus-broker, kmod, openssh-server, iproute, iputils, procps-ng, util-linux, less, pciutils, usbutils, i2c-tools, dtc, evtest, lm_sensors, linux-firmware-whence, qrtr, rmtfs, tqftpserv, atheros-firmware, iw, wpa_supplicant, dhcpcd]
 kernel_image:
   image: quay.io/fedora/fedora-silverblue:45
-  digest: sha256:96cc142ddf2cdc215c0d589bb4c0c4b94733de32a962a718fd9c20b0953f4fc7
-  pinned: quay.io/fedora/fedora-silverblue@sha256:96cc142ddf2cdc215c0d589bb4c0c4b94733de32a962a718fd9c20b0953f4fc7
-  version: 45.20261120.0
+  digest: sha256:8a2f0cd2dde1879a8d9da928c75783bf5dd4aba8d95c11dbb4b91ca22f4811a5
+  pinned: quay.io/fedora/fedora-silverblue@sha256:8a2f0cd2dde1879a8d9da928c75783bf5dd4aba8d95c11dbb4b91ca22f4811a5
+  version: 45.20261214.0
   packages:
-  - {name: kernel, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-core, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-modules, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-modules-core, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-modules-extra, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-tools, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-tools-libs, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
+  - {name: kernel, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-core, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-modules, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-modules-core, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-modules-extra, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-tools, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-tools-libs, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
 base:
   image: registry.fedoraproject.org/fedora:45
-  digest: sha256:e95f75e5259d232f31d31f80595faf24b6c2da9d2680ef801cf9f8604dd9a98e
-  pinned: registry.fedoraproject.org/fedora@sha256:e95f75e5259d232f31d31f80595faf24b6c2da9d2680ef801cf9f8604dd9a98e
+  digest: sha256:39f697f9b73c464b15200cc4bdd541440724a4c7b9b4322df337a9d6e6f51f91
+  pinned: registry.fedoraproject.org/fedora@sha256:39f697f9b73c464b15200cc4bdd541440724a4c7b9b4322df337a9d6e6f51f91
   version: '45'
   packages:
   - {name: alternatives, evr: 1.33-6.fc45, arch: aarch64, source: chkconfig-1.33-6.fc45.src.rpm}
-  - {name: audit-libs, evr: 4.2.1-2.fc45, arch: aarch64, source: audit-4.2.1-2.fc45.src.rpm}
+  - {name: audit-libs, evr: 4.2.2-2.fc45, arch: aarch64, source: audit-4.2.2-2.fc45.src.rpm}
   - {name: authselect, evr: 1.8.0-1.fc45, arch: aarch64, source: authselect-1.8.0-1.fc45.src.rpm}
   - {name: authselect-libs, evr: 1.8.0-1.fc45, arch: aarch64, source: authselect-1.8.0-1.fc45.src.rpm}
   - {name: bash, evr: 5.3.15-2.fc45, arch: aarch64, source: bash-5.3.15-2.fc45.src.rpm}
   - {name: bzip2, evr: 1.0.8-24.fc45, arch: aarch64, source: bzip2-1.0.8-24.fc45.src.rpm}
   - {name: bzip2-libs, evr: 1.0.8-24.fc45, arch: aarch64, source: bzip2-1.0.8-24.fc45.src.rpm}
-  - {name: ca-certificates, evr: 2026.2.92_v9.0.319-2.fc45, arch: noarch, source: ca-certificates-2026.2.92_v9.0.319-2.fc45.src.rpm}
+  - {name: ca-certificates, evr: 2026.2.94_v10.0.405-1.fc45, arch: noarch, source: ca-certificates-2026.2.94_v10.0.405-1.fc45.src.rpm}
   - {name: coreutils, evr: 9.11-6.fc45, arch: aarch64, source: coreutils-9.11-6.fc45.src.rpm}
   - {name: coreutils-common, evr: 9.11-6.fc45, arch: aarch64, source: coreutils-9.11-6.fc45.src.rpm}
   - {name: cracklib, evr: 2.10.3-2.fc45, arch: aarch64, source: cracklib-2.10.3-2.fc45.src.rpm}
   - {name: crypto-policies, evr: 20260713-2.gitc42da77.fc45, arch: noarch, source: crypto-policies-20260713-2.gitc42da77.fc45.src.rpm}
-  - {name: curl, evr: 8.21.0-9.fc45, arch: aarch64, source: curl-8.21.0-9.fc45.src.rpm}
+  - {name: curl, evr: 8.21.0-13.fc45, arch: aarch64, source: curl-8.21.0-13.fc45.src.rpm}
   - {name: cyrus-sasl-lib, evr: 2.1.28-37.fc45, arch: aarch64, source: cyrus-sasl-2.1.28-37.fc45.src.rpm}
-  - {name: dnf5, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
-  - {name: dnf5-plugins, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
+  - {name: dnf5, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
+  - {name: dnf5-plugins, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
   - {name: elfutils-libelf, evr: 0.197-1.fc45, arch: aarch64, source: elfutils-0.197-1.fc45.src.rpm}
   - {name: elfutils-libs, evr: 0.197-1.fc45, arch: aarch64, source: elfutils-0.197-1.fc45.src.rpm}
   - {name: fedora-gpg-keys, evr: 45-1, arch: noarch, source: fedora-repos-45-1.src.rpm}
@@ -60,7 +60,7 @@ base:
   - {name: gawk, evr: 5.4.1-1.fc45, arch: aarch64, source: gawk-5.4.1-1.fc45.src.rpm}
   - {name: gdbm, evr: '1:1.23-12.fc45', arch: aarch64, source: gdbm-1.23-12.fc45.src.rpm}
   - {name: gdbm-libs, evr: '1:1.23-12.fc45', arch: aarch64, source: gdbm-1.23-12.fc45.src.rpm}
-  - {name: glib2, evr: 2.90.1-1.fc45, arch: aarch64, source: glib2-2.90.1-1.fc45.src.rpm}
+  - {name: glib2, evr: 2.90.2-1.fc45, arch: aarch64, source: glib2-2.90.2-1.fc45.src.rpm}
   - {name: glibc, evr: 2.44-2.fc45, arch: aarch64, source: glibc-2.44-2.fc45.src.rpm}
   - {name: glibc-common, evr: 2.44-2.fc45, arch: aarch64, source: glibc-2.44-2.fc45.src.rpm}
   - {name: glibc-minimal-langpack, evr: 2.44-2.fc45, arch: aarch64, source: glibc-2.44-2.fc45.src.rpm}
@@ -72,13 +72,13 @@ base:
   - {name: gnupg2-gpgconf, evr: 2.4.9-18.fc45, arch: aarch64, source: gnupg2-2.4.9-18.fc45.src.rpm}
   - {name: gnupg2-keyboxd, evr: 2.4.9-18.fc45, arch: aarch64, source: gnupg2-2.4.9-18.fc45.src.rpm}
   - {name: gnupg2-verify, evr: 2.4.9-18.fc45, arch: aarch64, source: gnupg2-2.4.9-18.fc45.src.rpm}
-  - {name: gnutls, evr: 3.8.13-3.fc45, arch: aarch64, source: gnutls-3.8.13-3.fc45.src.rpm}
+  - {name: gnutls, evr: 3.8.14-1.fc45, arch: aarch64, source: gnutls-3.8.14-1.fc45.src.rpm}
   - {name: grep, evr: 3.12-4.fc45, arch: aarch64, source: grep-3.12-4.fc45.src.rpm}
   - {name: gzip, evr: 1.14-4.fc45, arch: aarch64, source: gzip-1.14-4.fc45.src.rpm}
-  - {name: ima-evm-utils-libs, evr: 1.6.2-12.fc45, arch: aarch64, source: ima-evm-utils-1.6.2-12.fc45.src.rpm}
+  - {name: ima-evm-utils-libs, evr: 1.7-1.fc45, arch: aarch64, source: ima-evm-utils-1.7-1.fc45.src.rpm}
   - {name: json-c, evr: 0.18-9.fc45, arch: aarch64, source: json-c-0.18-9.fc45.src.rpm}
   - {name: keyutils-libs, evr: 1.6.3-8.fc45, arch: aarch64, source: keyutils-1.6.3-8.fc45.src.rpm}
-  - {name: krb5-libs, evr: 1.22.2-11.fc45, arch: aarch64, source: krb5-1.22.2-11.fc45.src.rpm}
+  - {name: krb5-libs, evr: 1.22.3-1.fc45, arch: aarch64, source: krb5-1.22.3-1.fc45.src.rpm}
   - {name: libacl, evr: 2.4.0-2.fc45, arch: aarch64, source: acl-2.4.0-2.fc45.src.rpm}
   - {name: libarchive, evr: 3.8.9-2.fc45, arch: aarch64, source: libarchive-3.8.9-2.fc45.src.rpm}
   - {name: libassuan, evr: 2.5.7-6.fc45, arch: aarch64, source: libassuan-2.5.7-6.fc45.src.rpm}
@@ -86,12 +86,12 @@ base:
   - {name: libblkid, evr: 2.42.4-1.fc45, arch: aarch64, source: util-linux-2.42.4-1.fc45.src.rpm}
   - {name: libbrotli, evr: 1.2.1-1.fc45, arch: aarch64, source: brotli-1.2.1-1.fc45.src.rpm}
   - {name: libcap, evr: 2.78-2.fc45, arch: aarch64, source: libcap-2.78-2.fc45.src.rpm}
-  - {name: libcap-ng, evr: 0.9.6-1.fc45, arch: aarch64, source: libcap-ng-0.9.6-1.fc45.src.rpm}
+  - {name: libcap-ng, evr: 1.0-1.fc45, arch: aarch64, source: libcap-ng-1.0-1.fc45.src.rpm}
   - {name: libcbor, evr: 0.14.0-3.fc45, arch: aarch64, source: libcbor-0.14.0-3.fc45.src.rpm}
   - {name: libcom_err, evr: 1.47.4-2.fc45, arch: aarch64, source: e2fsprogs-1.47.4-2.fc45.src.rpm}
-  - {name: libcurl, evr: 8.21.0-9.fc45, arch: aarch64, source: curl-8.21.0-9.fc45.src.rpm}
-  - {name: libdnf5, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
-  - {name: libdnf5-cli, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
+  - {name: libcurl, evr: 8.21.0-13.fc45, arch: aarch64, source: curl-8.21.0-13.fc45.src.rpm}
+  - {name: libdnf5, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
+  - {name: libdnf5-cli, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
   - {name: libeconf, evr: 0.7.9-4.fc45, arch: aarch64, source: libeconf-0.7.9-4.fc45.src.rpm}
   - {name: libevent, evr: 2.1.13-1.fc45, arch: aarch64, source: libevent-2.1.13-1.fc45.src.rpm}
   - {name: libffi, evr: 3.5.2-3.fc45, arch: aarch64, source: libffi-3.5.2-3.fc45.src.rpm}
@@ -110,7 +110,7 @@ base:
   - {name: libnsl2, evr: 2.0.1-6.fc45, arch: aarch64, source: libnsl2-2.0.1-6.fc45.src.rpm}
   - {name: libpsl, evr: 0.23.1-1.fc45, arch: aarch64, source: libpsl-0.23.1-1.fc45.src.rpm}
   - {name: libpwquality, evr: 1.4.5-18.fc45, arch: aarch64, source: libpwquality-1.4.5-18.fc45.src.rpm}
-  - {name: librepo, evr: 1.22.0-1.fc45, arch: aarch64, source: librepo-1.22.0-1.fc45.src.rpm}
+  - {name: librepo, evr: 1.22.1-1.fc45, arch: aarch64, source: librepo-1.22.1-1.fc45.src.rpm}
   - {name: libselinux, evr: 3.11-5.fc45, arch: aarch64, source: libselinux-3.11-5.fc45.src.rpm}
   - {name: libsemanage, evr: 3.11-4.fc45, arch: aarch64, source: libsemanage-3.11-4.fc45.src.rpm}
   - {name: libsepol, evr: 3.11-2.fc45, arch: aarch64, source: libsepol-3.11-2.fc45.src.rpm}
@@ -120,7 +120,7 @@ base:
   - {name: libssh-config, evr: 0.12.2-1.fc45, arch: noarch, source: libssh-0.12.2-1.fc45.src.rpm}
   - {name: libstdc++, evr: 16.2.1-3.fc45, arch: aarch64, source: gcc-16.2.1-3.fc45.src.rpm}
   - {name: libtasn1, evr: 4.21.0-2.fc45, arch: aarch64, source: libtasn1-4.21.0-2.fc45.src.rpm}
-  - {name: libtirpc, evr: 1.3.8-0.fc45, arch: aarch64, source: libtirpc-1.3.8-0.fc45.src.rpm}
+  - {name: libtirpc, evr: 1.3.8-0.rc1.fc45, arch: aarch64, source: libtirpc-1.3.8-0.rc1.fc45.src.rpm}
   - {name: libtool-ltdl, evr: 2.5.4-11.fc45, arch: aarch64, source: libtool-2.5.4-11.fc45.src.rpm}
   - {name: libunistring, evr: 1.1-12.fc45, arch: aarch64, source: libunistring-1.1-12.fc45.src.rpm}
   - {name: libusb1, evr: 1.0.30-2.fc45, arch: aarch64, source: libusb1-1.0.30-2.fc45.src.rpm}
@@ -129,7 +129,7 @@ base:
   - {name: libxcrypt, evr: 4.5.2-4.fc45, arch: aarch64, source: libxcrypt-4.5.2-4.fc45.src.rpm}
   - {name: libxml2, evr: 2.15.4-1.fc45, arch: aarch64, source: libxml2-2.15.4-1.fc45.src.rpm}
   - {name: libyaml, evr: 0.2.5-19.fc45, arch: aarch64, source: libyaml-0.2.5-19.fc45.src.rpm}
-  - {name: libzstd, evr: 1.5.7-6.fc45, arch: aarch64, source: zstd-1.5.7-6.fc45.src.rpm}
+  - {name: libzstd, evr: 1.6.0-1.fc45, arch: aarch64, source: zstd-1.6.0-1.fc45.src.rpm}
   - {name: lua-libs, evr: 5.5.1-2.fc45, arch: aarch64, source: lua-5.5.1-2.fc45.src.rpm}
   - {name: lz4-libs, evr: 1.10.0-5.fc45, arch: aarch64, source: lz4-1.10.0-5.fc45.src.rpm}
   - {name: mpfr, evr: 4.2.2-4.fc45, arch: aarch64, source: mpfr-4.2.2-4.fc45.src.rpm}
@@ -140,7 +140,7 @@ base:
   - {name: ngtcp2-crypto-ossl, evr: 1.22.1-3.fc45, arch: aarch64, source: ngtcp2-1.22.1-3.fc45.src.rpm}
   - {name: npth, evr: 1.8-5.fc45, arch: aarch64, source: npth-1.8-5.fc45.src.rpm}
   - {name: openldap, evr: 2.6.16-1.fc45, arch: aarch64, source: openldap-2.6.16-1.fc45.src.rpm}
-  - {name: openssl-libs, evr: '1:4.0.3-1.fc45', arch: aarch64, source: openssl-4.0.3-1.fc45.src.rpm}
+  - {name: openssl-libs, evr: '1:4.0.4-1.fc45', arch: aarch64, source: openssl-4.0.4-1.fc45.src.rpm}
   - {name: p11-kit, evr: 0.26.6-1.fc45, arch: aarch64, source: p11-kit-0.26.6-1.fc45.src.rpm}
   - {name: p11-kit-trust, evr: 0.26.6-1.fc45, arch: aarch64, source: p11-kit-0.26.6-1.fc45.src.rpm}
   - {name: pam, evr: 1.7.2-4.fc45, arch: aarch64, source: pam-1.7.2-4.fc45.src.rpm}
@@ -150,47 +150,47 @@ base:
   - {name: popt, evr: 1.19-11.fc45, arch: aarch64, source: popt-1.19-11.fc45.src.rpm}
   - {name: publicsuffix-list-dafsa, evr: 20260624-2.fc45, arch: noarch, source: publicsuffix-list-20260624-2.fc45.src.rpm}
   - {name: readline, evr: 8.3-6.fc45, arch: aarch64, source: readline-8.3-6.fc45.src.rpm}
-  - {name: redhat-systemd-presets, evr: 102-3.fc45, arch: noarch, source: redhat-systemd-presets-102-3.fc45.src.rpm}
-  - {name: redhat-systemd-presets-common, evr: 102-3.fc45, arch: noarch, source: redhat-systemd-presets-102-3.fc45.src.rpm}
+  - {name: redhat-systemd-presets, evr: 102-4.fc45, arch: noarch, source: redhat-systemd-presets-102-4.fc45.src.rpm}
+  - {name: redhat-systemd-presets-common, evr: 102-4.fc45, arch: noarch, source: redhat-systemd-presets-102-4.fc45.src.rpm}
   - {name: rootfiles, evr: 9.0-8.fc45, arch: noarch, source: rootfiles-9.0-8.fc45.src.rpm}
   - {name: rpm, evr: 6.1.0-1.fc45, arch: aarch64, source: rpm-6.1.0-1.fc45.src.rpm}
   - {name: rpm-build-libs, evr: 6.1.0-1.fc45, arch: aarch64, source: rpm-6.1.0-1.fc45.src.rpm}
   - {name: rpm-libs, evr: 6.1.0-1.fc45, arch: aarch64, source: rpm-6.1.0-1.fc45.src.rpm}
-  - {name: rpm-sequoia, evr: 1.10.3-1.fc45, arch: aarch64, source: rust-rpm-sequoia-1.10.3-1.fc45.src.rpm}
+  - {name: rpm-sequoia, evr: 1.10.3-2.fc45, arch: aarch64, source: rust-rpm-sequoia-1.10.3-2.fc45.src.rpm}
   - {name: rpm-sign-libs, evr: 6.1.0-1.fc45, arch: aarch64, source: rpm-6.1.0-1.fc45.src.rpm}
   - {name: sdbus-cpp, evr: 2.3.1-3.fc45, arch: aarch64, source: sdbus-cpp-2.3.1-3.fc45.src.rpm}
   - {name: sed, evr: 4.10-2.fc45, arch: aarch64, source: sed-4.10-2.fc45.src.rpm}
   - {name: setup, evr: 2.15.1-2.fc45, arch: noarch, source: setup-2.15.1-2.fc45.src.rpm}
   - {name: shadow-utils, evr: '2:4.20.0-2.fc45', arch: aarch64, source: shadow-utils-4.20.0-2.fc45.src.rpm}
-  - {name: sqlite-libs, evr: 3.53.4-1.fc45, arch: aarch64, source: sqlite-3.53.4-1.fc45.src.rpm}
+  - {name: sqlite-libs, evr: 3.54.1-2.fc45, arch: aarch64, source: sqlite-3.54.1-2.fc45.src.rpm}
   - {name: sudo, evr: 1.9.17-18.p2.fc45, arch: aarch64, source: sudo-1.9.17-18.p2.fc45.src.rpm}
-  - {name: systemd-libs, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-standalone-sysusers, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
+  - {name: systemd-libs, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-standalone-sysusers, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
   - {name: tar, evr: '2:1.35-10.fc45', arch: aarch64, source: tar-1.35-10.fc45.src.rpm}
-  - {name: tpm2-tss, evr: 4.2.2-1.fc45, arch: aarch64, source: tpm2-tss-4.2.2-1.fc45.src.rpm}
+  - {name: tpm2-tss, evr: 4.2.3-1.fc45, arch: aarch64, source: tpm2-tss-4.2.3-1.fc45.src.rpm}
   - {name: tzdata, evr: 2026f-1.fc45, arch: noarch, source: tzdata-2026f-1.fc45.src.rpm}
   - {name: util-linux-core, evr: 2.42.4-1.fc45, arch: aarch64, source: util-linux-2.42.4-1.fc45.src.rpm}
-  - {name: vim-data, evr: '2:9.2.1302-2.fc45', arch: noarch, source: vim-9.2.1302-2.fc45.src.rpm}
-  - {name: vim-minimal, evr: '2:9.2.1302-2.fc45', arch: aarch64, source: vim-9.2.1302-2.fc45.src.rpm}
+  - {name: vim-data, evr: '2:9.2.1514-1.fc45', arch: noarch, source: vim-9.2.1514-1.fc45.src.rpm}
+  - {name: vim-minimal, evr: '2:9.2.1514-1.fc45', arch: aarch64, source: vim-9.2.1514-1.fc45.src.rpm}
   - {name: xz, evr: '1:5.8.3-2.fc45', arch: aarch64, source: xz-5.8.3-2.fc45.src.rpm}
   - {name: xz-libs, evr: '1:5.8.3-2.fc45', arch: aarch64, source: xz-5.8.3-2.fc45.src.rpm}
   - {name: zchunk-libs, evr: 1.5.5-1.fc45, arch: aarch64, source: zchunk-1.5.5-1.fc45.src.rpm}
   - {name: zlib-ng-compat, evr: 2.3.3-6.fc45, arch: aarch64, source: zlib-ng-2.3.3-6.fc45.src.rpm}
-  - {name: zstd, evr: 1.5.7-6.fc45, arch: aarch64, source: zstd-1.5.7-6.fc45.src.rpm}
+  - {name: zstd, evr: 1.6.0-1.fc45, arch: aarch64, source: zstd-1.6.0-1.fc45.src.rpm}
 packages:
-- {name: atheros-firmware, evr: 20261019-1.fc45, arch: noarch, repo: updates, source: linux-firmware-20261019-1.fc45.src.rpm, checksum: 'sha256:b4d6966b38888ec7c3a601b427bfe0680932387d7ab21261d6f51b343c8f8852', size: 49613304, location: Packages/a/atheros-firmware-20261019-1.fc45.noarch.rpm}
-- {name: cryptsetup-libs, evr: 2.8.8-1.fc45, arch: aarch64, repo: fedora, source: cryptsetup-2.8.8-1.fc45.src.rpm, checksum: 'sha256:d7a6ddfb8690b13d57839ea6c8e02392a2c1360bc148be855725160a53ddaaa6', size: 618068, location: Packages/c/cryptsetup-libs-2.8.8-1.fc45.aarch64.rpm}
+- {name: atheros-firmware, evr: 20261124-1.fc45, arch: noarch, repo: updates, source: linux-firmware-20261124-1.fc45.src.rpm, checksum: 'sha256:be0c1a6c944949564c3adf6917723a9c81303bb78ebf01c9fb7981250c018f74', size: 51636261, location: Packages/a/atheros-firmware-20261124-1.fc45.noarch.rpm}
+- {name: cryptsetup-libs, evr: 2.8.9-1.fc45, arch: aarch64, repo: updates, source: cryptsetup-2.8.9-1.fc45.src.rpm, checksum: 'sha256:1650d6e3fee0d017755c377c866a81caf2f1c9de80c8876c964885a63de753f7', size: 637601, location: Packages/c/cryptsetup-libs-2.8.9-1.fc45.aarch64.rpm}
 - {name: dbus-broker, evr: 37-9.fc45, arch: aarch64, repo: fedora, source: dbus-broker-37-9.fc45.src.rpm, checksum: 'sha256:4c86f3fb4bec23b32566ceb0e96850cbb50605d9a32ebfb33880d7aaf136d882', size: 171200, location: Packages/d/dbus-broker-37-9.fc45.aarch64.rpm}
-- {name: dbus-common, evr: '1:1.16.4-2.fc45', arch: noarch, repo: updates, source: dbus-1.16.4-2.fc45.src.rpm, checksum: 'sha256:032c2b4e076d9df061cadefd1e5bee596d8ccb2d2629759a7e8088d76a35270e', size: 14944, location: Packages/d/dbus-common-1.16.4-2.fc45.noarch.rpm}
-- {name: dbus-libs, evr: '1:1.16.4-2.fc45', arch: aarch64, repo: updates, source: dbus-1.16.4-2.fc45.src.rpm, checksum: 'sha256:8d13bfd51384b3aa860bd854702bb45c795db04066e10b4d1170c1ae360a3a0b', size: 149967, location: Packages/d/dbus-libs-1.16.4-2.fc45.aarch64.rpm}
+- {name: dbus-common, evr: '1:1.16.6-1.fc45', arch: noarch, repo: updates, source: dbus-1.16.6-1.fc45.src.rpm, checksum: 'sha256:7f9bb7281dc5b77de499e6daca94fdf85f12dfdd28654a3d6e8c91e2eef2e1f5', size: 15005, location: Packages/d/dbus-common-1.16.6-1.fc45.noarch.rpm}
+- {name: dbus-libs, evr: '1:1.16.6-1.fc45', arch: aarch64, repo: updates, source: dbus-1.16.6-1.fc45.src.rpm, checksum: 'sha256:65d74df0ef11421b6958f0cb4f08537f6e4d8cb5412bb44f152441bfa0bb1580', size: 150175, location: Packages/d/dbus-libs-1.16.6-1.fc45.aarch64.rpm}
 - {name: device-mapper, evr: 1.02.217-2.fc45, arch: aarch64, repo: fedora, source: lvm2-2.03.43-2.fc45.src.rpm, checksum: 'sha256:26c1cb11baf5842da2a2a21bce5de9a258674a4dab22cdea43ba2e1f2d2708ea', size: 149461, location: Packages/d/device-mapper-1.02.217-2.fc45.aarch64.rpm}
 - {name: device-mapper-libs, evr: 1.02.217-2.fc45, arch: aarch64, repo: fedora, source: lvm2-2.03.43-2.fc45.src.rpm, checksum: 'sha256:4b6299c52015de9fd930bfce6163aa26a67c98676a076b7046f4c227420633b7', size: 192786, location: Packages/d/device-mapper-libs-1.02.217-2.fc45.aarch64.rpm}
 - {name: dhcpcd, evr: 10.5.2-2.fc45, arch: aarch64, repo: updates, source: dhcpcd-10.5.2-2.fc45.src.rpm, checksum: 'sha256:0d9dbefa94e05a7730a908d91352cec548c7d0d11350f03b770f63490dfb4c3f', size: 244012, location: Packages/d/dhcpcd-10.5.2-2.fc45.aarch64.rpm}
 - {name: dtc, evr: 1.8.1-6.fc45, arch: aarch64, repo: fedora, source: dtc-1.8.1-6.fc45.src.rpm, checksum: 'sha256:4319a9c889958099510df5dd4607838b66a1b81b3bd13a765c6c9979ccb9f9f7', size: 108940, location: Packages/d/dtc-1.8.1-6.fc45.aarch64.rpm}
 - {name: evtest, evr: 1.36-3.fc45, arch: aarch64, repo: fedora, source: evtest-1.36-3.fc45.src.rpm, checksum: 'sha256:0e3f1b0fa4c80ae849aa1ad0f32f33b0e5baddaa1e5e79986a327053e0b26ae4', size: 30997, location: Packages/e/evtest-1.36-3.fc45.aarch64.rpm}
-- {name: expat, evr: 2.9.0-1.fc45, arch: aarch64, repo: updates, source: expat-2.9.0-1.fc45.src.rpm, checksum: 'sha256:e7a2351a83528a7363ca52056750ef6723f0960d1afddba93509a97986e83d8b', size: 134068, location: Packages/e/expat-2.9.0-1.fc45.aarch64.rpm}
+- {name: expat, evr: 2.11.0-1.fc45, arch: aarch64, repo: updates, source: expat-2.11.0-1.fc45.src.rpm, checksum: 'sha256:c545df719e60adc4df70f1d12765416da19275c345d50e8a20a80ae4aa8a637d', size: 142474, location: Packages/e/expat-2.11.0-1.fc45.aarch64.rpm}
 - {name: groff-base, evr: 1.24.1-2.fc45, arch: aarch64, repo: fedora, source: groff-1.24.1-2.fc45.src.rpm, checksum: 'sha256:1f8cbbacd78eedb9f031b667eb1df024b0afc38f8f7fc21bda39b5440ce0d144', size: 1236933, location: Packages/g/groff-base-1.24.1-2.fc45.aarch64.rpm}
-- {name: hwdata, evr: 0.413-1.fc45, arch: noarch, repo: updates, source: hwdata-0.413-1.fc45.src.rpm, checksum: 'sha256:0e6c276ada173f33eefb4fae72af46198abd2197d1898362afdf1e2998ea1d5d', size: 1804695, location: Packages/h/hwdata-0.413-1.fc45.noarch.rpm}
+- {name: hwdata, evr: 0.414-1.fc45, arch: noarch, repo: updates, source: hwdata-0.414-1.fc45.src.rpm, checksum: 'sha256:c6f49c39e805895e9fcdb00f6f25848c7e671c72eb4d92be5dfcfeeec3c9acc4', size: 1810273, location: Packages/h/hwdata-0.414-1.fc45.noarch.rpm}
 - {name: i2c-tools, evr: 4.4-7.fc45, arch: aarch64, repo: fedora, source: i2c-tools-4.4-7.fc45.src.rpm, checksum: 'sha256:87751a665a3c00b3d72d7e25e3d8a32ce755725f601679bcba8ce39c7e4f3f54', size: 73644, location: Packages/i/i2c-tools-4.4-7.fc45.aarch64.rpm}
 - {name: iproute, evr: 7.0.0-2.fc45, arch: aarch64, repo: fedora, source: iproute-7.0.0-2.fc45.src.rpm, checksum: 'sha256:5ba15ced76fc58dfb6bc9d79f09edc6b6ddf91d218783eec375334c4d899acd1', size: 910132, location: Packages/i/iproute-7.0.0-2.fc45.aarch64.rpm}
 - {name: iputils, evr: 20250605-3.fc45, arch: aarch64, repo: fedora, source: iputils-20250605-3.fc45.src.rpm, checksum: 'sha256:ea4950c1342df77febab9f066dc5c375f84d5d7b12551bba200f4ca90636d127', size: 215543, location: Packages/i/iputils-20250605-3.fc45.aarch64.rpm}
@@ -207,13 +207,13 @@ packages:
 - {name: libnl3, evr: 3.12.0-4.fc45, arch: aarch64, repo: fedora, source: libnl3-3.12.0-4.fc45.src.rpm, checksum: 'sha256:a2572e342d5869e1becaa9233debcfbc801bd058d577d0625217aad2555c2e15', size: 365622, location: Packages/l/libnl3-3.12.0-4.fc45.aarch64.rpm}
 - {name: libpkgconf, evr: 2.5.1-2.fc45, arch: aarch64, repo: fedora, source: pkgconf-2.5.1-2.fc45.src.rpm, checksum: 'sha256:8b55cd866a9779d02c7c424f569067947233ffa97c3840d08fb537ccea52beaf', size: 41675, location: Packages/l/libpkgconf-2.5.1-2.fc45.aarch64.rpm}
 - {name: libseccomp, evr: 2.6.1-3.fc45, arch: aarch64, repo: fedora, source: libseccomp-2.6.1-3.fc45.src.rpm, checksum: 'sha256:b7ee7dcd77ca1b324dbc47943c355f01293766063466cdfa2d94fbb81a5796d6', size: 77319, location: Packages/l/libseccomp-2.6.1-3.fc45.aarch64.rpm}
-- {name: linux-firmware-whence, evr: 20261019-1.fc45, arch: noarch, repo: updates, source: linux-firmware-20261019-1.fc45.src.rpm, checksum: 'sha256:6382277d718e817d3e6a4974b631a285cb1f7269714c98981c1cd7702d2bad5d', size: 78354, location: Packages/l/linux-firmware-whence-20261019-1.fc45.noarch.rpm}
+- {name: linux-firmware-whence, evr: 20261124-1.fc45, arch: noarch, repo: updates, source: linux-firmware-20261124-1.fc45.src.rpm, checksum: 'sha256:763b798792f6b91d997415f4c661c0bd491505ad301958ba53b896d4e3ae5507', size: 84956, location: Packages/l/linux-firmware-whence-20261124-1.fc45.noarch.rpm}
 - {name: lm_sensors, evr: 3.6.0-25.fc45, arch: aarch64, repo: fedora, source: lm_sensors-3.6.0-25.fc45.src.rpm, checksum: 'sha256:52c66d6dc7a993b861e7cc0e1e087138f15ded7a9bd23ae98bb3c8618f89e81d', size: 131723, location: Packages/l/lm_sensors-3.6.0-25.fc45.aarch64.rpm}
 - {name: lm_sensors-libs, evr: 3.6.0-25.fc45, arch: aarch64, repo: fedora, source: lm_sensors-3.6.0-25.fc45.src.rpm, checksum: 'sha256:232122507fe722a54bc47ce782d32a2f1c31f6c5f6467c20957eaf2a8c57bf45', size: 41570, location: Packages/l/lm_sensors-libs-3.6.0-25.fc45.aarch64.rpm}
 - {name: mpdecimal, evr: 4.0.1-4.fc45, arch: aarch64, repo: fedora, source: mpdecimal-4.0.1-4.fc45.src.rpm, checksum: 'sha256:96f533428ddbcbeac929a51d889f751c68715d0e3b6798ea16d2c9c600286924', size: 97718, location: Packages/m/mpdecimal-4.0.1-4.fc45.aarch64.rpm}
 - {name: ncurses, evr: 6.6-3.fc45, arch: aarch64, repo: fedora, source: ncurses-6.6-3.fc45.src.rpm, checksum: 'sha256:cc68fa842cbb6f0fdd288ebf8aa59a58c40f3b0766bf07c8d7d3ffea7f551cf2', size: 439076, location: Packages/n/ncurses-6.6-3.fc45.aarch64.rpm}
-- {name: openssh, evr: 10.5p1-1.fc45, arch: aarch64, repo: fedora, source: openssh-10.5p1-1.fc45.src.rpm, checksum: 'sha256:dc19037233f0bf55f4e903f7c51d600123c4c88642ae417cfb8c15bb4f63147a', size: 380529, location: Packages/o/openssh-10.5p1-1.fc45.aarch64.rpm}
-- {name: openssh-server, evr: 10.5p1-1.fc45, arch: aarch64, repo: fedora, source: openssh-10.5p1-1.fc45.src.rpm, checksum: 'sha256:9875968b35918d493cb81be0cb004a93c80a2424ada8ea8dc36aa0e5fac6c5b5', size: 649232, location: Packages/o/openssh-server-10.5p1-1.fc45.aarch64.rpm}
+- {name: openssh, evr: 10.6p1-1.fc45, arch: aarch64, repo: updates, source: openssh-10.6p1-1.fc45.src.rpm, checksum: 'sha256:f969ff15d3693d67ebcc66a6f694c3acde5fd10d98115d7117e2c570a4b18863', size: 383086, location: Packages/o/openssh-10.6p1-1.fc45.aarch64.rpm}
+- {name: openssh-server, evr: 10.6p1-1.fc45, arch: aarch64, repo: updates, source: openssh-10.6p1-1.fc45.src.rpm, checksum: 'sha256:b090df41951a0ab797d9eb064e3534de47a6eb19c2e0044668358924d0d59ca9', size: 652700, location: Packages/o/openssh-server-10.6p1-1.fc45.aarch64.rpm}
 - {name: pciutils, evr: 3.15.0-2.fc45, arch: aarch64, repo: fedora, source: pciutils-3.15.0-2.fc45.src.rpm, checksum: 'sha256:5e1c59a748b6324fb3a7674c3129b59033b244e54dde518d2d61832b94aa5841', size: 127862, location: Packages/p/pciutils-3.15.0-2.fc45.aarch64.rpm}
 - {name: pciutils-libs, evr: 3.15.0-2.fc45, arch: aarch64, repo: fedora, source: pciutils-3.15.0-2.fc45.src.rpm, checksum: 'sha256:8dc91dccfa0260979a469b74ce06e850ecb0f450f80615325019a3e554ee51e3', size: 51120, location: Packages/p/pciutils-libs-3.15.0-2.fc45.aarch64.rpm}
 - {name: perl-AutoLoader, evr: 5.74-527.fc45, arch: noarch, repo: fedora, source: perl-5.44.0-527.fc45.src.rpm, checksum: 'sha256:f9bca2ebc10c6178c714b98a7ef1e05017d096486dad5d84f0252a5fff329b5b', size: 21437, location: Packages/p/perl-AutoLoader-5.74-527.fc45.noarch.rpm}
@@ -266,7 +266,7 @@ packages:
 - {name: perl-constant, evr: 1.33-528.fc45, arch: noarch, repo: fedora, source: perl-constant-1.33-528.fc45.src.rpm, checksum: 'sha256:180093f94bf21f3fdae36a49946642570cde7c602a94753f4e4546e2bf49175a', size: 23272, location: Packages/p/perl-constant-1.33-528.fc45.noarch.rpm}
 - {name: perl-if, evr: 0.61.000-527.fc45, arch: noarch, repo: fedora, source: perl-5.44.0-527.fc45.src.rpm, checksum: 'sha256:92cd44f065e5264c37b10ceb358c10da46b6471ed0469becd316091ca6284276', size: 14012, location: Packages/p/perl-if-0.61.000-527.fc45.noarch.rpm}
 - {name: perl-interpreter, evr: '4:5.44.0-527.fc45', arch: aarch64, repo: fedora, source: perl-5.44.0-527.fc45.src.rpm, checksum: 'sha256:ac22a71c1bdd4bdfa83a98fb213c8740ddc3f0067e5f40167d967438a717ced6', size: 74499, location: Packages/p/perl-interpreter-5.44.0-527.fc45.aarch64.rpm}
-- {name: perl-libnet, evr: 3.16-1.fc45, arch: noarch, repo: updates, source: perl-libnet-3.16-1.fc45.src.rpm, checksum: 'sha256:54f3898654afa4b78f52b276bb0ac22528b6485e2eabf8d8c2b1fa28a0a546f9', size: 132793, location: Packages/p/perl-libnet-3.16-1.fc45.noarch.rpm}
+- {name: perl-libnet, evr: 3.17-1.fc45, arch: noarch, repo: updates, source: perl-libnet-3.17-1.fc45.src.rpm, checksum: 'sha256:ffeeede0bb8b5c95ca167fa1da84b7958ec37e7edd8dc703c1a14306346ed164', size: 133037, location: Packages/p/perl-libnet-3.17-1.fc45.noarch.rpm}
 - {name: perl-libs, evr: '4:5.44.0-527.fc45', arch: aarch64, repo: fedora, source: perl-5.44.0-527.fc45.src.rpm, checksum: 'sha256:27ba6f5a9f23997195d2621af1c4ba781ff836c30548092e07849224d47d479d', size: 2680782, location: Packages/p/perl-libs-5.44.0-527.fc45.aarch64.rpm}
 - {name: perl-locale, evr: 1.13-527.fc45, arch: noarch, repo: fedora, source: perl-5.44.0-527.fc45.src.rpm, checksum: 'sha256:b1dfd28cbc56d7b7bd049e8fba278bbb822c6218f6189bf17ffec4713028887e', size: 13501, location: Packages/p/perl-locale-1.13-527.fc45.noarch.rpm}
 - {name: perl-mro, evr: 1.30-527.fc45, arch: aarch64, repo: fedora, source: perl-5.44.0-527.fc45.src.rpm, checksum: 'sha256:79d7583ff9d79deabc5375956a6df868cdd6d31738a2be2c4dfe41d97f4558c5', size: 29633, location: Packages/p/perl-mro-1.30-527.fc45.aarch64.rpm}
@@ -287,11 +287,11 @@ packages:
 - {name: qrtr, evr: 1.2-3.fc45, arch: aarch64, repo: fedora, source: qrtr-1.2-3.fc45.src.rpm, checksum: 'sha256:9ef342ceebad2bac4b1eb1b576b29a92713086e2949af7c9581940288357c48a', size: 17647, location: Packages/q/qrtr-1.2-3.fc45.aarch64.rpm}
 - {name: qrtr-libs, evr: 1.2-3.fc45, arch: aarch64, repo: fedora, source: qrtr-1.2-3.fc45.src.rpm, checksum: 'sha256:10eb9c20215e36f4c32a08b80357eb754cd1df3f4b2b8555865ae3b6a66089c1', size: 18491, location: Packages/q/qrtr-libs-1.2-3.fc45.aarch64.rpm}
 - {name: rmtfs, evr: 1.3-1.fc45, arch: aarch64, repo: fedora, source: rmtfs-1.3-1.fc45.src.rpm, checksum: 'sha256:1a888ead7b89b896ae3768621b8db29083aedb97726fc4e1ab8ddfa926f5bd43', size: 23879, location: Packages/r/rmtfs-1.3-1.fc45.aarch64.rpm}
-- {name: systemd, evr: 262.1-1.fc45, arch: aarch64, repo: updates, source: systemd-262.1-1.fc45.src.rpm, checksum: 'sha256:41179f9e865f9615dae77a9b4d58f8ff2b0783a430f4bafb97723cf5be92410f', size: 4648568, location: Packages/s/systemd-262.1-1.fc45.aarch64.rpm}
-- {name: systemd-shared, evr: 262.1-1.fc45, arch: aarch64, repo: updates, source: systemd-262.1-1.fc45.src.rpm, checksum: 'sha256:8006d5485ac8418eaebf8dbf490b2d50815e78d5deafba4bb4bab1e3951c5e7b', size: 2145218, location: Packages/s/systemd-shared-262.1-1.fc45.aarch64.rpm}
-- {name: systemd-udev, evr: 262.1-1.fc45, arch: aarch64, repo: updates, source: systemd-262.1-1.fc45.src.rpm, checksum: 'sha256:db56f6de9c10fc74b8a4c9010b040ec2a38601776a351cc605f3afb8ba4944fe', size: 3014569, location: Packages/s/systemd-udev-262.1-1.fc45.aarch64.rpm}
+- {name: systemd, evr: 262.2-1.fc45, arch: aarch64, repo: updates, source: systemd-262.2-1.fc45.src.rpm, checksum: 'sha256:805a8c38584b9271793ee334c6ac75795074e79e38915ca0930cf484c7a5e63e', size: 4653637, location: Packages/s/systemd-262.2-1.fc45.aarch64.rpm}
+- {name: systemd-shared, evr: 262.2-1.fc45, arch: aarch64, repo: updates, source: systemd-262.2-1.fc45.src.rpm, checksum: 'sha256:68219ee725d3c803d20bc72dbed42685b6aab71e045e810858105209eba4b43c', size: 2147405, location: Packages/s/systemd-shared-262.2-1.fc45.aarch64.rpm}
+- {name: systemd-udev, evr: 262.2-1.fc45, arch: aarch64, repo: updates, source: systemd-262.2-1.fc45.src.rpm, checksum: 'sha256:a438b615ad03527907fb81bbbf1c5f9ebe220d9df74cdb1ad6e7de5f7789f779', size: 3017670, location: Packages/s/systemd-udev-262.2-1.fc45.aarch64.rpm}
 - {name: tqftpserv, evr: 1.3-1.fc45, arch: aarch64, repo: updates, source: tqftpserv-1.3-1.fc45.src.rpm, checksum: 'sha256:b66c913d3bc58757742531b27c48c1addc3e0b8262da46ee87c02d54c005e9e7', size: 25239, location: Packages/t/tqftpserv-1.3-1.fc45.aarch64.rpm}
 - {name: usbutils, evr: 019-3.fc45, arch: aarch64, repo: fedora, source: usbutils-019-3.fc45.src.rpm, checksum: 'sha256:0c6daf720db058d6f3ad840a117e9aa61c9265f77d6d2982782c1a7d12d97346', size: 117165, location: Packages/u/usbutils-019-3.fc45.aarch64.rpm}
 - {name: util-linux, evr: 2.42.4-1.fc45, arch: aarch64, repo: fedora, source: util-linux-2.42.4-1.fc45.src.rpm, checksum: 'sha256:6f3a027be164f022b3958df87275764e936dc855d772c016b1a79502762402f3', size: 1304403, location: Packages/u/util-linux-2.42.4-1.fc45.aarch64.rpm}
-- {name: wpa_supplicant, evr: '1:2.11-13.fc45', arch: aarch64, repo: fedora, source: wpa_supplicant-2.11-13.fc45.src.rpm, checksum: 'sha256:cab5e03c662cebbf2f8887efa1e3ba366743a08838ba4eb92a0af4dcc0ad7884', size: 1792510, location: Packages/w/wpa_supplicant-2.11-13.fc45.aarch64.rpm}
+- {name: wpa_supplicant, evr: '1:2.12.1-1.fc45', arch: aarch64, repo: updates, source: wpa_supplicant-2.12.1-1.fc45.src.rpm, checksum: 'sha256:a6dafd69ed2153154b3133ae94d41c0fd64ae0957f04f83ab71524bf2135d40b', size: 1924208, location: Packages/w/wpa_supplicant-2.12.1-1.fc45.aarch64.rpm}
 removed: []

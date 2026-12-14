@@ -9,7 +9,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "cryptsetup-libs"
@@ -17,7 +17,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.8.8-1.fc45"
+value = "2.8.9-1.fc45"
 
 [[packages]]
 name = "dbus-broker"
@@ -33,7 +33,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
 
 [[packages]]
 name = "dbus-libs"
@@ -41,7 +41,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
 
 [[packages]]
 name = "device-mapper"
@@ -89,7 +89,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.9.0-1.fc45"
+value = "2.11.0-1.fc45"
 
 [[packages]]
 name = "groff-base"
@@ -105,7 +105,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.413-1.fc45"
+value = "0.414-1.fc45"
 
 [[packages]]
 name = "i2c-tools"
@@ -241,7 +241,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "lm_sensors"
@@ -281,7 +281,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "openssh-server"
@@ -289,7 +289,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "pciutils"
@@ -713,7 +713,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.16-1.fc45"
+value = "3.17-1.fc45"
 
 [[packages]]
 name = "perl-libs"
@@ -881,7 +881,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "systemd-shared"
@@ -889,7 +889,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "systemd-udev"
@@ -897,7 +897,7 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "tqftpserv"
@@ -929,4 +929,4 @@ comment = "netroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:2.11-13.fc45"
+value = "1:2.12.1-1.fc45"

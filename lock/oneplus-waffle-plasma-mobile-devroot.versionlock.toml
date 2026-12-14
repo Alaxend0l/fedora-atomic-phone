@@ -73,7 +73,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.4.20-1.fc45"
+value = "3.4.22-1.fc45"
 
 [[packages]]
 name = "abattis-cantarell-vf-fonts"
@@ -116,6 +116,30 @@ comparator = "="
 value = "26.27.3-2.fc45"
 
 [[packages]]
+name = "adobe-mappings-cmap"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20231115-6.fc45"
+
+[[packages]]
+name = "adobe-mappings-cmap-deprecated"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20231115-6.fc45"
+
+[[packages]]
+name = "adobe-mappings-pdf"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20190401-13.fc45"
+
+[[packages]]
 name = "adwaita-cursor-theme"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -146,6 +170,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "1.2.16.1-2.fc45"
+
+[[packages]]
+name = "angelfish"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "appstream"
@@ -185,7 +217,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.62.1-1.fc45"
+value = "2.62.2-1.fc45"
 
 [[packages]]
 name = "at-spi2-core"
@@ -193,7 +225,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.62.1-1.fc45"
+value = "2.62.2-1.fc45"
 
 [[packages]]
 name = "atheros-firmware"
@@ -201,7 +233,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "atk"
@@ -209,7 +241,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.62.1-1.fc45"
+value = "2.62.2-1.fc45"
 
 [[packages]]
 name = "aurorae"
@@ -217,7 +249,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "avahi"
@@ -249,7 +281,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "bluez"
@@ -308,6 +340,38 @@ comparator = "="
 value = "1.90.0-13.fc45"
 
 [[packages]]
+name = "boost-filesystem"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.90.0-13.fc45"
+
+[[packages]]
+name = "boost-log"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.90.0-13.fc45"
+
+[[packages]]
+name = "boost-regex"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.90.0-13.fc45"
+
+[[packages]]
+name = "boost-serialization"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.90.0-13.fc45"
+
+[[packages]]
 name = "boost-thread"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -321,7 +385,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "breeze-icon-theme"
@@ -329,7 +393,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "bubblewrap"
@@ -338,6 +402,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "0.13.1-1.fc45"
+
+[[packages]]
+name = "c-ares"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.34.9-1.fc45"
 
 [[packages]]
 name = "cairo"
@@ -412,6 +484,14 @@ comparator = "="
 value = "1.4.8-5.fc45"
 
 [[packages]]
+name = "compat-lua-libs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "5.1.5-32.fc45"
+
+[[packages]]
 name = "composefs-libs"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -425,7 +505,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.8.8-1.fc45"
+value = "2.8.9-1.fc45"
 
 [[packages]]
 name = "cups-filesystem"
@@ -433,7 +513,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:2.4.19-4.fc45"
+value = "1:2.4.20-1.fc45"
 
 [[packages]]
 name = "cups-libs"
@@ -441,7 +521,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:2.4.19-4.fc45"
+value = "1:2.4.20-1.fc45"
 
 [[packages]]
 name = "cxx-rust-cssparser"
@@ -457,7 +537,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
 
 [[packages]]
 name = "dbus-broker"
@@ -473,7 +553,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
+
+[[packages]]
+name = "dbus-glib"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.112-14.fc45"
 
 [[packages]]
 name = "dbus-libs"
@@ -481,7 +569,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
 
 [[packages]]
 name = "dbus-tools"
@@ -489,7 +577,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
 
 [[packages]]
 name = "dconf"
@@ -564,12 +652,20 @@ comparator = "="
 value = "10.5.2-2.fc45"
 
 [[packages]]
+name = "djvulibre-libs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "3.5.30-2.fc45"
+
+[[packages]]
 name = "dnsmasq"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.93-2.fc45"
+value = "2.93-4.fc45"
 
 [[packages]]
 name = "docbook-dtds"
@@ -594,6 +690,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "3.4.0-4.fc45"
+
+[[packages]]
+name = "dragon-media-backend"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.90.0-1.fc45"
 
 [[packages]]
 name = "dtc"
@@ -628,12 +732,28 @@ comparator = "="
 value = "1.47.4-2.fc45"
 
 [[packages]]
+name = "ebook-tools-libs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.2.2-33.fc45"
+
+[[packages]]
 name = "editorconfig-libs"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
 value = "0.12.11-2.fc45"
+
+[[packages]]
+name = "elisa-player"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "emacs-filesystem"
@@ -665,7 +785,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.9.0-1.fc45"
+value = "2.11.0-1.fc45"
 
 [[packages]]
 name = "f45-backgrounds-base"
@@ -753,7 +873,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.19.0^really1.18.4-1.fc45"
+value = "1.19.0^really1.18.6-1.fc45"
 
 [[packages]]
 name = "flatpak-kcm"
@@ -761,7 +881,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "flatpak-libs"
@@ -769,7 +889,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.19.0^really1.18.4-1.fc45"
+value = "1.19.0^really1.18.6-1.fc45"
 
 [[packages]]
 name = "flatpak-session-helper"
@@ -777,7 +897,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.19.0^really1.18.4-1.fc45"
+value = "1.19.0^really1.18.6-1.fc45"
 
 [[packages]]
 name = "flite"
@@ -793,7 +913,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.18.3-2.fc45"
+value = "2.18.4-1.fc45"
 
 [[packages]]
 name = "fonts-filesystem"
@@ -802,6 +922,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "1:5.0.0-4.fc45"
+
+[[packages]]
+name = "freeglut"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "3.8.0-3.fc45"
 
 [[packages]]
 name = "freetype"
@@ -842,6 +970,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "3.18.3-1.fc45"
+
+[[packages]]
+name = "futuresql-qt6"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.1.1-8.fc45"
 
 [[packages]]
 name = "fwupd"
@@ -924,6 +1060,14 @@ comparator = "="
 value = "2.44-2.fc45"
 
 [[packages]]
+name = "glibmm2.4"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.66.10-1.fc45"
+
+[[packages]]
 name = "glx-utils"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -962,6 +1106,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "1.86.0-11.fc45"
+
+[[packages]]
+name = "google-droid-sans-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200215-25.fc45"
 
 [[packages]]
 name = "google-noto-color-emoji-fonts"
@@ -1009,7 +1161,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.0.1-6.fc45"
+value = "2.3.1-1.fc45"
 
 [[packages]]
 name = "gpgmepp"
@@ -1108,12 +1260,20 @@ comparator = "="
 value = "1.28.9-1.fc45"
 
 [[packages]]
+name = "gstreamer1-plugins-good"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.28.9-2.fc45"
+
+[[packages]]
 name = "gtk-update-icon-cache"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.24.52-6.fc45"
+value = "3.24.52-7.fc45"
 
 [[packages]]
 name = "gtk3"
@@ -1121,7 +1281,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.24.52-6.fc45"
+value = "3.24.52-7.fc45"
 
 [[packages]]
 name = "gupnp"
@@ -1146,6 +1306,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "15.0.0-2.fc45"
+
+[[packages]]
+name = "haruna"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.9.0-2.fc45"
 
 [[packages]]
 name = "hicolor-icon-theme"
@@ -1193,7 +1361,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.413-1.fc45"
+value = "0.414-1.fc45"
 
 [[packages]]
 name = "i2c-tools"
@@ -1292,12 +1460,28 @@ comparator = "="
 value = "6.17-3.fc45"
 
 [[packages]]
+name = "jack-audio-connection-kit"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.9.22-12.fc45"
+
+[[packages]]
 name = "jansson"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
 value = "2.14-5.fc45"
+
+[[packages]]
+name = "jbig2dec-libs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.20-9.fc45"
 
 [[packages]]
 name = "jbigkit-libs"
@@ -1324,12 +1508,20 @@ comparator = "="
 value = "1.9.6-3.fc44"
 
 [[packages]]
+name = "jxrlib"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.4.7-2.fc45"
+
+[[packages]]
 name = "kaccounts-integration-qt6"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kactivitymanagerd"
@@ -1337,7 +1529,23 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "kalk"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "kclock"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kcm-plasma-keyboard"
@@ -1345,7 +1553,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "kde-cli-tools"
@@ -1353,7 +1561,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kde-filesystem"
@@ -1385,7 +1593,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "kdegraphics-mobipocket"
@@ -1393,7 +1601,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kdesu"
@@ -1401,7 +1609,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
+
+[[packages]]
+name = "kdsingleapplication-qt6"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.2.1-2.fc45"
 
 [[packages]]
 name = "kdsoap-ws-discovery-client"
@@ -1425,7 +1641,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-baloo"
@@ -1433,7 +1649,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-baloo-libs"
@@ -1441,7 +1657,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-bluez-qt"
@@ -1449,7 +1665,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-breeze-icons"
@@ -1457,7 +1673,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-filesystem"
@@ -1465,7 +1681,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-frameworkintegration"
@@ -1473,7 +1689,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-frameworkintegration-libs"
@@ -1481,7 +1697,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-karchive"
@@ -1489,7 +1705,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kauth"
@@ -1497,7 +1713,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kbookmarks"
@@ -1505,7 +1721,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kcmutils"
@@ -1513,7 +1729,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcodecs"
@@ -1521,7 +1737,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kcolorscheme"
@@ -1529,7 +1745,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcompletion"
@@ -1537,7 +1753,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kconfig"
@@ -1545,7 +1761,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kconfigwidgets"
@@ -1553,7 +1769,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcontacts"
@@ -1561,7 +1777,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kcoreaddons"
@@ -1569,7 +1785,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcrash"
@@ -1577,7 +1793,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdbusaddons"
@@ -1585,7 +1801,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kdeclarative"
@@ -1593,7 +1809,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kded"
@@ -1601,7 +1817,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdesu"
@@ -1609,7 +1825,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdnssd"
@@ -1617,7 +1833,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdoctools"
@@ -1625,7 +1841,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kfilemetadata"
@@ -1633,7 +1849,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kglobalaccel"
@@ -1641,7 +1857,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kguiaddons"
@@ -1649,7 +1865,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kholidays"
@@ -1657,7 +1873,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-ki18n"
@@ -1665,7 +1881,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kiconthemes"
@@ -1673,7 +1889,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kidletime"
@@ -1681,7 +1897,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kimageformats"
@@ -1689,7 +1905,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kio-core"
@@ -1697,7 +1913,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-core-libs"
@@ -1705,7 +1921,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-doc"
@@ -1713,7 +1929,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-file-widgets"
@@ -1721,7 +1937,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-gui"
@@ -1729,7 +1945,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-widgets"
@@ -1737,7 +1953,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-widgets-libs"
@@ -1745,7 +1961,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kirigami"
@@ -1753,7 +1969,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kirigami-addons"
@@ -1761,7 +1977,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.13.1-1.fc45"
+value = "1.16.1-2.fc45"
 
 [[packages]]
 name = "kf6-kitemmodels"
@@ -1769,7 +1985,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kitemviews"
@@ -1777,7 +1993,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kjobwidgets"
@@ -1785,7 +2001,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-knewstuff"
@@ -1793,7 +2009,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-knotifications"
@@ -1801,7 +2017,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-knotifyconfig"
@@ -1809,7 +2025,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kpackage"
@@ -1817,7 +2033,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kparts"
@@ -1825,7 +2041,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kpeople"
@@ -1833,7 +2049,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kpty"
@@ -1841,7 +2057,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kquickcharts"
@@ -1849,7 +2065,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-krunner"
@@ -1857,7 +2073,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kservice"
@@ -1865,7 +2081,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kstatusnotifieritem"
@@ -1873,7 +2089,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-ksvg"
@@ -1881,7 +2097,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-ktexteditor"
@@ -1889,7 +2105,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-ktextwidgets"
@@ -1897,7 +2113,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kunitconversion"
@@ -1905,7 +2121,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kuserfeedback"
@@ -1913,7 +2129,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kwallet"
@@ -1921,7 +2137,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kwallet-libs"
@@ -1929,7 +2145,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kwidgetsaddons"
@@ -1937,7 +2153,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kwindowsystem"
@@ -1945,7 +2161,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kxmlgui"
@@ -1953,7 +2169,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-modemmanager-qt"
@@ -1961,7 +2177,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-networkmanager-qt"
@@ -1969,7 +2185,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-prison"
@@ -1977,7 +2193,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-purpose"
@@ -1985,7 +2201,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-qqc2-desktop-style"
@@ -1993,7 +2209,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-solid"
@@ -2001,7 +2217,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-sonnet"
@@ -2009,7 +2225,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-syndication"
@@ -2017,7 +2233,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-syntax-highlighting"
@@ -2025,7 +2241,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
+
+[[packages]]
+name = "kf6-threadweaver"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kglobalacceld"
@@ -2033,7 +2257,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kio-extras"
@@ -2041,7 +2265,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kio-fuse"
@@ -2052,12 +2276,20 @@ comparator = "="
 value = "5.1.1-4.fc45"
 
 [[packages]]
+name = "kirigami-app-components"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.1.1-1.fc45"
+
+[[packages]]
 name = "kmenuedit"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "kmod"
@@ -2081,7 +2313,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "koko"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kpipewire"
@@ -2089,7 +2329,23 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "kquickimageeditor-qt6"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.7.0-3.fc45"
+
+[[packages]]
+name = "krecorder"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kscreen"
@@ -2097,7 +2353,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "kscreenlocker"
@@ -2105,7 +2361,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "ksystemstats"
@@ -2113,7 +2369,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "kwayland"
@@ -2121,7 +2377,23 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "kweather"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "kweathercore"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kwin"
@@ -2129,7 +2401,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kwin-common"
@@ -2137,7 +2409,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kwin-libs"
@@ -2145,7 +2417,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kwrited"
@@ -2153,7 +2425,23 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "ladspa"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.17-10.fc45"
+
+[[packages]]
+name = "ladspa-swh-plugins"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.4.17-21.fc45"
 
 [[packages]]
 name = "lame-libs"
@@ -2169,7 +2457,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "lcms2"
@@ -2234,6 +2522,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "1.8.13-3.fc45"
+
+[[packages]]
+name = "libXScrnSaver"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.2.5-2.fc45"
 
 [[packages]]
 name = "libXau"
@@ -2348,6 +2644,14 @@ comparator = "="
 value = "3.5.19-4.fc45"
 
 [[packages]]
+name = "libXpresent"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.0.0-29.fc45"
+
+[[packages]]
 name = "libXrandr"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -2444,12 +2748,28 @@ comparator = "="
 value = "0.8-35.fc45"
 
 [[packages]]
+name = "libavc1394"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.5.4-28.fc45"
+
+[[packages]]
 name = "libavcodec-free"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
+
+[[packages]]
+name = "libavdevice-free"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libavfilter-free"
@@ -2457,7 +2777,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libavformat-free"
@@ -2465,7 +2785,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libavif"
@@ -2481,7 +2801,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libb2"
@@ -2516,12 +2836,68 @@ comparator = "="
 value = "3.1.0-38.fc45"
 
 [[packages]]
+name = "libcaca"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.99-0.86.beta20.fc45"
+
+[[packages]]
+name = "libcamera"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.7.2-6.fc45"
+
+[[packages]]
+name = "libcamera-ipa"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.7.2-6.fc45"
+
+[[packages]]
+name = "libcamera-tools"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.7.2-6.fc45"
+
+[[packages]]
+name = "libcamera-v4l2"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.7.2-6.fc45"
+
+[[packages]]
 name = "libcanberra"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
 value = "0.30-52.fc45"
+
+[[packages]]
+name = "libcdio"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.3.0-2.fc45"
+
+[[packages]]
+name = "libcdio-paranoia"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "10.2+2.0.2-8.fc45"
 
 [[packages]]
 name = "libchromaprint"
@@ -2537,7 +2913,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.4.1-1.fc45"
+value = "0.4.2-1.fc45"
+
+[[packages]]
+name = "libconfig"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.8.2-3.fc45"
 
 [[packages]]
 name = "libdaemon"
@@ -2561,7 +2945,23 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.5.4-1.fc45"
+value = "1.5.5-1.fc45"
+
+[[packages]]
+name = "libdb"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "5.3.28-68.fc45"
+
+[[packages]]
+name = "libdc1394"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.2.7-10.fc45"
 
 [[packages]]
 name = "libddcutil"
@@ -2585,7 +2985,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.26-1.fc45"
+value = "1.27-1.fc45"
 
 [[packages]]
 name = "libdisplay-info"
@@ -2708,6 +3108,14 @@ comparator = "="
 value = "0.8.11-1.fc45"
 
 [[packages]]
+name = "libffado"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.5.0-4.fc45"
+
+[[packages]]
 name = "libfontenc"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -2762,6 +3170,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "1:1.7.0-10.fc45"
+
+[[packages]]
+name = "libgs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "10.07.1-5.fc45"
 
 [[packages]]
 name = "libgudev"
@@ -2820,6 +3236,22 @@ comparator = "="
 value = "78.3-9.fc45"
 
 [[packages]]
+name = "libiec61883"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.2.0-53.fc45"
+
+[[packages]]
+name = "libijs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.35-27.fc45"
+
+[[packages]]
 name = "libimobiledevice"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -2857,7 +3289,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:0.11.2-2.fc45"
+value = "1:0.11.2-3.fc45"
 
 [[packages]]
 name = "libkexiv2-qt6"
@@ -2865,7 +3297,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "libklvanc"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.6.0-5.fc45"
 
 [[packages]]
 name = "libkscreen"
@@ -2873,7 +3313,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libksysguard"
@@ -2881,7 +3321,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libksysguard-common"
@@ -2889,7 +3329,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libkworkspace6"
@@ -2897,7 +3337,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "liblastlog2"
@@ -2929,7 +3369,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "liblerc"
@@ -2938,6 +3378,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "4.3.0-1.fc45"
+
+[[packages]]
+name = "libmarkdown"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.2.7-15.fc45"
 
 [[packages]]
 name = "libmbim"
@@ -3076,12 +3524,20 @@ comparator = "="
 value = "0.8.10-1.fc45"
 
 [[packages]]
+name = "libpaper"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:2.1.1-11.fc45"
+
+[[packages]]
 name = "libpcap"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "14:1.10.7-1.fc45"
+value = "14:1.11.1-1.fc45"
 
 [[packages]]
 name = "libpciaccess"
@@ -3098,6 +3554,14 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "8.13.55-13.fc45"
+
+[[packages]]
+name = "libpisp"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.8.0-1.fc45"
 
 [[packages]]
 name = "libpkgconf"
@@ -3121,7 +3585,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libplist"
@@ -3188,6 +3652,14 @@ comparator = "="
 value = "0.18.1-1.fc45"
 
 [[packages]]
+name = "libraw1394"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.1.2-39.fc45"
+
+[[packages]]
 name = "librist"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -3201,7 +3673,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.63.2-2.fc45"
+value = "2.63.4-1.fc45"
 
 [[packages]]
 name = "libsamplerate"
@@ -3241,7 +3713,23 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2026.2-3.fc45"
+value = "2026.4-2.fc45"
+
+[[packages]]
+name = "libshout"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.4.6-12.fc45"
+
+[[packages]]
+name = "libsigc++20"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.12.2-3.fc45"
 
 [[packages]]
 name = "libsmbclient"
@@ -3249,7 +3737,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "libsndfile"
@@ -3276,6 +3764,14 @@ comparator = "="
 value = "3.8.1-1.fc45"
 
 [[packages]]
+name = "libspectre"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.2.12-12.fc45"
+
+[[packages]]
 name = "libss"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -3289,7 +3785,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.1.1-2.fc45"
+value = "3.2.1-1.fc45"
 
 [[packages]]
 name = "libswresample-free"
@@ -3297,7 +3793,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libswscale-free"
@@ -3305,7 +3801,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libtalloc"
@@ -3329,7 +3825,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.17.2-2.fc45"
+value = "0.17.4-2.fc45"
 
 [[packages]]
 name = "libthai"
@@ -3412,6 +3908,14 @@ comparator = "="
 value = "1.2.1-21.fc45"
 
 [[packages]]
+name = "libv4l"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.32.0-4.fc45"
+
+[[packages]]
 name = "libva"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -3457,7 +3961,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.19.0-2.fc45"
+value = "2.20.1-1.fc45"
 
 [[packages]]
 name = "libwacom-data"
@@ -3465,7 +3969,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.19.0-2.fc45"
+value = "2.20.1-1.fc45"
 
 [[packages]]
 name = "libwayland-client"
@@ -3505,7 +4009,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "libwebp"
@@ -3556,6 +4060,14 @@ comparator = "="
 value = "1.1.3-6.fc45"
 
 [[packages]]
+name = "libxml++30"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "3.2.5-9.fc45"
+
+[[packages]]
 name = "libxmlb"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -3588,6 +4100,14 @@ comparator = "="
 value = "0-0.63.20260213git6067afd.fc45"
 
 [[packages]]
+name = "libzip"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.12.1-1.fc45"
+
+[[packages]]
 name = "lilv-libs"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -3601,7 +4121,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "llvm-filesystem"
@@ -3609,7 +4129,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "23.1.5-2.fc45"
+value = "23.1.6-1.fc45"
 
 [[packages]]
 name = "llvm-libs"
@@ -3617,7 +4137,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "23.1.5-2.fc45"
+value = "23.1.6-1.fc45"
 
 [[packages]]
 name = "lm_sensors"
@@ -3652,6 +4172,14 @@ comparator = "="
 value = "0.5-11.fc45"
 
 [[packages]]
+name = "lttng-ust"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.15.1-4.fc45"
+
+[[packages]]
 name = "lzo"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -3673,7 +4201,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "mesa-filesystem"
@@ -3681,7 +4209,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "mesa-libEGL"
@@ -3689,7 +4217,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "mesa-libGL"
@@ -3697,7 +4225,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
+
+[[packages]]
+name = "mesa-libGLU"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "9.0.3-9.fc45"
 
 [[packages]]
 name = "mesa-libgbm"
@@ -3705,7 +4241,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "mesa-vulkan-drivers"
@@ -3713,7 +4249,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "minizip-ng-compat"
@@ -3740,12 +4276,36 @@ comparator = "="
 value = "1.33.6-3.fc45"
 
 [[packages]]
+name = "mpv-libs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.41.0-10.fc45"
+
+[[packages]]
+name = "mpvqt"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.1.1-3.fc45"
+
+[[packages]]
 name = "mtdev"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
 value = "1.1.6-13.fc45"
+
+[[packages]]
+name = "mujs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.3.7-3.fc45"
 
 [[packages]]
 name = "ncurses"
@@ -3793,7 +4353,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "4.39.0-10.fc45"
+value = "4.41.0-2.fc45"
 
 [[packages]]
 name = "nss"
@@ -3801,7 +4361,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
 
 [[packages]]
 name = "nss-mdns"
@@ -3817,7 +4377,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
 
 [[packages]]
 name = "nss-softokn-freebl"
@@ -3825,7 +4385,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
 
 [[packages]]
 name = "nss-sysinit"
@@ -3833,7 +4393,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
 
 [[packages]]
 name = "nss-util"
@@ -3841,7 +4401,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
+
+[[packages]]
+name = "numactl-libs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.0.19-5.fc45"
 
 [[packages]]
 name = "ocean-sound-theme"
@@ -3849,7 +4417,39 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "okular-libs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "okular-mobile"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "okular-part"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "openal-soft"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.24.2-10.fc45"
 
 [[packages]]
 name = "openapv-libs"
@@ -3905,7 +4505,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "openssh-clients"
@@ -3913,7 +4513,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "openssh-server"
@@ -3921,7 +4521,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "openxr-libs"
@@ -3956,12 +4556,20 @@ comparator = "="
 value = "2026.4-1.fc45"
 
 [[packages]]
+name = "p11-kit-server"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.26.6-1.fc45"
+
+[[packages]]
 name = "pango"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.58.2-1.fc45"
+value = "1.58.3-1.fc45"
 
 [[packages]]
 name = "passim-libs"
@@ -4401,7 +5009,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.16-1.fc45"
+value = "3.17-1.fc45"
 
 [[packages]]
 name = "perl-libs"
@@ -4489,7 +5097,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "pipewire-libs"
@@ -4497,7 +5105,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
+
+[[packages]]
+name = "pipewire-plugin-libcamera"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "pipewire-pulseaudio"
@@ -4505,7 +5121,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
+
+[[packages]]
+name = "pipewire-utils"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "pixman"
@@ -4553,7 +5177,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-activities-stats"
@@ -4561,7 +5185,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-breeze"
@@ -4569,7 +5193,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-breeze-common"
@@ -4577,7 +5201,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-breeze-qt6"
@@ -4585,7 +5209,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "plasma-camera"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "plasma-desktop"
@@ -4593,7 +5225,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-dialer"
@@ -4601,7 +5233,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-discover"
@@ -4609,7 +5241,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-discover-flatpak"
@@ -4617,7 +5249,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-discover-libs"
@@ -4625,7 +5257,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-integration"
@@ -4633,7 +5265,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-keyboard"
@@ -4641,7 +5273,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-lookandfeel-fedora"
@@ -4649,7 +5281,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-lookandfeel-fedora-mobile"
@@ -4657,7 +5289,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-milou"
@@ -4665,7 +5297,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-mobile"
@@ -4673,7 +5305,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-mobile-sounds"
@@ -4689,7 +5321,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-nm"
@@ -4697,7 +5329,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-pa"
@@ -4705,7 +5337,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-settings"
@@ -4713,7 +5345,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "plasma-systemsettings"
@@ -4721,7 +5353,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-union"
@@ -4729,7 +5361,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-workspace"
@@ -4737,7 +5369,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-workspace-common"
@@ -4745,7 +5377,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-workspace-libs"
@@ -4753,7 +5385,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma5support"
@@ -4761,7 +5393,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "polkit"
@@ -4777,7 +5409,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "polkit-libs"
@@ -4833,7 +5465,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "procps-ng"
@@ -4945,7 +5577,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "5.4.8.0-2.fc45"
+value = "5.4.9.0-1.fc45"
 
 [[packages]]
 name = "python3-libs"
@@ -4985,7 +5617,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.12.0-7.fc45"
+value = "0.12.0-8.fc45"
+
+[[packages]]
+name = "qmlkonsole"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "qqc2-breeze-style"
@@ -4993,7 +5633,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "qrca"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "qrencode-libs"
@@ -5025,7 +5673,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qt5compat"
@@ -5033,7 +5681,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtbase"
@@ -5041,7 +5689,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtbase-common"
@@ -5049,7 +5697,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtbase-gui"
@@ -5057,7 +5705,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
+
+[[packages]]
+name = "qt6-qtcharts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtdeclarative"
@@ -5065,7 +5721,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtlocation"
@@ -5073,7 +5729,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtmultimedia"
@@ -5081,7 +5737,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-2.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtpdf"
@@ -5089,7 +5745,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-4.fc45"
+value = "6.140.0-2.fc45"
 
 [[packages]]
 name = "qt6-qtpositioning"
@@ -5097,7 +5753,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtquick3d"
@@ -5105,7 +5761,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtquicktimeline"
@@ -5113,7 +5769,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
+
+[[packages]]
+name = "qt6-qtsensors"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtserialport"
@@ -5121,7 +5785,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtshadertools"
@@ -5129,7 +5793,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtspeech"
@@ -5137,7 +5801,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtsvg"
@@ -5145,7 +5809,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qttools"
@@ -5153,7 +5817,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-2.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qttools-common"
@@ -5161,7 +5825,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-2.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtvirtualkeyboard"
@@ -5169,7 +5833,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwayland"
@@ -5177,7 +5841,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwebchannel"
@@ -5185,7 +5849,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwebengine"
@@ -5193,7 +5857,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-4.fc45"
+value = "6.140.0-2.fc45"
 
 [[packages]]
 name = "qt6-qtwebsockets"
@@ -5201,7 +5865,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwebview"
@@ -5209,7 +5873,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qtkeychain-qt6"
@@ -5281,7 +5945,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "samba-common"
@@ -5289,7 +5953,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "samba-core-libs"
@@ -5297,7 +5961,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "samba-ndr-libs"
@@ -5305,7 +5969,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "sddm"
@@ -5321,7 +5985,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "sdl2-compat"
@@ -5388,6 +6052,14 @@ comparator = "="
 value = "8.60^20240205.c8ad982-6.fc45"
 
 [[packages]]
+name = "slang"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.3.3-10.fc45"
+
+[[packages]]
 name = "snappy"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -5436,6 +6108,14 @@ comparator = "="
 value = "0.1.3-22.fc45"
 
 [[packages]]
+name = "spacebar"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:6.8.4-2.fc45"
+
+[[packages]]
 name = "spandsp"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -5457,7 +6137,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2026.2-3.fc45"
+value = "2026.4-1.fc45"
 
 [[packages]]
 name = "sratom"
@@ -5497,7 +6177,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "systemd-pam"
@@ -5505,7 +6185,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "systemd-shared"
@@ -5513,7 +6193,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "systemd-udev"
@@ -5521,7 +6201,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "taglib"
@@ -5532,12 +6212,28 @@ comparator = "="
 value = "2.3.2-3.fc45"
 
 [[packages]]
+name = "telepathy-glib"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.24.2-16.fc45"
+
+[[packages]]
+name = "telepathy-mission-control"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:5.16.5-16.fc45"
+
+[[packages]]
 name = "tesseract-common"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "5.5.4-1.fc45"
+value = "5.5.5-1.fc45"
 
 [[packages]]
 name = "tesseract-langpack-eng"
@@ -5553,7 +6249,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "5.5.4-1.fc45"
+value = "5.5.5-1.fc45"
 
 [[packages]]
 name = "tesseract-tessdata-doc"
@@ -5588,6 +6284,14 @@ comparator = "="
 value = "0.4.0-10.fc45"
 
 [[packages]]
+name = "uchardet"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.0.8-11.fc45"
+
+[[packages]]
 name = "unity-gtk-module-common"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -5620,6 +6324,102 @@ comparator = "="
 value = "1.91.5-1.fc45"
 
 [[packages]]
+name = "urw-base35-bookman-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-c059-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-d050000l-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-fonts-common"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-gothic-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-nimbus-mono-ps-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-nimbus-roman-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-nimbus-sans-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-p052-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-standard-symbols-ps-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-z003-fonts"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
 name = "usbutils"
 comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
@@ -5634,6 +6434,22 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 key = "evr"
 comparator = "="
 value = "2.42.4-1.fc45"
+
+[[packages]]
+name = "v4l-utils"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.32.0-4.fc45"
+
+[[packages]]
+name = "vapoursynth-libs"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "79-3.fc45"
 
 [[packages]]
 name = "vid.stab"
@@ -5657,7 +6473,15 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.4.350.0-2.fc45"
+value = "1.4.363.0-1.fc45"
+
+[[packages]]
+name = "wavpack"
+comment = "oneplus-waffle-plasma-mobile-devroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "5.9.0-3.fc45"
 
 [[packages]]
 name = "webrtc-audio-processing"
@@ -5705,7 +6529,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:2.11-13.fc45"
+value = "1:2.12.1-1.fc45"
 
 [[packages]]
 name = "xcb-util"
@@ -5785,7 +6609,7 @@ comment = "oneplus-waffle-plasma-mobile-devroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "xdg-user-dirs"

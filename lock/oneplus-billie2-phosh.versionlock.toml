@@ -57,7 +57,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "bluez"
@@ -66,46 +66,6 @@ comment = "oneplus-billie2-phosh"
 key = "evr"
 comparator = "="
 value = "5.88-1.fc45"
-
-[[packages]]
-name = "boost-atomic"
-comment = "oneplus-billie2-phosh"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
-
-[[packages]]
-name = "boost-chrono"
-comment = "oneplus-billie2-phosh"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
-
-[[packages]]
-name = "boost-container"
-comment = "oneplus-billie2-phosh"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
-
-[[packages]]
-name = "boost-date-time"
-comment = "oneplus-billie2-phosh"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
-
-[[packages]]
-name = "boost-thread"
-comment = "oneplus-billie2-phosh"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
 
 [[packages]]
 name = "callaudiod"
@@ -145,7 +105,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.2.7-13.fc45"
+value = "0.2.7-14.fc45"
 
 [[packages]]
 name = "dnsmasq"
@@ -153,7 +113,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.93-2.fc45"
+value = "2.93-4.fc45"
 
 [[packages]]
 name = "dtc"
@@ -185,7 +145,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.62.1-1.fc45"
+value = "3.62.2-1.fc45"
 
 [[packages]]
 name = "evolution-data-server-langpacks"
@@ -193,7 +153,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.62.1-1.fc45"
+value = "3.62.2-1.fc45"
 
 [[packages]]
 name = "feedbackd"
@@ -289,7 +249,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "51.1-1.fc45"
+value = "51.2.1-2.fc45"
 
 [[packages]]
 name = "gnome-control-center-filesystem"
@@ -297,7 +257,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "51.1-1.fc45"
+value = "51.2.1-2.fc45"
 
 [[packages]]
 name = "gnome-desktop3"
@@ -345,7 +305,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "51.1-1.fc45"
+value = "51.1-2.fc45"
 
 [[packages]]
 name = "gnome-shell-common"
@@ -353,7 +313,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "51.1-1.fc45"
+value = "51.2-1.fc45"
 
 [[packages]]
 name = "gom"
@@ -393,7 +353,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.14.5-1.fc45"
+value = "1.14.6-1.fc45"
 
 [[packages]]
 name = "gvfs"
@@ -497,7 +457,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.54.2-1.fc45"
+value = "2.54.3-2.fc45"
 
 [[packages]]
 name = "javascriptcoregtk6.0"
@@ -505,7 +465,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.54.2-1.fc45"
+value = "2.54.3-2.fc45"
 
 [[packages]]
 name = "lato-fonts"
@@ -572,12 +532,20 @@ comparator = "="
 value = "0.20.8-4.fc45"
 
 [[packages]]
+name = "libglvnd-gles"
+comment = "oneplus-billie2-phosh"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:1.7.0-10.fc45"
+
+[[packages]]
 name = "libgtop2"
 comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.41.3-13.fc45"
+value = "2.41.5-1.fc45"
 
 [[packages]]
 name = "libgweather"
@@ -697,7 +665,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.11.0-1.fc45"
+value = "0.11.0-2.fc45"
 
 [[packages]]
 name = "libportal-gtk4"
@@ -705,7 +673,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.11.0-1.fc45"
+value = "0.11.0-2.fc45"
 
 [[packages]]
 name = "libqrcodegen"
@@ -737,7 +705,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.19.0-2.fc45"
+value = "2.20.1-1.fc45"
 
 [[packages]]
 name = "libwacom-data"
@@ -745,7 +713,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.19.0-2.fc45"
+value = "2.20.1-1.fc45"
 
 [[packages]]
 name = "libwayland-server"
@@ -769,7 +737,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "msgraph"
@@ -793,7 +761,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "51.1-1.fc45"
+value = "51.2-1.fc45"
 
 [[packages]]
 name = "oo7-daemon"
@@ -801,7 +769,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.7.0~beta^1.e91b98a-1.fc45"
+value = "0.7.3-4.fc45"
 
 [[packages]]
 name = "oo7-portal"
@@ -809,7 +777,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.7.0~beta^1.e91b98a-1.fc45"
+value = "0.7.3-4.fc45"
 
 [[packages]]
 name = "openssh-server"
@@ -817,7 +785,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "pciutils"
@@ -865,7 +833,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "pipewire-pulseaudio"
@@ -873,7 +841,15 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
+
+[[packages]]
+name = "pipewire-utils"
+comment = "oneplus-billie2-phosh"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "protobuf-cpp"
@@ -897,7 +873,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "qrtr"
@@ -937,7 +913,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.13.19-1.fc45"
+value = "1.13.20-1.fc45"
 
 [[packages]]
 name = "sofia-sip-glib"
@@ -945,7 +921,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.13.19-1.fc45"
+value = "1.13.20-1.fc45"
 
 [[packages]]
 name = "stevia"
@@ -977,7 +953,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "tecla"
@@ -993,7 +969,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "12:20260301-113.fc45"
+value = "12:20260301-114.fc45"
 
 [[packages]]
 name = "tqftpserv"
@@ -1025,7 +1001,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.54.2-1.fc45"
+value = "2.54.3-2.fc45"
 
 [[packages]]
 name = "webkitgtk6.0"
@@ -1033,7 +1009,7 @@ comment = "oneplus-billie2-phosh"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.54.2-1.fc45"
+value = "2.54.3-2.fc45"
 
 [[packages]]
 name = "wireplumber"

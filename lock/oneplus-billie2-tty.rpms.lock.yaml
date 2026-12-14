@@ -9,15 +9,15 @@ weak_deps: false
 steps:
 - where: base/packages:1
   action: install
-  specs: [openssh-server, dnsmasq, NetworkManager, NetworkManager-wifi, NetworkManager-wwan, ModemManager, pipewire, wireplumber, pipewire-pulseaudio, bluez, upower, systemd-pam, chrony, glibc-langpack-en, sudo, e2fsprogs, usbutils, pciutils, i2c-tools, dtc]
+  specs: [openssh-server, dnsmasq, NetworkManager, NetworkManager-wifi, NetworkManager-wwan, ModemManager, pipewire, wireplumber, pipewire-pulseaudio, pipewire-utils, bluez, upower, systemd-pam, chrony, glibc-langpack-en, sudo, e2fsprogs, usbutils, pciutils, i2c-tools, dtc]
 - where: devices/oneplus-billie2/packages:1
   action: install
   specs: [qrtr, rmtfs, pd-mapper, tqftpserv, qcom-firmware, atheros-firmware]
 base:
   image: quay.io/fedora-ostree-desktops/base-atomic:45
-  digest: sha256:82f9d64740258873576f6b255fb17a8a6e73719a04ef9aa6bea603fa602dcc35
-  pinned: quay.io/fedora-ostree-desktops/base-atomic@sha256:82f9d64740258873576f6b255fb17a8a6e73719a04ef9aa6bea603fa602dcc35
-  version: 45.20261120.0
+  digest: sha256:354b28c991e9a943311a3024c0b133d02a0639dc8522eb728df7e6d55ec57404
+  pinned: quay.io/fedora-ostree-desktops/base-atomic@sha256:354b28c991e9a943311a3024c0b133d02a0639dc8522eb728df7e6d55ec57404
+  version: 45.20261214.0
   packages:
   - {name: 7zip, evr: 26.06-1.fc45, arch: aarch64, source: 7zip-26.06-1.fc45.src.rpm}
   - {name: ImageMagick, evr: '1:7.1.2.36-1.fc45', arch: aarch64, source: ImageMagick-7.1.2.36-1.fc45.src.rpm}
@@ -33,7 +33,7 @@ base:
   - {name: NetworkManager-ppp, evr: '1:1.58.1-3.fc45', arch: aarch64, source: NetworkManager-1.58.1-3.fc45.src.rpm}
   - {name: NetworkManager-wifi, evr: '1:1.58.1-3.fc45', arch: aarch64, source: NetworkManager-1.58.1-3.fc45.src.rpm}
   - {name: NetworkManager-wwan, evr: '1:1.58.1-3.fc45', arch: aarch64, source: NetworkManager-1.58.1-3.fc45.src.rpm}
-  - {name: SDL3, evr: 3.4.20-1.fc45, arch: aarch64, source: SDL3-3.4.20-1.fc45.src.rpm}
+  - {name: SDL3, evr: 3.4.22-1.fc45, arch: aarch64, source: SDL3-3.4.22-1.fc45.src.rpm}
   - {name: aardvark-dns, evr: '2:2.1.0-1.fc45', arch: aarch64, source: aardvark-dns-2.1.0-1.fc45.src.rpm}
   - {name: abattis-cantarell-fonts, evr: 0.301-18.fc45, arch: noarch, source: abattis-cantarell-fonts-0.301-18.fc45.src.rpm}
   - {name: abattis-cantarell-vf-fonts, evr: 0.301-18.fc45, arch: noarch, source: abattis-cantarell-fonts-0.301-18.fc45.src.rpm}
@@ -53,20 +53,20 @@ base:
   - {name: alsa-ucm, evr: 1.2.16.1-2.fc45, arch: noarch, source: alsa-lib-1.2.16.1-2.fc45.src.rpm}
   - {name: alsa-utils, evr: 1.2.16-2.fc45, arch: aarch64, source: alsa-utils-1.2.16-2.fc45.src.rpm}
   - {name: alternatives, evr: 1.33-6.fc45, arch: aarch64, source: chkconfig-1.33-6.fc45.src.rpm}
-  - {name: amd-gpu-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: amd-ucode-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: amd-gpu-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: amd-ucode-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: anthy-unicode, evr: 1.0.0.20260213-3.fc45, arch: aarch64, source: anthy-unicode-1.0.0.20260213-3.fc45.src.rpm}
   - {name: antiword, evr: 0.37-45.fc45, arch: aarch64, source: antiword-0.37-45.fc45.src.rpm}
   - {name: appstream, evr: 1.1.3-4.fc45, arch: aarch64, source: appstream-1.1.3-4.fc45.src.rpm}
   - {name: aribb24, evr: 1.0.3^20160216git5e9be27-6.fc45, arch: aarch64, source: aribb24-1.0.3^20160216git5e9be27-6.fc45.src.rpm}
-  - {name: at-spi2-atk, evr: 2.62.1-1.fc45, arch: aarch64, source: at-spi2-core-2.62.1-1.fc45.src.rpm}
-  - {name: at-spi2-core, evr: 2.62.1-1.fc45, arch: aarch64, source: at-spi2-core-2.62.1-1.fc45.src.rpm}
-  - {name: atheros-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: atk, evr: 2.62.1-1.fc45, arch: aarch64, source: at-spi2-core-2.62.1-1.fc45.src.rpm}
+  - {name: at-spi2-atk, evr: 2.62.2-1.fc45, arch: aarch64, source: at-spi2-core-2.62.2-1.fc45.src.rpm}
+  - {name: at-spi2-core, evr: 2.62.2-1.fc45, arch: aarch64, source: at-spi2-core-2.62.2-1.fc45.src.rpm}
+  - {name: atheros-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: atk, evr: 2.62.2-1.fc45, arch: aarch64, source: at-spi2-core-2.62.2-1.fc45.src.rpm}
   - {name: attr, evr: 2.6.0-2.fc45, arch: aarch64, source: attr-2.6.0-2.fc45.src.rpm}
-  - {name: audit, evr: 4.2.1-2.fc45, arch: aarch64, source: audit-4.2.1-2.fc45.src.rpm}
-  - {name: audit-libs, evr: 4.2.1-2.fc45, arch: aarch64, source: audit-4.2.1-2.fc45.src.rpm}
-  - {name: audit-rules, evr: 4.2.1-2.fc45, arch: aarch64, source: audit-4.2.1-2.fc45.src.rpm}
+  - {name: audit, evr: 4.2.2-2.fc45, arch: aarch64, source: audit-4.2.2-2.fc45.src.rpm}
+  - {name: audit-libs, evr: 4.2.2-2.fc45, arch: aarch64, source: audit-4.2.2-2.fc45.src.rpm}
+  - {name: audit-rules, evr: 4.2.2-2.fc45, arch: aarch64, source: audit-4.2.2-2.fc45.src.rpm}
   - {name: authselect, evr: 1.8.0-1.fc45, arch: aarch64, source: authselect-1.8.0-1.fc45.src.rpm}
   - {name: authselect-libs, evr: 1.8.0-1.fc45, arch: aarch64, source: authselect-1.8.0-1.fc45.src.rpm}
   - {name: avahi, evr: 0.9~rc2-9.fc45, arch: aarch64, source: avahi-0.9~rc2-9.fc45.src.rpm}
@@ -80,20 +80,29 @@ base:
   - {name: bash-color-prompt, evr: 0.7.1-4.fc45, arch: noarch, source: shell-color-prompt-0.7.1-4.fc45.src.rpm}
   - {name: bash-completion, evr: '1:2.18-1.fc45', arch: noarch, source: bash-completion-2.18-1.fc45.src.rpm}
   - {name: bc, evr: 1.08.2-5.fc45, arch: aarch64, source: bc-1.08.2-5.fc45.src.rpm}
-  - {name: bcm2711-firmware, evr: 20261102-1.ab5c7f8.fc45, arch: aarch64, source: bcm283x-firmware-20261102-1.ab5c7f8.fc45.src.rpm}
-  - {name: bcm2712-firmware, evr: 20261102-1.ab5c7f8.fc45, arch: aarch64, source: bcm283x-firmware-20261102-1.ab5c7f8.fc45.src.rpm}
-  - {name: bcm2835-firmware, evr: 20261102-1.ab5c7f8.fc45, arch: aarch64, source: bcm283x-firmware-20261102-1.ab5c7f8.fc45.src.rpm}
-  - {name: bcm283x-firmware, evr: 20261102-1.ab5c7f8.fc45, arch: aarch64, source: bcm283x-firmware-20261102-1.ab5c7f8.fc45.src.rpm}
-  - {name: bcm283x-overlays, evr: 20261102-1.ab5c7f8.fc45, arch: aarch64, source: bcm283x-firmware-20261102-1.ab5c7f8.fc45.src.rpm}
-  - {name: bind-libs, evr: '32:9.18.51^git20261102.973d8646-1.fc45', arch: aarch64, source: bind-9.18.51^git20261102.973d8646-1.fc45.src.rpm}
-  - {name: bind-utils, evr: '32:9.18.51^git20261102.973d8646-1.fc45', arch: aarch64, source: bind-9.18.51^git20261102.973d8646-1.fc45.src.rpm}
+  - {name: bcm2711-firmware, evr: 20261125-1.46c2fa4.fc45, arch: aarch64, source: bcm283x-firmware-20261125-1.46c2fa4.fc45.src.rpm}
+  - {name: bcm2712-firmware, evr: 20261125-1.46c2fa4.fc45, arch: aarch64, source: bcm283x-firmware-20261125-1.46c2fa4.fc45.src.rpm}
+  - {name: bcm2835-firmware, evr: 20261125-1.46c2fa4.fc45, arch: aarch64, source: bcm283x-firmware-20261125-1.46c2fa4.fc45.src.rpm}
+  - {name: bcm283x-firmware, evr: 20261125-1.46c2fa4.fc45, arch: aarch64, source: bcm283x-firmware-20261125-1.46c2fa4.fc45.src.rpm}
+  - {name: bcm283x-overlays, evr: 20261125-1.46c2fa4.fc45, arch: aarch64, source: bcm283x-firmware-20261125-1.46c2fa4.fc45.src.rpm}
+  - {name: bind-libs, evr: '32:9.18.51^git20261102.973d8646-43.fc45', arch: aarch64, source: bind-9.18.51^git20261102.973d8646-43.fc45.src.rpm}
+  - {name: bind-utils, evr: '32:9.18.51^git20261102.973d8646-43.fc45', arch: aarch64, source: bind-9.18.51^git20261102.973d8646-43.fc45.src.rpm}
   - {name: bluez, evr: 5.88-1.fc45, arch: aarch64, source: bluez-5.88-1.fc45.src.rpm}
   - {name: bluez-cups, evr: 5.88-1.fc45, arch: aarch64, source: bluez-5.88-1.fc45.src.rpm}
   - {name: bluez-libs, evr: 5.88-1.fc45, arch: aarch64, source: bluez-5.88-1.fc45.src.rpm}
+  - {name: boost-atomic, evr: 1.90.0-13.fc45, arch: aarch64, source: boost-1.90.0-13.fc45.src.rpm}
+  - {name: boost-chrono, evr: 1.90.0-13.fc45, arch: aarch64, source: boost-1.90.0-13.fc45.src.rpm}
+  - {name: boost-container, evr: 1.90.0-13.fc45, arch: aarch64, source: boost-1.90.0-13.fc45.src.rpm}
+  - {name: boost-date-time, evr: 1.90.0-13.fc45, arch: aarch64, source: boost-1.90.0-13.fc45.src.rpm}
+  - {name: boost-filesystem, evr: 1.90.0-13.fc45, arch: aarch64, source: boost-1.90.0-13.fc45.src.rpm}
+  - {name: boost-log, evr: 1.90.0-13.fc45, arch: aarch64, source: boost-1.90.0-13.fc45.src.rpm}
+  - {name: boost-regex, evr: 1.90.0-13.fc45, arch: aarch64, source: boost-1.90.0-13.fc45.src.rpm}
+  - {name: boost-serialization, evr: 1.90.0-13.fc45, arch: aarch64, source: boost-1.90.0-13.fc45.src.rpm}
+  - {name: boost-thread, evr: 1.90.0-13.fc45, arch: aarch64, source: boost-1.90.0-13.fc45.src.rpm}
   - {name: bootc, evr: 1.17.1-1.fc45, arch: aarch64, source: bootc-1.17.1-1.fc45.src.rpm}
   - {name: bootupd, evr: 0.3.2-1.fc45, arch: aarch64, source: rust-bootupd-0.3.2-1.fc45.src.rpm}
   - {name: braille-printer-app, evr: '1:2.0~b0^386eea385f-12.fc45', arch: aarch64, source: braille-printer-app-2.0~b0^386eea385f-12.fc45.src.rpm}
-  - {name: brcmfmac-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: brcmfmac-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: brlapi, evr: 0.8.8-9.fc45, arch: aarch64, source: brltty-6.9.1-9.fc45.src.rpm}
   - {name: brltty, evr: 6.9.1-9.fc45, arch: aarch64, source: brltty-6.9.1-9.fc45.src.rpm}
   - {name: btrfs-progs, evr: 7.1-1.fc45, arch: aarch64, source: btrfs-progs-7.1-1.fc45.src.rpm}
@@ -101,9 +110,9 @@ base:
   - {name: buildah, evr: '2:1.46.1-1.fc45', arch: aarch64, source: buildah-1.46.1-1.fc45.src.rpm}
   - {name: bzip2, evr: 1.0.8-24.fc45, arch: aarch64, source: bzip2-1.0.8-24.fc45.src.rpm}
   - {name: bzip2-libs, evr: 1.0.8-24.fc45, arch: aarch64, source: bzip2-1.0.8-24.fc45.src.rpm}
-  - {name: c-ares, evr: 1.34.8-2.fc45, arch: aarch64, source: c-ares-1.34.8-2.fc45.src.rpm}
-  - {name: c2esp, evr: 2.7-38.fc45, arch: aarch64, source: c2esp-2.7-38.fc45.src.rpm}
-  - {name: ca-certificates, evr: 2026.2.92_v9.0.319-2.fc45, arch: noarch, source: ca-certificates-2026.2.92_v9.0.319-2.fc45.src.rpm}
+  - {name: c-ares, evr: 1.34.9-1.fc45, arch: aarch64, source: c-ares-1.34.9-1.fc45.src.rpm}
+  - {name: c2esp, evr: 2.7-39.fc45, arch: aarch64, source: c2esp-2.7-39.fc45.src.rpm}
+  - {name: ca-certificates, evr: 2026.2.94_v10.0.405-1.fc45, arch: noarch, source: ca-certificates-2026.2.94_v10.0.405-1.fc45.src.rpm}
   - {name: cairo, evr: 1.18.6-1.fc45, arch: aarch64, source: cairo-1.18.6-1.fc45.src.rpm}
   - {name: cairo-gobject, evr: 1.18.6-1.fc45, arch: aarch64, source: cairo-1.18.6-1.fc45.src.rpm}
   - {name: cairomm1.16, evr: 1.18.1-1.fc45, arch: aarch64, source: cairomm1.16-1.18.1-1.fc45.src.rpm}
@@ -113,7 +122,7 @@ base:
   - {name: chrony, evr: 4.9-1.fc45, arch: aarch64, source: chrony-4.9-1.fc45.src.rpm}
   - {name: cifs-utils, evr: 7.9-2.fc45, arch: aarch64, source: cifs-utils-7.9-2.fc45.src.rpm}
   - {name: cifs-utils-info, evr: 7.9-2.fc45, arch: aarch64, source: cifs-utils-7.9-2.fc45.src.rpm}
-  - {name: cirrus-audio-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: cirrus-audio-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: cjson, evr: 1.7.19-2.fc45, arch: aarch64, source: cjson-1.7.19-2.fc45.src.rpm}
   - {name: cldr-emoji-annotation, evr: '1:49-1.fc45', arch: noarch, source: cldr-emoji-annotation-49-1.fc45.src.rpm}
   - {name: cldr-emoji-annotation-dtd, evr: '1:49-1.fc45', arch: noarch, source: cldr-emoji-annotation-49-1.fc45.src.rpm}
@@ -138,24 +147,24 @@ base:
   - {name: crun, evr: 1.31-1.fc45, arch: aarch64, source: crun-1.31-1.fc45.src.rpm}
   - {name: crypto-policies, evr: 20260713-2.gitc42da77.fc45, arch: noarch, source: crypto-policies-20260713-2.gitc42da77.fc45.src.rpm}
   - {name: crypto-policies-scripts, evr: 20260713-2.gitc42da77.fc45, arch: noarch, source: crypto-policies-20260713-2.gitc42da77.fc45.src.rpm}
-  - {name: cryptsetup, evr: 2.8.8-1.fc45, arch: aarch64, source: cryptsetup-2.8.8-1.fc45.src.rpm}
-  - {name: cryptsetup-libs, evr: 2.8.8-1.fc45, arch: aarch64, source: cryptsetup-2.8.8-1.fc45.src.rpm}
-  - {name: cups, evr: '1:2.4.19-4.fc45', arch: aarch64, source: cups-2.4.19-4.fc45.src.rpm}
-  - {name: cups-browsed, evr: '1:2.1.1-8.fc45', arch: aarch64, source: cups-browsed-2.1.1-8.fc45.src.rpm}
-  - {name: cups-client, evr: '1:2.4.19-4.fc45', arch: aarch64, source: cups-2.4.19-4.fc45.src.rpm}
-  - {name: cups-filesystem, evr: '1:2.4.19-4.fc45', arch: noarch, source: cups-2.4.19-4.fc45.src.rpm}
-  - {name: cups-filters, evr: '1:2.0.1-17.fc45', arch: aarch64, source: cups-filters-2.0.1-17.fc45.src.rpm}
-  - {name: cups-filters-driverless, evr: '1:2.0.1-17.fc45', arch: aarch64, source: cups-filters-2.0.1-17.fc45.src.rpm}
-  - {name: cups-ipptool, evr: '1:2.4.19-4.fc45', arch: aarch64, source: cups-2.4.19-4.fc45.src.rpm}
-  - {name: cups-libs, evr: '1:2.4.19-4.fc45', arch: aarch64, source: cups-2.4.19-4.fc45.src.rpm}
-  - {name: curl, evr: 8.21.0-9.fc45, arch: aarch64, source: curl-8.21.0-9.fc45.src.rpm}
+  - {name: cryptsetup, evr: 2.8.9-1.fc45, arch: aarch64, source: cryptsetup-2.8.9-1.fc45.src.rpm}
+  - {name: cryptsetup-libs, evr: 2.8.9-1.fc45, arch: aarch64, source: cryptsetup-2.8.9-1.fc45.src.rpm}
+  - {name: cups, evr: '1:2.4.20-1.fc45', arch: aarch64, source: cups-2.4.20-1.fc45.src.rpm}
+  - {name: cups-browsed, evr: '1:2.1.1-9.fc45', arch: aarch64, source: cups-browsed-2.1.1-9.fc45.src.rpm}
+  - {name: cups-client, evr: '1:2.4.20-1.fc45', arch: aarch64, source: cups-2.4.20-1.fc45.src.rpm}
+  - {name: cups-filesystem, evr: '1:2.4.20-1.fc45', arch: noarch, source: cups-2.4.20-1.fc45.src.rpm}
+  - {name: cups-filters, evr: '1:2.0.1-18.fc45', arch: aarch64, source: cups-filters-2.0.1-18.fc45.src.rpm}
+  - {name: cups-filters-driverless, evr: '1:2.0.1-18.fc45', arch: aarch64, source: cups-filters-2.0.1-18.fc45.src.rpm}
+  - {name: cups-ipptool, evr: '1:2.4.20-1.fc45', arch: aarch64, source: cups-2.4.20-1.fc45.src.rpm}
+  - {name: cups-libs, evr: '1:2.4.20-1.fc45', arch: aarch64, source: cups-2.4.20-1.fc45.src.rpm}
+  - {name: curl, evr: 8.21.0-13.fc45, arch: aarch64, source: curl-8.21.0-13.fc45.src.rpm}
   - {name: cyrus-sasl-gssapi, evr: 2.1.28-37.fc45, arch: aarch64, source: cyrus-sasl-2.1.28-37.fc45.src.rpm}
   - {name: cyrus-sasl-lib, evr: 2.1.28-37.fc45, arch: aarch64, source: cyrus-sasl-2.1.28-37.fc45.src.rpm}
   - {name: cyrus-sasl-plain, evr: 2.1.28-37.fc45, arch: aarch64, source: cyrus-sasl-2.1.28-37.fc45.src.rpm}
-  - {name: dbus, evr: '1:1.16.4-2.fc45', arch: aarch64, source: dbus-1.16.4-2.fc45.src.rpm}
+  - {name: dbus, evr: '1:1.16.6-1.fc45', arch: aarch64, source: dbus-1.16.6-1.fc45.src.rpm}
   - {name: dbus-broker, evr: 37-9.fc45, arch: aarch64, source: dbus-broker-37-9.fc45.src.rpm}
-  - {name: dbus-common, evr: '1:1.16.4-2.fc45', arch: noarch, source: dbus-1.16.4-2.fc45.src.rpm}
-  - {name: dbus-libs, evr: '1:1.16.4-2.fc45', arch: aarch64, source: dbus-1.16.4-2.fc45.src.rpm}
+  - {name: dbus-common, evr: '1:1.16.6-1.fc45', arch: noarch, source: dbus-1.16.6-1.fc45.src.rpm}
+  - {name: dbus-libs, evr: '1:1.16.6-1.fc45', arch: aarch64, source: dbus-1.16.6-1.fc45.src.rpm}
   - {name: dconf, evr: 51.0-1.fc45, arch: aarch64, source: dconf-51.0-1.fc45.src.rpm}
   - {name: default-editor, evr: 9.2-1.fc45, arch: noarch, source: nano-9.2-1.fc45.src.rpm}
   - {name: default-fonts-am, evr: 4.3-3.fc45, arch: noarch, source: langpacks-4.3-3.fc45.src.rpm}
@@ -236,16 +245,16 @@ base:
   - {name: device-mapper-libs, evr: 1.02.217-2.fc45, arch: aarch64, source: lvm2-2.03.43-2.fc45.src.rpm}
   - {name: device-mapper-persistent-data, evr: 1.3.4-1.fc45, arch: aarch64, source: device-mapper-persistent-data-1.3.4-1.fc45.src.rpm}
   - {name: diffutils, evr: 3.12-6.fc45, arch: aarch64, source: diffutils-3.12-6.fc45.src.rpm}
-  - {name: distribution-gpg-keys, evr: 1.123-1.fc45, arch: noarch, source: distribution-gpg-keys-1.123-1.fc45.src.rpm}
-  - {name: dnf5, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
-  - {name: dnf5-plugins, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
+  - {name: distribution-gpg-keys, evr: 1.125-1.fc45, arch: noarch, source: distribution-gpg-keys-1.125-1.fc45.src.rpm}
+  - {name: dnf5, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
+  - {name: dnf5-plugins, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
   - {name: dns-root-data, evr: 2026260100-5.fc45, arch: noarch, source: dns-root-data-2026260100-5.fc45.src.rpm}
-  - {name: dnsmasq, evr: 2.93-2.fc45, arch: aarch64, source: dnsmasq-2.93-2.fc45.src.rpm}
+  - {name: dnsmasq, evr: 2.93-4.fc45, arch: aarch64, source: dnsmasq-2.93-4.fc45.src.rpm}
   - {name: dosfstools, evr: 4.2-19.fc45, arch: aarch64, source: dosfstools-4.2-19.fc45.src.rpm}
   - {name: dotconf, evr: 1.4.1-8.fc45, arch: aarch64, source: dotconf-1.4.1-8.fc45.src.rpm}
   - {name: dracut, evr: 111-5.fc45, arch: aarch64, source: dracut-111-5.fc45.src.rpm}
   - {name: duktape, evr: 2.7.0-12.fc45, arch: aarch64, source: duktape-2.7.0-12.fc45.src.rpm}
-  - {name: dymo-cups-drivers, evr: 1.4.0.5-26.fc45, arch: aarch64, source: dymo-cups-drivers-1.4.0.5-26.fc45.src.rpm}
+  - {name: dymo-cups-drivers, evr: 1.4.0.5-27.fc45, arch: aarch64, source: dymo-cups-drivers-1.4.0.5-27.fc45.src.rpm}
   - {name: e2fsprogs, evr: 1.47.4-2.fc45, arch: aarch64, source: e2fsprogs-1.47.4-2.fc45.src.rpm}
   - {name: e2fsprogs-libs, evr: 1.47.4-2.fc45, arch: aarch64, source: e2fsprogs-1.47.4-2.fc45.src.rpm}
   - {name: efi-filesystem, evr: 6-9.fc45, arch: noarch, source: efi-rpm-macros-6-9.fc45.src.rpm}
@@ -259,10 +268,10 @@ base:
   - {name: espeak-ng, evr: 1.52.0-4.fc45, arch: aarch64, source: espeak-ng-1.52.0-4.fc45.src.rpm}
   - {name: ethtool, evr: '2:7.2-1.fc45', arch: aarch64, source: ethtool-7.2-1.fc45.src.rpm}
   - {name: exempi, evr: 2.6.4-10.fc45, arch: aarch64, source: exempi-2.6.4-10.fc45.src.rpm}
-  - {name: exfatprogs, evr: 1.4.4-1.fc45, arch: aarch64, source: exfatprogs-1.4.4-1.fc45.src.rpm}
+  - {name: exfatprogs, evr: 1.4.5-1.fc45, arch: aarch64, source: exfatprogs-1.4.5-1.fc45.src.rpm}
   - {name: exiv2, evr: 0.28.9-1.fc45, arch: aarch64, source: exiv2-0.28.9-1.fc45.src.rpm}
   - {name: exiv2-libs, evr: 0.28.9-1.fc45, arch: aarch64, source: exiv2-0.28.9-1.fc45.src.rpm}
-  - {name: expat, evr: 2.9.0-1.fc45, arch: aarch64, source: expat-2.9.0-1.fc45.src.rpm}
+  - {name: expat, evr: 2.11.0-1.fc45, arch: aarch64, source: expat-2.11.0-1.fc45.src.rpm}
   - {name: f2fs-tools, evr: 1.16.0-11.fc45, arch: aarch64, source: f2fs-tools-1.16.0-11.fc45.src.rpm}
   - {name: faad2-libs, evr: '1:2.11.4-1.fc45', arch: aarch64, source: faad2-2.11.4-1.fc45.src.rpm}
   - {name: fdk-aac-free, evr: 2.0.3-3.fc45, arch: aarch64, source: fdk-aac-free-2.0.3-3.fc45.src.rpm}
@@ -280,7 +289,7 @@ base:
   - {name: fedora-third-party, evr: 0.11-1.fc45, arch: noarch, source: fedora-third-party-0.11-1.fc45.src.rpm}
   - {name: fedora-workstation-backgrounds, evr: 1.6-10.fc45, arch: noarch, source: fedora-workstation-backgrounds-1.6-10.fc45.src.rpm}
   - {name: fedora-workstation-repositories, evr: 45-3.fc45, arch: aarch64, source: fedora-third-party-repos-45-3.fc45.src.rpm}
-  - {name: ffmpeg-free, evr: 9.0.2-4.fc45, arch: aarch64, source: ffmpeg-9.0.2-4.fc45.src.rpm}
+  - {name: ffmpeg-free, evr: 9.0.3-1.fc45, arch: aarch64, source: ffmpeg-9.0.3-1.fc45.src.rpm}
   - {name: fftw-libs-double, evr: 3.3.10-18.fc45, arch: aarch64, source: fftw-3.3.10-18.fc45.src.rpm}
   - {name: fftw-libs-single, evr: 3.3.10-18.fc45, arch: aarch64, source: fftw-3.3.10-18.fc45.src.rpm}
   - {name: file, evr: 5.48-3.fc45, arch: aarch64, source: file-5.48-3.fc45.src.rpm}
@@ -288,17 +297,17 @@ base:
   - {name: filesystem, evr: 3.18-59.fc45, arch: aarch64, source: filesystem-3.18-59.fc45.src.rpm}
   - {name: findutils, evr: '1:4.11.0-2.fc45', arch: aarch64, source: findutils-4.11.0-2.fc45.src.rpm}
   - {name: fips-provider, evr: 1.5.3-2.fc45, arch: aarch64, source: fips-provider-1.5.3-2.fc45.src.rpm}
-  - {name: firefox, evr: 160.0-1.fc45, arch: aarch64, source: firefox-160.0-1.fc45.src.rpm}
-  - {name: firefox-langpacks, evr: 160.0-1.fc45, arch: aarch64, source: firefox-160.0-1.fc45.src.rpm}
+  - {name: firefox, evr: 162.0-1.fc45, arch: aarch64, source: firefox-162.0-1.fc45.src.rpm}
+  - {name: firefox-langpacks, evr: 162.0-1.fc45, arch: aarch64, source: firefox-162.0-1.fc45.src.rpm}
   - {name: firewalld, evr: 2.5.2-1.fc45, arch: noarch, source: firewalld-2.5.2-1.fc45.src.rpm}
   - {name: firewalld-filesystem, evr: 2.5.2-1.fc45, arch: noarch, source: firewalld-2.5.2-1.fc45.src.rpm}
   - {name: flac-libs, evr: 1.5.0-9.fc45, arch: aarch64, source: flac-1.5.0-9.fc45.src.rpm}
-  - {name: flatpak, evr: 1.19.0^really1.18.4-1.fc45, arch: aarch64, source: flatpak-1.19.0^really1.18.4-1.fc45.src.rpm}
-  - {name: flatpak-selinux, evr: 1.19.0^really1.18.4-1.fc45, arch: noarch, source: flatpak-1.19.0^really1.18.4-1.fc45.src.rpm}
-  - {name: flatpak-session-helper, evr: 1.19.0^really1.18.4-1.fc45, arch: aarch64, source: flatpak-1.19.0^really1.18.4-1.fc45.src.rpm}
+  - {name: flatpak, evr: 1.19.0^really1.18.6-1.fc45, arch: aarch64, source: flatpak-1.19.0^really1.18.6-1.fc45.src.rpm}
+  - {name: flatpak-selinux, evr: 1.19.0^really1.18.6-1.fc45, arch: noarch, source: flatpak-1.19.0^really1.18.6-1.fc45.src.rpm}
+  - {name: flatpak-session-helper, evr: 1.19.0^really1.18.6-1.fc45, arch: aarch64, source: flatpak-1.19.0^really1.18.6-1.fc45.src.rpm}
   - {name: flite, evr: 2.2-14.fc45, arch: aarch64, source: flite-2.2-14.fc45.src.rpm}
   - {name: fmt, evr: 12.1.0-3.fc45, arch: aarch64, source: fmt-12.1.0-3.fc45.src.rpm}
-  - {name: fontconfig, evr: 2.18.3-2.fc45, arch: aarch64, source: fontconfig-2.18.3-2.fc45.src.rpm}
+  - {name: fontconfig, evr: 2.18.4-1.fc45, arch: aarch64, source: fontconfig-2.18.4-1.fc45.src.rpm}
   - {name: fonts-filesystem, evr: '1:5.0.0-4.fc45', arch: noarch, source: fonts-rpm-macros-5.0.0-4.fc45.src.rpm}
   - {name: fpaste, evr: 0.5.0.0-6.fc45, arch: noarch, source: fpaste-0.5.0.0-6.fc45.src.rpm}
   - {name: freeglut, evr: 3.8.0-3.fc45, arch: aarch64, source: freeglut-3.8.0-3.fc45.src.rpm}
@@ -323,17 +332,17 @@ base:
   - {name: gdk-pixbuf2, evr: 2.44.8-3.fc45, arch: aarch64, source: gdk-pixbuf2-2.44.8-3.fc45.src.rpm}
   - {name: gdouros-symbola-fonts, evr: 10.24-20.fc45, arch: noarch, source: gdouros-symbola-fonts-10.24-20.fc45.src.rpm}
   - {name: geoclue2, evr: 2.8.2-2.fc45, arch: aarch64, source: geoclue2-2.8.2-2.fc45.src.rpm}
-  - {name: gettext-envsubst, evr: 1.0-4.fc45, arch: aarch64, source: gettext-1.0-4.fc45.src.rpm}
-  - {name: gettext-libs, evr: 1.0-4.fc45, arch: aarch64, source: gettext-1.0-4.fc45.src.rpm}
-  - {name: gettext-runtime, evr: 1.0-4.fc45, arch: aarch64, source: gettext-1.0-4.fc45.src.rpm}
-  - {name: ghostscript, evr: 10.07.1-3.fc45, arch: aarch64, source: ghostscript-10.07.1-3.fc45.src.rpm}
-  - {name: ghostscript-tools-fontutils, evr: 10.07.1-3.fc45, arch: noarch, source: ghostscript-10.07.1-3.fc45.src.rpm}
-  - {name: ghostscript-tools-printing, evr: 10.07.1-3.fc45, arch: noarch, source: ghostscript-10.07.1-3.fc45.src.rpm}
+  - {name: gettext-envsubst, evr: 1.0-5.fc45, arch: aarch64, source: gettext-1.0-5.fc45.src.rpm}
+  - {name: gettext-libs, evr: 1.0-5.fc45, arch: aarch64, source: gettext-1.0-5.fc45.src.rpm}
+  - {name: gettext-runtime, evr: 1.0-5.fc45, arch: aarch64, source: gettext-1.0-5.fc45.src.rpm}
+  - {name: ghostscript, evr: 10.07.1-5.fc45, arch: aarch64, source: ghostscript-10.07.1-5.fc45.src.rpm}
+  - {name: ghostscript-tools-fontutils, evr: 10.07.1-5.fc45, arch: noarch, source: ghostscript-10.07.1-5.fc45.src.rpm}
+  - {name: ghostscript-tools-printing, evr: 10.07.1-5.fc45, arch: noarch, source: ghostscript-10.07.1-5.fc45.src.rpm}
   - {name: giflib, evr: 6.1.3-3.fc45, arch: aarch64, source: giflib-6.1.3-3.fc45.src.rpm}
   - {name: git-core, evr: 2.56.1-1.fc45, arch: aarch64, source: git-2.56.1-1.fc45.src.rpm}
   - {name: git-core-doc, evr: 2.56.1-1.fc45, arch: noarch, source: git-2.56.1-1.fc45.src.rpm}
   - {name: glib-networking, evr: 2.90.1-1.fc45, arch: aarch64, source: glib-networking-2.90.1-1.fc45.src.rpm}
-  - {name: glib2, evr: 2.90.1-1.fc45, arch: aarch64, source: glib2-2.90.1-1.fc45.src.rpm}
+  - {name: glib2, evr: 2.90.2-1.fc45, arch: aarch64, source: glib2-2.90.2-1.fc45.src.rpm}
   - {name: glibc, evr: 2.44-2.fc45, arch: aarch64, source: glibc-2.44-2.fc45.src.rpm}
   - {name: glibc-all-langpacks, evr: 2.44-2.fc45, arch: aarch64, source: glibc-2.44-2.fc45.src.rpm}
   - {name: glibc-common, evr: 2.44-2.fc45, arch: aarch64, source: glibc-2.44-2.fc45.src.rpm}
@@ -350,8 +359,8 @@ base:
   - {name: gnupg2-keyboxd, evr: 2.4.9-18.fc45, arch: aarch64, source: gnupg2-2.4.9-18.fc45.src.rpm}
   - {name: gnupg2-scdaemon, evr: 2.4.9-18.fc45, arch: aarch64, source: gnupg2-2.4.9-18.fc45.src.rpm}
   - {name: gnupg2-verify, evr: 2.4.9-18.fc45, arch: aarch64, source: gnupg2-2.4.9-18.fc45.src.rpm}
-  - {name: gnutls, evr: 3.8.13-3.fc45, arch: aarch64, source: gnutls-3.8.13-3.fc45.src.rpm}
-  - {name: gnutls-dane, evr: 3.8.13-3.fc45, arch: aarch64, source: gnutls-3.8.13-3.fc45.src.rpm}
+  - {name: gnutls, evr: 3.8.14-1.fc45, arch: aarch64, source: gnutls-3.8.14-1.fc45.src.rpm}
+  - {name: gnutls-dane, evr: 3.8.14-1.fc45, arch: aarch64, source: gnutls-3.8.14-1.fc45.src.rpm}
   - {name: gobject-introspection, evr: 1.86.0-11.fc45, arch: aarch64, source: gobject-introspection-1.86.0-11.fc45.src.rpm}
   - {name: google-droid-sans-fonts, evr: 20200215-25.fc45, arch: noarch, source: google-droid-fonts-20200215-25.fc45.src.rpm}
   - {name: google-noto-color-emoji-fonts, evr: 20260921-1.fc45, arch: noarch, source: google-noto-emoji-fonts-20260921-1.fc45.src.rpm}
@@ -409,7 +418,7 @@ base:
   - {name: google-noto-serif-telugu-vf-fonts, evr: 20260601-3.fc45, arch: noarch, source: google-noto-fonts-20260601-3.fc45.src.rpm}
   - {name: google-noto-serif-thai-vf-fonts, evr: 20260601-3.fc45, arch: noarch, source: google-noto-fonts-20260601-3.fc45.src.rpm}
   - {name: google-noto-serif-vf-fonts, evr: 20260601-3.fc45, arch: noarch, source: google-noto-fonts-20260601-3.fc45.src.rpm}
-  - {name: gpgme, evr: 2.0.1-6.fc45, arch: aarch64, source: gpgme-2.0.1-6.fc45.src.rpm}
+  - {name: gpgme, evr: 2.3.1-1.fc45, arch: aarch64, source: gpgme-2.3.1-1.fc45.src.rpm}
   - {name: gpgmepp, evr: '1:2.0.0-2.fc45', arch: aarch64, source: gpgmepp-2.0.0-2.fc45.src.rpm}
   - {name: graphene, evr: 1.10.8-6.fc45, arch: aarch64, source: graphene-1.10.8-6.fc45.src.rpm}
   - {name: graphite2, evr: 1.3.14-22.fc45, arch: aarch64, source: graphite2-1.3.14-22.fc45.src.rpm}
@@ -429,17 +438,17 @@ base:
   - {name: gstreamer1-plugins-bad-free, evr: 1.28.9-1.fc45, arch: aarch64, source: gstreamer1-plugins-bad-free-1.28.9-1.fc45.src.rpm}
   - {name: gstreamer1-plugins-bad-free-libs, evr: 1.28.9-1.fc45, arch: aarch64, source: gstreamer1-plugins-bad-free-1.28.9-1.fc45.src.rpm}
   - {name: gstreamer1-plugins-base, evr: 1.28.9-1.fc45, arch: aarch64, source: gstreamer1-plugins-base-1.28.9-1.fc45.src.rpm}
-  - {name: gstreamer1-plugins-good, evr: 1.28.9-1.fc45, arch: aarch64, source: gstreamer1-plugins-good-1.28.9-1.fc45.src.rpm}
+  - {name: gstreamer1-plugins-good, evr: 1.28.9-2.fc45, arch: aarch64, source: gstreamer1-plugins-good-1.28.9-2.fc45.src.rpm}
   - {name: gstreamer1-plugins-ugly-free, evr: 1.28.9-1.fc45, arch: aarch64, source: gstreamer1-plugins-ugly-free-1.28.9-1.fc45.src.rpm}
-  - {name: gtk-update-icon-cache, evr: 3.24.52-6.fc45, arch: aarch64, source: gtk3-3.24.52-6.fc45.src.rpm}
-  - {name: gtk3, evr: 3.24.52-6.fc45, arch: aarch64, source: gtk3-3.24.52-6.fc45.src.rpm}
-  - {name: gtk4, evr: 4.24.1-1.fc45, arch: aarch64, source: gtk4-4.24.1-1.fc45.src.rpm}
+  - {name: gtk-update-icon-cache, evr: 3.24.52-7.fc45, arch: aarch64, source: gtk3-3.24.52-7.fc45.src.rpm}
+  - {name: gtk3, evr: 3.24.52-7.fc45, arch: aarch64, source: gtk3-3.24.52-7.fc45.src.rpm}
+  - {name: gtk4, evr: 4.24.2-2.fc45, arch: aarch64, source: gtk4-4.24.2-2.fc45.src.rpm}
   - {name: gtkmm4.0, evr: 4.24.0-1.fc45, arch: aarch64, source: gtkmm4.0-4.24.0-1.fc45.src.rpm}
   - {name: gupnp, evr: 1.6.10-4.fc45, arch: aarch64, source: gupnp-1.6.10-4.fc45.src.rpm}
   - {name: gupnp-igd, evr: 1.6.0-15.fc45, arch: aarch64, source: gupnp-igd-1.6.0-15.fc45.src.rpm}
-  - {name: gutenprint, evr: 5.3.5-8.fc45, arch: aarch64, source: gutenprint-5.3.5-8.fc45.src.rpm}
-  - {name: gutenprint-cups, evr: 5.3.5-8.fc45, arch: aarch64, source: gutenprint-5.3.5-8.fc45.src.rpm}
-  - {name: gutenprint-libs, evr: 5.3.5-8.fc45, arch: aarch64, source: gutenprint-5.3.5-8.fc45.src.rpm}
+  - {name: gutenprint, evr: 5.3.5-9.fc45, arch: aarch64, source: gutenprint-5.3.5-9.fc45.src.rpm}
+  - {name: gutenprint-cups, evr: 5.3.5-9.fc45, arch: aarch64, source: gutenprint-5.3.5-9.fc45.src.rpm}
+  - {name: gutenprint-libs, evr: 5.3.5-9.fc45, arch: aarch64, source: gutenprint-5.3.5-9.fc45.src.rpm}
   - {name: gzip, evr: 1.14-4.fc45, arch: aarch64, source: gzip-1.14-4.fc45.src.rpm}
   - {name: harfbuzz, evr: 15.0.0-2.fc45, arch: aarch64, source: harfbuzz-15.0.0-2.fc45.src.rpm}
   - {name: hfsplus-tools, evr: 540.1.linux3-38.fc45, arch: aarch64, source: hfsplus-tools-540.1.linux3-38.fc45.src.rpm}
@@ -447,9 +456,9 @@ base:
   - {name: highway, evr: 1.3.0-3.fc45, arch: aarch64, source: highway-1.3.0-3.fc45.src.rpm}
   - {name: hiredis, evr: 1.2.0-10.fc45, arch: aarch64, source: hiredis-1.2.0-10.fc45.src.rpm}
   - {name: hostname, evr: 3.25-5.fc45, arch: aarch64, source: hostname-3.25-5.fc45.src.rpm}
-  - {name: hplip, evr: 3.26.6-1.fc45, arch: aarch64, source: hplip-3.26.6-1.fc45.src.rpm}
-  - {name: hplip-common, evr: 3.26.6-1.fc45, arch: aarch64, source: hplip-3.26.6-1.fc45.src.rpm}
-  - {name: hplip-libs, evr: 3.26.6-1.fc45, arch: aarch64, source: hplip-3.26.6-1.fc45.src.rpm}
+  - {name: hplip, evr: 3.26.6-3.fc45, arch: aarch64, source: hplip-3.26.6-3.fc45.src.rpm}
+  - {name: hplip-common, evr: 3.26.6-3.fc45, arch: aarch64, source: hplip-3.26.6-3.fc45.src.rpm}
+  - {name: hplip-libs, evr: 3.26.6-3.fc45, arch: aarch64, source: hplip-3.26.6-3.fc45.src.rpm}
   - {name: hunspell, evr: 1.7.6-1.fc45, arch: aarch64, source: hunspell-1.7.6-1.fc45.src.rpm}
   - {name: hunspell-en, evr: 0.20260225-3.fc45, arch: noarch, source: hunspell-en-0.20260225-3.fc45.src.rpm}
   - {name: hunspell-en-AU, evr: 0.20260225-3.fc45, arch: noarch, source: hunspell-en-0.20260225-3.fc45.src.rpm}
@@ -457,7 +466,7 @@ base:
   - {name: hunspell-en-GB, evr: 0.20260225-3.fc45, arch: noarch, source: hunspell-en-0.20260225-3.fc45.src.rpm}
   - {name: hunspell-en-US, evr: 0.20260225-3.fc45, arch: noarch, source: hunspell-en-0.20260225-3.fc45.src.rpm}
   - {name: hunspell-filesystem, evr: 1.7.6-1.fc45, arch: aarch64, source: hunspell-1.7.6-1.fc45.src.rpm}
-  - {name: hwdata, evr: 0.413-1.fc45, arch: noarch, source: hwdata-0.413-1.fc45.src.rpm}
+  - {name: hwdata, evr: 0.414-1.fc45, arch: noarch, source: hwdata-0.414-1.fc45.src.rpm}
   - {name: hyperv-daemons, evr: 6.10-4.fc45, arch: aarch64, source: hyperv-daemons-6.10-4.fc45.src.rpm}
   - {name: hyperv-daemons-license, evr: 6.10-4.fc45, arch: noarch, source: hyperv-daemons-6.10-4.fc45.src.rpm}
   - {name: hypervkvpd, evr: 6.10-4.fc45, arch: aarch64, source: hyperv-daemons-6.10-4.fc45.src.rpm}
@@ -471,19 +480,19 @@ base:
   - {name: ibus-hangul, evr: 1.5.5-13.fc45, arch: aarch64, source: ibus-hangul-1.5.5-13.fc45.src.rpm}
   - {name: ibus-libpinyin, evr: 1.16.5-6.fc45, arch: aarch64, source: ibus-libpinyin-1.16.5-6.fc45.src.rpm}
   - {name: ibus-libs, evr: 1.5.35-2.fc45, arch: aarch64, source: ibus-1.5.35-2.fc45.src.rpm}
-  - {name: ibus-m17n, evr: 1.4.41-1.fc45, arch: aarch64, source: ibus-m17n-1.4.41-1.fc45.src.rpm}
+  - {name: ibus-m17n, evr: 1.4.42-1.fc45, arch: aarch64, source: ibus-m17n-1.4.42-1.fc45.src.rpm}
   - {name: ibus-setup, evr: 1.5.35-2.fc45, arch: noarch, source: ibus-1.5.35-2.fc45.src.rpm}
-  - {name: ibus-typing-booster, evr: 2.31.3-1.fc45, arch: noarch, source: ibus-typing-booster-2.31.3-1.fc45.src.rpm}
+  - {name: ibus-typing-booster, evr: 2.31.6-1.fc45, arch: noarch, source: ibus-typing-booster-2.31.6-1.fc45.src.rpm}
   - {name: icu-tzdata, evr: 2026f-1.fc45, arch: noarch, source: icu-tzdata-2026f-1.fc45.src.rpm}
   - {name: ilbc, evr: 3.0.4-21.fc45, arch: aarch64, source: ilbc-3.0.4-21.fc45.src.rpm}
-  - {name: ima-evm-utils-libs, evr: 1.6.2-12.fc45, arch: aarch64, source: ima-evm-utils-1.6.2-12.fc45.src.rpm}
+  - {name: ima-evm-utils-libs, evr: 1.7-1.fc45, arch: aarch64, source: ima-evm-utils-1.7-1.fc45.src.rpm}
   - {name: imath, evr: 3.1.12-9.fc45, arch: aarch64, source: imath-3.1.12-9.fc45.src.rpm}
   - {name: inih, evr: 62-3.fc45, arch: aarch64, source: inih-62-3.fc45.src.rpm}
   - {name: inih-cpp, evr: 62-3.fc45, arch: aarch64, source: inih-62-3.fc45.src.rpm}
   - {name: initscripts-service, evr: 10.27-3.fc45, arch: noarch, source: initscripts-10.27-3.fc45.src.rpm}
-  - {name: intel-audio-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: intel-gpu-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: intel-npu-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: intel-audio-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: intel-gpu-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: intel-npu-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: ipp-usb, evr: 0.9.34-3.fc45, arch: aarch64, source: ipp-usb-0.9.34-3.fc45.src.rpm}
   - {name: iproute, evr: 7.0.0-2.fc45, arch: aarch64, source: iproute-7.0.0-2.fc45.src.rpm}
   - {name: ipset, evr: 7.24-4.fc45, arch: aarch64, source: ipset-7.24-4.fc45.src.rpm}
@@ -494,11 +503,11 @@ base:
   - {name: iputils, evr: 20250605-3.fc45, arch: aarch64, source: iputils-20250605-3.fc45.src.rpm}
   - {name: iso-codes, evr: 4.20.1-4.fc45, arch: noarch, source: iso-codes-4.20.1-4.fc45.src.rpm}
   - {name: iw, evr: 6.17-3.fc45, arch: aarch64, source: iw-6.17-3.fc45.src.rpm}
-  - {name: iwlbluetooth-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: iwlegacy-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: iwlwifi-dvm-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: iwlwifi-mld-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: iwlwifi-mvm-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: iwlbluetooth-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: iwlegacy-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: iwlwifi-dvm-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: iwlwifi-mld-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: iwlwifi-mvm-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: jansson, evr: 2.14-5.fc45, arch: aarch64, source: jansson-2.14-5.fc45.src.rpm}
   - {name: jbig2dec-libs, evr: 0.20-9.fc45, arch: aarch64, source: jbig2dec-0.20-9.fc45.src.rpm}
   - {name: jbigkit-libs, evr: 2.1-34.fc45, arch: aarch64, source: jbigkit-2.1-34.fc45.src.rpm}
@@ -511,25 +520,25 @@ base:
   - {name: kbd, evr: 2.10.0-3.fc45, arch: aarch64, source: kbd-2.10.0-3.fc45.src.rpm}
   - {name: kbd-legacy, evr: 2.10.0-3.fc45, arch: noarch, source: kbd-2.10.0-3.fc45.src.rpm}
   - {name: kbd-misc, evr: 2.10.0-3.fc45, arch: noarch, source: kbd-2.10.0-3.fc45.src.rpm}
-  - {name: kernel, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-core, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-modules, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-modules-core, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
-  - {name: kernel-modules-extra, evr: 7.3.4-300.fc45, arch: aarch64, source: kernel-7.3.4-300.fc45.src.rpm}
+  - {name: kernel, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-core, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-modules, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-modules-core, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
+  - {name: kernel-modules-extra, evr: 7.3.8-300.fc45, arch: aarch64, source: kernel-7.3.8-300.fc45.src.rpm}
   - {name: keyutils, evr: 1.6.3-8.fc45, arch: aarch64, source: keyutils-1.6.3-8.fc45.src.rpm}
   - {name: keyutils-libs, evr: 1.6.3-8.fc45, arch: aarch64, source: keyutils-1.6.3-8.fc45.src.rpm}
   - {name: kmod, evr: 34.2-6.fc45, arch: aarch64, source: kmod-34.2-6.fc45.src.rpm}
   - {name: kmod-libs, evr: 34.2-6.fc45, arch: aarch64, source: kmod-34.2-6.fc45.src.rpm}
-  - {name: kmscon, evr: 10.1.1-3.fc45, arch: aarch64, source: kmscon-10.1.1-3.fc45.src.rpm}
-  - {name: kmscon-freetype, evr: 10.1.1-3.fc45, arch: aarch64, source: kmscon-10.1.1-3.fc45.src.rpm}
+  - {name: kmscon, evr: 10.1.3-3.fc45, arch: aarch64, source: kmscon-10.1.3-3.fc45.src.rpm}
+  - {name: kmscon-freetype, evr: 10.1.3-3.fc45, arch: aarch64, source: kmscon-10.1.3-3.fc45.src.rpm}
   - {name: kpartx, evr: 0.14.3-2.fc45, arch: aarch64, source: device-mapper-multipath-0.14.3-2.fc45.src.rpm}
-  - {name: krb5-libs, evr: 1.22.2-11.fc45, arch: aarch64, source: krb5-1.22.2-11.fc45.src.rpm}
+  - {name: krb5-libs, evr: 1.22.3-1.fc45, arch: aarch64, source: krb5-1.22.3-1.fc45.src.rpm}
   - {name: kyotocabinet-libs, evr: 1.2.80-10.fc45, arch: aarch64, source: kyotocabinet-1.2.80-10.fc45.src.rpm}
   - {name: lame-libs, evr: 4.0-1.fc45, arch: aarch64, source: lame-4.0-1.fc45.src.rpm}
   - {name: langpacks-core-en, evr: 4.3-3.fc45, arch: noarch, source: langpacks-4.3-3.fc45.src.rpm}
   - {name: langpacks-en, evr: 4.3-3.fc45, arch: noarch, source: langpacks-4.3-3.fc45.src.rpm}
   - {name: langpacks-fonts-en, evr: 4.3-3.fc45, arch: noarch, source: langpacks-4.3-3.fc45.src.rpm}
-  - {name: langtable, evr: 0.0.71-2.fc45, arch: noarch, source: langtable-0.0.71-2.fc45.src.rpm}
+  - {name: langtable, evr: 0.0.72-1.fc45, arch: noarch, source: langtable-0.0.72-1.fc45.src.rpm}
   - {name: lcms2, evr: 2.16-8.fc45, arch: aarch64, source: lcms2-2.16-8.fc45.src.rpm}
   - {name: leptonica, evr: 1.87.0-5.fc45, arch: aarch64, source: leptonica-1.87.0-5.fc45.src.rpm}
   - {name: less, evr: 710-2.fc45, arch: aarch64, source: less-710-2.fc45.src.rpm}
@@ -545,7 +554,7 @@ base:
   - {name: libXdmcp, evr: 1.1.5-6.fc45, arch: aarch64, source: libXdmcp-1.1.5-6.fc45.src.rpm}
   - {name: libXext, evr: 1.3.6-6.fc45, arch: aarch64, source: libXext-1.3.6-6.fc45.src.rpm}
   - {name: libXfixes, evr: 6.0.1-8.fc45, arch: aarch64, source: libXfixes-6.0.1-8.fc45.src.rpm}
-  - {name: libXfont2, evr: 2.0.9-1.fc45, arch: aarch64, source: libXfont2-2.0.9-1.fc45.src.rpm}
+  - {name: libXfont2, evr: 2.0.10-1.fc45, arch: aarch64, source: libXfont2-2.0.10-1.fc45.src.rpm}
   - {name: libXft, evr: 2.3.8-11.fc45, arch: aarch64, source: libXft-2.3.8-11.fc45.src.rpm}
   - {name: libXi, evr: 1.8.4-1.fc45, arch: aarch64, source: libXi-1.8.4-1.fc45.src.rpm}
   - {name: libXinerama, evr: 1.1.5-11.fc45, arch: aarch64, source: libXinerama-1.1.5-11.fc45.src.rpm}
@@ -571,12 +580,12 @@ base:
   - {name: libatasmart, evr: 0.19-33.fc45, arch: aarch64, source: libatasmart-0.19-33.fc45.src.rpm}
   - {name: libattr, evr: 2.6.0-2.fc45, arch: aarch64, source: attr-2.6.0-2.fc45.src.rpm}
   - {name: libavc1394, evr: 0.5.4-28.fc45, arch: aarch64, source: libavc1394-0.5.4-28.fc45.src.rpm}
-  - {name: libavcodec-free, evr: 9.0.2-4.fc45, arch: aarch64, source: ffmpeg-9.0.2-4.fc45.src.rpm}
-  - {name: libavdevice-free, evr: 9.0.2-4.fc45, arch: aarch64, source: ffmpeg-9.0.2-4.fc45.src.rpm}
-  - {name: libavfilter-free, evr: 9.0.2-4.fc45, arch: aarch64, source: ffmpeg-9.0.2-4.fc45.src.rpm}
-  - {name: libavformat-free, evr: 9.0.2-4.fc45, arch: aarch64, source: ffmpeg-9.0.2-4.fc45.src.rpm}
+  - {name: libavcodec-free, evr: 9.0.3-1.fc45, arch: aarch64, source: ffmpeg-9.0.3-1.fc45.src.rpm}
+  - {name: libavdevice-free, evr: 9.0.3-1.fc45, arch: aarch64, source: ffmpeg-9.0.3-1.fc45.src.rpm}
+  - {name: libavfilter-free, evr: 9.0.3-1.fc45, arch: aarch64, source: ffmpeg-9.0.3-1.fc45.src.rpm}
+  - {name: libavformat-free, evr: 9.0.3-1.fc45, arch: aarch64, source: ffmpeg-9.0.3-1.fc45.src.rpm}
   - {name: libavif, evr: 1.3.0-7.fc45, arch: aarch64, source: libavif-1.3.0-7.fc45.src.rpm}
-  - {name: libavutil-free, evr: 9.0.2-4.fc45, arch: aarch64, source: ffmpeg-9.0.2-4.fc45.src.rpm}
+  - {name: libavutil-free, evr: 9.0.3-1.fc45, arch: aarch64, source: ffmpeg-9.0.3-1.fc45.src.rpm}
   - {name: libblkid, evr: 2.42.4-1.fc45, arch: aarch64, source: util-linux-2.42.4-1.fc45.src.rpm}
   - {name: libblockdev, evr: 3.6.0-1.fc45, arch: aarch64, source: libblockdev-3.6.0-1.fc45.src.rpm}
   - {name: libblockdev-crypto, evr: 3.6.0-1.fc45, arch: aarch64, source: libblockdev-3.6.0-1.fc45.src.rpm}
@@ -595,38 +604,38 @@ base:
   - {name: libbsd, evr: 0.12.2-8.fc45, arch: aarch64, source: libbsd-0.12.2-8.fc45.src.rpm}
   - {name: libbytesize, evr: 2.12-5.fc45, arch: aarch64, source: libbytesize-2.12-5.fc45.src.rpm}
   - {name: libcaca, evr: 0.99-0.86.beta20.fc45, arch: aarch64, source: libcaca-0.99-0.86.beta20.fc45.src.rpm}
-  - {name: libcamera, evr: 0.7.2-5.fc45, arch: aarch64, source: libcamera-0.7.2-5.fc45.src.rpm}
-  - {name: libcamera-ipa, evr: 0.7.2-5.fc45, arch: aarch64, source: libcamera-0.7.2-5.fc45.src.rpm}
+  - {name: libcamera, evr: 0.7.2-6.fc45, arch: aarch64, source: libcamera-0.7.2-6.fc45.src.rpm}
+  - {name: libcamera-ipa, evr: 0.7.2-6.fc45, arch: aarch64, source: libcamera-0.7.2-6.fc45.src.rpm}
   - {name: libcanberra, evr: 0.30-52.fc45, arch: aarch64, source: libcanberra-0.30-52.fc45.src.rpm}
   - {name: libcanberra-backend-alsa, evr: 0.30-52.fc45, arch: aarch64, source: libcanberra-0.30-52.fc45.src.rpm}
   - {name: libcanberra-backend-gstreamer, evr: 0.30-52.fc45, arch: aarch64, source: libcanberra-0.30-52.fc45.src.rpm}
   - {name: libcanberra-backend-pulse, evr: 0.30-52.fc45, arch: aarch64, source: libcanberra-0.30-52.fc45.src.rpm}
   - {name: libcanberra-gtk3, evr: 0.30-52.fc45, arch: aarch64, source: libcanberra-0.30-52.fc45.src.rpm}
   - {name: libcap, evr: 2.78-2.fc45, arch: aarch64, source: libcap-2.78-2.fc45.src.rpm}
-  - {name: libcap-ng, evr: 0.9.6-1.fc45, arch: aarch64, source: libcap-ng-0.9.6-1.fc45.src.rpm}
-  - {name: libcap-ng-python3, evr: 0.9.6-1.fc45, arch: aarch64, source: libcap-ng-0.9.6-1.fc45.src.rpm}
+  - {name: libcap-ng, evr: 1.0-1.fc45, arch: aarch64, source: libcap-ng-1.0-1.fc45.src.rpm}
+  - {name: libcap-ng-python3, evr: 1.0-1.fc45, arch: aarch64, source: libcap-ng-1.0-1.fc45.src.rpm}
   - {name: libcbor, evr: 0.14.0-3.fc45, arch: aarch64, source: libcbor-0.14.0-3.fc45.src.rpm}
   - {name: libcdio, evr: 2.3.0-2.fc45, arch: aarch64, source: libcdio-2.3.0-2.fc45.src.rpm}
   - {name: libcdio-paranoia, evr: 10.2+2.0.2-8.fc45, arch: aarch64, source: libcdio-paranoia-10.2+2.0.2-8.fc45.src.rpm}
   - {name: libchewing, evr: 0.13.1-4.fc45, arch: aarch64, source: libchewing-0.13.1-4.fc45.src.rpm}
   - {name: libchromaprint, evr: 1.6.1-2.fc45, arch: aarch64, source: chromaprint-1.6.1-2.fc45.src.rpm}
-  - {name: libcloudproviders, evr: 0.4.1-1.fc45, arch: aarch64, source: libcloudproviders-0.4.1-1.fc45.src.rpm}
+  - {name: libcloudproviders, evr: 0.4.2-1.fc45, arch: aarch64, source: libcloudproviders-0.4.2-1.fc45.src.rpm}
   - {name: libcom_err, evr: 1.47.4-2.fc45, arch: aarch64, source: e2fsprogs-1.47.4-2.fc45.src.rpm}
-  - {name: libcue, evr: 2.3.0-15.fc45, arch: aarch64, source: libcue-2.3.0-15.fc45.src.rpm}
-  - {name: libcupsfilters, evr: '1:2.2.1-8.fc45', arch: aarch64, source: libcupsfilters-2.2.1-8.fc45.src.rpm}
-  - {name: libcurl, evr: 8.21.0-9.fc45, arch: aarch64, source: curl-8.21.0-9.fc45.src.rpm}
+  - {name: libcue, evr: 2.4.4-1.fc45, arch: aarch64, source: libcue-2.4.4-1.fc45.src.rpm}
+  - {name: libcupsfilters, evr: '1:2.2.1^20261125.c13d9e8-2.fc45', arch: aarch64, source: libcupsfilters-2.2.1^20261125.c13d9e8-2.fc45.src.rpm}
+  - {name: libcurl, evr: 8.21.0-13.fc45, arch: aarch64, source: curl-8.21.0-13.fc45.src.rpm}
   - {name: libdaemon, evr: 0.14-34.fc45, arch: aarch64, source: libdaemon-0.14-34.fc45.src.rpm}
   - {name: libdatrie, evr: 0.2.14-3.fc45, arch: aarch64, source: libdatrie-0.2.14-3.fc45.src.rpm}
-  - {name: libdav1d, evr: 1.5.4-1.fc45, arch: aarch64, source: dav1d-1.5.4-1.fc45.src.rpm}
+  - {name: libdav1d, evr: 1.5.5-1.fc45, arch: aarch64, source: dav1d-1.5.5-1.fc45.src.rpm}
   - {name: libdc1394, evr: 2.2.7-10.fc45, arch: aarch64, source: libdc1394-2.2.7-10.fc45.src.rpm}
   - {name: libdecor, evr: 0.2.5-3.fc45, arch: aarch64, source: libdecor-0.2.5-3.fc45.src.rpm}
-  - {name: libdeflate, evr: 1.26-1.fc45, arch: aarch64, source: libdeflate-1.26-1.fc45.src.rpm}
+  - {name: libdeflate, evr: 1.27-1.fc45, arch: aarch64, source: libdeflate-1.27-1.fc45.src.rpm}
   - {name: libdhash, evr: 0.5.0-63.fc45, arch: aarch64, source: ding-libs-0.7.0-63.fc45.src.rpm}
   - {name: libdisplay-info, evr: 0.3.0-2.fc45, arch: aarch64, source: libdisplay-info-0.3.0-2.fc45.src.rpm}
-  - {name: libdnf5, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
-  - {name: libdnf5-cli, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
-  - {name: libdnf5-plugin-expired-pgp-keys, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
-  - {name: libdnf5-plugin-systemd-inhibit, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
+  - {name: libdnf5, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
+  - {name: libdnf5-cli, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
+  - {name: libdnf5-plugin-expired-pgp-keys, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
+  - {name: libdnf5-plugin-systemd-inhibit, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
   - {name: libdovi, evr: 3.3.2-4.fc45, arch: aarch64, source: rust-dolby_vision-3.3.2-4.fc45.src.rpm}
   - {name: libdrm, evr: 2.4.134-2.fc45, arch: aarch64, source: libdrm-2.4.134-2.fc45.src.rpm}
   - {name: libdvdnav, evr: 7.0.0-2.fc45, arch: aarch64, source: libdvdnav-7.0.0-2.fc45.src.rpm}
@@ -639,7 +648,7 @@ base:
   - {name: liberation-mono-fonts, evr: '1:2.1.5-16.fc45', arch: noarch, source: liberation-fonts-2.1.5-16.fc45.src.rpm}
   - {name: liberation-sans-fonts, evr: '1:2.1.5-16.fc45', arch: noarch, source: liberation-fonts-2.1.5-16.fc45.src.rpm}
   - {name: liberation-serif-fonts, evr: '1:2.1.5-16.fc45', arch: noarch, source: liberation-fonts-2.1.5-16.fc45.src.rpm}
-  - {name: libertas-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: libertas-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: libev, evr: 4.33-16.fc45, arch: aarch64, source: libev-4.33-16.fc45.src.rpm}
   - {name: libevdev, evr: 1.13.7-1.fc45, arch: aarch64, source: libevdev-1.13.7-1.fc45.src.rpm}
   - {name: libevent, evr: 2.1.13-1.fc45, arch: aarch64, source: libevent-2.1.13-1.fc45.src.rpm}
@@ -647,7 +656,7 @@ base:
   - {name: libfdisk, evr: 2.42.4-1.fc45, arch: aarch64, source: util-linux-2.42.4-1.fc45.src.rpm}
   - {name: libffi, evr: 3.5.2-3.fc45, arch: aarch64, source: libffi-3.5.2-3.fc45.src.rpm}
   - {name: libfido2, evr: 1.17.0-6.fc45, arch: aarch64, source: libfido2-1.17.0-6.fc45.src.rpm}
-  - {name: libfontenc, evr: 1.1.8-6.fc45, arch: aarch64, source: libfontenc-1.1.8-6.fc45.src.rpm}
+  - {name: libfontenc, evr: 1.1.10-1.fc45, arch: aarch64, source: libfontenc-1.1.10-1.fc45.src.rpm}
   - {name: libfsverity, evr: 1.7-4.fc45, arch: aarch64, source: fsverity-utils-1.7-4.fc45.src.rpm}
   - {name: libfyaml, evr: 0.8-10.fc45, arch: aarch64, source: libfyaml-0.8-10.fc45.src.rpm}
   - {name: libgcc, evr: 16.2.1-3.fc45, arch: aarch64, source: gcc-16.2.1-3.fc45.src.rpm}
@@ -661,8 +670,8 @@ base:
   - {name: libgomp, evr: 16.2.1-3.fc45, arch: aarch64, source: gcc-16.2.1-3.fc45.src.rpm}
   - {name: libgpg-error, evr: 1.61-2.fc45, arch: aarch64, source: libgpg-error-1.61-2.fc45.src.rpm}
   - {name: libgphoto2, evr: 2.5.33-4.fc45, arch: aarch64, source: libgphoto2-2.5.33-4.fc45.src.rpm}
-  - {name: libgs, evr: 10.07.1-3.fc45, arch: aarch64, source: ghostscript-10.07.1-3.fc45.src.rpm}
-  - {name: libgsf, evr: 1.14.60-1.fc45, arch: aarch64, source: libgsf-1.14.60-1.fc45.src.rpm}
+  - {name: libgs, evr: 10.07.1-5.fc45, arch: aarch64, source: ghostscript-10.07.1-5.fc45.src.rpm}
+  - {name: libgsf, evr: 1.14.61-2.fc45, arch: aarch64, source: libgsf-1.14.61-2.fc45.src.rpm}
   - {name: libgudev, evr: 238-10.fc45, arch: aarch64, source: libgudev-238-10.fc45.src.rpm}
   - {name: libgusb, evr: 0.4.9-6.fc45, arch: aarch64, source: libgusb-0.4.9-6.fc45.src.rpm}
   - {name: libgxps, evr: 0.3.2-13.fc45, arch: aarch64, source: libgxps-0.3.2-13.fc45.src.rpm}
@@ -680,7 +689,7 @@ base:
   - {name: libimobiledevice-glue, evr: 1.3.2-2.fc45, arch: aarch64, source: libimobiledevice-glue-1.3.2-2.fc45.src.rpm}
   - {name: libini_config, evr: 2.0.0-63.fc45, arch: aarch64, source: ding-libs-0.7.0-63.fc45.src.rpm}
   - {name: libjpeg-turbo, evr: 3.1.4.1-2.fc45, arch: aarch64, source: libjpeg-turbo-3.1.4.1-2.fc45.src.rpm}
-  - {name: libjxl, evr: '1:0.11.2-2.fc45', arch: aarch64, source: jpegxl-0.11.2-2.fc45.src.rpm}
+  - {name: libjxl, evr: '1:0.11.2-3.fc45', arch: aarch64, source: jpegxl-0.11.2-3.fc45.src.rpm}
   - {name: libkcapi, evr: 1.5.1-2.fc45, arch: aarch64, source: libkcapi-1.5.1-2.fc45.src.rpm}
   - {name: libkcapi-hasher, evr: 1.5.1-2.fc45, arch: aarch64, source: libkcapi-1.5.1-2.fc45.src.rpm}
   - {name: libkcapi-hmaccalc, evr: 1.5.1-2.fc45, arch: aarch64, source: libkcapi-1.5.1-2.fc45.src.rpm}
@@ -689,7 +698,7 @@ base:
   - {name: liblastlog2, evr: 2.42.4-1.fc45, arch: aarch64, source: util-linux-2.42.4-1.fc45.src.rpm}
   - {name: liblc3, evr: 1.1.3-9.fc45, arch: aarch64, source: liblc3-1.1.3-9.fc45.src.rpm}
   - {name: libldac, evr: 2.0.2.6-1.fc45, arch: aarch64, source: libldac-2.0.2.6-1.fc45.src.rpm}
-  - {name: libldb, evr: '2:4.25.1-1.fc45', arch: aarch64, source: samba-4.25.1-1.fc45.src.rpm}
+  - {name: libldb, evr: '2:4.25.2-2.fc45', arch: aarch64, source: samba-4.25.2-2.fc45.src.rpm}
   - {name: liblerc, evr: 4.3.0-1.fc45, arch: aarch64, source: liblerc-4.3.0-1.fc45.src.rpm}
   - {name: liblouis, evr: 3.33.0-9.fc45, arch: aarch64, source: liblouis-3.33.0-9.fc45.src.rpm}
   - {name: liblouis-tables, evr: 3.33.0-9.fc45, arch: noarch, source: liblouis-3.33.0-9.fc45.src.rpm}
@@ -728,16 +737,17 @@ base:
   - {name: libosinfo, evr: 1.12.0-12.fc45, arch: aarch64, source: libosinfo-1.12.0-12.fc45.src.rpm}
   - {name: libpaper, evr: '1:2.1.1-11.fc45', arch: aarch64, source: libpaper-2.1.1-11.fc45.src.rpm}
   - {name: libpasswdqc, evr: 2.0.3-10.fc45, arch: aarch64, source: passwdqc-2.0.3-10.fc45.src.rpm}
-  - {name: libpcap, evr: '14:1.10.7-1.fc45', arch: aarch64, source: libpcap-1.10.7-1.fc45.src.rpm}
+  - {name: libpcap, evr: '14:1.11.1-1.fc45', arch: aarch64, source: libpcap-1.11.1-1.fc45.src.rpm}
   - {name: libpciaccess, evr: 0.16-18.fc45, arch: aarch64, source: libpciaccess-0.16-18.fc45.src.rpm}
   - {name: libpinyin, evr: 2.11.91-3.fc45, arch: aarch64, source: libpinyin-2.11.91-3.fc45.src.rpm}
   - {name: libpinyin-data, evr: 2.11.91-3.fc45, arch: aarch64, source: libpinyin-2.11.91-3.fc45.src.rpm}
   - {name: libpipeline, evr: 1.5.8-5.fc45, arch: aarch64, source: libpipeline-1.5.8-5.fc45.src.rpm}
+  - {name: libpisp, evr: 1.8.0-1.fc45, arch: aarch64, source: libpisp-1.8.0-1.fc45.src.rpm}
   - {name: libpkgconf, evr: 2.5.1-2.fc45, arch: aarch64, source: pkgconf-2.5.1-2.fc45.src.rpm}
   - {name: libplacebo, evr: 7.360.1-4.fc45, arch: aarch64, source: libplacebo-7.360.1-4.fc45.src.rpm}
   - {name: libplist, evr: 2.7.0-4.fc45, arch: aarch64, source: libplist-2.7.0-4.fc45.src.rpm}
   - {name: libpng, evr: '2:1.6.59-1.fc45', arch: aarch64, source: libpng-1.6.59-1.fc45.src.rpm}
-  - {name: libppd, evr: '1:2.1.1-5.fc45', arch: aarch64, source: libppd-2.1.1-5.fc45.src.rpm}
+  - {name: libppd, evr: '1:2.1.1-6.fc45', arch: aarch64, source: libppd-2.1.1-6.fc45.src.rpm}
   - {name: libproxy, evr: 0.5.12-3.fc45, arch: aarch64, source: libproxy-0.5.12-3.fc45.src.rpm}
   - {name: libpsl, evr: 0.23.1-1.fc45, arch: aarch64, source: libpsl-0.23.1-1.fc45.src.rpm}
   - {name: libpwquality, evr: 1.4.5-18.fc45, arch: aarch64, source: libpwquality-1.4.5-18.fc45.src.rpm}
@@ -747,13 +757,13 @@ base:
   - {name: librabbitmq, evr: 0.18.1-1.fc45, arch: aarch64, source: librabbitmq-0.18.1-1.fc45.src.rpm}
   - {name: libraqm, evr: 0.10.1-5.fc45, arch: aarch64, source: libraqm-0.10.1-5.fc45.src.rpm}
   - {name: libraw1394, evr: 2.1.2-39.fc45, arch: aarch64, source: libraw1394-2.1.2-39.fc45.src.rpm}
-  - {name: librepo, evr: 1.22.0-1.fc45, arch: aarch64, source: librepo-1.22.0-1.fc45.src.rpm}
+  - {name: librepo, evr: 1.22.1-1.fc45, arch: aarch64, source: librepo-1.22.1-1.fc45.src.rpm}
   - {name: libreport-filesystem, evr: 2.17.15-14.fc45, arch: noarch, source: libreport-2.17.15-14.fc45.src.rpm}
   - {name: librist, evr: 0.2.11-2.fc45, arch: aarch64, source: librist-0.2.11-2.fc45.src.rpm}
-  - {name: librsvg2, evr: 2.63.2-2.fc45, arch: aarch64, source: librsvg2-2.63.2-2.fc45.src.rpm}
+  - {name: librsvg2, evr: 2.63.4-1.fc45, arch: aarch64, source: librsvg2-2.63.4-1.fc45.src.rpm}
   - {name: libsamplerate, evr: 0.2.2-13.fc45, arch: aarch64, source: libsamplerate-0.2.2-13.fc45.src.rpm}
   - {name: libsane-airscan, evr: 0.99.38-1.fc45, arch: aarch64, source: sane-airscan-0.99.38-1.fc45.src.rpm}
-  - {name: libsane-hpaio, evr: 3.26.6-1.fc45, arch: aarch64, source: hplip-3.26.6-1.fc45.src.rpm}
+  - {name: libsane-hpaio, evr: 3.26.6-3.fc45, arch: aarch64, source: hplip-3.26.6-3.fc45.src.rpm}
   - {name: libsbc, evr: 2.2-1.fc45, arch: aarch64, source: sbc-2.2-1.fc45.src.rpm}
   - {name: libseccomp, evr: 2.6.1-3.fc45, arch: aarch64, source: libseccomp-2.6.1-3.fc45.src.rpm}
   - {name: libsecret, evr: 0.21.8.2-2.fc45, arch: aarch64, source: libsecret-0.21.8.2-2.fc45.src.rpm}
@@ -761,11 +771,11 @@ base:
   - {name: libselinux-utils, evr: 3.11-5.fc45, arch: aarch64, source: libselinux-3.11-5.fc45.src.rpm}
   - {name: libsemanage, evr: 3.11-4.fc45, arch: aarch64, source: libsemanage-3.11-4.fc45.src.rpm}
   - {name: libsepol, evr: 3.11-2.fc45, arch: aarch64, source: libsepol-3.11-2.fc45.src.rpm}
-  - {name: libshaderc, evr: 2026.2-3.fc45, arch: aarch64, source: shaderc-2026.2-3.fc45.src.rpm}
+  - {name: libshaderc, evr: 2026.4-2.fc45, arch: aarch64, source: shaderc-2026.4-2.fc45.src.rpm}
   - {name: libshout, evr: 2.4.6-12.fc45, arch: aarch64, source: libshout-2.4.6-12.fc45.src.rpm}
   - {name: libsigc++30, evr: 3.8.1-2.fc45, arch: aarch64, source: libsigc++30-3.8.1-2.fc45.src.rpm}
   - {name: libsmartcols, evr: 2.42.4-1.fc45, arch: aarch64, source: util-linux-2.42.4-1.fc45.src.rpm}
-  - {name: libsmbclient, evr: '2:4.25.1-1.fc45', arch: aarch64, source: samba-4.25.1-1.fc45.src.rpm}
+  - {name: libsmbclient, evr: '2:4.25.2-2.fc45', arch: aarch64, source: samba-4.25.2-2.fc45.src.rpm}
   - {name: libsndfile, evr: 1.2.2-12.fc45, arch: aarch64, source: libsndfile-1.2.2-12.fc45.src.rpm}
   - {name: libsodium, evr: 1.0.22-2.fc45, arch: aarch64, source: libsodium-1.0.22-2.fc45.src.rpm}
   - {name: libsolv, evr: 0.7.41-1.fc45, arch: aarch64, source: libsolv-0.7.41-1.fc45.src.rpm}
@@ -779,24 +789,24 @@ base:
   - {name: libsss_nss_idmap, evr: 2.13.2-2.fc45, arch: aarch64, source: sssd-2.13.2-2.fc45.src.rpm}
   - {name: libsss_sudo, evr: 2.13.2-2.fc45, arch: aarch64, source: sssd-2.13.2-2.fc45.src.rpm}
   - {name: libstdc++, evr: 16.2.1-3.fc45, arch: aarch64, source: gcc-16.2.1-3.fc45.src.rpm}
-  - {name: libstemmer, evr: 3.1.1-2.fc45, arch: aarch64, source: snowball-3.1.1-2.fc45.src.rpm}
-  - {name: libswresample-free, evr: 9.0.2-4.fc45, arch: aarch64, source: ffmpeg-9.0.2-4.fc45.src.rpm}
-  - {name: libswscale-free, evr: 9.0.2-4.fc45, arch: aarch64, source: ffmpeg-9.0.2-4.fc45.src.rpm}
+  - {name: libstemmer, evr: 3.2.1-1.fc45, arch: aarch64, source: snowball-3.2.1-1.fc45.src.rpm}
+  - {name: libswresample-free, evr: 9.0.3-1.fc45, arch: aarch64, source: ffmpeg-9.0.3-1.fc45.src.rpm}
+  - {name: libswscale-free, evr: 9.0.3-1.fc45, arch: aarch64, source: ffmpeg-9.0.3-1.fc45.src.rpm}
   - {name: libtalloc, evr: 2.5.0-2.fc45, arch: aarch64, source: libtalloc-2.5.0-2.fc45.src.rpm}
   - {name: libtasn1, evr: 4.21.0-2.fc45, arch: aarch64, source: libtasn1-4.21.0-2.fc45.src.rpm}
   - {name: libtdb, evr: 1.4.15-4.fc45, arch: aarch64, source: libtdb-1.4.15-4.fc45.src.rpm}
-  - {name: libtevent, evr: 0.17.2-2.fc45, arch: aarch64, source: libtevent-0.17.2-2.fc45.src.rpm}
-  - {name: libtextstyle, evr: 1.0-4.fc45, arch: aarch64, source: gettext-1.0-4.fc45.src.rpm}
+  - {name: libtevent, evr: 0.17.4-2.fc45, arch: aarch64, source: libtevent-0.17.4-2.fc45.src.rpm}
+  - {name: libtextstyle, evr: 1.0-5.fc45, arch: aarch64, source: gettext-1.0-5.fc45.src.rpm}
   - {name: libthai, evr: 0.1.30-3.fc45, arch: aarch64, source: libthai-0.1.30-3.fc45.src.rpm}
   - {name: libtheora, evr: '1:1.1.1-42.fc45', arch: aarch64, source: libtheora-1.1.1-42.fc45.src.rpm}
   - {name: libtiff, evr: 4.7.2-3.fc45, arch: aarch64, source: libtiff-4.7.2-3.fc45.src.rpm}
   - {name: libtinysparql, evr: 3.12.0-2.fc45, arch: aarch64, source: tinysparql-3.12.0-2.fc45.src.rpm}
-  - {name: libtirpc, evr: 1.3.8-0.fc45, arch: aarch64, source: libtirpc-1.3.8-0.fc45.src.rpm}
+  - {name: libtirpc, evr: 1.3.8-0.rc1.fc45, arch: aarch64, source: libtirpc-1.3.8-0.rc1.fc45.src.rpm}
   - {name: libtommath, evr: 1.3.1~rc1-8.fc45, arch: aarch64, source: libtommath-1.3.1~rc1-8.fc45.src.rpm}
   - {name: libtool-ltdl, evr: 2.5.4-11.fc45, arch: aarch64, source: libtool-2.5.4-11.fc45.src.rpm}
-  - {name: libtsm, evr: 4.8.0-1.fc45, arch: aarch64, source: libtsm-4.8.0-1.fc45.src.rpm}
+  - {name: libtsm, evr: 4.8.1-1.fc45, arch: aarch64, source: libtsm-4.8.1-1.fc45.src.rpm}
   - {name: libudfread, evr: 1.2.0-4.fc45, arch: aarch64, source: libudfread-1.2.0-4.fc45.src.rpm}
-  - {name: libudisks2, evr: 2.11.2-1.fc45, arch: aarch64, source: udisks2-2.11.2-1.fc45.src.rpm}
+  - {name: libudisks2, evr: 2.12.0-1.fc45, arch: aarch64, source: udisks2-2.12.0-1.fc45.src.rpm}
   - {name: libultrahdr, evr: 1.4.0^20251202git8cbc983-2.fc45, arch: aarch64, source: libultrahdr-1.4.0^20251202git8cbc983-2.fc45.src.rpm}
   - {name: libunibreak, evr: 6.1-5.fc45, arch: aarch64, source: libunibreak-6.1-5.fc45.src.rpm}
   - {name: libunistring, evr: 1.1-12.fc45, arch: aarch64, source: libunistring-1.1-12.fc45.src.rpm}
@@ -817,7 +827,7 @@ base:
   - {name: libwayland-client, evr: 1.26.0-3.fc45, arch: aarch64, source: wayland-1.26.0-3.fc45.src.rpm}
   - {name: libwayland-cursor, evr: 1.26.0-3.fc45, arch: aarch64, source: wayland-1.26.0-3.fc45.src.rpm}
   - {name: libwayland-egl, evr: 1.26.0-3.fc45, arch: aarch64, source: wayland-1.26.0-3.fc45.src.rpm}
-  - {name: libwbclient, evr: '2:4.25.1-1.fc45', arch: aarch64, source: samba-4.25.1-1.fc45.src.rpm}
+  - {name: libwbclient, evr: '2:4.25.2-2.fc45', arch: aarch64, source: samba-4.25.2-2.fc45.src.rpm}
   - {name: libwebp, evr: 1.6.0-4.fc45, arch: aarch64, source: libwebp-1.6.0-4.fc45.src.rpm}
   - {name: libwmf-lite, evr: 0.2.17-1.fc45, arch: aarch64, source: libwmf-0.2.17-1.fc45.src.rpm}
   - {name: libwnck3, evr: 43.3-8.fc45, arch: aarch64, source: libwnck3-43.3-8.fc45.src.rpm}
@@ -834,12 +844,12 @@ base:
   - {name: libyuv, evr: 0-0.63.20260213git6067afd.fc45, arch: aarch64, source: libyuv-0-0.63.20260213git6067afd.fc45.src.rpm}
   - {name: libzen, evr: 0.4.41-11.fc45, arch: aarch64, source: libzen-0.4.41-11.fc45.src.rpm}
   - {name: libzip, evr: 1.12.1-1.fc45, arch: aarch64, source: libzip-1.12.1-1.fc45.src.rpm}
-  - {name: libzstd, evr: 1.5.7-6.fc45, arch: aarch64, source: zstd-1.5.7-6.fc45.src.rpm}
+  - {name: libzstd, evr: 1.6.0-1.fc45, arch: aarch64, source: zstd-1.6.0-1.fc45.src.rpm}
   - {name: lilv-libs, evr: 0.28.0-3.fc45, arch: aarch64, source: lilv-0.28.0-3.fc45.src.rpm}
-  - {name: linux-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: linux-firmware-whence, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: llvm-filesystem, evr: 23.1.5-2.fc45, arch: aarch64, source: llvm-23.1.5-2.fc45.src.rpm}
-  - {name: llvm-libs, evr: 23.1.5-2.fc45, arch: aarch64, source: llvm-23.1.5-2.fc45.src.rpm}
+  - {name: linux-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: linux-firmware-whence, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: llvm-filesystem, evr: 23.1.6-1.fc45, arch: aarch64, source: llvm-23.1.6-1.fc45.src.rpm}
+  - {name: llvm-libs, evr: 23.1.6-1.fc45, arch: aarch64, source: llvm-23.1.6-1.fc45.src.rpm}
   - {name: lm_sensors-libs, evr: 3.6.0-25.fc45, arch: aarch64, source: lm_sensors-3.6.0-25.fc45.src.rpm}
   - {name: lmdb-libs, evr: 0.9.34-3.fc45, arch: aarch64, source: lmdb-0.9.34-3.fc45.src.rpm}
   - {name: localsearch, evr: 3.12.0-2.fc45, arch: aarch64, source: localsearch-3.12.0-2.fc45.src.rpm}
@@ -854,22 +864,22 @@ base:
   - {name: lvm2-libs, evr: 2.03.43-2.fc45, arch: aarch64, source: lvm2-2.03.43-2.fc45.src.rpm}
   - {name: lz4-libs, evr: 1.10.0-5.fc45, arch: aarch64, source: lz4-1.10.0-5.fc45.src.rpm}
   - {name: lzo, evr: 2.10-17.fc45, arch: aarch64, source: lzo-2.10-17.fc45.src.rpm}
-  - {name: m17n-db, evr: 1.8.18-1.fc45, arch: noarch, source: m17n-db-1.8.18-1.fc45.src.rpm}
+  - {name: m17n-db, evr: 1.8.20-1.fc45, arch: noarch, source: m17n-db-1.8.20-1.fc45.src.rpm}
   - {name: m17n-lib, evr: 1.8.7-1.fc45, arch: aarch64, source: m17n-lib-1.8.7-1.fc45.src.rpm}
   - {name: madan-fonts, evr: 2.000-44.fc45, arch: noarch, source: madan-fonts-2.000-44.fc45.src.rpm}
   - {name: mailcap, evr: 2.1.54-11.fc45, arch: noarch, source: mailcap-2.1.54-11.fc45.src.rpm}
   - {name: malcontent-libs, evr: 0.14.0-8.fc45, arch: aarch64, source: malcontent-0.14.0-8.fc45.src.rpm}
   - {name: man-db, evr: 2.13.1-4.fc45, arch: aarch64, source: man-db-2.13.1-4.fc45.src.rpm}
   - {name: man-pages, evr: 6.13-6.fc45, arch: noarch, source: man-pages-6.13-6.fc45.src.rpm}
-  - {name: mdadm, evr: 4.6-2.fc45, arch: aarch64, source: mdadm-4.6-2.fc45.src.rpm}
+  - {name: mdadm, evr: 4.6-3.fc45, arch: aarch64, source: mdadm-4.6-3.fc45.src.rpm}
   - {name: memstrack, evr: 0.2.5-9.fc45, arch: aarch64, source: memstrack-0.2.5-9.fc45.src.rpm}
-  - {name: mesa-dri-drivers, evr: 26.2.7-1.fc45, arch: aarch64, source: mesa-26.2.7-1.fc45.src.rpm}
-  - {name: mesa-filesystem, evr: 26.2.7-1.fc45, arch: aarch64, source: mesa-26.2.7-1.fc45.src.rpm}
-  - {name: mesa-libEGL, evr: 26.2.7-1.fc45, arch: aarch64, source: mesa-26.2.7-1.fc45.src.rpm}
-  - {name: mesa-libGL, evr: 26.2.7-1.fc45, arch: aarch64, source: mesa-26.2.7-1.fc45.src.rpm}
+  - {name: mesa-dri-drivers, evr: 26.2.8-1.fc45, arch: aarch64, source: mesa-26.2.8-1.fc45.src.rpm}
+  - {name: mesa-filesystem, evr: 26.2.8-1.fc45, arch: aarch64, source: mesa-26.2.8-1.fc45.src.rpm}
+  - {name: mesa-libEGL, evr: 26.2.8-1.fc45, arch: aarch64, source: mesa-26.2.8-1.fc45.src.rpm}
+  - {name: mesa-libGL, evr: 26.2.8-1.fc45, arch: aarch64, source: mesa-26.2.8-1.fc45.src.rpm}
   - {name: mesa-libGLU, evr: 9.0.3-9.fc45, arch: aarch64, source: mesa-libGLU-9.0.3-9.fc45.src.rpm}
-  - {name: mesa-libgbm, evr: 26.2.7-1.fc45, arch: aarch64, source: mesa-26.2.7-1.fc45.src.rpm}
-  - {name: mesa-vulkan-drivers, evr: 26.2.7-1.fc45, arch: aarch64, source: mesa-26.2.7-1.fc45.src.rpm}
+  - {name: mesa-libgbm, evr: 26.2.8-1.fc45, arch: aarch64, source: mesa-26.2.8-1.fc45.src.rpm}
+  - {name: mesa-vulkan-drivers, evr: 26.2.8-1.fc45, arch: aarch64, source: mesa-26.2.8-1.fc45.src.rpm}
   - {name: mkpasswd, evr: 5.6.6-2.fc45, arch: aarch64, source: whois-5.6.6-2.fc45.src.rpm}
   - {name: mobile-broadband-provider-info, evr: 20240407-7.fc45, arch: noarch, source: mobile-broadband-provider-info-20240407-7.fc45.src.rpm}
   - {name: mokutil, evr: '2:0.7.2-7.fc45', arch: aarch64, source: mokutil-0.7.2-7.fc45.src.rpm}
@@ -878,7 +888,7 @@ base:
   - {name: mpdecimal, evr: 4.0.1-4.fc45, arch: aarch64, source: mpdecimal-4.0.1-4.fc45.src.rpm}
   - {name: mpfr, evr: 4.2.2-4.fc45, arch: aarch64, source: mpfr-4.2.2-4.fc45.src.rpm}
   - {name: mpg123-libs, evr: 1.33.6-3.fc45, arch: aarch64, source: mpg123-1.33.6-3.fc45.src.rpm}
-  - {name: mt7xxx-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: mt7xxx-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: mtr, evr: '2:0.96-2.fc45', arch: aarch64, source: mtr-0.96-2.fc45.src.rpm}
   - {name: nano, evr: 9.2-1.fc45, arch: aarch64, source: nano-9.2-1.fc45.src.rpm}
   - {name: nano-default-editor, evr: 9.2-1.fc45, arch: noarch, source: nano-9.2-1.fc45.src.rpm}
@@ -902,26 +912,26 @@ base:
   - {name: nilfs-utils, evr: 2.2.11-9.fc45, arch: aarch64, source: nilfs-utils-2.2.11-9.fc45.src.rpm}
   - {name: noopenh264, evr: 2.6.0-5.fc45, arch: aarch64, source: noopenh264-2.6.0-5.fc45.src.rpm}
   - {name: npth, evr: 1.8-5.fc45, arch: aarch64, source: npth-1.8-5.fc45.src.rpm}
-  - {name: nspr, evr: 4.39.0-10.fc45, arch: aarch64, source: nss-3.133.0-1.fc45.src.rpm}
-  - {name: nss, evr: 3.133.0-1.fc45, arch: aarch64, source: nss-3.133.0-1.fc45.src.rpm}
+  - {name: nspr, evr: 4.41.0-2.fc45, arch: aarch64, source: nss-3.135.0-1.fc45.src.rpm}
+  - {name: nss, evr: 3.135.0-1.fc45, arch: aarch64, source: nss-3.135.0-1.fc45.src.rpm}
   - {name: nss-altfiles, evr: 2.23.0-10.fc45, arch: aarch64, source: nss-altfiles-2.23.0-10.fc45.src.rpm}
   - {name: nss-mdns, evr: 0.15.1-29.fc45, arch: aarch64, source: nss-mdns-0.15.1-29.fc45.src.rpm}
-  - {name: nss-softokn, evr: 3.133.0-1.fc45, arch: aarch64, source: nss-3.133.0-1.fc45.src.rpm}
-  - {name: nss-softokn-freebl, evr: 3.133.0-1.fc45, arch: aarch64, source: nss-3.133.0-1.fc45.src.rpm}
-  - {name: nss-sysinit, evr: 3.133.0-1.fc45, arch: aarch64, source: nss-3.133.0-1.fc45.src.rpm}
-  - {name: nss-util, evr: 3.133.0-1.fc45, arch: aarch64, source: nss-3.133.0-1.fc45.src.rpm}
+  - {name: nss-softokn, evr: 3.135.0-1.fc45, arch: aarch64, source: nss-3.135.0-1.fc45.src.rpm}
+  - {name: nss-softokn-freebl, evr: 3.135.0-1.fc45, arch: aarch64, source: nss-3.135.0-1.fc45.src.rpm}
+  - {name: nss-sysinit, evr: 3.135.0-1.fc45, arch: aarch64, source: nss-3.135.0-1.fc45.src.rpm}
+  - {name: nss-util, evr: 3.135.0-1.fc45, arch: aarch64, source: nss-3.135.0-1.fc45.src.rpm}
   - {name: ntfs-3g, evr: '2:2026.2.25-3.fc45', arch: aarch64, source: ntfs-3g-2026.2.25-3.fc45.src.rpm}
   - {name: ntfs-3g-libs, evr: '2:2026.2.25-3.fc45', arch: aarch64, source: ntfs-3g-2026.2.25-3.fc45.src.rpm}
   - {name: ntfs-3g-system-compression, evr: 1.1-3.fc45, arch: aarch64, source: ntfs-3g-system-compression-1.1-3.fc45.src.rpm}
   - {name: ntfsprogs, evr: '2:2026.2.25-3.fc45', arch: aarch64, source: ntfs-3g-2026.2.25-3.fc45.src.rpm}
   - {name: numactl-libs, evr: 2.0.19-5.fc45, arch: aarch64, source: numactl-2.0.19-5.fc45.src.rpm}
-  - {name: nvidia-gpu-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: nvidia-gpu-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: nvme-cli, evr: 2.16-6.fc45, arch: aarch64, source: nvme-cli-2.16-6.fc45.src.rpm}
-  - {name: nxpwireless-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: nxpwireless-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: oniguruma, evr: 6.9.10-5.fc45, arch: aarch64, source: oniguruma-6.9.10-5.fc45.src.rpm}
   - {name: open-sans-fonts, evr: 1.10-26.fc45, arch: noarch, source: open-sans-fonts-1.10-26.fc45.src.rpm}
-  - {name: open-vm-tools, evr: 13.1.0-9.fc45, arch: aarch64, source: open-vm-tools-13.1.0-9.fc45.src.rpm}
-  - {name: open-vm-tools-desktop, evr: 13.1.0-9.fc45, arch: aarch64, source: open-vm-tools-13.1.0-9.fc45.src.rpm}
+  - {name: open-vm-tools, evr: 13.1.10-2.fc45, arch: aarch64, source: open-vm-tools-13.1.10-2.fc45.src.rpm}
+  - {name: open-vm-tools-desktop, evr: 13.1.10-2.fc45, arch: aarch64, source: open-vm-tools-13.1.10-2.fc45.src.rpm}
   - {name: openal-soft, evr: 1.24.2-10.fc45, arch: aarch64, source: openal-soft-1.24.2-10.fc45.src.rpm}
   - {name: openapv-libs, evr: 1.1.3.0-1.fc45, arch: aarch64, source: openapv-1.1.3.0-1.fc45.src.rpm}
   - {name: opencore-amr, evr: 0.1.6-11.fc45, arch: aarch64, source: opencore-amr-0.1.6-11.fc45.src.rpm}
@@ -932,15 +942,15 @@ base:
   - {name: openpgm, evr: 5.3.128-7.fc45, arch: aarch64, source: openpgm-5.3.128-7.fc45.src.rpm}
   - {name: opensc, evr: 0.27.1-12.fc45, arch: aarch64, source: opensc-0.27.1-12.fc45.src.rpm}
   - {name: opensc-libs, evr: 0.27.1-12.fc45, arch: aarch64, source: opensc-0.27.1-12.fc45.src.rpm}
-  - {name: openssh, evr: 10.5p1-1.fc45, arch: aarch64, source: openssh-10.5p1-1.fc45.src.rpm}
-  - {name: openssh-clients, evr: 10.5p1-1.fc45, arch: aarch64, source: openssh-10.5p1-1.fc45.src.rpm}
-  - {name: openssh-server, evr: 10.5p1-1.fc45, arch: aarch64, source: openssh-10.5p1-1.fc45.src.rpm}
-  - {name: openssl-libs, evr: '1:4.0.3-1.fc45', arch: aarch64, source: openssl-4.0.3-1.fc45.src.rpm}
+  - {name: openssh, evr: 10.6p1-1.fc45, arch: aarch64, source: openssh-10.6p1-1.fc45.src.rpm}
+  - {name: openssh-clients, evr: 10.6p1-1.fc45, arch: aarch64, source: openssh-10.6p1-1.fc45.src.rpm}
+  - {name: openssh-server, evr: 10.6p1-1.fc45, arch: aarch64, source: openssh-10.6p1-1.fc45.src.rpm}
+  - {name: openssl-libs, evr: '1:4.0.4-1.fc45', arch: aarch64, source: openssl-4.0.4-1.fc45.src.rpm}
   - {name: optee_client, evr: 4.10.0-2.fc45, arch: aarch64, source: optee_client-4.10.0-2.fc45.src.rpm}
   - {name: opus, evr: 1.6-3.fc45, arch: aarch64, source: opus-1.6-3.fc45.src.rpm}
   - {name: orc, evr: 0.4.41-4.fc45, arch: aarch64, source: orc-0.4.41-4.fc45.src.rpm}
-  - {name: orca, evr: 51.1-1.fc45, arch: noarch, source: orca-51.1-1.fc45.src.rpm}
-  - {name: os-prober, evr: 1.81-12.fc45, arch: aarch64, source: os-prober-1.81-12.fc45.src.rpm}
+  - {name: orca, evr: 51.2-1.fc45, arch: noarch, source: orca-51.2-1.fc45.src.rpm}
+  - {name: os-prober, evr: 1.81-13.fc45, arch: aarch64, source: os-prober-1.81-13.fc45.src.rpm}
   - {name: osinfo-db, evr: 20251212-2.fc45, arch: noarch, source: osinfo-db-20251212-2.fc45.src.rpm}
   - {name: osinfo-db-tools, evr: 1.12.0-10.fc45, arch: aarch64, source: osinfo-db-tools-1.12.0-10.fc45.src.rpm}
   - {name: ostree, evr: 2026.4-1.fc45, arch: aarch64, source: ostree-2026.4-1.fc45.src.rpm}
@@ -953,13 +963,13 @@ base:
   - {name: pam-libs, evr: 1.7.2-4.fc45, arch: aarch64, source: pam-1.7.2-4.fc45.src.rpm}
   - {name: pam_afs_session, evr: 2.6-26.fc45, arch: aarch64, source: pam_afs_session-2.6-26.fc45.src.rpm}
   - {name: pam_passwdqc, evr: 2.0.3-10.fc45, arch: aarch64, source: passwdqc-2.0.3-10.fc45.src.rpm}
-  - {name: pango, evr: 1.58.2-1.fc45, arch: aarch64, source: pango-1.58.2-1.fc45.src.rpm}
+  - {name: pango, evr: 1.58.3-1.fc45, arch: aarch64, source: pango-1.58.3-1.fc45.src.rpm}
   - {name: pangomm2.48, evr: 2.56.2-3.fc45, arch: aarch64, source: pangomm2.48-2.56.2-3.fc45.src.rpm}
-  - {name: paps, evr: 0.8.0-19.fc45, arch: aarch64, source: paps-0.8.0-19.fc45.src.rpm}
+  - {name: paps, evr: 0.8.0-20.fc45, arch: aarch64, source: paps-0.8.0-20.fc45.src.rpm}
   - {name: passim, evr: 0.1.13-1.fc45, arch: aarch64, source: passim-0.1.13-1.fc45.src.rpm}
   - {name: passim-libs, evr: 0.1.13-1.fc45, arch: aarch64, source: passim-0.1.13-1.fc45.src.rpm}
-  - {name: passt, evr: 0^20261002.gcba3570-1.fc45, arch: aarch64, source: passt-0^20261002.gcba3570-1.fc45.src.rpm}
-  - {name: passt-selinux, evr: 0^20261002.gcba3570-1.fc45, arch: noarch, source: passt-0^20261002.gcba3570-1.fc45.src.rpm}
+  - {name: passt, evr: 0^20261204.ga39d958-1.fc45, arch: aarch64, source: passt-0^20261204.ga39d958-1.fc45.src.rpm}
+  - {name: passt-selinux, evr: 0^20261204.ga39d958-1.fc45, arch: noarch, source: passt-0^20261204.ga39d958-1.fc45.src.rpm}
   - {name: passwdqc, evr: 2.0.3-10.fc45, arch: aarch64, source: passwdqc-2.0.3-10.fc45.src.rpm}
   - {name: passwdqc-utils, evr: 2.0.3-10.fc45, arch: aarch64, source: passwdqc-2.0.3-10.fc45.src.rpm}
   - {name: pcaudiolib, evr: 1.1-20.fc45, arch: aarch64, source: pcaudiolib-1.1-20.fc45.src.rpm}
@@ -974,16 +984,16 @@ base:
   - {name: pdfio, evr: 1.6.5-1.fc45, arch: aarch64, source: pdfio-1.6.5-1.fc45.src.rpm}
   - {name: pinentry, evr: 1.3.3-2.fc45, arch: aarch64, source: pinentry-1.3.3-2.fc45.src.rpm}
   - {name: pinfo, evr: 0.6.13-11.fc45, arch: aarch64, source: pinfo-0.6.13-11.fc45.src.rpm}
-  - {name: pipewire, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
-  - {name: pipewire-alsa, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
-  - {name: pipewire-config-raop, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
-  - {name: pipewire-gstreamer, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
-  - {name: pipewire-jack-audio-connection-kit, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
-  - {name: pipewire-jack-audio-connection-kit-libs, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
-  - {name: pipewire-libs, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
-  - {name: pipewire-plugin-libcamera, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
-  - {name: pipewire-pulseaudio, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
-  - {name: pipewire-utils, evr: 1.6.11-1.fc45, arch: aarch64, source: pipewire-1.6.11-1.fc45.src.rpm}
+  - {name: pipewire, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
+  - {name: pipewire-alsa, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
+  - {name: pipewire-config-raop, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
+  - {name: pipewire-gstreamer, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
+  - {name: pipewire-jack-audio-connection-kit, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
+  - {name: pipewire-jack-audio-connection-kit-libs, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
+  - {name: pipewire-libs, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
+  - {name: pipewire-plugin-libcamera, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
+  - {name: pipewire-pulseaudio, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
+  - {name: pipewire-utils, evr: 1.6.12-1.fc45, arch: aarch64, source: pipewire-1.6.12-1.fc45.src.rpm}
   - {name: pixman, evr: 0.46.2-4.fc45, arch: aarch64, source: pixman-0.46.2-4.fc45.src.rpm}
   - {name: pkcs11-provider, evr: 1.3.0-1.fc45, arch: aarch64, source: pkcs11-provider-1.3.0-1.fc45.src.rpm}
   - {name: pkgconf, evr: 2.5.1-2.fc45, arch: aarch64, source: pkgconf-2.5.1-2.fc45.src.rpm}
@@ -997,7 +1007,7 @@ base:
   - {name: plymouth-scripts, evr: 26.134.222-6.fc45, arch: aarch64, source: plymouth-26.134.222-6.fc45.src.rpm}
   - {name: plymouth-system-theme, evr: 26.134.222-6.fc45, arch: aarch64, source: plymouth-26.134.222-6.fc45.src.rpm}
   - {name: plymouth-theme-spinner, evr: 26.134.222-6.fc45, arch: aarch64, source: plymouth-26.134.222-6.fc45.src.rpm}
-  - {name: podman, evr: '5:6.2.0-1.fc45', arch: aarch64, source: podman-6.2.0-1.fc45.src.rpm}
+  - {name: podman, evr: '5:6.2.1-1.fc45', arch: aarch64, source: podman-6.2.1-1.fc45.src.rpm}
   - {name: podman-sequoia, evr: 0.3.2-4.fc45, arch: aarch64, source: rust-podman-sequoia-0.3.2-4.fc45.src.rpm}
   - {name: policycoreutils, evr: 3.11-2.fc45, arch: aarch64, source: policycoreutils-3.11-2.fc45.src.rpm}
   - {name: policycoreutils-python-utils, evr: 3.11-2.fc45, arch: noarch, source: policycoreutils-3.11-2.fc45.src.rpm}
@@ -1011,19 +1021,19 @@ base:
   - {name: portaudio, evr: 19.7.0-4.fc45, arch: aarch64, source: portaudio-19.7.0-4.fc45.src.rpm}
   - {name: ppp, evr: 2.5.3-4.fc45, arch: aarch64, source: ppp-2.5.3-4.fc45.src.rpm}
   - {name: prefixdevname, evr: 0.2.0-9.fc45, arch: aarch64, source: rust-prefixdevname-0.2.0-9.fc45.src.rpm}
-  - {name: printer-driver-brlaser, evr: 6.2.8-1.fc45, arch: aarch64, source: printer-driver-brlaser-6.2.8-1.fc45.src.rpm}
+  - {name: printer-driver-brlaser, evr: 6.2.8-2.fc45, arch: aarch64, source: printer-driver-brlaser-6.2.8-2.fc45.src.rpm}
   - {name: procps-ng, evr: 4.0.6-2.fc45, arch: aarch64, source: procps-ng-4.0.6-2.fc45.src.rpm}
   - {name: protobuf3-c, evr: 1.5.2-52.fc45, arch: aarch64, source: protobuf3-c-1.5.2-52.fc45.src.rpm}
   - {name: psmisc, evr: 23.7-9.fc45, arch: aarch64, source: psmisc-23.7-9.fc45.src.rpm}
-  - {name: ptouch-driver, evr: 1.7.1-4.fc45, arch: aarch64, source: ptouch-driver-1.7.1-4.fc45.src.rpm}
+  - {name: ptouch-driver, evr: 1.7.1-5.fc45, arch: aarch64, source: ptouch-driver-1.7.1-5.fc45.src.rpm}
   - {name: publicsuffix-list-dafsa, evr: 20260624-2.fc45, arch: noarch, source: publicsuffix-list-20260624-2.fc45.src.rpm}
   - {name: pulseaudio-libs, evr: 17.0-11.fc45, arch: aarch64, source: pulseaudio-17.0-11.fc45.src.rpm}
   - {name: pulseaudio-utils, evr: 17.0-11.fc45, arch: aarch64, source: pulseaudio-17.0-11.fc45.src.rpm}
   - {name: python-pip-wheel, evr: 26.1.2-5.fc45, arch: noarch, source: python-pip-26.1.2-5.fc45.src.rpm}
   - {name: python-unversioned-command, evr: 3.15.2-1.fc45, arch: noarch, source: python3.15-3.15.2-1.fc45.src.rpm}
   - {name: python3, evr: 3.15.2-1.fc45, arch: aarch64, source: python3.15-3.15.2-1.fc45.src.rpm}
-  - {name: python3-anyio, evr: 4.15.1-2.fc45, arch: noarch, source: python-anyio-4.15.1-2.fc45.src.rpm}
-  - {name: python3-audit, evr: 4.2.1-2.fc45, arch: aarch64, source: audit-4.2.1-2.fc45.src.rpm}
+  - {name: python3-anyio, evr: 4.16.0-1.fc45, arch: noarch, source: python-anyio-4.16.0-1.fc45.src.rpm}
+  - {name: python3-audit, evr: 4.2.2-2.fc45, arch: aarch64, source: audit-4.2.2-2.fc45.src.rpm}
   - {name: python3-boto3, evr: 1.44.4-1.fc45, arch: noarch, source: python-boto3-1.44.4-1.fc45.src.rpm}
   - {name: python3-botocore, evr: 1.44.4-1.fc45, arch: noarch, source: python-botocore-1.44.4-1.fc45.src.rpm}
   - {name: python3-brlapi, evr: 0.8.8-9.fc45, arch: aarch64, source: brltty-6.9.1-9.fc45.src.rpm}
@@ -1031,7 +1041,7 @@ base:
   - {name: python3-certifi, evr: 2026.01.04-3.fc45, arch: noarch, source: python-certifi-2026.01.04-3.fc45.src.rpm}
   - {name: python3-charset-normalizer, evr: 3.4.9-2.fc45, arch: noarch, source: python-charset-normalizer-3.4.9-2.fc45.src.rpm}
   - {name: python3-click, evr: '1:8.4.2-1.fc45', arch: noarch, source: python-click-8.4.2-1.fc45.src.rpm}
-  - {name: python3-cups, evr: 2.0.4-11.fc45, arch: aarch64, source: python-cups-2.0.4-11.fc45.src.rpm}
+  - {name: python3-cups, evr: 2.0.4-12.fc45, arch: aarch64, source: python-cups-2.0.4-12.fc45.src.rpm}
   - {name: python3-dasbus, evr: 1.7-16.fc45, arch: noarch, source: python-dasbus-1.7-16.fc45.src.rpm}
   - {name: python3-dateutil, evr: '1:2.9.0.post0-15.fc45', arch: noarch, source: python-dateutil-2.9.0.post0-15.fc45.src.rpm}
   - {name: python3-dbus, evr: 1.5.1-1.fc45, arch: aarch64, source: dbus-python-1.5.1-1.fc45.src.rpm}
@@ -1048,8 +1058,8 @@ base:
   - {name: python3-ibus, evr: 1.5.35-2.fc45, arch: aarch64, source: ibus-1.5.35-2.fc45.src.rpm}
   - {name: python3-idna, evr: 3.18-2.fc45, arch: noarch, source: python-idna-3.18-2.fc45.src.rpm}
   - {name: python3-jmespath, evr: 1.0.1-16.fc45, arch: noarch, source: python-jmespath-1.0.1-16.fc45.src.rpm}
-  - {name: python3-langtable, evr: 0.0.71-2.fc45, arch: noarch, source: langtable-0.0.71-2.fc45.src.rpm}
-  - {name: python3-libdnf5, evr: 5.4.8.0-2.fc45, arch: aarch64, source: dnf5-5.4.8.0-2.fc45.src.rpm}
+  - {name: python3-langtable, evr: 0.0.72-1.fc45, arch: noarch, source: langtable-0.0.72-1.fc45.src.rpm}
+  - {name: python3-libdnf5, evr: 5.4.9.0-1.fc45, arch: aarch64, source: dnf5-5.4.9.0-1.fc45.src.rpm}
   - {name: python3-libs, evr: 3.15.2-1.fc45, arch: aarch64, source: python3.15-3.15.2-1.fc45.src.rpm}
   - {name: python3-libselinux, evr: 3.11-5.fc45, arch: aarch64, source: libselinux-3.11-5.fc45.src.rpm}
   - {name: python3-libsemanage, evr: 3.11-4.fc45, arch: aarch64, source: libsemanage-3.11-4.fc45.src.rpm}
@@ -1058,7 +1068,7 @@ base:
   - {name: python3-olefile, evr: 0.47-15.fc45, arch: noarch, source: python-olefile-0.47-15.fc45.src.rpm}
   - {name: python3-packaging, evr: 26.2-4.fc45, arch: noarch, source: python-packaging-26.2-4.fc45.src.rpm}
   - {name: python3-pexpect, evr: 4.9.0-19.fc45, arch: noarch, source: python-pexpect-4.9.0-19.fc45.src.rpm}
-  - {name: python3-pillow, evr: 12.3.0-7.fc45, arch: aarch64, source: python-pillow-12.3.0-7.fc45.src.rpm}
+  - {name: python3-pillow, evr: 12.3.0-8.fc45, arch: aarch64, source: python-pillow-12.3.0-8.fc45.src.rpm}
   - {name: python3-policycoreutils, evr: 3.11-2.fc45, arch: noarch, source: policycoreutils-3.11-2.fc45.src.rpm}
   - {name: python3-psutil, evr: 7.2.2-10.fc45, arch: aarch64, source: python-psutil-7.2.2-10.fc45.src.rpm}
   - {name: python3-ptyprocess, evr: 0.7.0-17.fc45, arch: noarch, source: python-ptyprocess-0.7.0-17.fc45.src.rpm}
@@ -1076,8 +1086,8 @@ base:
   - {name: python3-speechd, evr: 0.12.1-9.fc45, arch: aarch64, source: speech-dispatcher-0.12.1-9.fc45.src.rpm}
   - {name: python3-urllib3, evr: 2.8.0-3.fc45, arch: noarch, source: python-urllib3-2.8.0-3.fc45.src.rpm}
   - {name: python3-urllib3+socks, evr: 2.8.0-3.fc45, arch: noarch, source: python-urllib3-2.8.0-3.fc45.src.rpm}
-  - {name: qcom-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: qcom-wwan-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
+  - {name: qcom-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: qcom-wwan-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
   - {name: qemu-guest-agent, evr: '2:11.1.3-1.fc45', arch: aarch64, source: qemu-11.1.3-1.fc45.src.rpm}
   - {name: qemu-user-static-x86, evr: '2:11.1.3-1.fc45', arch: aarch64, source: qemu-11.1.3-1.fc45.src.rpm}
   - {name: qrencode-libs, evr: 4.1.1-13.fc45, arch: aarch64, source: qrencode-4.1.1-13.fc45.src.rpm}
@@ -1089,11 +1099,11 @@ base:
   - {name: rdma-core-common, evr: 64.0-3.fc45, arch: noarch, source: rdma-core-64.0-3.fc45.src.rpm}
   - {name: readline, evr: 8.3-6.fc45, arch: aarch64, source: readline-8.3-6.fc45.src.rpm}
   - {name: realmd, evr: 0.17.1-21.fc45, arch: aarch64, source: realmd-0.17.1-21.fc45.src.rpm}
-  - {name: realtek-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: redhat-systemd-presets, evr: 102-3.fc45, arch: noarch, source: redhat-systemd-presets-102-3.fc45.src.rpm}
-  - {name: redhat-systemd-presets-common, evr: 102-3.fc45, arch: noarch, source: redhat-systemd-presets-102-3.fc45.src.rpm}
-  - {name: redhat-systemd-presets-desktop, evr: 102-3.fc45, arch: noarch, source: redhat-systemd-presets-102-3.fc45.src.rpm}
-  - {name: redhat-systemd-presets-desktop-atomic, evr: 102-3.fc45, arch: noarch, source: redhat-systemd-presets-102-3.fc45.src.rpm}
+  - {name: realtek-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: redhat-systemd-presets, evr: 102-4.fc45, arch: noarch, source: redhat-systemd-presets-102-4.fc45.src.rpm}
+  - {name: redhat-systemd-presets-common, evr: 102-4.fc45, arch: noarch, source: redhat-systemd-presets-102-4.fc45.src.rpm}
+  - {name: redhat-systemd-presets-desktop, evr: 102-4.fc45, arch: noarch, source: redhat-systemd-presets-102-4.fc45.src.rpm}
+  - {name: redhat-systemd-presets-desktop-atomic, evr: 102-4.fc45, arch: noarch, source: redhat-systemd-presets-102-4.fc45.src.rpm}
   - {name: rit-meera-new-fonts, evr: 1.6.2-6.fc45, arch: noarch, source: rit-meera-new-fonts-1.6.2-6.fc45.src.rpm}
   - {name: rit-rachana-fonts, evr: 1.5.2-6.fc45, arch: noarch, source: rit-rachana-fonts-1.5.2-6.fc45.src.rpm}
   - {name: rmtfs, evr: 1.3-1.fc45, arch: aarch64, source: rmtfs-1.3-1.fc45.src.rpm}
@@ -1106,16 +1116,16 @@ base:
   - {name: rpm-ostree-libs, evr: 2026.3-2.fc45, arch: aarch64, source: rpm-ostree-2026.3-2.fc45.src.rpm}
   - {name: rpm-plugin-audit, evr: 6.1.0-1.fc45, arch: aarch64, source: rpm-6.1.0-1.fc45.src.rpm}
   - {name: rpm-plugin-selinux, evr: 6.1.0-1.fc45, arch: aarch64, source: rpm-6.1.0-1.fc45.src.rpm}
-  - {name: rpm-sequoia, evr: 1.10.3-1.fc45, arch: aarch64, source: rust-rpm-sequoia-1.10.3-1.fc45.src.rpm}
+  - {name: rpm-sequoia, evr: 1.10.3-2.fc45, arch: aarch64, source: rust-rpm-sequoia-1.10.3-2.fc45.src.rpm}
   - {name: rpm-sign-libs, evr: 6.1.0-1.fc45, arch: aarch64, source: rpm-6.1.0-1.fc45.src.rpm}
   - {name: rsync, evr: 3.5.2-2.fc45, arch: aarch64, source: rsync-3.5.2-2.fc45.src.rpm}
   - {name: rtkit, evr: 0.14-2.fc45, arch: aarch64, source: rtkit-0.14-2.fc45.src.rpm}
   - {name: rubberband-libs, evr: 4.0.0-6.fc45, arch: aarch64, source: rubberband-4.0.0-6.fc45.src.rpm}
-  - {name: samba-client, evr: '2:4.25.1-1.fc45', arch: aarch64, source: samba-4.25.1-1.fc45.src.rpm}
-  - {name: samba-client-libs, evr: '2:4.25.1-1.fc45', arch: aarch64, source: samba-4.25.1-1.fc45.src.rpm}
-  - {name: samba-common, evr: '2:4.25.1-1.fc45', arch: noarch, source: samba-4.25.1-1.fc45.src.rpm}
-  - {name: samba-core-libs, evr: '2:4.25.1-1.fc45', arch: aarch64, source: samba-4.25.1-1.fc45.src.rpm}
-  - {name: samba-ndr-libs, evr: '2:4.25.1-1.fc45', arch: aarch64, source: samba-4.25.1-1.fc45.src.rpm}
+  - {name: samba-client, evr: '2:4.25.2-2.fc45', arch: aarch64, source: samba-4.25.2-2.fc45.src.rpm}
+  - {name: samba-client-libs, evr: '2:4.25.2-2.fc45', arch: aarch64, source: samba-4.25.2-2.fc45.src.rpm}
+  - {name: samba-common, evr: '2:4.25.2-2.fc45', arch: noarch, source: samba-4.25.2-2.fc45.src.rpm}
+  - {name: samba-core-libs, evr: '2:4.25.2-2.fc45', arch: aarch64, source: samba-4.25.2-2.fc45.src.rpm}
+  - {name: samba-ndr-libs, evr: '2:4.25.2-2.fc45', arch: aarch64, source: samba-4.25.2-2.fc45.src.rpm}
   - {name: sane-airscan, evr: 0.99.38-1.fc45, arch: aarch64, source: sane-airscan-0.99.38-1.fc45.src.rpm}
   - {name: sane-backends, evr: 1.4.0-9.fc45, arch: aarch64, source: sane-backends-1.4.0-9.fc45.src.rpm}
   - {name: sane-backends-drivers-cameras, evr: 1.4.0-9.fc45, arch: aarch64, source: sane-backends-1.4.0-9.fc45.src.rpm}
@@ -1124,8 +1134,8 @@ base:
   - {name: sdbus-cpp, evr: 2.3.1-3.fc45, arch: aarch64, source: sdbus-cpp-2.3.1-3.fc45.src.rpm}
   - {name: sdl2-compat, evr: 2.32.74-1.fc45, arch: aarch64, source: sdl2-compat-2.32.74-1.fc45.src.rpm}
   - {name: sed, evr: 4.10-2.fc45, arch: aarch64, source: sed-4.10-2.fc45.src.rpm}
-  - {name: selinux-policy, evr: 45.24-1.fc45, arch: noarch, source: selinux-policy-45.24-1.fc45.src.rpm}
-  - {name: selinux-policy-targeted, evr: 45.24-1.fc45, arch: noarch, source: selinux-policy-45.24-1.fc45.src.rpm}
+  - {name: selinux-policy, evr: 45.28-1.fc45, arch: noarch, source: selinux-policy-45.28-1.fc45.src.rpm}
+  - {name: selinux-policy-targeted, evr: 45.28-1.fc45, arch: noarch, source: selinux-policy-45.28-1.fc45.src.rpm}
   - {name: serd, evr: 0.32.10-2.fc45, arch: aarch64, source: serd-0.32.10-2.fc45.src.rpm}
   - {name: setup, evr: 2.15.1-2.fc45, arch: noarch, source: setup-2.15.1-2.fc45.src.rpm}
   - {name: shadow-utils, evr: '2:4.20.0-2.fc45', arch: aarch64, source: shadow-utils-4.20.0-2.fc45.src.rpm}
@@ -1149,9 +1159,9 @@ base:
   - {name: speex, evr: 1.2.0-22.fc45, arch: aarch64, source: speex-1.2.0-22.fc45.src.rpm}
   - {name: spice-vdagent, evr: 0.23.0-3.fc45, arch: aarch64, source: spice-vdagent-0.23.0-3.fc45.src.rpm}
   - {name: spice-webdavd, evr: 3.0-15.fc45, arch: aarch64, source: phodav-3.0-15.fc45.src.rpm}
-  - {name: spirv-tools-libs, evr: 2026.2-3.fc45, arch: aarch64, source: spirv-tools-2026.2-3.fc45.src.rpm}
-  - {name: splix, evr: 2.0.1-7.fc45, arch: aarch64, source: splix-2.0.1-7.fc45.src.rpm}
-  - {name: sqlite-libs, evr: 3.53.4-1.fc45, arch: aarch64, source: sqlite-3.53.4-1.fc45.src.rpm}
+  - {name: spirv-tools-libs, evr: 2026.4-1.fc45, arch: aarch64, source: spirv-tools-2026.4-1.fc45.src.rpm}
+  - {name: splix, evr: 2.0.1-8.fc45, arch: aarch64, source: splix-2.0.1-8.fc45.src.rpm}
+  - {name: sqlite-libs, evr: 3.54.1-2.fc45, arch: aarch64, source: sqlite-3.54.1-2.fc45.src.rpm}
   - {name: sratom, evr: 0.6.22-2.fc45, arch: aarch64, source: sratom-0.6.22-2.fc45.src.rpm}
   - {name: srt-libs, evr: 1.5.7-1.fc45, arch: aarch64, source: srt-1.5.7-1.fc45.src.rpm}
   - {name: sssd-client, evr: 2.13.2-2.fc45, arch: aarch64, source: sssd-2.13.2-2.fc45.src.rpm}
@@ -1163,49 +1173,49 @@ base:
   - {name: stix-fonts, evr: 2.13b171-11.fc45, arch: noarch, source: stix-fonts-2.13b171-11.fc45.src.rpm}
   - {name: sudo, evr: 1.9.17-18.p2.fc45, arch: aarch64, source: sudo-1.9.17-18.p2.fc45.src.rpm}
   - {name: svt-av1-libs, evr: 3.1.2-3.fc45, arch: aarch64, source: svt-av1-3.1.2-3.fc45.src.rpm}
-  - {name: system-config-printer-libs, evr: 1.5.18-20.fc45, arch: noarch, source: system-config-printer-1.5.18-20.fc45.src.rpm}
-  - {name: system-config-printer-udev, evr: 1.5.18-20.fc45, arch: aarch64, source: system-config-printer-1.5.18-20.fc45.src.rpm}
-  - {name: systemd, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-container, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-import-keys, evr: 262.1-1.fc45, arch: noarch, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-libs, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-networkd, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-oomd-defaults, evr: 262.1-1.fc45, arch: noarch, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-pam, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-resolved, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-shared, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-sysusers, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: systemd-udev, evr: 262.1-1.fc45, arch: aarch64, source: systemd-262.1-1.fc45.src.rpm}
-  - {name: taglib, evr: 2.3-4.fc45, arch: aarch64, source: taglib-2.3-4.fc45.src.rpm}
+  - {name: system-config-printer-libs, evr: 1.5.18-21.fc45, arch: noarch, source: system-config-printer-1.5.18-21.fc45.src.rpm}
+  - {name: system-config-printer-udev, evr: 1.5.18-21.fc45, arch: aarch64, source: system-config-printer-1.5.18-21.fc45.src.rpm}
+  - {name: systemd, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-container, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-import-keys, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-libs, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-networkd, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-oomd-defaults, evr: 262.2-1.fc45, arch: noarch, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-pam, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-resolved, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-shared, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-sysusers, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: systemd-udev, evr: 262.2-1.fc45, arch: aarch64, source: systemd-262.2-1.fc45.src.rpm}
+  - {name: taglib, evr: 2.3.2-3.fc45, arch: aarch64, source: taglib-2.3.2-3.fc45.src.rpm}
   - {name: tar, evr: '2:1.35-10.fc45', arch: aarch64, source: tar-1.35-10.fc45.src.rpm}
   - {name: tcl, evr: '1:9.0.4-1.fc45', arch: aarch64, source: tcl-9.0.4-1.fc45.src.rpm}
-  - {name: tesseract-common, evr: 5.5.4-1.fc45, arch: noarch, source: tesseract-5.5.4-1.fc45.src.rpm}
+  - {name: tesseract-common, evr: 5.5.5-1.fc45, arch: noarch, source: tesseract-5.5.5-1.fc45.src.rpm}
   - {name: tesseract-langpack-eng, evr: 4.1.0-13.fc45, arch: noarch, source: tesseract-tessdata-4.1.0-13.fc45.src.rpm}
-  - {name: tesseract-libs, evr: 5.5.4-1.fc45, arch: aarch64, source: tesseract-5.5.4-1.fc45.src.rpm}
+  - {name: tesseract-libs, evr: 5.5.5-1.fc45, arch: aarch64, source: tesseract-5.5.5-1.fc45.src.rpm}
   - {name: tesseract-tessdata-doc, evr: 4.1.0-13.fc45, arch: noarch, source: tesseract-tessdata-4.1.0-13.fc45.src.rpm}
   - {name: time, evr: 1.9-29.fc45, arch: aarch64, source: time-1.9-29.fc45.src.rpm}
   - {name: tinysparql, evr: 3.12.0-2.fc45, arch: aarch64, source: tinysparql-3.12.0-2.fc45.src.rpm}
   - {name: tinyxml2, evr: 11.0.0-6.fc45, arch: aarch64, source: tinyxml2-11.0.0-6.fc45.src.rpm}
-  - {name: tiwilink-firmware, evr: 20261019-1.fc45, arch: noarch, source: linux-firmware-20261019-1.fc45.src.rpm}
-  - {name: toolbox, evr: 0.3-7.fc45, arch: aarch64, source: toolbox-0.3-7.fc45.src.rpm}
+  - {name: tiwilink-firmware, evr: 20261124-1.fc45, arch: noarch, source: linux-firmware-20261124-1.fc45.src.rpm}
+  - {name: toolbox, evr: 0.4-1.fc45, arch: aarch64, source: toolbox-0.4-1.fc45.src.rpm}
   - {name: totem-pl-parser, evr: 3.26.7-4.fc45, arch: aarch64, source: totem-pl-parser-3.26.7-4.fc45.src.rpm}
   - {name: tpm2-tools, evr: 5.8-1.fc45, arch: aarch64, source: tpm2-tools-5.8-1.fc45.src.rpm}
-  - {name: tpm2-tss, evr: 4.2.2-1.fc45, arch: aarch64, source: tpm2-tss-4.2.2-1.fc45.src.rpm}
-  - {name: tpm2-tss-fapi, evr: 4.2.2-1.fc45, arch: aarch64, source: tpm2-tss-4.2.2-1.fc45.src.rpm}
+  - {name: tpm2-tss, evr: 4.2.3-1.fc45, arch: aarch64, source: tpm2-tss-4.2.3-1.fc45.src.rpm}
+  - {name: tpm2-tss-fapi, evr: 4.2.3-1.fc45, arch: aarch64, source: tpm2-tss-4.2.3-1.fc45.src.rpm}
   - {name: tree, evr: 2.3.1-2.fc45, arch: aarch64, source: tree-pkg-2.3.1-2.fc45.src.rpm}
   - {name: twolame-libs, evr: 0.4.0-10.fc45, arch: aarch64, source: twolame-0.4.0-10.fc45.src.rpm}
   - {name: tzdata, evr: 2026f-1.fc45, arch: noarch, source: tzdata-2026f-1.fc45.src.rpm}
   - {name: uboot-images-armv8, evr: '1:2026.10-1.fc45', arch: noarch, source: uboot-tools-2026.10-1.fc45.src.rpm}
   - {name: uchardet, evr: 0.0.8-11.fc45, arch: aarch64, source: uchardet-0.0.8-11.fc45.src.rpm}
   - {name: udftools, evr: 2.3-14.fc45, arch: aarch64, source: udftools-2.3-14.fc45.src.rpm}
-  - {name: udisks2, evr: 2.11.2-1.fc45, arch: aarch64, source: udisks2-2.11.2-1.fc45.src.rpm}
-  - {name: unbound-anchor, evr: 1.26.2-2.fc45, arch: aarch64, source: unbound-1.26.2-2.fc45.src.rpm}
-  - {name: unbound-libs, evr: 1.26.2-2.fc45, arch: aarch64, source: unbound-1.26.2-2.fc45.src.rpm}
+  - {name: udisks2, evr: 2.12.0-1.fc45, arch: aarch64, source: udisks2-2.12.0-1.fc45.src.rpm}
+  - {name: unbound-anchor, evr: 1.26.3-1.fc45, arch: aarch64, source: unbound-1.26.3-1.fc45.src.rpm}
+  - {name: unbound-libs, evr: 1.26.3-1.fc45, arch: aarch64, source: unbound-1.26.3-1.fc45.src.rpm}
   - {name: unicode-ucd, evr: 18.0.0-2.fc45, arch: noarch, source: unicode-ucd-18.0.0-2.fc45.src.rpm}
   - {name: unzip, evr: 6.0-71.fc45, arch: aarch64, source: unzip-6.0-71.fc45.src.rpm}
   - {name: upower, evr: 1.91.5-1.fc45, arch: aarch64, source: upower-1.91.5-1.fc45.src.rpm}
   - {name: upower-libs, evr: 1.91.5-1.fc45, arch: aarch64, source: upower-1.91.5-1.fc45.src.rpm}
-  - {name: uresourced, evr: 0.5.4-6.fc45, arch: aarch64, source: uresourced-0.5.4-6.fc45.src.rpm}
+  - {name: uresourced, evr: 0.5.6-1.fc45, arch: aarch64, source: uresourced-0.5.6-1.fc45.src.rpm}
   - {name: urw-base35-bookman-fonts, evr: 20200910-29.fc45, arch: noarch, source: urw-base35-fonts-20200910-29.fc45.src.rpm}
   - {name: urw-base35-c059-fonts, evr: 20200910-29.fc45, arch: noarch, source: urw-base35-fonts-20200910-29.fc45.src.rpm}
   - {name: urw-base35-d050000l-fonts, evr: 20200910-29.fc45, arch: noarch, source: urw-base35-fonts-20200910-29.fc45.src.rpm}
@@ -1227,11 +1237,11 @@ base:
   - {name: util-linux-core, evr: 2.42.4-1.fc45, arch: aarch64, source: util-linux-2.42.4-1.fc45.src.rpm}
   - {name: vazirmatn-vf-fonts, evr: 33.003-17.fc45, arch: noarch, source: vazirmatn-fonts-33.003-17.fc45.src.rpm}
   - {name: vid.stab, evr: 1.1.1-9.fc45, arch: aarch64, source: vid.stab-1.1.1-9.fc45.src.rpm}
-  - {name: vim-data, evr: '2:9.2.1302-2.fc45', arch: noarch, source: vim-9.2.1302-2.fc45.src.rpm}
-  - {name: vim-minimal, evr: '2:9.2.1302-2.fc45', arch: aarch64, source: vim-9.2.1302-2.fc45.src.rpm}
+  - {name: vim-data, evr: '2:9.2.1514-1.fc45', arch: noarch, source: vim-9.2.1514-1.fc45.src.rpm}
+  - {name: vim-minimal, evr: '2:9.2.1514-1.fc45', arch: aarch64, source: vim-9.2.1514-1.fc45.src.rpm}
   - {name: vo-amrwbenc, evr: 0.1.3-25.fc45, arch: aarch64, source: vo-amrwbenc-0.1.3-25.fc45.src.rpm}
   - {name: volume_key-libs, evr: 0.3.12-33.fc45, arch: aarch64, source: volume_key-0.3.12-33.fc45.src.rpm}
-  - {name: vulkan-loader, evr: 1.4.350.0-2.fc45, arch: aarch64, source: vulkan-loader-1.4.350.0-2.fc45.src.rpm}
+  - {name: vulkan-loader, evr: 1.4.363.0-1.fc45, arch: aarch64, source: vulkan-loader-1.4.363.0-1.fc45.src.rpm}
   - {name: wavpack, evr: 5.9.0-3.fc45, arch: aarch64, source: wavpack-5.9.0-3.fc45.src.rpm}
   - {name: webrtc-audio-processing, evr: 2.1-11.fc45, arch: aarch64, source: webrtc-audio-processing-2.1-11.fc45.src.rpm}
   - {name: wget2, evr: 2.3.0-3.fc45, arch: aarch64, source: wget2-2.3.0-3.fc45.src.rpm}
@@ -1246,7 +1256,7 @@ base:
   - {name: wireplumber-libs, evr: 0.5.19-1.fc45, arch: aarch64, source: wireplumber-0.5.19-1.fc45.src.rpm}
   - {name: wl-clipboard, evr: 2.3.0-2.fc45, arch: aarch64, source: wl-clipboard-2.3.0-2.fc45.src.rpm}
   - {name: words, evr: 3.0-64.fc45, arch: noarch, source: words-3.0-64.fc45.src.rpm}
-  - {name: wpa_supplicant, evr: '1:2.11-13.fc45', arch: aarch64, source: wpa_supplicant-2.11-13.fc45.src.rpm}
+  - {name: wpa_supplicant, evr: '1:2.12.1-1.fc45', arch: aarch64, source: wpa_supplicant-2.12.1-1.fc45.src.rpm}
   - {name: xcb-util, evr: 0.4.1-10.fc45, arch: aarch64, source: xcb-util-0.4.1-10.fc45.src.rpm}
   - {name: xdg-dbus-proxy, evr: 0.1.9-1.fc45, arch: aarch64, source: xdg-dbus-proxy-0.1.9-1.fc45.src.rpm}
   - {name: xdg-desktop-portal, evr: 1.22.1-2.fc45, arch: aarch64, source: xdg-desktop-portal-1.22.1-2.fc45.src.rpm}
@@ -1263,7 +1273,7 @@ base:
   - {name: xorg-x11-server-Xwayland, evr: 24.1.15-1.fc45, arch: aarch64, source: xorg-x11-server-Xwayland-24.1.15-1.fc45.src.rpm}
   - {name: xprop, evr: 1.2.8-6.fc45, arch: aarch64, source: xprop-1.2.8-6.fc45.src.rpm}
   - {name: xvidcore, evr: 1.3.7-20.fc45, arch: aarch64, source: xvidcore-1.3.7-20.fc45.src.rpm}
-  - {name: xxd, evr: '2:9.2.1302-2.fc45', arch: aarch64, source: vim-9.2.1302-2.fc45.src.rpm}
+  - {name: xxd, evr: '2:9.2.1514-1.fc45', arch: aarch64, source: vim-9.2.1514-1.fc45.src.rpm}
   - {name: xxhash-libs, evr: 0.8.4-2.fc45, arch: aarch64, source: xxhash-0.8.4-2.fc45.src.rpm}
   - {name: xz, evr: '1:5.8.3-2.fc45', arch: aarch64, source: xz-5.8.3-2.fc45.src.rpm}
   - {name: xz-libs, evr: '1:5.8.3-2.fc45', arch: aarch64, source: xz-5.8.3-2.fc45.src.rpm}
@@ -1275,33 +1285,34 @@ base:
   - {name: zlib-ng-compat, evr: 2.3.3-6.fc45, arch: aarch64, source: zlib-ng-2.3.3-6.fc45.src.rpm}
   - {name: zram-generator, evr: 1.2.1-6.fc45, arch: aarch64, source: zram-generator-1.2.1-6.fc45.src.rpm}
   - {name: zram-generator-defaults, evr: 1.2.1-6.fc45, arch: noarch, source: zram-generator-1.2.1-6.fc45.src.rpm}
-  - {name: zstd, evr: 1.5.7-6.fc45, arch: aarch64, source: zstd-1.5.7-6.fc45.src.rpm}
+  - {name: zstd, evr: 1.6.0-1.fc45, arch: aarch64, source: zstd-1.6.0-1.fc45.src.rpm}
   - {name: zvbi, evr: 0.2.46-1.fc45, arch: aarch64, source: zvbi-0.2.46-1.fc45.src.rpm}
 packages:
 - {name: ModemManager, evr: 1.24.2-5.fc45, arch: aarch64, repo: '@System', source: ModemManager-1.24.2-5.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: NetworkManager, evr: '1:1.58.1-3.fc45', arch: aarch64, repo: '@System', source: NetworkManager-1.58.1-3.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: NetworkManager-wifi, evr: '1:1.58.1-3.fc45', arch: aarch64, repo: '@System', source: NetworkManager-1.58.1-3.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: NetworkManager-wwan, evr: '1:1.58.1-3.fc45', arch: aarch64, repo: '@System', source: NetworkManager-1.58.1-3.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
-- {name: atheros-firmware, evr: 20261019-1.fc45, arch: noarch, repo: '@System', source: linux-firmware-20261019-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
+- {name: atheros-firmware, evr: 20261124-1.fc45, arch: noarch, repo: '@System', source: linux-firmware-20261124-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: bluez, evr: 5.88-1.fc45, arch: aarch64, repo: '@System', source: bluez-5.88-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: chrony, evr: 4.9-1.fc45, arch: aarch64, repo: '@System', source: chrony-4.9-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
-- {name: dnsmasq, evr: 2.93-2.fc45, arch: aarch64, repo: '@System', source: dnsmasq-2.93-2.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
+- {name: dnsmasq, evr: 2.93-4.fc45, arch: aarch64, repo: '@System', source: dnsmasq-2.93-4.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: dtc, evr: 1.8.1-6.fc45, arch: aarch64, repo: fedora, source: dtc-1.8.1-6.fc45.src.rpm, checksum: 'sha256:4319a9c889958099510df5dd4607838b66a1b81b3bd13a765c6c9979ccb9f9f7', size: 108940, location: Packages/d/dtc-1.8.1-6.fc45.aarch64.rpm}
 - {name: e2fsprogs, evr: 1.47.4-2.fc45, arch: aarch64, repo: '@System', source: e2fsprogs-1.47.4-2.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: glibc-langpack-en, evr: 2.44-2.fc45, arch: aarch64, repo: updates, source: glibc-2.44-2.fc45.src.rpm, checksum: 'sha256:191da3d7c2660cb0da258015b9616891c2e2cb4c77db0dcb2ab32a7d9b3ec211', size: 686517, location: Packages/g/glibc-langpack-en-2.44-2.fc45.aarch64.rpm}
 - {name: i2c-tools, evr: 4.4-7.fc45, arch: aarch64, repo: fedora, source: i2c-tools-4.4-7.fc45.src.rpm, checksum: 'sha256:87751a665a3c00b3d72d7e25e3d8a32ce755725f601679bcba8ce39c7e4f3f54', size: 73644, location: Packages/i/i2c-tools-4.4-7.fc45.aarch64.rpm}
 - {name: libfdt, evr: 1.8.1-6.fc45, arch: aarch64, repo: fedora, source: dtc-1.8.1-6.fc45.src.rpm, checksum: 'sha256:ae4b90fe75746736264d6b2335a24928fc12ad836a18a5f2026e634193ae787a', size: 36929, location: Packages/l/libfdt-1.8.1-6.fc45.aarch64.rpm}
 - {name: libi2c, evr: 4.4-7.fc45, arch: aarch64, repo: fedora, source: i2c-tools-4.4-7.fc45.src.rpm, checksum: 'sha256:1c3a7f37dd2064b697ded735f94289821daa41bb9a2828ba4b9bab6147592c11', size: 22178, location: Packages/l/libi2c-4.4-7.fc45.aarch64.rpm}
-- {name: openssh-server, evr: 10.5p1-1.fc45, arch: aarch64, repo: '@System', source: openssh-10.5p1-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
+- {name: openssh-server, evr: 10.6p1-1.fc45, arch: aarch64, repo: '@System', source: openssh-10.6p1-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: pciutils, evr: 3.15.0-2.fc45, arch: aarch64, repo: '@System', source: pciutils-3.15.0-2.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
-- {name: pipewire, evr: 1.6.11-1.fc45, arch: aarch64, repo: '@System', source: pipewire-1.6.11-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
-- {name: pipewire-pulseaudio, evr: 1.6.11-1.fc45, arch: aarch64, repo: '@System', source: pipewire-1.6.11-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
-- {name: qcom-firmware, evr: 20261019-1.fc45, arch: noarch, repo: '@System', source: linux-firmware-20261019-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
+- {name: pipewire, evr: 1.6.12-1.fc45, arch: aarch64, repo: '@System', source: pipewire-1.6.12-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
+- {name: pipewire-pulseaudio, evr: 1.6.12-1.fc45, arch: aarch64, repo: '@System', source: pipewire-1.6.12-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
+- {name: pipewire-utils, evr: 1.6.12-1.fc45, arch: aarch64, repo: '@System', source: pipewire-1.6.12-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
+- {name: qcom-firmware, evr: 20261124-1.fc45, arch: noarch, repo: '@System', source: linux-firmware-20261124-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: qrtr, evr: 1.2-3.fc45, arch: aarch64, repo: '@System', source: qrtr-1.2-3.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: qrtr, evr: 1.2-3.fc45, arch: aarch64, repo: '@System', source: qrtr-1.2-3.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: rmtfs, evr: 1.3-1.fc45, arch: aarch64, repo: '@System', source: rmtfs-1.3-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: sudo, evr: 1.9.17-18.p2.fc45, arch: aarch64, repo: '@System', source: sudo-1.9.17-18.p2.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
-- {name: systemd-pam, evr: 262.1-1.fc45, arch: aarch64, repo: '@System', source: systemd-262.1-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
+- {name: systemd-pam, evr: 262.2-1.fc45, arch: aarch64, repo: '@System', source: systemd-262.2-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: tqftpserv, evr: 1.3-1.fc45, arch: aarch64, repo: updates, source: tqftpserv-1.3-1.fc45.src.rpm, checksum: 'sha256:b66c913d3bc58757742531b27c48c1addc3e0b8262da46ee87c02d54c005e9e7', size: 25239, location: Packages/t/tqftpserv-1.3-1.fc45.aarch64.rpm}
 - {name: upower, evr: 1.91.5-1.fc45, arch: aarch64, repo: '@System', source: upower-1.91.5-1.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}
 - {name: usbutils, evr: 019-3.fc45, arch: aarch64, repo: '@System', source: usbutils-019-3.fc45.src.rpm, checksum: 'unknown:', size: 0, location: '', action: '7'}

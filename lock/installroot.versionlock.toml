@@ -73,7 +73,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.4.20-1.fc45"
+value = "3.4.22-1.fc45"
 
 [[packages]]
 name = "abattis-cantarell-vf-fonts"
@@ -116,6 +116,30 @@ comparator = "="
 value = "26.27.3-2.fc45"
 
 [[packages]]
+name = "adobe-mappings-cmap"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20231115-6.fc45"
+
+[[packages]]
+name = "adobe-mappings-cmap-deprecated"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20231115-6.fc45"
+
+[[packages]]
+name = "adobe-mappings-pdf"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20190401-13.fc45"
+
+[[packages]]
 name = "adwaita-cursor-theme"
 comment = "installroot"
 [[packages.conditions]]
@@ -146,6 +170,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "1.2.16.1-2.fc45"
+
+[[packages]]
+name = "angelfish"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "appstream"
@@ -185,7 +217,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.62.1-1.fc45"
+value = "2.62.2-1.fc45"
 
 [[packages]]
 name = "at-spi2-core"
@@ -193,7 +225,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.62.1-1.fc45"
+value = "2.62.2-1.fc45"
 
 [[packages]]
 name = "atheros-firmware"
@@ -201,7 +233,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "atk"
@@ -209,7 +241,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.62.1-1.fc45"
+value = "2.62.2-1.fc45"
 
 [[packages]]
 name = "aurorae"
@@ -217,7 +249,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "avahi"
@@ -249,7 +281,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "bluez"
@@ -321,7 +353,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "breeze-icon-theme"
@@ -329,7 +361,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "bubblewrap"
@@ -338,6 +370,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "0.13.1-1.fc45"
+
+[[packages]]
+name = "c-ares"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.34.9-1.fc45"
 
 [[packages]]
 name = "cairo"
@@ -412,6 +452,14 @@ comparator = "="
 value = "1.4.8-5.fc45"
 
 [[packages]]
+name = "compat-lua-libs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "5.1.5-32.fc45"
+
+[[packages]]
 name = "composefs-libs"
 comment = "installroot"
 [[packages.conditions]]
@@ -425,7 +473,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.8.8-1.fc45"
+value = "2.8.9-1.fc45"
 
 [[packages]]
 name = "cups-filesystem"
@@ -433,7 +481,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:2.4.19-4.fc45"
+value = "1:2.4.20-1.fc45"
 
 [[packages]]
 name = "cups-libs"
@@ -441,7 +489,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:2.4.19-4.fc45"
+value = "1:2.4.20-1.fc45"
 
 [[packages]]
 name = "cxx-rust-cssparser"
@@ -457,7 +505,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
 
 [[packages]]
 name = "dbus-broker"
@@ -473,7 +521,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
+
+[[packages]]
+name = "dbus-glib"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.112-14.fc45"
 
 [[packages]]
 name = "dbus-libs"
@@ -481,7 +537,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
 
 [[packages]]
 name = "dbus-tools"
@@ -489,7 +545,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
 
 [[packages]]
 name = "dconf"
@@ -564,6 +620,14 @@ comparator = "="
 value = "10.5.2-2.fc45"
 
 [[packages]]
+name = "djvulibre-libs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "3.5.30-2.fc45"
+
+[[packages]]
 name = "dns-root-data"
 comment = "installroot"
 [[packages.conditions]]
@@ -577,7 +641,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.93-2.fc45"
+value = "2.93-4.fc45"
 
 [[packages]]
 name = "docbook-dtds"
@@ -602,6 +666,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "3.4.0-4.fc45"
+
+[[packages]]
+name = "dragon-media-backend"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.90.0-1.fc45"
 
 [[packages]]
 name = "dtc"
@@ -636,12 +708,28 @@ comparator = "="
 value = "1.47.4-2.fc45"
 
 [[packages]]
+name = "ebook-tools-libs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.2.2-33.fc45"
+
+[[packages]]
 name = "editorconfig-libs"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
 value = "0.12.11-2.fc45"
+
+[[packages]]
+name = "elisa-player"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "emacs-filesystem"
@@ -673,7 +761,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.9.0-1.fc45"
+value = "2.11.0-1.fc45"
 
 [[packages]]
 name = "f45-backgrounds-base"
@@ -761,7 +849,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.19.0^really1.18.4-1.fc45"
+value = "1.19.0^really1.18.6-1.fc45"
 
 [[packages]]
 name = "flatpak-kcm"
@@ -769,7 +857,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "flatpak-libs"
@@ -777,7 +865,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.19.0^really1.18.4-1.fc45"
+value = "1.19.0^really1.18.6-1.fc45"
 
 [[packages]]
 name = "flatpak-session-helper"
@@ -785,7 +873,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.19.0^really1.18.4-1.fc45"
+value = "1.19.0^really1.18.6-1.fc45"
 
 [[packages]]
 name = "flite"
@@ -801,7 +889,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.18.3-2.fc45"
+value = "2.18.4-1.fc45"
 
 [[packages]]
 name = "fonts-filesystem"
@@ -810,6 +898,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "1:5.0.0-4.fc45"
+
+[[packages]]
+name = "freeglut"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "3.8.0-3.fc45"
 
 [[packages]]
 name = "freetype"
@@ -850,6 +946,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "3.18.3-1.fc45"
+
+[[packages]]
+name = "futuresql-qt6"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.1.1-8.fc45"
 
 [[packages]]
 name = "fwupd"
@@ -932,6 +1036,14 @@ comparator = "="
 value = "2.44-2.fc45"
 
 [[packages]]
+name = "glibmm2.4"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.66.10-1.fc45"
+
+[[packages]]
 name = "glx-utils"
 comment = "installroot"
 [[packages.conditions]]
@@ -969,7 +1081,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.8.13-3.fc45"
+value = "3.8.14-1.fc45"
 
 [[packages]]
 name = "gobject-introspection"
@@ -978,6 +1090,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "1.86.0-11.fc45"
+
+[[packages]]
+name = "google-droid-sans-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200215-25.fc45"
 
 [[packages]]
 name = "google-noto-color-emoji-fonts"
@@ -1025,7 +1145,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.0.1-6.fc45"
+value = "2.3.1-1.fc45"
 
 [[packages]]
 name = "gpgmepp"
@@ -1124,12 +1244,20 @@ comparator = "="
 value = "1.28.9-1.fc45"
 
 [[packages]]
+name = "gstreamer1-plugins-good"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.28.9-2.fc45"
+
+[[packages]]
 name = "gtk-update-icon-cache"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.24.52-6.fc45"
+value = "3.24.52-7.fc45"
 
 [[packages]]
 name = "gtk3"
@@ -1137,7 +1265,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.24.52-6.fc45"
+value = "3.24.52-7.fc45"
 
 [[packages]]
 name = "gupnp"
@@ -1162,6 +1290,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "15.0.0-2.fc45"
+
+[[packages]]
+name = "haruna"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.9.0-2.fc45"
 
 [[packages]]
 name = "hicolor-icon-theme"
@@ -1217,7 +1353,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.413-1.fc45"
+value = "0.414-1.fc45"
 
 [[packages]]
 name = "i2c-tools"
@@ -1316,12 +1452,28 @@ comparator = "="
 value = "6.17-3.fc45"
 
 [[packages]]
+name = "jack-audio-connection-kit"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.9.22-12.fc45"
+
+[[packages]]
 name = "jansson"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
 value = "2.14-5.fc45"
+
+[[packages]]
+name = "jbig2dec-libs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.20-9.fc45"
 
 [[packages]]
 name = "jbigkit-libs"
@@ -1348,12 +1500,20 @@ comparator = "="
 value = "1.9.6-3.fc44"
 
 [[packages]]
+name = "jxrlib"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.4.7-2.fc45"
+
+[[packages]]
 name = "kaccounts-integration-qt6"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kactivitymanagerd"
@@ -1361,7 +1521,23 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "kalk"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "kclock"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kcm-plasma-keyboard"
@@ -1369,7 +1545,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "kde-cli-tools"
@@ -1377,7 +1553,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kde-filesystem"
@@ -1409,7 +1585,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "kdegraphics-mobipocket"
@@ -1417,7 +1593,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kdesu"
@@ -1425,7 +1601,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
+
+[[packages]]
+name = "kdsingleapplication-qt6"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.2.1-2.fc45"
 
 [[packages]]
 name = "kdsoap-ws-discovery-client"
@@ -1449,7 +1633,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-baloo"
@@ -1457,7 +1641,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-baloo-libs"
@@ -1465,7 +1649,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-bluez-qt"
@@ -1473,7 +1657,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-breeze-icons"
@@ -1481,7 +1665,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-filesystem"
@@ -1489,7 +1673,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-frameworkintegration"
@@ -1497,7 +1681,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-frameworkintegration-libs"
@@ -1505,7 +1689,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-karchive"
@@ -1513,7 +1697,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kauth"
@@ -1521,7 +1705,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kbookmarks"
@@ -1529,7 +1713,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kcmutils"
@@ -1537,7 +1721,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcodecs"
@@ -1545,7 +1729,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kcolorscheme"
@@ -1553,7 +1737,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcompletion"
@@ -1561,7 +1745,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kconfig"
@@ -1569,7 +1753,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kconfigwidgets"
@@ -1577,7 +1761,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcontacts"
@@ -1585,7 +1769,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kcoreaddons"
@@ -1593,7 +1777,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcrash"
@@ -1601,7 +1785,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdbusaddons"
@@ -1609,7 +1793,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kdeclarative"
@@ -1617,7 +1801,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kded"
@@ -1625,7 +1809,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdesu"
@@ -1633,7 +1817,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdnssd"
@@ -1641,7 +1825,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdoctools"
@@ -1649,7 +1833,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kfilemetadata"
@@ -1657,7 +1841,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kglobalaccel"
@@ -1665,7 +1849,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kguiaddons"
@@ -1673,7 +1857,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kholidays"
@@ -1681,7 +1865,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-ki18n"
@@ -1689,7 +1873,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kiconthemes"
@@ -1697,7 +1881,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kidletime"
@@ -1705,7 +1889,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kimageformats"
@@ -1713,7 +1897,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kio-core"
@@ -1721,7 +1905,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-core-libs"
@@ -1729,7 +1913,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-doc"
@@ -1737,7 +1921,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-file-widgets"
@@ -1745,7 +1929,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-gui"
@@ -1753,7 +1937,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-widgets"
@@ -1761,7 +1945,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-widgets-libs"
@@ -1769,7 +1953,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kirigami"
@@ -1777,7 +1961,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kirigami-addons"
@@ -1785,7 +1969,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.13.1-1.fc45"
+value = "1.16.1-2.fc45"
 
 [[packages]]
 name = "kf6-kitemmodels"
@@ -1793,7 +1977,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kitemviews"
@@ -1801,7 +1985,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kjobwidgets"
@@ -1809,7 +1993,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-knewstuff"
@@ -1817,7 +2001,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-knotifications"
@@ -1825,7 +2009,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-knotifyconfig"
@@ -1833,7 +2017,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kpackage"
@@ -1841,7 +2025,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kparts"
@@ -1849,7 +2033,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kpeople"
@@ -1857,7 +2041,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kpty"
@@ -1865,7 +2049,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kquickcharts"
@@ -1873,7 +2057,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-krunner"
@@ -1881,7 +2065,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kservice"
@@ -1889,7 +2073,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kstatusnotifieritem"
@@ -1897,7 +2081,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-ksvg"
@@ -1905,7 +2089,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-ktexteditor"
@@ -1913,7 +2097,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-ktextwidgets"
@@ -1921,7 +2105,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kunitconversion"
@@ -1929,7 +2113,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kuserfeedback"
@@ -1937,7 +2121,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kwallet"
@@ -1945,7 +2129,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kwallet-libs"
@@ -1953,7 +2137,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kwidgetsaddons"
@@ -1961,7 +2145,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kwindowsystem"
@@ -1969,7 +2153,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kxmlgui"
@@ -1977,7 +2161,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-modemmanager-qt"
@@ -1985,7 +2169,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-networkmanager-qt"
@@ -1993,7 +2177,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-prison"
@@ -2001,7 +2185,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-purpose"
@@ -2009,7 +2193,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-qqc2-desktop-style"
@@ -2017,7 +2201,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-solid"
@@ -2025,7 +2209,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-sonnet"
@@ -2033,7 +2217,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-syndication"
@@ -2041,7 +2225,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-syntax-highlighting"
@@ -2049,7 +2233,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
+
+[[packages]]
+name = "kf6-threadweaver"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kglobalacceld"
@@ -2057,7 +2249,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kio-extras"
@@ -2065,7 +2257,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kio-fuse"
@@ -2076,12 +2268,20 @@ comparator = "="
 value = "5.1.1-4.fc45"
 
 [[packages]]
+name = "kirigami-app-components"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.1.1-1.fc45"
+
+[[packages]]
 name = "kmenuedit"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "kmod"
@@ -2105,7 +2305,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "koko"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kpipewire"
@@ -2113,7 +2321,23 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "kquickimageeditor-qt6"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.7.0-3.fc45"
+
+[[packages]]
+name = "krecorder"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kscreen"
@@ -2121,7 +2345,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "kscreenlocker"
@@ -2129,7 +2353,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "ksystemstats"
@@ -2137,7 +2361,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "kwayland"
@@ -2145,7 +2369,23 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "kweather"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "kweathercore"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kwin"
@@ -2153,7 +2393,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kwin-common"
@@ -2161,7 +2401,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kwin-libs"
@@ -2169,7 +2409,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kwrited"
@@ -2177,7 +2417,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "lame-libs"
@@ -2193,7 +2433,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "lcms2"
@@ -2258,6 +2498,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "1.8.13-3.fc45"
+
+[[packages]]
+name = "libXScrnSaver"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.2.5-2.fc45"
 
 [[packages]]
 name = "libXau"
@@ -2372,6 +2620,14 @@ comparator = "="
 value = "3.5.19-4.fc45"
 
 [[packages]]
+name = "libXpresent"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.0.0-29.fc45"
+
+[[packages]]
 name = "libXrandr"
 comment = "installroot"
 [[packages.conditions]]
@@ -2468,12 +2724,28 @@ comparator = "="
 value = "0.8-35.fc45"
 
 [[packages]]
+name = "libavc1394"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.5.4-28.fc45"
+
+[[packages]]
 name = "libavcodec-free"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
+
+[[packages]]
+name = "libavdevice-free"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libavfilter-free"
@@ -2481,7 +2753,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libavformat-free"
@@ -2489,7 +2761,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libavif"
@@ -2505,7 +2777,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libb2"
@@ -2540,12 +2812,36 @@ comparator = "="
 value = "3.1.0-38.fc45"
 
 [[packages]]
+name = "libcaca"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.99-0.86.beta20.fc45"
+
+[[packages]]
 name = "libcanberra"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
 value = "0.30-52.fc45"
+
+[[packages]]
+name = "libcdio"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.3.0-2.fc45"
+
+[[packages]]
+name = "libcdio-paranoia"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "10.2+2.0.2-8.fc45"
 
 [[packages]]
 name = "libchromaprint"
@@ -2561,7 +2857,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.4.1-1.fc45"
+value = "0.4.2-1.fc45"
+
+[[packages]]
+name = "libconfig"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.8.2-3.fc45"
 
 [[packages]]
 name = "libdaemon"
@@ -2585,7 +2889,23 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.5.4-1.fc45"
+value = "1.5.5-1.fc45"
+
+[[packages]]
+name = "libdb"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "5.3.28-68.fc45"
+
+[[packages]]
+name = "libdc1394"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.2.7-10.fc45"
 
 [[packages]]
 name = "libddcutil"
@@ -2609,7 +2929,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.26-1.fc45"
+value = "1.27-1.fc45"
 
 [[packages]]
 name = "libdisplay-info"
@@ -2732,6 +3052,14 @@ comparator = "="
 value = "0.8.11-1.fc45"
 
 [[packages]]
+name = "libffado"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.5.0-4.fc45"
+
+[[packages]]
 name = "libfontenc"
 comment = "installroot"
 [[packages.conditions]]
@@ -2780,6 +3108,14 @@ comparator = "="
 value = "1:1.7.0-10.fc45"
 
 [[packages]]
+name = "libglvnd-gles"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:1.7.0-10.fc45"
+
+[[packages]]
 name = "libglvnd-glx"
 comment = "installroot"
 [[packages.conditions]]
@@ -2794,6 +3130,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "1:1.7.0-10.fc45"
+
+[[packages]]
+name = "libgs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "10.07.1-5.fc45"
 
 [[packages]]
 name = "libgudev"
@@ -2852,6 +3196,22 @@ comparator = "="
 value = "78.3-9.fc45"
 
 [[packages]]
+name = "libiec61883"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.2.0-53.fc45"
+
+[[packages]]
+name = "libijs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.35-27.fc45"
+
+[[packages]]
 name = "libimobiledevice"
 comment = "installroot"
 [[packages.conditions]]
@@ -2889,7 +3249,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:0.11.2-2.fc45"
+value = "1:0.11.2-3.fc45"
 
 [[packages]]
 name = "libkexiv2-qt6"
@@ -2897,7 +3257,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "libklvanc"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.6.0-5.fc45"
 
 [[packages]]
 name = "libkscreen"
@@ -2905,7 +3273,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libksysguard"
@@ -2913,7 +3281,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libksysguard-common"
@@ -2921,7 +3289,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libkworkspace6"
@@ -2929,7 +3297,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "liblastlog2"
@@ -2961,7 +3329,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "liblerc"
@@ -2970,6 +3338,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "4.3.0-1.fc45"
+
+[[packages]]
+name = "libmarkdown"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.2.7-15.fc45"
 
 [[packages]]
 name = "libmbim"
@@ -3108,12 +3484,20 @@ comparator = "="
 value = "0.8.10-1.fc45"
 
 [[packages]]
+name = "libpaper"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:2.1.1-11.fc45"
+
+[[packages]]
 name = "libpcap"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "14:1.10.7-1.fc45"
+value = "14:1.11.1-1.fc45"
 
 [[packages]]
 name = "libpciaccess"
@@ -3153,7 +3537,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libplist"
@@ -3220,6 +3604,14 @@ comparator = "="
 value = "0.18.1-1.fc45"
 
 [[packages]]
+name = "libraw1394"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.1.2-39.fc45"
+
+[[packages]]
 name = "librist"
 comment = "installroot"
 [[packages.conditions]]
@@ -3233,7 +3625,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.63.2-2.fc45"
+value = "2.63.4-1.fc45"
 
 [[packages]]
 name = "libsamplerate"
@@ -3273,7 +3665,23 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2026.2-3.fc45"
+value = "2026.4-2.fc45"
+
+[[packages]]
+name = "libshout"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.4.6-12.fc45"
+
+[[packages]]
+name = "libsigc++20"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.12.2-3.fc45"
 
 [[packages]]
 name = "libsmbclient"
@@ -3281,7 +3689,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "libsndfile"
@@ -3308,6 +3716,14 @@ comparator = "="
 value = "3.8.1-1.fc45"
 
 [[packages]]
+name = "libspectre"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.2.12-12.fc45"
+
+[[packages]]
 name = "libss"
 comment = "installroot"
 [[packages.conditions]]
@@ -3321,7 +3737,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.1.1-2.fc45"
+value = "3.2.1-1.fc45"
 
 [[packages]]
 name = "libswresample-free"
@@ -3329,7 +3745,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libswscale-free"
@@ -3337,7 +3753,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "9.0.2-4.fc45"
+value = "9.0.3-1.fc45"
 
 [[packages]]
 name = "libtalloc"
@@ -3361,7 +3777,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.17.2-2.fc45"
+value = "0.17.4-2.fc45"
 
 [[packages]]
 name = "libthai"
@@ -3444,6 +3860,14 @@ comparator = "="
 value = "1.2.1-21.fc45"
 
 [[packages]]
+name = "libv4l"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.32.0-4.fc45"
+
+[[packages]]
 name = "libva"
 comment = "installroot"
 [[packages.conditions]]
@@ -3489,7 +3913,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.19.0-2.fc45"
+value = "2.20.1-1.fc45"
 
 [[packages]]
 name = "libwacom-data"
@@ -3497,7 +3921,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.19.0-2.fc45"
+value = "2.20.1-1.fc45"
 
 [[packages]]
 name = "libwayland-client"
@@ -3537,7 +3961,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "libwebp"
@@ -3588,6 +4012,14 @@ comparator = "="
 value = "1.1.3-6.fc45"
 
 [[packages]]
+name = "libxml++30"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "3.2.5-9.fc45"
+
+[[packages]]
 name = "libxmlb"
 comment = "installroot"
 [[packages.conditions]]
@@ -3620,6 +4052,14 @@ comparator = "="
 value = "0-0.63.20260213git6067afd.fc45"
 
 [[packages]]
+name = "libzip"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.12.1-1.fc45"
+
+[[packages]]
 name = "lilv-libs"
 comment = "installroot"
 [[packages.conditions]]
@@ -3633,7 +4073,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "llvm-filesystem"
@@ -3641,7 +4081,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "23.1.5-2.fc45"
+value = "23.1.6-1.fc45"
 
 [[packages]]
 name = "llvm-libs"
@@ -3649,7 +4089,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "23.1.5-2.fc45"
+value = "23.1.6-1.fc45"
 
 [[packages]]
 name = "lm_sensors"
@@ -3737,7 +4177,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "mesa-filesystem"
@@ -3745,7 +4185,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "mesa-libEGL"
@@ -3753,7 +4193,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "mesa-libGL"
@@ -3761,7 +4201,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
+
+[[packages]]
+name = "mesa-libGLU"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "9.0.3-9.fc45"
 
 [[packages]]
 name = "mesa-libgbm"
@@ -3769,7 +4217,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "minizip-ng-compat"
@@ -3796,12 +4244,36 @@ comparator = "="
 value = "1.33.6-3.fc45"
 
 [[packages]]
+name = "mpv-libs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.41.0-10.fc45"
+
+[[packages]]
+name = "mpvqt"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.1.1-3.fc45"
+
+[[packages]]
 name = "mtdev"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
 value = "1.1.6-13.fc45"
+
+[[packages]]
+name = "mujs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.3.7-3.fc45"
 
 [[packages]]
 name = "ncurses"
@@ -3849,7 +4321,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "4.39.0-10.fc45"
+value = "4.41.0-2.fc45"
 
 [[packages]]
 name = "nss"
@@ -3857,7 +4329,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
 
 [[packages]]
 name = "nss-mdns"
@@ -3873,7 +4345,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
 
 [[packages]]
 name = "nss-softokn-freebl"
@@ -3881,7 +4353,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
 
 [[packages]]
 name = "nss-sysinit"
@@ -3889,7 +4361,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
 
 [[packages]]
 name = "nss-util"
@@ -3897,7 +4369,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.133.0-1.fc45"
+value = "3.135.0-1.fc45"
 
 [[packages]]
 name = "ocean-sound-theme"
@@ -3905,7 +4377,39 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "okular-libs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "okular-mobile"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "okular-part"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "openal-soft"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.24.2-10.fc45"
 
 [[packages]]
 name = "openapv-libs"
@@ -3961,7 +4465,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "openssh-clients"
@@ -3969,7 +4473,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "openssh-server"
@@ -3977,7 +4481,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "openssl"
@@ -3985,7 +4489,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:4.0.3-1.fc45"
+value = "1:4.0.4-1.fc45"
 
 [[packages]]
 name = "openxr-libs"
@@ -4020,12 +4524,20 @@ comparator = "="
 value = "2026.4-1.fc45"
 
 [[packages]]
+name = "p11-kit-server"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.26.6-1.fc45"
+
+[[packages]]
 name = "pango"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.58.2-1.fc45"
+value = "1.58.3-1.fc45"
 
 [[packages]]
 name = "passim-libs"
@@ -4465,7 +4977,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "3.16-1.fc45"
+value = "3.17-1.fc45"
 
 [[packages]]
 name = "perl-libs"
@@ -4553,7 +5065,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "pipewire-libs"
@@ -4561,7 +5073,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "pipewire-pulseaudio"
@@ -4569,7 +5081,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
+
+[[packages]]
+name = "pipewire-utils"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "pixman"
@@ -4617,7 +5137,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-activities-stats"
@@ -4625,7 +5145,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-breeze"
@@ -4633,7 +5153,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-breeze-common"
@@ -4641,7 +5161,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-breeze-qt6"
@@ -4649,7 +5169,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-desktop"
@@ -4657,7 +5177,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-dialer"
@@ -4665,7 +5185,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-discover"
@@ -4673,7 +5193,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-discover-flatpak"
@@ -4681,7 +5201,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-discover-libs"
@@ -4689,7 +5209,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-integration"
@@ -4697,7 +5217,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-keyboard"
@@ -4705,7 +5225,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-lookandfeel-fedora"
@@ -4713,7 +5233,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-lookandfeel-fedora-mobile"
@@ -4721,7 +5241,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-milou"
@@ -4729,7 +5249,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-mobile"
@@ -4737,7 +5257,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-mobile-sounds"
@@ -4753,7 +5273,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-nm"
@@ -4761,7 +5281,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-pa"
@@ -4769,7 +5289,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-settings"
@@ -4777,7 +5297,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "plasma-systemsettings"
@@ -4785,7 +5305,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-union"
@@ -4793,7 +5313,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-workspace"
@@ -4801,7 +5321,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-workspace-common"
@@ -4809,7 +5329,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-workspace-libs"
@@ -4817,7 +5337,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma5support"
@@ -4825,7 +5345,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "polkit"
@@ -4841,7 +5361,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "polkit-libs"
@@ -4897,7 +5417,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "procps-ng"
@@ -5033,7 +5553,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "5.4.8.0-2.fc45"
+value = "5.4.9.0-1.fc45"
 
 [[packages]]
 name = "python3-libs"
@@ -5073,7 +5593,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "qcoro-qt6"
@@ -5081,7 +5601,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.12.0-7.fc45"
+value = "0.12.0-8.fc45"
+
+[[packages]]
+name = "qmlkonsole"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "qqc2-breeze-style"
@@ -5089,7 +5617,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "qrca"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "qrencode-libs"
@@ -5121,7 +5657,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qt5compat"
@@ -5129,7 +5665,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtbase"
@@ -5137,7 +5673,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtbase-common"
@@ -5145,7 +5681,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtbase-gui"
@@ -5153,7 +5689,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
+
+[[packages]]
+name = "qt6-qtcharts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtdeclarative"
@@ -5161,7 +5705,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtlocation"
@@ -5169,7 +5713,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtmultimedia"
@@ -5177,7 +5721,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-2.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtpdf"
@@ -5185,7 +5729,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-4.fc45"
+value = "6.140.0-2.fc45"
 
 [[packages]]
 name = "qt6-qtpositioning"
@@ -5193,7 +5737,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtquick3d"
@@ -5201,7 +5745,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtquicktimeline"
@@ -5209,7 +5753,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtserialport"
@@ -5217,7 +5761,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtshadertools"
@@ -5225,7 +5769,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtspeech"
@@ -5233,7 +5777,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtsvg"
@@ -5241,7 +5785,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qttools"
@@ -5249,7 +5793,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-2.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qttools-common"
@@ -5257,7 +5801,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-2.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtvirtualkeyboard"
@@ -5265,7 +5809,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwayland"
@@ -5273,7 +5817,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwebchannel"
@@ -5281,7 +5825,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwebengine"
@@ -5289,7 +5833,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-4.fc45"
+value = "6.140.0-2.fc45"
 
 [[packages]]
 name = "qt6-qtwebsockets"
@@ -5297,7 +5841,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwebview"
@@ -5305,7 +5849,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qtkeychain-qt6"
@@ -5385,7 +5929,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "samba-common"
@@ -5393,7 +5937,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "samba-core-libs"
@@ -5401,7 +5945,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "samba-ndr-libs"
@@ -5409,7 +5953,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2:4.25.1-1.fc45"
+value = "2:4.25.2-2.fc45"
 
 [[packages]]
 name = "sddm"
@@ -5425,7 +5969,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "sdl2-compat"
@@ -5492,6 +6036,14 @@ comparator = "="
 value = "8.60^20240205.c8ad982-6.fc45"
 
 [[packages]]
+name = "slang"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.3.3-10.fc45"
+
+[[packages]]
 name = "snappy"
 comment = "installroot"
 [[packages.conditions]]
@@ -5540,6 +6092,14 @@ comparator = "="
 value = "0.1.3-22.fc45"
 
 [[packages]]
+name = "spacebar"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:6.8.4-2.fc45"
+
+[[packages]]
 name = "spandsp"
 comment = "installroot"
 [[packages.conditions]]
@@ -5561,7 +6121,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2026.2-3.fc45"
+value = "2026.4-1.fc45"
 
 [[packages]]
 name = "sratom"
@@ -5601,7 +6161,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "systemd-pam"
@@ -5609,7 +6169,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "systemd-shared"
@@ -5617,7 +6177,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "systemd-udev"
@@ -5625,7 +6185,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "taglib"
@@ -5636,12 +6196,28 @@ comparator = "="
 value = "2.3.2-3.fc45"
 
 [[packages]]
+name = "telepathy-glib"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.24.2-16.fc45"
+
+[[packages]]
+name = "telepathy-mission-control"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:5.16.5-16.fc45"
+
+[[packages]]
 name = "tesseract-common"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "5.5.4-1.fc45"
+value = "5.5.5-1.fc45"
 
 [[packages]]
 name = "tesseract-langpack-eng"
@@ -5657,7 +6233,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "5.5.4-1.fc45"
+value = "5.5.5-1.fc45"
 
 [[packages]]
 name = "tesseract-tessdata-doc"
@@ -5692,12 +6268,20 @@ comparator = "="
 value = "0.4.0-10.fc45"
 
 [[packages]]
+name = "uchardet"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.0.8-11.fc45"
+
+[[packages]]
 name = "unbound-libs"
 comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.26.2-2.fc45"
+value = "1.26.3-1.fc45"
 
 [[packages]]
 name = "unity-gtk-module-common"
@@ -5732,6 +6316,102 @@ comparator = "="
 value = "1.91.5-1.fc45"
 
 [[packages]]
+name = "urw-base35-bookman-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-c059-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-d050000l-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-fonts-common"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-gothic-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-nimbus-mono-ps-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-nimbus-roman-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-nimbus-sans-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-p052-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-standard-symbols-ps-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
+name = "urw-base35-z003-fonts"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "20200910-29.fc45"
+
+[[packages]]
 name = "usbutils"
 comment = "installroot"
 [[packages.conditions]]
@@ -5746,6 +6426,14 @@ comment = "installroot"
 key = "evr"
 comparator = "="
 value = "2.42.4-1.fc45"
+
+[[packages]]
+name = "vapoursynth-libs"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "79-3.fc45"
 
 [[packages]]
 name = "vid.stab"
@@ -5769,7 +6457,15 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.4.350.0-2.fc45"
+value = "1.4.363.0-1.fc45"
+
+[[packages]]
+name = "wavpack"
+comment = "installroot"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "5.9.0-3.fc45"
 
 [[packages]]
 name = "waydroid"
@@ -5849,7 +6545,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:2.11-13.fc45"
+value = "1:2.12.1-1.fc45"
 
 [[packages]]
 name = "xcb-util"
@@ -5929,7 +6625,7 @@ comment = "installroot"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "xdg-user-dirs"

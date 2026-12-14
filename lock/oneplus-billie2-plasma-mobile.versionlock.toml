@@ -52,6 +52,14 @@ comparator = "="
 value = "0.7^20231216.05e79eb-9.fc45"
 
 [[packages]]
+name = "angelfish"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
 name = "appstream-qt"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
@@ -73,7 +81,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "aurorae"
@@ -81,7 +89,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "bluedevil"
@@ -89,7 +97,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "bluez"
@@ -108,52 +116,12 @@ comparator = "="
 value = "5.88-1.fc45"
 
 [[packages]]
-name = "boost-atomic"
-comment = "oneplus-billie2-plasma-mobile"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
-
-[[packages]]
-name = "boost-chrono"
-comment = "oneplus-billie2-plasma-mobile"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
-
-[[packages]]
-name = "boost-container"
-comment = "oneplus-billie2-plasma-mobile"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
-
-[[packages]]
-name = "boost-date-time"
-comment = "oneplus-billie2-plasma-mobile"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
-
-[[packages]]
-name = "boost-thread"
-comment = "oneplus-billie2-plasma-mobile"
-[[packages.conditions]]
-key = "evr"
-comparator = "="
-value = "1.90.0-13.fc45"
-
-[[packages]]
 name = "breeze-cursor-theme"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "breeze-icon-theme"
@@ -161,7 +129,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "callaudiod"
@@ -188,6 +156,14 @@ comparator = "="
 value = "4.3.0-7.fc45"
 
 [[packages]]
+name = "compat-lua-libs"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "5.1.5-32.fc45"
+
+[[packages]]
 name = "cxx-rust-cssparser"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
@@ -196,12 +172,20 @@ comparator = "="
 value = "1.1.0-1.fc45"
 
 [[packages]]
+name = "dbus-glib"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.112-14.fc45"
+
+[[packages]]
 name = "dbus-tools"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.16.4-2.fc45"
+value = "1:1.16.6-1.fc45"
 
 [[packages]]
 name = "ddcutil"
@@ -228,12 +212,20 @@ comparator = "="
 value = "45.0.0-3.fc45"
 
 [[packages]]
+name = "djvulibre-libs"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "3.5.30-2.fc45"
+
+[[packages]]
 name = "dnsmasq"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.93-2.fc45"
+value = "2.93-4.fc45"
 
 [[packages]]
 name = "docbook-dtds"
@@ -260,6 +252,14 @@ comparator = "="
 value = "3.4.0-4.fc45"
 
 [[packages]]
+name = "dragon-media-backend"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.90.0-1.fc45"
+
+[[packages]]
 name = "dtc"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
@@ -276,12 +276,28 @@ comparator = "="
 value = "1.47.4-2.fc45"
 
 [[packages]]
+name = "ebook-tools-libs"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.2.2-33.fc45"
+
+[[packages]]
 name = "editorconfig-libs"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
 value = "0.12.11-2.fc45"
+
+[[packages]]
+name = "elisa-player"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "f45-backgrounds-base"
@@ -321,7 +337,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.19.0^really1.18.4-1.fc45"
+value = "1.19.0^really1.18.6-1.fc45"
 
 [[packages]]
 name = "flatpak-kcm"
@@ -329,7 +345,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "flatpak-libs"
@@ -337,7 +353,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.19.0^really1.18.4-1.fc45"
+value = "1.19.0^really1.18.6-1.fc45"
+
+[[packages]]
+name = "futuresql-qt6"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.1.1-8.fc45"
 
 [[packages]]
 name = "gcr-libs"
@@ -412,6 +436,14 @@ comparator = "="
 value = "1.0.3-21.fc45"
 
 [[packages]]
+name = "haruna"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.9.0-2.fc45"
+
+[[packages]]
 name = "i2c-tools"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
@@ -444,12 +476,20 @@ comparator = "="
 value = "1.9.6-3.fc44"
 
 [[packages]]
+name = "jxrlib"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.4.7-2.fc45"
+
+[[packages]]
 name = "kaccounts-integration-qt6"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kactivitymanagerd"
@@ -457,7 +497,23 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "kalk"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "kclock"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kcm-plasma-keyboard"
@@ -465,7 +521,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "kde-cli-tools"
@@ -473,7 +529,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kde-filesystem"
@@ -505,7 +561,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "kdegraphics-mobipocket"
@@ -513,7 +569,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kdesu"
@@ -521,7 +577,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
+
+[[packages]]
+name = "kdsingleapplication-qt6"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.2.1-2.fc45"
 
 [[packages]]
 name = "kdsoap-ws-discovery-client"
@@ -545,7 +609,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-baloo"
@@ -553,7 +617,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-baloo-libs"
@@ -561,7 +625,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-bluez-qt"
@@ -569,7 +633,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-breeze-icons"
@@ -577,7 +641,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-filesystem"
@@ -585,7 +649,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-frameworkintegration"
@@ -593,7 +657,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-frameworkintegration-libs"
@@ -601,7 +665,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-karchive"
@@ -609,7 +673,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kauth"
@@ -617,7 +681,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kbookmarks"
@@ -625,7 +689,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kcmutils"
@@ -633,7 +697,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcodecs"
@@ -641,7 +705,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kcolorscheme"
@@ -649,7 +713,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcompletion"
@@ -657,7 +721,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kconfig"
@@ -665,7 +729,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kconfigwidgets"
@@ -673,7 +737,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcontacts"
@@ -681,7 +745,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kcoreaddons"
@@ -689,7 +753,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kcrash"
@@ -697,7 +761,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdbusaddons"
@@ -705,7 +769,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kdeclarative"
@@ -713,7 +777,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kded"
@@ -721,7 +785,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdesu"
@@ -729,7 +793,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdnssd"
@@ -737,7 +801,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kdoctools"
@@ -745,7 +809,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kfilemetadata"
@@ -753,7 +817,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kglobalaccel"
@@ -761,7 +825,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kguiaddons"
@@ -769,7 +833,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kholidays"
@@ -777,7 +841,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-ki18n"
@@ -785,7 +849,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kiconthemes"
@@ -793,7 +857,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kidletime"
@@ -801,7 +865,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kimageformats"
@@ -809,7 +873,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kio-core"
@@ -817,7 +881,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-core-libs"
@@ -825,7 +889,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-doc"
@@ -833,7 +897,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-file-widgets"
@@ -841,7 +905,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-gui"
@@ -849,7 +913,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-widgets"
@@ -857,7 +921,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kio-widgets-libs"
@@ -865,7 +929,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kirigami"
@@ -873,7 +937,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kirigami-addons"
@@ -881,7 +945,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.13.1-1.fc45"
+value = "1.16.1-2.fc45"
 
 [[packages]]
 name = "kf6-kitemmodels"
@@ -889,7 +953,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kitemviews"
@@ -897,7 +961,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kjobwidgets"
@@ -905,7 +969,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-knewstuff"
@@ -913,7 +977,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-knotifications"
@@ -921,7 +985,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-knotifyconfig"
@@ -929,7 +993,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kpackage"
@@ -937,7 +1001,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kparts"
@@ -945,7 +1009,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kpeople"
@@ -953,7 +1017,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kpty"
@@ -961,7 +1025,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kquickcharts"
@@ -969,7 +1033,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-krunner"
@@ -977,7 +1041,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kservice"
@@ -985,7 +1049,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kstatusnotifieritem"
@@ -993,7 +1057,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-ksvg"
@@ -1001,7 +1065,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-ktexteditor"
@@ -1009,7 +1073,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-ktextwidgets"
@@ -1017,7 +1081,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kunitconversion"
@@ -1025,7 +1089,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kuserfeedback"
@@ -1033,7 +1097,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kwallet"
@@ -1041,7 +1105,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kwallet-libs"
@@ -1049,7 +1113,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-kwidgetsaddons"
@@ -1057,7 +1121,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kwindowsystem"
@@ -1065,7 +1129,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-kxmlgui"
@@ -1073,7 +1137,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-modemmanager-qt"
@@ -1081,7 +1145,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-networkmanager-qt"
@@ -1089,7 +1153,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-prison"
@@ -1097,7 +1161,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-purpose"
@@ -1105,7 +1169,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-qqc2-desktop-style"
@@ -1113,7 +1177,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-2.fc45"
 
 [[packages]]
 name = "kf6-solid"
@@ -1121,7 +1185,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-sonnet"
@@ -1129,7 +1193,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-syndication"
@@ -1137,7 +1201,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kf6-syntax-highlighting"
@@ -1145,7 +1209,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.32.0-1.fc45"
+value = "6.33.0-1.fc45"
+
+[[packages]]
+name = "kf6-threadweaver"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "6.33.0-1.fc45"
 
 [[packages]]
 name = "kglobalacceld"
@@ -1153,7 +1225,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kio-extras"
@@ -1161,7 +1233,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kio-fuse"
@@ -1172,12 +1244,20 @@ comparator = "="
 value = "5.1.1-4.fc45"
 
 [[packages]]
+name = "kirigami-app-components"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.1.1-1.fc45"
+
+[[packages]]
 name = "kmenuedit"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "knighttime"
@@ -1185,7 +1265,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "koko"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kpipewire"
@@ -1193,7 +1281,23 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "kquickimageeditor-qt6"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.7.0-3.fc45"
+
+[[packages]]
+name = "krecorder"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kscreen"
@@ -1201,7 +1305,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "kscreenlocker"
@@ -1209,7 +1313,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "ksystemstats"
@@ -1217,7 +1321,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "kwayland"
@@ -1225,7 +1329,23 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "kweather"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "kweathercore"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "kwin"
@@ -1233,7 +1353,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kwin-common"
@@ -1241,7 +1361,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kwin-libs"
@@ -1249,7 +1369,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "kwrited"
@@ -1257,7 +1377,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "layer-shell-qt"
@@ -1265,7 +1385,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "libXScrnSaver"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.2.5-2.fc45"
 
 [[packages]]
 name = "libXaw"
@@ -1282,6 +1410,14 @@ comment = "oneplus-billie2-plasma-mobile"
 key = "evr"
 comparator = "="
 value = "1.2.1-6.fc45"
+
+[[packages]]
+name = "libXpresent"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.0.0-29.fc45"
 
 [[packages]]
 name = "libaccounts-glib"
@@ -1364,6 +1500,14 @@ comparator = "="
 value = "0.8.11-1.fc45"
 
 [[packages]]
+name = "libglvnd-gles"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:1.7.0-10.fc45"
+
+[[packages]]
 name = "libi2c"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
@@ -1393,7 +1537,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "libkscreen"
@@ -1401,7 +1545,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libksysguard"
@@ -1409,7 +1553,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libksysguard-common"
@@ -1417,7 +1561,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libkworkspace6"
@@ -1425,7 +1569,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "libmarkdown"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "2.2.7-15.fc45"
 
 [[packages]]
 name = "libmtp"
@@ -1449,7 +1601,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "libqalculate"
@@ -1458,6 +1610,14 @@ comment = "oneplus-billie2-plasma-mobile"
 key = "evr"
 comparator = "="
 value = "5.11.0-3.fc45"
+
+[[packages]]
+name = "libspectre"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.2.12-12.fc45"
 
 [[packages]]
 name = "libunity-gtk3-parser"
@@ -1481,7 +1641,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.19.0-2.fc45"
+value = "2.20.1-1.fc45"
 
 [[packages]]
 name = "libwacom-data"
@@ -1489,7 +1649,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.19.0-2.fc45"
+value = "2.20.1-1.fc45"
 
 [[packages]]
 name = "libwayland-server"
@@ -1513,7 +1673,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.2.7-1.fc45"
+value = "26.2.8-1.fc45"
 
 [[packages]]
 name = "minizip-ng-compat"
@@ -1524,6 +1684,22 @@ comparator = "="
 value = "4.1.0-5.fc45"
 
 [[packages]]
+name = "mpv-libs"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.41.0-10.fc45"
+
+[[packages]]
+name = "mpvqt"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.1.1-3.fc45"
+
+[[packages]]
 name = "mtdev"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
@@ -1532,12 +1708,44 @@ comparator = "="
 value = "1.1.6-13.fc45"
 
 [[packages]]
+name = "mujs"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.3.7-3.fc45"
+
+[[packages]]
 name = "ocean-sound-theme"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
+
+[[packages]]
+name = "okular-libs"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "okular-mobile"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
+
+[[packages]]
+name = "okular-part"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "openssh-server"
@@ -1545,7 +1753,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "openxr-libs"
@@ -1554,6 +1762,14 @@ comment = "oneplus-billie2-plasma-mobile"
 key = "evr"
 comparator = "="
 value = "1.1.65-1.fc45"
+
+[[packages]]
+name = "p11-kit-server"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.26.6-1.fc45"
 
 [[packages]]
 name = "pciutils"
@@ -1585,7 +1801,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "pipewire-pulseaudio"
@@ -1593,7 +1809,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
+
+[[packages]]
+name = "pipewire-utils"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "plasma-activities"
@@ -1601,7 +1825,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-activities-stats"
@@ -1609,7 +1833,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-breeze"
@@ -1617,7 +1841,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-breeze-common"
@@ -1625,7 +1849,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-breeze-qt6"
@@ -1633,7 +1857,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-desktop"
@@ -1641,7 +1865,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-dialer"
@@ -1649,7 +1873,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-discover"
@@ -1657,7 +1881,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-discover-flatpak"
@@ -1665,7 +1889,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-discover-libs"
@@ -1673,7 +1897,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-discover-rpm-ostree"
@@ -1681,7 +1905,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "plasma-integration"
@@ -1689,7 +1913,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-keyboard"
@@ -1697,7 +1921,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:6.8.3-1.fc45"
+value = "1:6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-lookandfeel-fedora"
@@ -1705,7 +1929,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-lookandfeel-fedora-mobile"
@@ -1713,7 +1937,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-milou"
@@ -1721,7 +1945,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-mobile"
@@ -1729,7 +1953,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-mobile-sounds"
@@ -1745,7 +1969,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-nm"
@@ -1753,7 +1977,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-pa"
@@ -1761,7 +1985,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-settings"
@@ -1769,7 +1993,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "26.08.3-1.fc45"
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "plasma-systemsettings"
@@ -1777,7 +2001,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-union"
@@ -1785,7 +2009,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-workspace"
@@ -1793,7 +2017,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-workspace-common"
@@ -1801,7 +2025,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma-workspace-libs"
@@ -1809,7 +2033,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "plasma5support"
@@ -1817,7 +2041,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "polkit-kde"
@@ -1825,7 +2049,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-1.fc45"
 
 [[packages]]
 name = "polkit-qt6-1"
@@ -1857,7 +2081,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "protobuf-cpp"
@@ -1921,7 +2145,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "qcoro-qt6"
@@ -1929,7 +2153,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "0.12.0-7.fc45"
+value = "0.12.0-8.fc45"
+
+[[packages]]
+name = "qmlkonsole"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "qqc2-breeze-style"
@@ -1937,7 +2169,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
+
+[[packages]]
+name = "qrca"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.12.0-1.fc45"
 
 [[packages]]
 name = "qrtr"
@@ -1953,7 +2193,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qt5compat"
@@ -1961,7 +2201,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtbase"
@@ -1969,7 +2209,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtbase-common"
@@ -1977,7 +2217,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtbase-gui"
@@ -1985,7 +2225,15 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
+
+[[packages]]
+name = "qt6-qtcharts"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtdeclarative"
@@ -1993,7 +2241,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-3.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtlocation"
@@ -2001,7 +2249,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtmultimedia"
@@ -2009,7 +2257,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-2.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtpdf"
@@ -2017,7 +2265,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-4.fc45"
+value = "6.140.0-2.fc45"
 
 [[packages]]
 name = "qt6-qtpositioning"
@@ -2025,7 +2273,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtquick3d"
@@ -2033,7 +2281,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtquicktimeline"
@@ -2041,7 +2289,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtserialport"
@@ -2049,7 +2297,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtshadertools"
@@ -2057,7 +2305,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtspeech"
@@ -2065,7 +2313,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtsvg"
@@ -2073,7 +2321,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qttools"
@@ -2081,7 +2329,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-2.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qttools-common"
@@ -2089,7 +2337,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-2.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtvirtualkeyboard"
@@ -2097,7 +2345,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwayland"
@@ -2105,7 +2353,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwebchannel"
@@ -2113,7 +2361,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwebengine"
@@ -2121,7 +2369,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-4.fc45"
+value = "6.140.0-2.fc45"
 
 [[packages]]
 name = "qt6-qtwebsockets"
@@ -2129,7 +2377,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qt6-qtwebview"
@@ -2137,7 +2385,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.11.2-1.fc45"
+value = "6.12.1-1.fc45"
 
 [[packages]]
 name = "qtkeychain-qt6"
@@ -2185,7 +2433,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "setxkbmap"
@@ -2244,6 +2492,14 @@ comparator = "="
 value = "3.003-8.fc45"
 
 [[packages]]
+name = "spacebar"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:6.8.4-2.fc45"
+
+[[packages]]
 name = "sudo"
 comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
@@ -2257,7 +2513,23 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
+
+[[packages]]
+name = "telepathy-glib"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "0.24.2-16.fc45"
+
+[[packages]]
+name = "telepathy-mission-control"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1:5.16.5-16.fc45"
 
 [[packages]]
 name = "tqftpserv"
@@ -2306,6 +2578,14 @@ comment = "oneplus-billie2-plasma-mobile"
 key = "evr"
 comparator = "="
 value = "019-3.fc45"
+
+[[packages]]
+name = "vapoursynth-libs"
+comment = "oneplus-billie2-plasma-mobile"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "79-3.fc45"
 
 [[packages]]
 name = "wireplumber"
@@ -2361,7 +2641,7 @@ comment = "oneplus-billie2-plasma-mobile"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.3-1.fc45"
+value = "6.8.4-2.fc45"
 
 [[packages]]
 name = "xdg-user-dirs"
