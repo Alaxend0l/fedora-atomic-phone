@@ -1,0 +1,35 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0127] media: camss: csiphy-2ph-1-0 write 0x1018/0x101C T_INIT/T_WAKEUP (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 66edb70d7..654f87c1f 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -209,6 +209,24 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 csiphy->id, settle_cnt,
+ 		 readl_relaxed(csiphy->base + 0x0C04),
+ 		 readl_relaxed(csiphy->base + 0x0C08));
++
++	/* 0127 named-cell A/B (0124 RAZ/WI T_INIT/T_WAKEUP
++	 * at 0x1EC/0x1F4 + 0125 PREP re-map): techpack 2.3.0
++	 * csiphy_common_reg_2_3_0 offsets 0x1018 (T_INIT
++	 * class, common value 0x01) and 0x101C (T_WAKEUP
++	 * class, 0x7A) - the timing cells the CSID
++	 * en_vc=0x1/rx=0 signature most directly implicates.
++	 * The fork's proven-dead 0x1EC/0x1F4 writes stay;
++	 * the single new variable is the 0x1018/0x101C pair
++	 * appended at the end of lanes_enable.
++	 */
++	writel_relaxed(0x01, csiphy->base + 0x1018);
++	writel_relaxed(0x7A, csiphy->base + 0x101C);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0127 T_INIT/T_WAKEUP(0x1018/0x101C): wrote 0x01/0x7a read 0x%x/0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x1018),
++		 readl_relaxed(csiphy->base + 0x101C));
+ 	/* 0122 observational (read-only): name the live 2-phase
+ 	 * enable cells CSIPHY4 ACTUALLY writes - 0121 proved the
+ 	 * SM8650 res table binds CSIPHY4 to csiphy_ops_2ph_1_0,
