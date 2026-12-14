@@ -3457,6 +3457,42 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0129 PREP - OFFLINE CSID4-LITE AUDIT (2026-12-14, source
+  diff + online mainline corroboration, no run): the
+  CSID-block answer to "what are we missing"
+  (`evidence/probes/20261214-0129-prep-csid4-lite-audit-
+  findings.md`). RENUMBER: 0129 = this audit, the queued
+  PHY INT-bank A/B becomes **0130**. Facts: `csid_res_
+  sm8650[]` (camss.c:3426) binds CSID4 = `csid_lite1`
+  (0xacd0000) `.is_lite = true` `.hw_ops = csid_ops_gen3`
+  - ALL CSID instrumentation (0074/0110/ISR) is in the
+  EXECUTED gen3 file (no 0121-style dead-file VOID on the
+  CSID side). `configure-rx cfg0=0x00532103` DECODED
+  bit-exact: lanes 3 | assign 0x3210<<4 | PHY_NUM_SEL
+  (4+base_idx 1)=5 <<20 | D-PHY. Techpack 780 `:1356
+  phy_sel_base_idx = 1` + `lite780.h:494 cfg0_addr 0x200/
+  cfg1 0x204` = IDENTICAL encodings/offsets to the fork -
+  CSID offsets are NOT a 0124-class wrong map. `top=0x1`
+  = TOP_IRQ_STATUS_RESET_DONE (BIT(0)) - CSID4's reset
+  strobe COMPLETES; `en_vc=0x1` is the SOFTWARE shadow
+  (camss-csid.c:1300), not HW. `is_lite` deltas in the
+  executed file: wrapper `CSID_IO_PATH_CFG0` write
+  SKIPPED (:164 early return - rear's working csid0 DOES
+  write it) + buf_done offset 1 vs 14; RDI offsets same
+  (not 690). CAMCC has NO `ife_lite_csid_src` mux - the
+  PHY->CSID data-path binding is ONLY the PHY_NUM_SEL
+  field. Online: mainline gen3 also never writes
+  CSID_CSI2_RX_IRQ_MASK (rx-mask=0 = mainline behavior)
+  but upstream IS adding it (`CSI2_RX_IRQ_ERROR_MASK
+  0x01bfb800`, sa8775p PATCH 33/45) with the same
+  PHY_NUM_SEL formula (SM8750 v8). Closed: binding,
+  offsets, PHY_NUM_SEL value, reset-done, rx-mask parity.
+  Remaining ranked CSID candidates (0131+): (1) write
+  `CSID_CSI2_RX_IRQ_MASK=0xA0` (upstream-named 0x01bfb800)
+  on the executed gen3 file; (2) the lite-skipped
+  `CSID_IO_PATH_CFG0` wrapper write (untested vs SM8650);
+  (3) sensor-side 0111 unchanged. Live kos: qcom-camss
+  `a4fe9798`, imx615 `7e9c998c`, ov64b `e82325d0`.**
 - **0128 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
   44, run 91): POSITIVE as offset proof, NEGATIVE for
   streaming - RESET-at-0x1000 CLOSED (`evidence/probes/
