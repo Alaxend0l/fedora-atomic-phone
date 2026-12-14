@@ -1,0 +1,51 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0130] media: camss: csiphy-2ph-1-0 write INT bank 0x102c-0x1054 + 0x1058 clear (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 45077b94a..6b713764d 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -241,6 +241,40 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x1018),
+ 		 readl_relaxed(csiphy->base + 0x101C));
+ 
++	/* 0130 named-cell A/B (0125 PREP candidate 5, last
++	 * source-named cell on the executed-path re-map
++	 * list): techpack 2.3.0 csiphy_irq_reg_2_3_0[]
++	 * :48-58 column 1 (D-PHY; the 0x64 @0x1054 is the
++	 * cphy column), written LAST in config by
++	 * cam_csiphy_cphy_irq_config() cam_csiphy_core.c
++	 * :1150-1170, BEFORE reset_exit (:1600). The fork's
++	 * INT_MASKn/CLEARn at 0x1ac+/0x1cc+ read 0x0 (0124
++	 * RAZ/WI); this bank was NEVER written. 0x1058
++	 * clear + 0x10B0 status per :2174-2175, W1C
++	 * read-modify-write per cam_csiphy_soc.c:126-141.
++	 */
++	writel_relaxed(0xff, csiphy->base + 0x102c);
++	writel_relaxed(0xff, csiphy->base + 0x1030);
++	writel_relaxed(0xfb, csiphy->base + 0x1034);
++	writel_relaxed(0xff, csiphy->base + 0x1038);
++	writel_relaxed(0x7f, csiphy->base + 0x103c);
++	writel_relaxed(0xff, csiphy->base + 0x1040);
++	writel_relaxed(0xff, csiphy->base + 0x1044);
++	writel_relaxed(0xef, csiphy->base + 0x1048);
++	writel_relaxed(0xff, csiphy->base + 0x104c);
++	writel_relaxed(0xff, csiphy->base + 0x1050);
++	writel_relaxed(0xff, csiphy->base + 0x1054);
++	writel_relaxed(readl_relaxed(csiphy->base + 0x10B0),
++			 csiphy->base + 0x1058);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0130 INT_BANK: 0x102c=0x%x 0x1034=0x%x 0x1048=0x%x 0x1054=0x%x status(0x10B0)=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x102c),
++		 readl_relaxed(csiphy->base + 0x1034),
++		 readl_relaxed(csiphy->base + 0x1048),
++		 readl_relaxed(csiphy->base + 0x1054),
++		 readl_relaxed(csiphy->base + 0x10B0));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
