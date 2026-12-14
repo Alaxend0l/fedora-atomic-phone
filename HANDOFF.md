@@ -3457,6 +3457,39 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0134 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
+  50, run 96): POSITIVE as instrumentation, NEGATIVE for
+  streaming - `0x0E94/0x0EA0/0x0E90/0x0E98` combo block
+  CLOSED; next 0135 = family-A `0x0094/0x00A0/0x0090/
+  0x0098` (`evidence/probes/20261214-0134-run96-combo-block-findings.md`,
+  raw `c8890e8c`, gate `0584d47a` - byte-identical to the
+  0133 known-good streak). Boot 50 fresh (`up 3 min` +
+  RTC 11:38:04), cold boot clean. `CSIPHY4 0134 COMBO:
+  0x0E94=0x7 0x0E90=0xf 0x0E98=0x8 0x0EA0=0x0` = all
+  three NON-DEFAULT cells latch at source-named 0x0E-class
+  offsets, incl. the in-array two-pass `0x0E94 0x00 ->
+  [0xD1 usleep] -> 0x07` final value - **7th validated
+  cell family**, the re-map model is 7-for-7 on families.
+  `0x0EA0 read 0x0` inconclusive-by-construction (write
+  == default, 0133 lesson re-applied). Signature
+  UNCHANGED: csid4 `+1`/0 B, `en_vc=0x1`/`rx=0`,
+  `rx-mask=0x01bfb800` (0131 stays); no crash (0132 out
+  of the series holds). Cumulative LATCH map: 0x1000
+  enter/exit (0128), 0x1014 (0125), 0x0C04/0x0C08 (0126),
+  0x1018/0x101C (0127), 0x102c..0x1054+0x1058 (0130),
+  0x108C (0133), 0x0E90/0x0E94/0x0E98 (0134);
+  inconclusive: 0x1084, 0x0EA0; RAZ/WI: 0x140/0x144/
+  0x1EC/0x1F4/0x0C4/0x0C8/0x1ac+/0x1cc+; crash-class:
+  wrapper-at-id4 0x10 (0132, outside reg size 0xC). Next
+  0135 = family-A `0x0094=0x00 0x00A0=0x00 0x0090=0x0F
+  0x0098=0x08 [0xD1] 0x0094=0x07` (:66-70, the
+  0x0000-stride sibling - non-default cells = valid
+  spot-checks), then `0x0E00/0x0E0C/0x0E28/0x0E2C/0x0E14/
+  0x0E1C/0x0E30/0x0E34/0x0E38` (:86-94); 0131b
+  `0xA4=0xFFFFFFF` refinement stays recorded. Live kos:
+  qcom-camss `d8d5f150`, imx615 `7e9c998c`, ov64b
+  `e82325d0`; revert `qcom-camss-0133-live 75b49059` +
+  chain.**
 - **0134 BUILT+STAGED 2026-12-14: PHY never-written cell
   A/B #2 - the `0x0E` combo block of techpack 2.3.0
   `csiphy_2ph_v2_3_0_reg[]`
