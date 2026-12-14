@@ -1,0 +1,56 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0182] Revert "media: camss: csiphy-3ph vendor drate C-PHY cells per PHY"
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0181 (7646421, run 174) wrote the 0159 BW-walk-selected
+data_rate_settings_2_3_0 DEFAULT cells (lyt808 350Msps,
+ov64b 1p2Gsps, imx581 1p5Gsps) to the live 3ph rate_regs
+write: rears stayed +1/0 B and the ov64b CONTROL REGRESSED
+to an irq flood with zero payload (+257/+243, raw 0 B,
+reargate 2168ce95) - the higher-symbol-rate CDR/trig words
+are incompatible with the fork's DT link_freq mirror (PHY0
+1050 MHz, evidence/probes/20261214-0181-run174-vendor-drate-
+cphy-findings.md). The control gate (ov64b +11/201098240 B)
+is the reference for every future probe, so 0182 reverts
+0181 verbatim (deletes the keyed overwrite block, restores
+the fork's rate_regs_sm8650_cphy_{1200,1500,2500} buckets)
+to re-heal the stack before any further rear probe.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1776,32 +1776,3 @@
+ 		else if (r->csiphy_param_type == CSIPHY_SETTLE_CNT_HIGHER_BYTE)
+ 			val = 0;
+-		/* 0181: 0159 vendor BW-walk (cam_csiphy_core.c
+-		 * :1267-1292) picks data_rate_settings_2_3_0
+-		 * rows by session datarate: lyt808 685700000 ->
+-		 * datarate_230_350Msps (hwreg.h :533), ov64b
+-		 * 2400000000 -> _1p2Gsps (:909), imx581
+-		 * 2942860000 -> _1p5Gsps (:956); overwrite the
+-		 * 8 DEFAULT C-PHY tuning cells (trio banks
+-		 * 02xx/06xx/0axx) with the named vendor words,
+-		 * variant [0]; front CSIPHY4 keeps the fork
+-		 * bucket table. */
+-		if (csiphy->id == 1 || csiphy->id == 0 || csiphy->id == 2) {
+-			u32 v = r->reg_addr;
+-			if (v == 0x0268 || v == 0x0668 || v == 0x0a68)
+-				val = 0xf1;
+-			else if (v == 0x0294 || v == 0x0694 || v == 0x0a94)
+-				val = 0x04;
+-			else if (v == 0x0288 || v == 0x0688 || v == 0x0a88)
+-				val = 0x00;
+-			else if (v == 0x0278 || v == 0x0678 || v == 0x0a78)
+-				val = 0x3c;
+-			else if (v == 0x026c || v == 0x066c || v == 0x0a6c)
+-				val = (csiphy->id == 1) ? 0x08 : 0x1c;
+-			else if (v == 0x028c || v == 0x068c || v == 0x0a8c)
+-				val = (csiphy->id == 1) ? 0x01 : 0x42;
+-			else if (v == 0x0270 || v == 0x0670 || v == 0x0a70)
+-				val = 0x00;
+-			else if (v == 0x0274 || v == 0x0674 || v == 0x0a74)
+-				val = (csiphy->id == 1) ? 0x0a : 0x00;
+-		}
+ 		writel_relaxed(val, csiphy->base + r->reg_addr);
