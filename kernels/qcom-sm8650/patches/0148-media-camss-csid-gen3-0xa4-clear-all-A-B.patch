@@ -1,0 +1,36 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0148] media: camss: csid-gen3 write CSID_CSI2_RX_IRQ_CLEAR 0xA4 = 0xFFFFFFF clear-all (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+index a30121981..005613747 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -377,6 +377,25 @@ static int csid_reset(struct csid_device *csid)
+ 		 "CSID%d 0131 RX_IRQ_MASK(0xA0): wrote 0x01bfb800 read 0x%x\n",
+ 		 csid->id, readl(csid->base + CSID_CSI2_RX_IRQ_MASK));
+ 
++	/* 0148 named-cell A/B (0148 PREP, recorded 0131b
++	 * variant): techpack writes irq_mask_all
++	 * 0xFFFFFFF to csi2 irq_clear_addr 0xA4 at
++	 * enable (cam_ife_csid_lite780.h:491/:523,
++	 * cam_ife_csid_hw_ver2.c:5207-5208 verbatim).
++	 * The fork's gen3 :46 CSID_CSI2_RX_IRQ_CLEAR =
++	 * 0xA4 is only ever written the ISR-derived
++	 * rx_val (:272), NEVER the source-named
++	 * clear-all at reset. 0xA4 is W1C: readback
++	 * 0x0 inconclusive by construction; the signal
++	 * is the signature (+1 -> +N? rx bits?). Same
++	 * csid_reset spot as 0131 (rear-gate proven
++	 * regression-free). One cell = one variable.
++	 */
++	writel(0xFFFFFFF, csid->base + CSID_CSI2_RX_IRQ_CLEAR);
++	dev_info(csid->camss->dev,
++		 "CSID%d 0148 RX_IRQ_CLEAR(0xA4): wrote 0xFFFFFFF read 0x%x\n",
++		 csid->id, readl(csid->base + CSID_CSI2_RX_IRQ_CLEAR));
++
+ 	for (i = 0; i < MSM_CSID_MAX_SRC_STREAMS; i++)
+ 		if (csid->phy.en_vc & BIT(i)) {
+ 			writel(BIT(BUF_DONE_IRQ_STATUS_RDI_OFFSET + i),
