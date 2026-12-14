@@ -1,0 +1,23 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0119] media: camss: csiphy 3ph-1-0 gen2 enable 0x108C 0x00 -> 0x01 (techpack 2.3.0 named cell)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+index b3f72d738..17c9ddb2d 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -2108,7 +2108,11 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 csiphy->id,
+ 		 __func__,
+ 		 readl_relaxed(csiphy->base + 0x10B0));
+-		writel_relaxed(0x00, csiphy->base + regs->offset + 0x8c);
++		/* 0119 A/B: vendor techpack 2.3.0 csiphy_common_reg_2_3_0
++		 * writes 0x108C = 0x01 (mask 0x01) during power-up; mainline
++		 * writes 0. Single named cell, see probe 0118 evidence.
++		 */
++		writel_relaxed(0x01, csiphy->base + regs->offset + 0x8c);
+ 	/* FAP diagnostic 0048 (read-only):
+ 	 * all-sites instrumentation - named
+ 	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0
