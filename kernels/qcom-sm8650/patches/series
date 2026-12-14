@@ -86,3 +86,4 @@
 0134-media-camss-csiphy-2ph-0x0e90-0x0e98-combo-block-A-B.patch
 0136-media-camss-csiphy-2ph-0x0e08-live-settle-cnt-A-B.patch
 0137-media-camss-csiphy-2ph-0x0008-0x0c08-data-lane-settle-cnt-A-B.patch
+0138-media-camss-csiphy-2ph-0x19-settle-value-A-B.patch

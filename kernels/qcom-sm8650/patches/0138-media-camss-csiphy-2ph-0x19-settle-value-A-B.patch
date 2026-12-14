@@ -1,0 +1,47 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0138] media: camss: csiphy-2ph-1-0 write static 0x19 to the five live settle cells (named VALUE A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index d9b07c921..1f89ed4fb 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -375,6 +375,36 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x0808),
+ 		 readl_relaxed(csiphy->base + 0x0C08));
+ 
++	/* 0138 named-VALUE A/B (0138 PREP d747ae8):
++	 * static 0x19 - the vendor 6.1 techpack
++	 * csiphy_2ph_v2_3_0_reg[] default
++	 * (:99/:111/:123/:135/:147
++	 * CSIPHY_SETTLE_CNT_LOWER_BYTE) AND
++	 * mainline's tested lane_regs_sm8650[]
++	 * value - overwrites the 0136/0137
++	 * computed 0x31 in the five live settle
++	 * cells before RESET_EXIT. Offsets/latch
++	 * proven; the single variable is the
++	 * VALUE. If rx/buf_done/raw move, the
++	 * fork's formula (0112 400 MHz assumption)
++	 * is the bug; if silent, the ENTIRE settle
++	 * dimension (offsets + both source-named
++	 * values) is CLOSED.
++	 */
++	writel_relaxed(0x19, csiphy->base + 0x0E08);
++	writel_relaxed(0x19, csiphy->base + 0x0008);
++	writel_relaxed(0x19, csiphy->base + 0x0408);
++	writel_relaxed(0x19, csiphy->base + 0x0808);
++	writel_relaxed(0x19, csiphy->base + 0x0C08);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0138 SETTLE-0x19: 0x0E08=0x%x 0x0008=0x%x 0x0408=0x%x 0x0808=0x%x 0x0C08=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0E08),
++		 readl_relaxed(csiphy->base + 0x0008),
++		 readl_relaxed(csiphy->base + 0x0408),
++		 readl_relaxed(csiphy->base + 0x0808),
++		 readl_relaxed(csiphy->base + 0x0C08));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
