@@ -118,11 +118,58 @@ CAM_START_DEV Success; all sessions also ran on CSID[2]
 for the lyt808 session) - the vendor's single-instance
 pattern (always csid2) is uniform across sensors.
 
+== PER-LENS rear table (follow-up capture) ============
+Raw: 20261214-0159-refstack-rear-persensor.logcat.gz
+md5 20467a3465f6c684348d1d54ebf26481 (915,927 lines).
+Method: `am force-stop org.lineageos.aperture` + relaunch
+per lens button (a lens tap inside one live session does
+NOT restart the sensor - the first capture's PHASE1-4 all
+showed only lyt808 dev events; the lens bar switches
+physical sub-IDs INSIDE one logical session).
+Phase markers: 537 @:42539, 903 @:241448, 781 @:541470,
+659 @:730415, end @:915926. Every session on **CSID[2]**
+(1508 SOF / 1499 EOF total; NO other CSID instance active
+in ANY capture this boot):
+| sensor (start order)      | CSIPHY | settle/ns   | datarate bps | CSID2 RDI_0 cfg0 | RDI_1 cfg0 (res:6) | cfg1 | epoch_cfg | rup_aup_mup | SOF in phase |
+| lyt808 0x9186 (main)      | 1 CPHY | 12600000000 | 685700000    | 0x2b2240         | -                  | 0x17000 | 0x2e7   | 0x110011    | 373-405 |
+| imx581 0x581 (ultrawide)  | 2 CPHY | 4800000000  | 2942860000   | 0x2b2240 (with lyt808) | 0x8342240    | 0x17000 | 0x5db   | +0x350035   | (shared) |
+| ov64b40_tele 0x6442 (tele)| 0 CPHY | 7200000000  | 2400000000   | 0x2b2240 (with lyt808) | 0x9ab2240    | 0x17000 | 0x6bf   | +0x350035   | (shared) |
+| button 781/659            | 1 CPHY | 12600000000 | 685700000    | 0x2b2240         | -                  | -      | 0x2e7   | 0x110011    | 365/373 |
+- **CSIPHY indices match our fap DT exactly** (ov64b=0,
+  lyt808=1, imx581=2, imx615=4) -> ONLY the CSID instance
+  differs (vendor always 2; ours 0/1/2/4 fixed). All three
+  rear sensors CPHY `lane_cnt:0x3 lane_assign:0x210
+  lane_enable:0x2a` - identical lane cells to lyt808.
+- **`RDI_1 cfg0 = 0x8342240 / 0x9ab2240` share the low
+  bits `...2240` with RDI_0 `0x2b2240`** -> bits[11:8]=2
+  recurs across RDI streams and sensors; strengthens
+  candidate #2 (`0x802b2240` on our CSID4, bits[11:8]
+  1->2) over the bit31 split.
+- **NEW named value `rup_aup_mup = 0x350035`** (413 lines)
+  appears only in two-sensor logical sessions (lens537/
+  903); single-sensor sessions log only 0x110011 - our
+  fork never programs 0x350035. Not required for a single
+  stream, but a new cell-value data point.
+- `epoch_cfg` is per-sensor: 0x2e7 (lyt808) / 0x5db
+  (imx581) / 0x6bf (ov64b tele) / 0x4cf (imx615 front);
+  `frame_cfg 0x0` always.
+- ov32c macro never START_DEV in any lens pass (buttons
+  781/659 are lyt808-crop zoom, no new sensor).
+- `Number of camera devices: 6` = 2 physical-ish normal +
+  logical combos; the 4 rear lens buttons map to
+  0.6x(imx581)/1x(lyt808)/2x-crop(lyt808)/tele(ov64b)
+  inside logical sessions.
+
 == Pitfalls pinned ============================================
 - Aperture lens bar = 4 REAR lenses only; front needs
   `flipCameraButton` (1223,2673); the neighbouring
   ImageButton at (1216,2359) = flash (one wasted 348k-line
   capture archived as front-miss).
+- A lens tap inside a LIVE session does not restart the
+  sensor (first rear capture: PHASE1-4 show only lyt808
+  dev events; the bar switches sub-IDs of one logical
+  session). Per-sensor starts need `am force-stop
+  org.lineageos.aperture` + relaunch.
 - `monkey -p com.google.android.apps.googlecamera.fishfood`
   finds no LAUNCHER activity (APK present but no launcher
   entry) -> use `am start -n org.lineageos.aperture/

@@ -3505,13 +3505,23 @@ snapshot + reboot.**
   `RDI_0 cfg0 = 0x002b2240` (vendor) vs `0x802b2140`
   (ours) = bit31 cleared + bits[11:8]=2; `cfg1 0x17000`,
   `epoch_cfg 0x4cf`, `rup_aup_mup 0x110011` IDENTICAL.
-  Rear phases (raw `d84b3ce8`, 1.0M lines, 64,574 CSID):
+  rear-phases (raw `d84b3ce8`, 1.0M lines, 64,574 CSID):
   lyt808 CPHY PHY1 `datarate:685700000`, imx581/
-  ov64b40_tele/ov32c all START_DEV Success - every
-  vendor session used **CSID[2]**, never csid4 -> the
-  DT-fixed csid4 binding for imx615 (and csid1/2 for
-  rear) is a first-class suspect (0131 instance axis
-  re-opened with a working csid2 reference). Ranked A/B:
+  ov64b40_tele/ov32c each START_DEV Success; per-lens
+  re-capture (raw `20467a34`, force-stop+relaunch per
+  lens - a live-session lens tap does NOT restart the
+  sensor): ALL rear sessions on CSID[2] (only instance
+  ever active): lyt808 PHY1 settle 12600000000 datarate
+  685700000, imx581 PHY2 4800000000/2942860000 + RDI_1
+  cfg0 0x8342240 epoch 0x5db, ov64b40_tele PHY0
+  7200000000/2400000000 + RDI_1 cfg0 0x9ab2240 epoch
+  0x6bf; CSIPHY indices match our DT (0/1/2/4) - ONLY
+  the CSID instance differs; RDI_1 `...2240` repeats
+  bits[11:8]=2 across RDI/sensors (strengthens the
+  0x802b2240 candidate); NEW value `rup_aup_mup
+  0x350035` in 2-sensor logical sessions only;
+  epoch_cfg per-sensor (2e7/5db/6bf/4cf), frame_cfg 0
+  always; 6 devices `device@1.1/vendor_qti/0..5`. Ranked A/B:
   0160 `RDI_0 cfg0=0x002b2240` on CSID4 then split pair
   (`0x802b2240`/`0x002b2140`); instance-parity dig
   csid4-vs-csid0 resources. UI pitfalls: Aperture lens
