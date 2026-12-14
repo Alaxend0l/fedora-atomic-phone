@@ -1,0 +1,41 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0132] media: camss: csid-gen3 drop is_lite return, write CSID_IO_PATH_CFG0 (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+index a30121981..7fd26bb60 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -160,12 +160,26 @@ static void __csid_configure_wrapper(struct csid_device *csid)
+ {
+ 	u32 val;
+ 
+-	/* csid lite doesn't need to configure top register */
+-	if (csid->res->is_lite)
+-		return;
+-
++	/* 0132 named-cell A/B (0129 PREP CSID candidate 2,
++	 * the biggest live-vs-dead asymmetry): mainline
++	 * (this file's is_lite return) AND techpack 6.1
++	 * (.need_top_cfg = 0, cam_ife_csid_lite780.h:1054
++	 * -> cam_ife_csid_hw_ver2.c:4973 'top not
++	 * supported') both skip the CSID wrapper top for
++	 * lite, yet the working rear csid0 writes
++	 * OUTPUT_IFE_EN|INTERNAL_CSID (0x101) at
++	 * io_path_cfg0_addr 0x4*id (cam_ife_csid780.h:
++	 * 1386/:1398/:1405) and the dead CSID4-lite
++	 * never does. Test whether SM8650 csid_lite1
++	 * needs the OUTPUT_IFE_EN path enable.
++	 */
+ 	val = OUTPUT_IFE_EN | INTERNAL_CSID;
+ 	writel(val, csid->camss->csid_wrapper_base + CSID_IO_PATH_CFG0(csid->id));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0132 IO_PATH_CFG0(0x%x): wrote 0x%x read 0x%x\n",
++		 csid->id, CSID_IO_PATH_CFG0(csid->id), val,
++		 readl(csid->camss->csid_wrapper_base +
++		       CSID_IO_PATH_CFG0(csid->id)));
+ }
+ 
+ static void __csid_configure_rdi_stream(struct csid_device *csid, u8 enable, u8 port, u8 vc)
