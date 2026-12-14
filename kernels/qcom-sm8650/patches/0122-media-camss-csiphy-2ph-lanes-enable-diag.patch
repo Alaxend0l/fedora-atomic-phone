@@ -1,0 +1,53 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0122] media: camss: csiphy-2ph-1-0 lanes_enable live cell readbacks (observational diag)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 9d67e7fa6..ff58c703d 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -9,6 +9,7 @@
+  */
+ 
+ #include "camss-csiphy.h"
++#include "camss.h"
+ 
+ #include <linux/delay.h>
+ #include <linux/interrupt.h>
+@@ -132,6 +133,34 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		writel_relaxed(0x3f, csiphy->base +
+ 			       CAMSS_CSI_PHY_INTERRUPT_CLEARn(l));
+ 	}
++	/* 0122 observational (read-only): name the live 2-phase
++	 * enable cells CSIPHY4 ACTUALLY writes - 0121 proved the
++	 * SM8650 res table binds CSIPHY4 to csiphy_ops_2ph_1_0,
++	 * so the 0118 techpack comparison (3ph-file cells) must
++	 * be re-mapped against THIS file: globals 0x140/0x144/
++	 * 0x1EC/0x1F4 + per-lane CFG2/CFG3/INTERRUPT banks.
++	 */
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0122 2ph: reset=0x%x pwr=0x%x tinit=0x%x"
++		 " twake=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_RESET),
++		 readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_PWR_CFG),
++		 readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_T_INIT_CFG0),
++		 readl_relaxed(csiphy->base + CAMSS_CSI_PHY_T_WAKEUP_CFG0));
++	for (i = 0; i <= c->num_data; i++) {
++		l = (i == c->num_data) ? CAMSS_CSI_PHY_LN_CLK : c->data[i].pos;
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d 0122 lane%d: cfg2=0x%x cfg3=0x%x"
++			 " mask=0x%x clear=0x%x\n",
++			 csiphy->id, l,
++			 readl_relaxed(csiphy->base + CAMSS_CSI_PHY_LNn_CFG2(l)),
++			 readl_relaxed(csiphy->base + CAMSS_CSI_PHY_LNn_CFG3(l)),
++			 readl_relaxed(csiphy->base +
++					CAMSS_CSI_PHY_INTERRUPT_MASKn(l)),
++			 readl_relaxed(csiphy->base +
++					CAMSS_CSI_PHY_INTERRUPT_CLEARn(l)));
++	}
+ }
+ 
+ static void csiphy_lanes_disable(struct csiphy_device *csiphy,

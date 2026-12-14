@@ -73,3 +73,4 @@
 0119-media-camss-csiphy-0x108c-0x01-A-B.patch
 0120-media-camss-csiphy-gen2-enable-cells-diag.patch
 0121-media-camss-csiphy-gen1-0x108c-0x01-A-B.patch
+0122-media-camss-csiphy-2ph-lanes-enable-diag.patch
