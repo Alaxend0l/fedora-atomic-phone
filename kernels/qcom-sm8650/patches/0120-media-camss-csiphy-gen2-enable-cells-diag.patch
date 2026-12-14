@@ -1,0 +1,32 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0120] media: camss: csiphy-3ph-1-0 gen2 enable cell readbacks (observational diag)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+index 17c9ddb2d..6b77f4686 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -2113,6 +2113,21 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 * writes 0. Single named cell, see probe 0118 evidence.
+ 		 */
+ 		writel_relaxed(0x01, csiphy->base + regs->offset + 0x8c);
++		/* 0120 observational (read-only): name the fork's live
++		 * gen2 enable cells - ctrl0/ctrl5/ctrl6/ctrl7 + 0x1084/
++		 * 0x108C readbacks - vs techpack 2.3.0 runtime
++		 * lane_enable 0xd5 for assign 0x3210 (probe 0118/0119).
++		 */
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d 0120 gen2 cells: ctrl0=0x%x ctrl5=0x%x"
++			 " ctrl6=0x%x ctrl7=0x%x c84=0x%x c8c=0x%x\n",
++			 csiphy->id,
++			 readl_relaxed(csiphy->base + regs->offset + 0x000),
++			 readl_relaxed(csiphy->base + regs->offset + 0x014),
++			 readl_relaxed(csiphy->base + regs->offset + 0x018),
++			 readl_relaxed(csiphy->base + regs->offset + 0x01c),
++			 readl_relaxed(csiphy->base + regs->offset + 0x084),
++			 readl_relaxed(csiphy->base + regs->offset + 0x08c));
+ 	/* FAP diagnostic 0048 (read-only):
+ 	 * all-sites instrumentation - named
+ 	 * CMN_CSI_COMMON_STATUSn(0) = 0x10B0
