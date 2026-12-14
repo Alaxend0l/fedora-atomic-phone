@@ -3261,6 +3261,37 @@ snapshot + reboot.**
   then `0113-stream-3280-row-cells.sh` (`d59dfe8a`);
   readout = CSID4 `cfg0`/`en_vc`/`rx` + raw vs the
   `+1`/0 B signature.**
+- **0115 CLOSED NEGATIVE (2026-12-14, boot 32, run 79):
+  mode-row `0x3246/47 0x81 -> 0x89` (decoded vendor
+  2-byte write) keeps the identical signature
+  (`evidence/probes/20261214-0115-run79-0x3246-47-0x89-
+  findings.md`, raw `73456735`, gate `666a5778`).** Boot-32
+  fresh (RTC 07:24:07, up 0 min), disk ko `eceb6d44`
+  verified, ko-authenticity gate FIRST (`3280x1856` +
+  `crop:(0,608)/6560x3712` accepted), rear gate exact C5
+  `+11`/201098240 B, readout full 15 s window
+  `07:26:40..07:26:55`, `configure-rx cfg0=0x00532103
+  assign=0x3210`, `en_vc=0x1`/`rx=0x00000000`, `+1`/0 B.
+  **NEW finding: i2c bus numbers are NOT stable across
+  boots** — boot 32 probed `imx615 7-0010` (was 3-0010
+  boots 29-31) and `ov64b 5-0010` (was 6-0010); enumeration
+  order is racy. `ov64b-recover.sh` replaced with a
+  bus-agnostic loop over `0..7-0010` bind attempts (md5
+  `3064cce0`, re-scped; the old hardcoded `6-0010` version
+  would have bound nothing). Cold-boot `-110` recurred
+  (07:23:57) and recovery identified `id 0x6442` at
+  07:25:08. `rear-verify-sfmt.sh` prints stale hardcoded
+  labels (`ov64b 6-0010`/`imx615 3-0010`) and its
+  `media-ctl -l` calls emit `Unable to parse link: Invalid
+  argument (22)` at each step — cosmetic (entity present:
+  delta 11 + exact raw, not the garbage `csid0 0 -> 1`
+  signature); the 0113 stream script already auto-detects
+  `SEN`. ADR 0005: `0x3246/47` joins the closed
+  0110-named set; remaining queued cells `0x3F14
+  00-vs-01`, `0x3F80/81 0384-vs-00A0`. Live kos: imx615
+  `eceb6d44`, qcom-camss `08c1b5c7`, ov64b `e82325d0`;
+  revert `imx615-0114-live.ko ce63d867`,
+  `imx615-0113-live.ko 78b43bd3`, phantom `d3ae74fa`.
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
