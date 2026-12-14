@@ -1,0 +1,45 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0179] media: camss: csiphy-3ph per-PHY C-PHY settle counts (live file)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0178 (a5f949c5) keyed settle_cnt in camss-csiphy-2ph-1-0.c, but
+the rear links are C-PHY served by camss-csiphy-3ph-1-0.c: the
+live `CSIPHY%d enable settle:` label (:1901-1904) shows the 3ph
+formula (t_hs_settle/timer_period - 6, :1268) producing PHY0
+0x1d, PHY1 0x1c, PHY2 0x1c every boot, and the 2ph 0136/0138
+labels never fire - the 2ph A/B was dead code (INCONCLUSIVE,
+findings 20261214-0178-run162). 0179 = the same single
+variable on the LIVE path: override settle_cnt at :1892 keyed
+on csiphy->id with the 0159 per-lens rear table :133-:137
+C-PHY settle times converted under the 0112-forced 400 MHz
+timer (period 2500 ps) with T_C_SETTLE ceil semantics
+ceil(ps/2500): ov64b PHY0 7200000000 -> 0x03, lyt808 PHY1
+12600000000 -> 0x06, imx581 PHY2 4800000000 -> 0x02; any
+other instance (front) keeps the formula value.
+
+Gate: ov64b control +11/201098240 B must survive its PHY0
+0x03 word; lyt808/imx581 expected to move off +1/0 B if the
+vendor C-PHY settle window is what their CSIDs wait on.
+Readback via the existing `enable settle:` label expect
+settle_cnt=0x03/0x06/0x02.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1892,3 +1892,12 @@
+-	settle_cnt = csiphy_settle_cnt_calc(link_freq, csiphy->timer_clk_rate);
+-	/* FAP diagnostic 0040 (read-only): log the inputs and the
++	/* 0179: 0159 per-lens rear table :133-:137 logs a
++	 * DIFFERENT C-PHY settle time per physical PHY
++	 * (lyt808 PHY1 12600000000 ps, imx581 PHY2
++	 * 4800000000, ov64b PHY0 7200000000); under the
++	 * 0112 400 MHz timer (2500 ps period) C-PHY
++	 * T_C_SETTLE ceil semantics ceil(ps/2500) give
++	 * PHY0 0x03, PHY1 0x06, PHY2 0x02. 0178's 2ph
++	 * override was dead code (3ph serves C-PHY).
++	 */
++	settle_cnt = csiphy->id == 1 ? 0x06 : csiphy->id == 2 ? 0x02 : csiphy->id == 0 ? 0x03 : csiphy_settle_cnt_calc(link_freq, csiphy->timer_clk_rate);
++	/* FAP diagnostic 0040 (read-only): log the inputs and the
+ 	 * computed D-PHY settle_cnt of the 2.1.2
