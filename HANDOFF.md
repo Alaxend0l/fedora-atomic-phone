@@ -3457,6 +3457,47 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0128 BUILT+STAGED 2026-12-14: PREP candidate 4 named-cell
+  A/B (re-ranked by 0125-0127 elimination) - the RESET cell
+  at the techpack 2.3.0 offset: `0x1000 = 0x01`
+  (`csiphy_reset_enter_reg_2_3_0[]` :38) BEFORE the config
+  writes at function start, `0x1000 = 0x02`
+  (`csiphy_reset_exit_reg_2_3_0[]` :42, 2PH exit) AFTER all
+  config + lane_enable writes at function end - matching
+  techpack's own order (reset_enter -> config ->
+  lane_enable -> reset_exit). `0x1000` has NEVER been
+  written by any prior patch and gates the PHY block's
+  reset state; the fork's proven-dead 0x140 stays. Inline
+  `0128 RESET_ENTER/RESET_EXIT(0x1000): wrote 0x.. read
+  0x..` = latch proof at both points; 0122-0127
+  instrumentation retained.** Patch `06b0605` md5
+  `e70cd2e6`, series `1e729556` 80 entries; hunk
+  diff-generated on the 79-patch replayed volume tree
+  (parent `1a05a77b0` = 0127, blob `654f87c1f..45077b94a`,
+  diff md5 `a9cd49ec`, reverse apply-check OK). Build
+  `1797239066` exit 0, `applied: 0128` line **80/80**,
+  writes @117/@251 in built source; volume `qcom-camss.ko
+  a4fe979847ff9c7580b30c6b273885f3`, `imx615 7e9c998c`
+  identical. Hop-verified staging; on-disk `qcom-camss
+  a4fe9798`, NEW revert `qcom-camss-0127-live.ko
+  2eb31de2` (chain: 0126 `5147b6e5`, 0125 `067d4bed`,
+  0124 `c9ab2714`, 0123 `eff1b677`, 0122 `514d4bfe`,
+  0121 `8e1bec8b`, 0120 `54250b8e`, 0119 `12647141`,
+  0118 `08c1b5c7`); `ov64b e82325d0` unchanged.
+  Pre-build volume `reset --hard 9359fc74 + clean -fdq`
+  as pinned. **OWNER REBOOT PENDING -> boot 44 run 91:
+  verify disk `qcom-camss a4fe9798` + `up 0 min`, re-scp
+  tmpfs helpers, cold-boot `-110` check, ko gate FIRST,
+  rear gate C5 FIRST, then 0113 stream + `journalctl |
+  grep -E '0128|0127|0126|0125|0124|0122'` SEPARATELY.
+  Verdict rule: `RESET_ENTER ... read 0x1` + `RESET_EXIT
+  ... read 0x2` = 0x1000 real per re-map; `+N>1`/raw
+  `>0` alongside = FIRST POSITIVE fix (reset state was
+  gating every other cell's writes); `+1`/0 B alongside
+  = RESET CLOSED, leaving only PREP candidate 5 (INT
+  bank 0x102c..0x1054 + clear 0x1058) on the executed-
+  path list; ENTER read 0x0 = 0x1000 RAZ/WI too - re-
+  check re-map.**
 - **0127 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
   43, run 90): POSITIVE as offset proof, NEGATIVE for
   streaming - T_INIT/T_WAKEUP CLOSED as sole missing cells
