@@ -3480,6 +3480,56 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0158 PREP - POSITIVE grounding (2026-12-14, boot 69,
+  no phone change): the host-AIDL camera route is verified
+  end-to-end on the INSTALLED image; Rust from-scratch
+  daemon = a TRUE option (owner's Asahi-style ask)**.
+  Container half ALREADY RUNS: our lineage-20 image ships
+  `base-patches-33/frameworks/native/0015-libbinder-
+  Support-host-AIDL-services-via-dev-host-binder.patch`
+  (TheKit 2026-05-16, 1074 lines, ref copy `5b1d0048`) -
+  hunk-by-hunk: `loadHostAidlsLocked()` whitelist (exact +
+  prefix-`/` match), `queryHostService()` =
+  `ProcessState::self(isHost)` -> **/dev/host_binder**
+  handle 0 -> `android.os.IServiceManager.checkService`,
+  ALREADY calls `host->startThreadPool()` (the felix/0024
+  `ICameraProviderCallback` fix is IN our patch set),
+  `checkService` local-null retry, `waitForService`
+  short-circuit, `isDeclared` FORCED true for whitelisted
+  names (no container VINTF edit needed). LIVE proof:
+  `logcat` `Waydroid: host-AIDL whitelisted:
+  android.hardware.camera.provider.ICameraProvider` in
+  container PIDs 70/94/105. The ONLY container gap:
+  upstream lxc.py does NOT bind-mount host `/dev/binder`
+  (host HAS it: `/dev/binder -> /dev/binderfs/binder`,
+  boot 69) -> `ls /dev/host_binder` = missing; 0159 adds
+  `lxc.mount.entry = /dev/binder dev/host_binder none
+  bind,rw,create=file 0 0` to the container config
+  (agent-side, reversible). Host half to BUILD in Rust
+  (Asahi-style, nothing AIDL-binder exists on Fedora
+  today): `waydroid-host-sm` (minimal IServiceManager on
+  handle 0) + `waydroid-camera-provider` (ICameraProvider
+  `/internal/0` enumerating lyt808/ov64b/imx581, ids
+  `device@1.0/internal/N`, 0=main back per AIDL doc);
+  AIDL surface decoded+archived (ICameraProvider 307 L,
+  ICameraDevice 347, ICameraDeviceSession 579,
+  ICameraDeviceCallback 202, ICameraProviderCallback 85;
+  `evidence/research/20261214-0158-host-aidl-surface/`,
+  8 Apache-2.0 files) - MVP = enumeration via
+  `getCameraIdList` + hand-serialized `camera_metadata_
+  table_t` static blob -> `Number of camera devices: 3`,
+  session/streaming (579-L surface) second; Rust via AOSP
+  `binder` crate + `aidl --lang rust`, or hand-rolled
+  Parcel/BC_/BR_ (both true). Prior art (ADR 0006):
+  giuliac-ut stage8 (2026-12-09, UBPorts) PROVES camera
+  over `/dev/host_binder` on Pixel Fold felix ("the
+  camera works ... since a libbinder fix"; felix's
+  switching-service precedent for CSID contention);
+  pOS/UBPorts Halium HIDL host halves = same architecture.
+  Pitfalls: `waydroid shell` rejects leading-dash args ->
+  flag-free + `timeout N ... | grep -m K` for `logcat`;
+  double binderfs mount coexists fine. `evidence/research/
+  20261214-0158-host-aidl-protocol-grounding.md`
 - **0157 OBSERVATIONAL - POSITIVE (2026-12-14, boot 69,
   no run): owner re-scope + the image names the host-AIDL
   camera route; upstream OTA axis capped today**. OWNER
