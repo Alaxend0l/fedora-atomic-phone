@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 19:18:58 waffle kernel: qcom-camss acb6000.isp: CSID0 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:19:13 waffle kernel: qcom-camss acb6000.isp: CSID0 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:19:14 waffle kernel: qcom-camss acb6000.isp: CSID1 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:19:29 waffle kernel: qcom-camss acb6000.isp: CSID1 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:19:31 waffle kernel: qcom-camss acb6000.isp: CSID2 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:19:46 waffle kernel: qcom-camss acb6000.isp: CSID2 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:19:56 waffle kernel: qcom-camss acb6000.isp: CSID0 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:20:11 waffle kernel: qcom-camss acb6000.isp: CSID0 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:20:12 waffle kernel: qcom-camss acb6000.isp: CSID1 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:20:27 waffle kernel: qcom-camss acb6000.isp: CSID1 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:20:28 waffle kernel: qcom-camss acb6000.isp: CSID2 0165 RDI_CFG1(0x510): wrote crop read 0x00017000
+Dec 14 19:20:43 waffle kernel: qcom-camss acb6000.isp: CSID2 0165 RDI_CFG1(0x510): wrote crop read 0x00017000

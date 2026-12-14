@@ -3480,6 +3480,28 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0169 A/B - CONTROL REGRESSION, RAW 0x17000 REJECTED (2026-12-14,
+  run 129, boot 83, series 113, ko `11ba609f`/`3012af531870`): writing
+  the EXACT 0159 vendor `cfg1 0x17000` to RDI_CFG1 (0x510+0x100*rdi)
+  reproduced readback `0x00017000` on CSID0/1/2 (`ab1da39e`) but
+  broke the ov64b PASS CONTROL: `+11`/201098240 B -> `+1`/0 B, ALL
+  FOUR sensors `+1`/0 (`c1ae1d96`, 2 gates confirm - readbacks
+  present, so not an ov64b -110 fluke). First probe to regress the
+  control: the fork needs `RDI_CFG1_PACKING_FORMAT_MIPI` (BIT15),
+  absent from the verbatim vendor word. **Surviving re-decode:
+  `cam_ife_csid780.h :625-:626` name CSID780 `crop_h_en_shift_val
+  12/crop_v_en_shift_val 13` -> the reference's crop-enables are
+  BIT12|BIT13, NOT the 0165 upstream GEN3 BIT7|BIT8 (fork macros)**.
+  0170 = ONE cell `0x9000` = PACKING(BIT15)|BIT12|BIT13: keeps the
+  control alive + tests the vendor shift numbering; if BIT12
+  collides with fork PIX_STORE and CSID0 regresses again, the
+  named CFG1 axis closes. Ko-string gate N/A note: 0169 adds no
+  new dev_info literal (reuses the 0165 label) so
+  `strings | grep -c 0169` = 0 is expected - the readback value is
+  the code-path proof; old-side budget also counts trailing
+  context (declared 4 for 3+3 read `patch fragment without header
+  :47`).
+  `evidence/probes/20261214-0169-run129-cfg1-refstack-findings.md`
 - **0168 A/B - INCONCLUSIVE, BYTE-CNTR DISCRIMINATOR CLOSED (2026-12-14,
   run 127, boot 82, series 112, ko `d2669863`/`a37d749207ba`):** armed
   the vendor CAMIF ping-pong byte counters per the techpack
