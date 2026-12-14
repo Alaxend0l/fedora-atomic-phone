@@ -3457,6 +3457,42 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0124 BUILT+STAGED 2026-12-14: (a)-vs-(b) discriminator -
+  keeps the 0123 ladder but CAPTURES each post-write `readl`
+  into `u32 rd` and `dev_info`s it IMMEDIATELY after the
+  write (8 `0124 post-` sites: T_INIT 0x1EC, T_WAKEUP 0x1F4,
+  PWR_CFG 0x144 wrote-vs-read, RESET 0x140 wrote-vs-read,
+  per-lane CFG2/CFG3/INT_MASK/INT_CLEAR); the 0122
+  end-of-function dev_info stays as the second observation
+  point. No write changes.** Patch `b8b732e` md5
+  `b100a0f4`, series `d04ed940` 76 entries; hunk
+  diff-generated on the 75-patch replayed volume tree
+  (parent `f126ed16b` = 0123, diff md5 `4c9088e0`, reverse
+  apply-check OK; first attempt assert-failed - `int i = 0;`
+  also exists in `lanes_disable`, anchored on the
+  lanes_enable declaration pair). Build `1797235791` exit
+  0, `applied: 0124` line **76/76**, 8 inline sites in
+  built source; volume `qcom-camss.ko
+  c9ab271478c1ccafb310aa24b8b11afd`, `imx615 7e9c998c`
+  identical. Hop-verified staging; on-disk `qcom-camss
+  c9ab2714`, NEW revert `qcom-camss-0123-live.ko eff1b677`
+  (chain: 0122 `514d4bfe`, 0121 `8e1bec8b`, 0120
+  `54250b8e`, 0119 `12647141`, 0118 `08c1b5c7`); `ov64b
+  e82325d0` unchanged. Pre-build volume `reset --hard
+  9359fc74 + clean -fdq` as pinned. **OWNER REBOOT
+  PENDING -> boot 40 run 87: verify disk `qcom-camss
+  c9ab2714` + `up 0 min`, re-scp tmpfs helpers, cold-boot
+  `-110` check, ko gate FIRST, rear gate C5 FIRST, then
+  0113 stream + `journalctl | grep 0124` AND `grep 0122`
+  SEPARATELY. Verdict rule: CSIPHY4 `0124 post-*` inline
+  reads NON-ZERO (e.g. T_INIT=0x1, PWR_CFG=0x1F,
+  CFG2=0x10, CFG3=0x31, INT=0x3f, lane3 included) while
+  the 0122 end-of-function line reads 0x0 = (a)
+  self-clearing CONFIRMED; inline reads ALREADY 0x0 =
+  (b) unimplemented offset/RAZ-WI - the 0118 techpack
+  `cam_csiphy_2_3_0_hwreg.h` offset re-map becomes the
+  fix direction. Streaming expected unchanged +1/0 B
+  (observational).**
 - **0123 OBSERVATIONAL - hypothesis (c) posted-write ordering
   REFUTED (2026-12-14, boot 39, run 86): the 0048-style
   `readl`-after-every-`writel` ladder (14 sites) in the
