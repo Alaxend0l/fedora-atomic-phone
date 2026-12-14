@@ -3457,6 +3457,45 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0154 named-cell A/B - NEGATIVE (2026-12-14, boot 67,
+  run 113, qcom-camss `9d1af9f0`)**: CSID4 gen3 STOP-path
+  `CSID_TOP_IRQ_MASK (0x80) = 0x1` re-arm at `stream=0` -
+  the verbatim "Disable top except rst_done" step of
+  `cam_ife_csid_ver2_stop` (`cam_ife_csid_hw_ver2.c:5861-5863`,
+  `cam_ife_csid_lite780.h:477-479 top_reset_irq_mask`,
+  0153 OBS re-ranked #1; patch `318088db`, series
+  `2a9dd6e7` 101 entries, build `1797257459`
+  `applied: 0154` 101/101) - `CSID4 0154 STOP_TOP(0x80):
+  wrote 0x1 read 0x1` every teardown + `stream=0
+  top-mask=0x00000001` from the pre-existing 0074 read
+  site = 21st LATCH family at the RARE CONCLUSIVE
+  0x1-vs-0x2001 class; next-visit signature UNCHANGED
+  (`top=1 rx=0 buf_done=0`, `top-mask=0x2001` re-armed,
+  `+1`, raw 0 B). SECONDARY PIN confirmed: fork stop
+  leaves `rx-mask=0x01bfb800 buf-mask=0x2` non-zero (the
+  vendor's :5844/:5857 `0x0` writes missing) -> next
+  candidate 0155. Controls: cold-boot ov64b `-110` RACE
+  8th sighting (103/105/108/111/113) -> recover
+  `id 0x6442` 15:13:10; ko gate `crop:(0,608)/6560x3712`;
+  rear `+11`/201098240 B (`16f5b5cc` video0 variant -
+  the `5e0be0ee` 12-sighting streak broke, both gate
+  equally); stream `3f615eac`; revert head
+  `qcom-camss-0152-live 05ae717d`.
+  `evidence/probes/20261214-0154-run113-csid4-stop-top-mask-0x1-findings.md`
+- **0153 OBSERVATIONAL (2026-12-14): 0149-ranked
+  `0xA8 irq_set`/`0x9C irq_status` DEMOTED - no run 113**:
+  source recon (offline d87faa4443) shows `0xA8` written
+  ONLY by the debug `cam_ife_csid_ver2_irq_inject`
+  entry point (`cam_ife_csid_hw_ver2.c:7004-7080`, value
+  = caller's argument: NO source-named value to A/B) and
+  `0x9C` is a read-only status the fork ISR ALREADY reads
+  every visit (`CSID4 ISR rx=0x0`); same-bank `0x20C
+  rst_strobes` (`:1259-1264` debug-gated) and `0x208
+  capture_ctrl` (`:4756` packet-capture path) also
+  debug/feature-gated. A named-value A/B would be
+  unfalsifiable-by-construction; ranked list re-anchored
+  on the stop-path `top_reset_irq_mask 0x1` cell (0154,
+  run 113). `evidence/probes/20261214-0153-obs-csid4-0xa8-0x9c-debug-only-findings.md`
 - **0152 timing A/B - NEGATIVE (2026-12-14, boot 66,
   run 112, qcom-camss `05ae717d`)**: CSIPHY4 2ph
   DELAY-column VERBATIM REPLAY - the techpack's own
