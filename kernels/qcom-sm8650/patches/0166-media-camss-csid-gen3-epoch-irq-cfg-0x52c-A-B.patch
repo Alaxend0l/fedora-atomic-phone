@@ -1,0 +1,71 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0166] media: camss: csid-gen3 write vendor EPOCH_IRQ_CFG(0x52C) per RDI
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0165 (run 121) closed the last NAMED upstream-side RDI cell
+(RDI_CFG1 0x510 = 0x8580 crop form, readback on every
+instance) - the +1/0 B signature survived four consecutive
+zero-movement gates while 094 BUF_DONE / 07C BIT13 / 0xEC
+RDIN status (RUP_DONE BIT23) stay 0 on CSID1/2 despite the
+identical RX packet status 09C=0x400077 (0163). The offline
+vendor techpack (lineage-22.2 d87faa4443,
+cam_ife_csid780.h :651-:663) names the CSID780 per-RDI map
+the fork leaves untouched: RDI0 irq_status 0xEC (fork
+matches), cfg0 0x500, cfg1 0x510, AND
+camif_frame_cfg_addr 0x528 / epoch_irq_cfg_addr 0x52C.
+cam_ife_csid_hw_ver2.c :4394 writes
+`epoch_cfg << epoch0_shift_val(16)` to 0x52C before
+streaming - the 0159 reference stack logs exactly
+`epoch_cfg = 0x2e7` per working session, so the live write =
+0x2e70000. 0166 = ONE new cell: write (0x2e7 << 16) to
+0x52C + 0x100*rdi at configure with a readback dev_info.
+
+Gate: ov64b control +11/201098240 B unchanged; lyt808/imx581
+expected to move off +1/0 B if the CAMIF epoch config gates
+the RDI frame-end latch.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -111,8 +111,21 @@
+ #define		RDI_CFG1_PACKING_FORMAT_MIPI	BIT(15)
+ 
+ #define CSID_RDI_IRQ_SUBSAMPLE_PATTERN(rdi)	(csid_is_lite(csid) && IS_CSID_690(csid) ?\
+ 							(0x348 + 0x100 * (rdi)) :\
+ 							(0x548 + 0x100 * (rdi)))
++/* 0166 named-cell A/B (all upstream-side RDI cells closed
++ * 0160-0165; 0163 localized the stall to the RDI frame-end
++ * latch 094/07C-BIT13/0xEC): the offline vendor techpack
++ * cam_ife_csid780.h :651-:663 names the CSID780 per-RDI map
++ * the fork never touches - epoch_irq_cfg_addr 0x52C;
++ * cam_ife_csid_hw_ver2.c :4394 writes epoch_cfg <<
++ * epoch0_shift_val(16) before streaming and 0159 logs
++ * epoch_cfg = 0x2e7 in every working session -> write
++ * 0x2e70000 at (0x52C + 0x100 * rdi).
++ */
++#define CSID_RDI_EPOCH_IRQ_CFG(rdi)		(0x52C + 0x100 * (rdi))
++#define  EPOCH_CFG_REFSTACK			(0x2e7u << 16)
++
+ #define CSID_RDI_IRQ_SUBSAMPLE_PERIOD(rdi)	(csid_is_lite(csid) && IS_CSID_690(csid) ?\
+ 							(0x34C + 0x100 * (rdi)) :\
+ 							(0x54C + 0x100 * (rdi)))
+@@ -291,8 +291,17 @@
+ 
+ 	writel(val, csid->base + CSID_RDI_CFG1(port));
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0165 RDI_CFG1(0x510): wrote crop read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_CFG1(port)));
++	/* 0166: vendor CAMIF epoch_irq_cfg (0x52C) cell -
++	 * readback must show 0x02e70000 (0159 epoch_cfg
++	 * 0x2e7 << epoch0_shift_val 16).
++	 */
++	writel(EPOCH_CFG_REFSTACK, csid->base + CSID_RDI_EPOCH_IRQ_CFG(port));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0166 epoch-irq-cfg(0x52C): read 0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_RDI_EPOCH_IRQ_CFG(port)));
+ 
+ 	val = 0;
