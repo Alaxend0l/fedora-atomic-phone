@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 19:06:57 waffle kernel: qcom-camss acb6000.isp: CSID0 0168 cntr isr: 520=0x000000 524=0x000000
+Dec 14 19:06:57 waffle kernel: qcom-camss acb6000.isp: CSID0 0168 cntr-arm rdi0: 508=0x000004 520=0x000000 524=0x000000
+Dec 14 19:07:01 waffle kernel: qcom-camss acb6000.isp: CSID0 0168 cntr isr: 520=0x000000 524=0x000000
+Dec 14 19:07:01 waffle kernel: qcom-camss acb6000.isp: CSID0 0168 cntr-arm rdi0: 508=0x000004 520=0x000000 524=0x000000
+Dec 14 19:07:03 waffle kernel: qcom-camss acb6000.isp: CSID1 0168 cntr isr: 520=0x000000 524=0x000000
+Dec 14 19:07:03 waffle kernel: qcom-camss acb6000.isp: CSID1 0168 cntr-arm rdi0: 508=0x000004 520=0x000000 524=0x000000
+Dec 14 19:07:18 waffle kernel: qcom-camss acb6000.isp: CSID1 0168 cntr-arm rdi0: 508=0x000004 520=0x000000 524=0x000000
+Dec 14 19:07:19 waffle kernel: qcom-camss acb6000.isp: CSID2 0168 cntr isr: 520=0x000000 524=0x000000
+Dec 14 19:07:19 waffle kernel: qcom-camss acb6000.isp: CSID2 0168 cntr-arm rdi0: 508=0x000004 520=0x000000 524=0x000000
+Dec 14 19:07:34 waffle kernel: qcom-camss acb6000.isp: CSID2 0168 cntr-arm rdi0: 508=0x000004 520=0x000000 524=0x000000
+Dec 14 19:07:35 waffle kernel: qcom-camss acb6000.isp: CSID4 0168 cntr isr: 520=0x000000 524=0x000000

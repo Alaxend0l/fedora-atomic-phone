@@ -3480,6 +3480,31 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0168 A/B - INCONCLUSIVE, BYTE-CNTR DISCRIMINATOR CLOSED (2026-12-14,
+  run 127, boot 82, series 112, ko `d2669863`/`a37d749207ba`):** armed
+  the vendor CAMIF ping-pong byte counters per the techpack
+  (`cam_ife_csid780.h :655 debug_clr_cmd 0x508` x `:736
+  debug_byte_cntr_rst_shift_val 2` -> `writel(BIT(2), 0x508+0x100*rdi)`
+  at configure; readback `cntr-arm rdi0: 508=0x000004` on CSID0/1/2
+  proves the bit landed) - yet `0x520 = 0x524 = 0` at configure AND
+  every ISR **even on the PASSing CSID0 delivering 201098240 B**
+  (`120c14b6`): the CSID0 PASS baseline is INVALID (rst bit !=
+  enable, or an unnamed test_bus/debug-mode gate), so the CSID1/2
+  zeros decide nothing about "no bytes reach CAMIF" vs "frame-end
+  never latches"; no regression, reargate `21a7d226` BYTE-IDENTICAL
+  (7th zero-movement). The 0168 first boot (81) hit the 0166-pinned
+  transient `ov64b -110` all-sensor fluke again; per lesson plain
+  reboot, no ko condemned. Patch pitfall re-pinned: the NEW-side
+  budget MUST count leading + added + TRAILING context (declaring 13
+  for 3+10+3 read `corrupt patch :46` AT THE NEXT HEADER).
+  **0169 = hcrop/vcrop 0x550/0x554 FULL-WINDOW values paired with the
+  0165 CROP_H_EN|CROP_V_EN** - 0165 enabled crop without programming
+  any window; a zero window + crop-EN plausibly zeroes the RDI line
+  counter feeding the frame-end latch on CSID1/2 (strongest surviving
+  mechanistic hypothesis on the named map; `frame_cfg 0x0` at 0x528
+  stays a weak reset-value last cell, 0159 logs `frame_cfg 0x0`
+  always).
+  `evidence/probes/20261214-0168-run127-byte-cntr-findings.md`
 - **0167 read-only A/B - HALT HYPOTHESIS REFUTED (2026-12-14, run 125,
   boot 80, series 111, ko `b5fca6bf`/`51c964a5e505`): first sample of
   the vendor techpack READ-ONLY per-RDI debug cells (`cam_ife_csid780.h
