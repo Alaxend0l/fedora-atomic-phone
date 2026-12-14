@@ -3457,6 +3457,65 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0130 BUILT+STAGED 2026-12-14: 0125 PREP candidate 5 -
+  the LAST source-named cell on the executed-path re-map
+  list - INT bank `csiphy_irq_reg_2_3_0[]` :48-58
+  (`0x102c..0x1054`, column-1 D-PHY values
+  ff,ff,fb,ff,7f,ff,ff,ef,ff,ff,ff; 0x64 @0x1054 is the
+  cphy column) + W1C clear `0x1058`
+  read-modify-write (`cam_csiphy_soc.c:126-141`), inserted
+  in `csiphy_lanes_enable` BETWEEN the 0127 readbacks and
+  the 0128 reset_exit - exactly techpack's order
+  (`cam_csiphy_cphy_irq_config()` `cam_csiphy_core.c:1150-1170`
+  writes the bank right before the config EXIT :1600);
+  inline `0130 INT_BANK:` dev_info proves 0x102c/0x1034/
+  0x1048/0x1054 latch + status `0x10B0`
+  (`cam_csiphy_2_3_0_hwreg.h:2174-2175`)
+  (`kernels/qcom-sm8650/patches/
+  0130-media-camss-csiphy-2ph-0x102c-0x1054-int-bank-A-B.patch`,
+  commit `adbb1c0`, md5 `cdd8bd082bfc9c7408dfc334dd52b56b`;
+  series `1d2f85fb2e2bd3f2766a3d99c6afe285` = **81
+  entries**, md5-verified workstation+mini-vm mirror both
+  sides; forward `git apply --check` APPLY-OK on the
+  0128-tip tree `dbe0620e0`). Hunk generation: clean
+  replay `REPLAYED 80` on `9359fc74` (volume tree),
+  `0130-fix.py` anchor insert, `git diff HEAD~1 HEAD`
+  2158 bytes. **Build gotcha pinned: `f096e87` made
+  `fap-waffle-build.sh` default `FAP_OFFLINE=1`
+  (`--network=none`), and `fetch_tree` (:215-222) hits
+  github ONLY if volume HEAD != `$WAFFLE_COMMIT` - the
+  replay/apply-check left HEAD at `dbe0620e0`, so three
+  builds died exit 128 `Could not resolve host` at log
+  line 1; `git reset --hard 9359fc74 && git clean -fdq`
+  before `atlh waffle-build --detach` fixed it (build
+  `1797240671` exit 0, `applied: 0130` line 81/81,
+  `applied:` total 81).** Volume ko
+  `qcom-camss.ko 83973fa40eb269498e8b3cb7111b6a21`
+  hop-verified workstation `/tmp/opencode` -> phone
+  `/home/phone/qcom-camss-0130.ko` -> installed disk path
+  (all three `83973fa4`); imx615 `7e9c998c`/ov64b
+  `e82325d0` UNTOUCHED (single variable; fresh-build
+  ov64b `d4d39664` noted but not staged - 0130 diff
+  touches no ov64b source). Revert: `qcom-camss-0128-live
+  .ko a4fe979847ff9c7580b30c6b273885f3` (backup taken
+  pre-install) + chain 0127 `2eb31de2`/0126 `5147b6e5`/
+  0125 `067d4bed`/0124 `c9ab2714`/0123 `eff1b677`/0122
+  `514d4bfe`/0121 `8e1bec8b`/0120 `54250b8e`/0119
+  `12647141`/0118 `08c1b5c7` + imx615 chain. **Owner
+  reboot pending -> boot 45 run 92: verify `up 0 min` +
+  RTC + disk ko `83973fa4`; ko gate `--get-format 3280x1856`;
+  rear gate; 0113 stream + journal grep `0130`. Verdict:
+  `INT_BANK: 0x102c=0xff 0x1034=0xfb 0x1048=0xef
+  0x1054=0xff` LATCH = 5th re-map family validated; csid4
+  `+N>1`/raw `>0` = FIRST POSITIVE fix (PHY IRQ masking
+  gated delivery); `+1`/0 B = INT bank CLOSED - the
+  executed-path source-named re-map list is then
+  EXHAUSTED (0x1000/0x1014/0x0C04-0x0C08/0x1018-0x101C/
+  0x102c-0x1054) - re-rank to never-written cells
+  (family A 0x0090-class, 0x1084/0x108C common, 0x0E00
+  combo blocks per 0130 diff context) + the 0129 CSID-side
+  candidates (0131: `CSID_CSI2_RX_IRQ_MASK=0xA0`, 0132:
+  lite-skipped `CSID_IO_PATH_CFG0`).**
 - **0129 PREP - OFFLINE CSID4-LITE AUDIT (2026-12-14, source
   diff + online mainline corroboration, no run): the
   CSID-block answer to "what are we missing"
