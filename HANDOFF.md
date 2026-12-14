@@ -3457,6 +3457,62 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0131 BUILT+STAGED 2026-12-14: FIRST CSID-side named-cell
+  A/B (0129 PREP candidate 1, top of the re-ranked
+  never-written list after 0130 EXHAUSTED the executed-path
+  PHY re-map cells) - `CSID_CSI2_RX_IRQ_MASK` (fork
+  `camss-csid-gen3.c:45` = `0xA0`) written `0x01bfb800` in
+  `csid_reset()` after the `CSID_TOP_IRQ_MASK` write,
+  inline `0131 RX_IRQ_MASK(0xA0):` readback
+  (`kernels/qcom-sm8650/patches/
+  0131-media-camss-csid-gen3-0xa0-rx-irq-mask-A-B.patch`,
+  commit `de56626`, md5 `939add46ab74f08716cb894f9972bb9a`;
+  series `18ce1169689efd2456fa0bf72c21489b` = **82
+  entries**, md5-verified both sides; forward `git apply
+  --check` APPLY-OK on the 0130 tip `70da01903`; build
+  `1797241878` exit 0, `applied: 0131` line 82/82, volume
+  ko `qcom-camss.ko 6e54adc96d6e50cca2fd5d6d8acac7b1`
+  hop-verified workstation -> `/home/phone/qcom-camss-0131.ko`
+  -> installed path, all `6e54adc9`; imx615 `7e9c998c`/
+  ov64b `e82325d0` UNTOUCHED).** Value source pinned:
+  upstream's own NAMED write `CSI2_RX_IRQ_ERROR_MASK =
+  0x01bfb800` (sa8775p `[PATCH 33/45]`, 0129 online
+  corroboration) - the only source-named non-zero value
+  for 0xA0. NEW PREP-read nuance pinned: techpack 6.1
+  itself writes `irq_mask_all = 0xFFFFFFF` to
+  `irq_clear_addr = 0xA4` at CSID enable
+  (`cam_ife_csid_hw_ver2.c:5207`; addresses
+  `cam_ife_csid_lite780.h:490-493`, value `:523`) and the
+  ONLY 0xA0 write is `0x0` at stop (`:5845`) - so techpack
+  leaves 0xA0 at HW default too; the `0xA4` clear-all is
+  a candidate refinement if 0131 is NEGATIVE, but 0xA0 +
+  0x01bfb800 is the source-named cell for this A/B.
+  Placement rationale: `csid_reset()` is where techpack
+  touches the RX irq bank at enable; `CSID_TOP_IRQ_MASK`
+  stays `0x2001` (no rx bit) so the enabled error bits
+  cannot storm the top IRQ. **Control note (new for CSID
+  patches): gen3 is SHARED by the working rear csid0 -
+  the rear C5 gate (+11/201098240 B) is the explicit
+  control for regression on the live path; 0110 stream
+  log will also show `rx-mask=0x01bfb800` on csid0/1/2.**
+  Revert: `qcom-camss-0130-live.ko 83973fa40eb269498e8b3cb
+  7111b6a21` (backup pre-install) + chain 0128 `a4fe9798`/
+  0127 `2eb31de2`/0126 `5147b6e5`/0125 `067d4bed`/0124
+  `c9ab2714`/0123 `eff1b677`/0122 `514d4bfe`/0121
+  `8e1bec8b`/0120 `54250b8e`/0119 `12647141`/0118
+  `08c1b5c7` + imx615 chain. **Owner reboot pending ->
+  boot 46 run 93: verify `up 0 min` + RTC + disk ko
+  `6e54adc9`; ko gate `--get-format 3280x1856`; rear gate
+  (control: must stay +11/201098240 B); 0113 stream +
+  journal grep `0131`. Verdict: `0131 RX_IRQ_MASK(0xA0):
+  wrote 0x01bfb800 read 0x1bfb800` = cell latches; csid4
+  `+N>1`/raw `>0` = FIRST POSITIVE since the re-map
+  (RX-error gating); `+1`/0 B = 0xA0-at-0x01bfb800 CLOSED
+  -> 0132 = un-skip `is_lite` + `CSID_IO_PATH_CFG0`
+  wrapper write (biggest live-vs-dead asymmetry per
+  0129), with the techpack `0xA4=0xFFFFFFF` clear-all as
+  the alternate value for a 0131b if latching fails or
+  partial read `0x0` = 0xA0 RAZ/WI on lite.**
 - **0130 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
   45, run 92): POSITIVE as offset proof, NEGATIVE for
   streaming - INT-bank-at-0x102c+ CLOSED and the 0125 PREP
