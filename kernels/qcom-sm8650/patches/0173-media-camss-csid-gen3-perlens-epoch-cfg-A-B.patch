@@ -1,0 +1,52 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0173] media: camss: csid-gen3 per-lens vendor epoch_cfg 0x6bf/0x2e7/0x5db
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0166 (run 124) closed EPOCH_IRQ_CFG (0x52C+0x100*rdi) with
+the lyt808 constant 0x2e7<<16 written to EVERY CSID
+instance - NEG. The 0159 per-lens reference table
+(`20261214-0159-refstack-imx615-csid2-findings.md` :134-:136)
+logs a DIFFERENT epoch_cfg per physical lens: lyt808 0x2e7,
+imx581 0x5db, ov64b-tele 0x6bf - the only remaining
+NON-ZERO per-lens named-cell difference after 0171 exhausted
+the CSID named map (2a7ded3) and 0172 closed CFG0-EN
+verbatim (263c62f). 0173 = write the per-lens reference
+constant to (0x52C + 0x100*rdi) by csid instance: CSID0
+(ov64b) 0x6bf<<16 = 0x6bf0000, CSID1 (lyt808) 0x2e70000,
+CSID2 (imx581) 0x5db0000, front CSID4 keeps 0x2e70000;
+readback expect those words per instance. One logical
+variable (the epoch cell value source), one cell per
+instance.
+
+Gate: ov64b control +11/201098240 B (its own reference word
+0x6bf0000 must not regress it); lyt808/imx581 expected to
+move off +1/0 B if the frame-end epoch spacing is what the
+failing RDI latches wait on.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -155,4 +155,13 @@
+ #define CSID_RDI_CAMIF_FRAME_CFG(rdi)		(0x528 + 0x100 * (rdi))
+ #define  CAMIF_FRAME_CFG_REFSTACK		0x0u
+ 
++/* 0173: 0159 per-lens table :134-:136 logs a
++ * DIFFERENT epoch_cfg per physical lens (lyt808
++ * 0x2e7, imx581 0x5db, ov64b tele 0x6bf); 0166
++ * (0x2e7 for all, run 124) tested only one row.
++ * Write the per-CSID reference constant (<<16 per
++ * epoch0_shift_val).
++ */
++#define EPOCH_CFG_REFSTACK_PERLENS(rdi) \
++	((rdi) == 0 ? 0x6bful : (rdi) == 2 ? 0x5dbu : 0x2e7u)
++
+ /* 0172: 0159 logs RDI_0 cfg0 = 0x2b2240 for EVERY
+@@ -367,4 +377,5 @@
+-	writel(EPOCH_CFG_REFSTACK, csid->base + CSID_RDI_EPOCH_IRQ_CFG(port));
++	writel(EPOCH_CFG_REFSTACK_PERLENS(port) << 16,
++	       csid->base + CSID_RDI_EPOCH_IRQ_CFG(port));
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0166 epoch-irq-cfg(0x52C): read 0x%08x\n",
+ 		 csid->id,
