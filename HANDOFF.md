@@ -3457,6 +3457,33 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0123 OBSERVATIONAL - hypothesis (c) posted-write ordering
+  REFUTED (2026-12-14, boot 39, run 86): the 0048-style
+  `readl`-after-every-`writel` ladder (14 sites) in the
+  executed 2ph `csiphy_lanes_enable` produced
+  BYTE-IDENTICAL 0122 readouts - globals `reset=0x0
+  pwr=0x0 tinit=0x0 twake=0x0`, lane3 `cfg2/3=0x0`, whole
+  INTERRUPT bank `0x0`, lanes0-2 `0x10/0x31` (journal
+  09:05:03 vs run-85 08:55:27 value-for-value). Same-offset
+  readl forces the flush, so ordering is NOT the class;
+  0122's (a) self-clearing vs (b) unimplemented/unclocked
+  offset remain - the lane3-at-0x0C4-zero-while-lanes0-2-
+  latch pattern fits RAZ/WI on offsets this CSIPHY4
+  revision does not implement (also fits `HW Version =
+  0x00`). `evidence/probes/20261214-0123-run86-readl-ladder-
+  findings.md`, raw `d76b83f0`, gate `0584d47a` - **5th
+  byte-identical rear C5**. Boot 39 fresh (`up 0 min` +
+  RTC 09:03:14), cold boot clean, ko gate FIRST; streaming
+  signature UNCHANGED (`cfg0=0x00532103`/`en_vc=0x1`/`rx=0`/
+  `+1`/0 B, window `09:05:03..09:05:18`). **Proposed 0124:
+  LOG each ladder readl's return INLINE (dev_info per
+  write) - transient latch then 0 = (a) self-clearing;
+  already-0 inline = (b) wrong offsets, making the 0118
+  techpack `cam_csiphy_2_3_0_hwreg.h` offset RE-MAP the
+  fix direction.** Live kos: qcom-camss `eff1b677`,
+  imx615 `7e9c998c`, ov64b `e82325d0`; revert chain 0122
+  `514d4bfe`/0121 `8e1bec8b`/0120 `54250b8e`/0119
+  `12647141`/0118 `08c1b5c7` + imx615 chain.**
 - **0123 BUILT+STAGED 2026-12-14: 0048-style posted-write
   ladder INSIDE the executed 2ph `csiphy_lanes_enable` -
   one `readl_relaxed` (same offset) after EVERY
