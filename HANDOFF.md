@@ -3457,6 +3457,41 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0145 named-cell A/B - NEGATIVE (2026-12-14, boot 60,
+  run 106): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
+  lane-3 block (`:82-:86` + `:137-:148` in table order,
+  `:147 0x0C08` skipped as 0137/0138-covered) ALL 16
+  cells LATCH (`0145 LANE3: 0x0C94=0x7 0x0CA0=0x0
+  0x0C90=0xf 0x0C98=0x8 0x0C30=0x0 0x0C00=0x8e
+  0x0C38=0xfe 0x0C2C=0x1` + `LANE3b: 0x0C34=0xf
+  0x0C1C=0xa 0x0C14=0x60 0x0C3C=0xb8 0x0C04=0xc
+  0x0C20=0x0 0x0C10=0x52` - 14th LATCH family) yet CSID4
+  stays starved
+  (`evidence/probes/20261214-0145-run106-lane3-0x0c00-block-findings.md)`**.
+  Same-visit chain intact (0134 -> ... -> 0144 LANE2 ->
+  **0145 LANE3/LANE3b** -> RESET_EXIT 0x02); signature
+  identical `top=1 rx=0 buf_done=0`, `+1`, `raw 0 B`.
+  **Lane-3 0x0C00 block CLOSED - all three data-lane
+  mirror blocks (0143/0144/0145) + the 0x0E00 clock
+  block (0134/0139/0140) now reproduced verbatim; the
+  only remaining named-cell dimensions in this table are
+  0146 = the 0x0000 lane-0 block's `:101-:110 + :112`
+  rows (`0x0030/0x0000=0x8E/0x0038=0xFE/0x002C/0x0034/
+  0x001C/0x0014=0x60/0x003C=0xB8/0x0004/0x0020/0x0010`,
+  `:111 0x0008` already covered) and the SKEW_CAL
+  section (`0xXX94=0xD7`, `0xXX5C/0x60=0xBD/0x64=0x7F`);
+  ko-swap only throughout.** Self-reboot delegation;
+  cold boot clean (both ids, no `-110`, 4th clean in the
+  last 6 runs); ko gate `crop:(0,608)/6560x3712` first
+  try; rear control `+11`/201098240 B with reargate
+  `16f5b5cc` = the known `V0=/dev/video0` racy variant
+  (run 102 sighting; only the node line differs from the
+  `5e0be0ee` streak); head-30 pitfall honored. Raw
+  stream `ff94c19c`/reargate `16f5b5cc`; live
+  qcom-camss `b7786c9a`, imx615 `7a91d59e` (unchanged),
+  ov64b `e82325d0`, series `25bd88de` = 94 entries,
+  revert chain head `qcom-camss-0144-live 657a28d1`.
+  No reboot pending.
 - **0144 named-cell A/B - NEGATIVE (2026-12-14, boot 59,
   run 105): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
   lane-2 block (`:77-:81` + `:125-:136` in table order,
