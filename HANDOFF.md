@@ -3457,6 +3457,50 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0140 named-cell A/B - NEGATIVE, CSIPHY NAMED-CELL
+  SPACE EXHAUSTED (2026-12-14, boot 55, run 101): the
+  REMAINING never-written cells of the upstream-TESTED
+  `0x0E00` clock-lane block ALL LATCH (`0140 0x0EBLK2:
+  0x0E04=0xc 0x0E10=0x52 0x0E28=0x4 0x0E2C=0x1
+  0x0E34=0xf 0x0E1C=0xa 0x0E3C=0xb8` + write-0
+  `0x0E30/0x0E20=0x0` - 10th LATCH family) - the ENTIRE
+  block is now reproduced, yet CSID4 stays starved
+  (`evidence/probes/20261214-0140-run101-0e00-block-completion-findings.md`)**.
+  Values exactly as in mainline's hardware-tested
+  `lane_regs_sm8650[]`; same-visit chain verified
+  (0134 COMBO -> 0136 0x31 -> 0137 0x31x4 -> 0138
+  0x19x5 -> 0139 0x0EBLK -> **0140 0x0EBLK2** ->
+  RESET_EXIT 0x02); signature identical: ISR `top=1
+  rx=0 buf_done=0 en_vc=1`, `stream=1 cfg0=0x802b2140
+  top-mask=0x2001`, csid4 `+1`, `raw 0 B`. **Block
+  closure: 0x0E90/94/98/EA0 (0134) + 0x0E08 (0136/0138)
+  + 0x0E00/0C/14/38 (0139) + the 9 cells here = every
+  cell of the upstream-tested clock-lane block written
+  and latching; the CSIPHY-side named-cell space from
+  BOTH source families (mainline `lane_regs_sm8650[]` +
+  techpack `csiphy_2ph_v2_3_0_reg[]`) is EXHAUSTED for
+  the executed 2ph path -> OWNER DECISION POINT on the
+  next dimension: (a) CSID4 wrapper/CMU retest (0132
+  class) needs an owner DT `reg` size change -
+  Image-waffle flash, highest-value unexplored side;
+  (b) family-A data-lane block `0x0094/0x00A0/0x0090/
+  0x0098` (techpack :66-70) - last CSIPHY-adjacent
+  named batch, ko-swap-only, no flash; (c) sensor-side
+  imx615 streaming-state re-audit. 0131b recorded.**
+  Controls green: ko gate `crop:(0,608)/6560x3712` first
+  try; rear ov64b `+11`/201098240 B, reargate `5e0be0ee`
+  byte-identical to runs 98+99+100 (**four-run
+  known-good control streak**); boot `up 0 min` + RTC
+  synced + disk ko `8de77584`; cold-boot ov64b `-110`
+  RACE fired (known pitfall 10) -> `/tmp/ov64b-recover.sh`
+  re-scped (md5 `3064cce0`, tmpfs hygiene) + run ->
+  `id 0x6442` at 12:44:51, imx615 cold clean, no crash
+  lines; head-30 pitfall honored (direct journal grep).
+  Raw stream `5923d6c6`/reargate `5e0be0ee`; live
+  qcom-camss `8de77584`, imx615 `7e9c998c`, ov64b
+  `e82325d0`, series `5cd56e98` = 89 entries, revert
+  chain head `qcom-camss-0139-live bd33850e`. No reboot
+  pending.
 - **0140 BUILT+STAGED 2026-12-14: 0x0E00-block COMPLETION
   A/B - the REMAINING never-written cells of the
   upstream-TESTED `lane_regs_sm8650[]` clock-lane block
