@@ -3480,6 +3480,25 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0177 A/B - CONCLUSIVE NEG, PER-LENS epoch_cfg CLOSED ON THE HEALED STACK
+  (2026-12-14, run 157, boot 94, series 121, ko `887e3d2c`/`a0c6aa274e3e`):
+  0173's per-lens test was INVALID (port-keyed ternary + 0172-broken
+  stack); re-run keyed on `csid->id` read back the 0159 rows exactly
+  (`CSID0 0x06bf0000 CSID1 0x02e70000 CSID2 0x05db0000`, `f1453e86`) with
+  the ov64b control SURVIVING +11/201098240 B on its own row - reargate
+  `3002ee92` BYTE-IDENTICAL to the 0176 healthy capture (3 gates),
+  rears still +1/0. **EPOCH per-lens CLOSED for real; the named
+  CSID+CSIPHY register route is now EXHAUSTED on a healthy stack with
+  zero movement.** Remaining axes are owner-gated (DT link-freq mirror
+  0111 / Waydroid host-AIDL both need a boot-Image flash) or sensor-side;
+  0178 = CSIPHY settle window with the 0159 REAR CPHY values (0119-0152
+  wrote front-derived words to every PHY instance - the VALUES, not the
+  indices, are the untested axis). Patch quirk re-pinned HARD: `git apply`
+  (fuzz 0) rejected a byte-identical block with ONLY leading context 3x
+  (GNU patch fuzz 1 accepted); deleted-line-FIRST + trailing context
+  (`@@ -387,3 +387,3 @@`) applied first try; re-anchor after every series
+  bump (0174's +10 lines moved the 0175 writel 377 -> 387).
+  `evidence/probes/20261214-0177-run157-perlens-epoch-retest-findings.md`
 - **0176 A/B - CONCLUSIVE NEG + CONTROL HEALED (2026-12-14, run 152, boot 93,
   series 120, ko `075615f5`/`2446b6c31f80`): reverting 0172's enable site
   to `val |= RDI_CFG0_EN` RESTORED ov64b +11/201098240 B on 3 gates
