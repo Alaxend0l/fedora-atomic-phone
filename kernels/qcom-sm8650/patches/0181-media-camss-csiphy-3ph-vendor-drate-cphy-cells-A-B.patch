@@ -1,0 +1,74 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0181] media: camss: csiphy-3ph vendor drate_reg_array C-PHY cells per PHY
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0180 (a7afc1e) closed the settle dimension on the live 3ph
+path across three value families. The remaining live named
+CSIPHY axis is the C-PHY RATE cells: the fork buckets
+:1760-1769 by DT-derived link_freq (PHY0 1050 MHz ->
+rate_regs_sm8650_cphy_1200, PHY1 2412.8 -> _2500, PHY2
+1422.4 -> _1500), while the 0159 vendor stack selects
+cam_csiphy_core.c :1267-1292 data_rate_settings_2_3_0
+(include/cam_csiphy_2_3_0_hwreg.h :1711) by BW-walk over the
+per-session datarate: lyt808 685700000 > 684000000 (300Msps)
+-> datarate_230_350Msps (:533), ov64b_tele 2400000000 ->
+datarate_230_1p2Gsps (:909), imx581 2942860000 ->
+datarate_230_1p5Gsps (:956). Those named arrays' cells differ
+from every fork bucket (350Msps: 026c=0x08 0270=0x00
+0274=0x0A 0288=0x00 028c=0x01 0294=0x04 vs fork 1200-table
+026c=0x05 0270=0x03 0274=0x03 0288=0x20 028c=0x37 0294=0x01,
+:1591-1598). 0181 = overwrite the eight DEFAULT tuning cells
+(0268/0294/0278/0288/026c/028c/0270/0274 + 06xx + 0axx trio
+banks) in the rate_regs loop :1771-1778 keyed on csiphy->id
+with the named vendor words (variant [0], DEFAULT_PARAMS -
+SHORT/STANDARD channel cells are a separate vendor pass the
+fork never runs, out of scope); front CSIPHY4 keeps the fork
+table. One logical variable (the rate-cell source).
+
+Gate: ov64b control +11/201098240 B must survive the 1p2Gsps
+words on PHY0; lyt808/imx581 expected to move off +1/0 B if
+the vendor's rate-code selection (350 Msps for lyt808 - the
+fork's 2412.8 MHz DT mirror looks wrong for a 685.7 Mbps
+C-PHY link) is what their CSIDs wait on. Readback via the
+existing `enable cphy-rate:` label expect 026c=0x08 (PHY1) /
+026c=0x1C (PHY0/2) etc.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1775,4 +1775,33 @@
+ 			val = settle_cnt;
+ 		else if (r->csiphy_param_type == CSIPHY_SETTLE_CNT_HIGHER_BYTE)
+ 			val = 0;
++		/* 0181: 0159 vendor BW-walk (cam_csiphy_core.c
++		 * :1267-1292) picks data_rate_settings_2_3_0
++		 * rows by session datarate: lyt808 685700000 ->
++		 * datarate_230_350Msps (hwreg.h :533), ov64b
++		 * 2400000000 -> _1p2Gsps (:909), imx581
++		 * 2942860000 -> _1p5Gsps (:956); overwrite the
++		 * 8 DEFAULT C-PHY tuning cells (trio banks
++		 * 02xx/06xx/0axx) with the named vendor words,
++		 * variant [0]; front CSIPHY4 keeps the fork
++		 * bucket table. */
++		if (csiphy->id == 1 || csiphy->id == 0 || csiphy->id == 2) {
++			u32 v = r->reg_addr;
++			if (v == 0x0268 || v == 0x0668 || v == 0x0a68)
++				val = 0xf1;
++			else if (v == 0x0294 || v == 0x0694 || v == 0x0a94)
++				val = 0x04;
++			else if (v == 0x0288 || v == 0x0688 || v == 0x0a88)
++				val = 0x00;
++			else if (v == 0x0278 || v == 0x0678 || v == 0x0a78)
++				val = 0x3c;
++			else if (v == 0x026c || v == 0x066c || v == 0x0a6c)
++				val = (csiphy->id == 1) ? 0x08 : 0x1c;
++			else if (v == 0x028c || v == 0x068c || v == 0x0a8c)
++				val = (csiphy->id == 1) ? 0x01 : 0x42;
++			else if (v == 0x0270 || v == 0x0670 || v == 0x0a70)
++				val = 0x00;
++			else if (v == 0x0274 || v == 0x0674 || v == 0x0a74)
++				val = (csiphy->id == 1) ? 0x0a : 0x00;
++		}
+ 		writel_relaxed(val, csiphy->base + r->reg_addr);
