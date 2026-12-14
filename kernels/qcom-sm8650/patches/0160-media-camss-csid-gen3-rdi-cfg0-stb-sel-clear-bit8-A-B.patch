@@ -1,0 +1,41 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0160] media: camss: csid-gen3 clear RDI_CFG0_TIMESTAMP_STB_SEL (bit8) of RDI_CFG0 (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+index 9d5781f10..7524e3a34 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -195,9 +195,20 @@
+ 	 *
+ 	 * CID   : VC 3:0 << 2 | DT_ID 1:0
+ 	 */
+ 	u8 dt_id = port & 0x03;
+ 
+ 	val = RDI_CFG0_TIMESTAMP_EN;
+-	val |= RDI_CFG0_TIMESTAMP_STB_SEL;
++	/* 0160 named-cell A/B (0159 OBS POSITIVE reference
++	 * capture, ranked split #1 of the cfg0 delta): the
++	 * WORKING techpack logs RDI_0 cfg0 = 0x2b2240 for
++	 * EVERY sensor/stream (lyt808 0x2b2240, imx581
++	 * 0x2b2240/0x8342240, ov64b tele 0x2b2240/
++	 * 0x9ab2240, imx615 0x2b2240) - bits[11:8] = 0x2,
++	 * i.e. bit9 set AND bit8 = 0. The fork sets the
++	 * NAMED RDI_CFG0_TIMESTAMP_STB_SEL = BIT(8)
++	 * unconditionally (camss-csid-gen3.c:82/:199) ->
++	 * our failing 0x802b2140 carries bit8=1. Clear ONE
++	 * cell here; the unnamed bit9 half = next A/B.
++	 */
+ 	/* Gen3 decodes the input before repacking it into MIPI RAW output. */
+ 	val |= format->decode_format << RDI_CFG0_DECODE_FORMAT;
+@@ -204,4 +215,8 @@
+ 	val |= dt_id << RDI_CFG0_DT_ID;
+ 
+ 	writel(val, csid->base + CSID_RDI_CFG0(port));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0160 CFG0_STB_SEL(0x8): cleared read cfg0=0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_RDI_CFG0(port)));
+ 
