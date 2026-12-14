@@ -104,3 +104,4 @@
 0155-media-camss-csid-gen3-stop-rx-mask-0x0-A-B.patch
 0156-media-camss-csid-gen3-stop-buf-mask-0x0-A-B.patch
 0160-media-camss-csid-gen3-rdi-cfg0-stb-sel-clear-bit8-A-B.patch
+0161-media-camss-csid-gen3-rdi-cfg0-bit9-unnamed-A-B.patch

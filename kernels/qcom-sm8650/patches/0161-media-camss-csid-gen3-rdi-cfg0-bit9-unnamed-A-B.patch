@@ -1,0 +1,28 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0161] media: camss: csid-gen3 set unnamed bit9 of RDI_CFG0 (named-cell ladder on 0160)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+index 9d5781f10..7524e3a34 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -214,5 +214,17 @@
+ 	 * our failing 0x802b2140 carries bit8=1. Clear ONE
+ 	 * cell here; the unnamed bit9 half = next A/B.
+ 	 */
++	/* 0161 named-cell A/B (0160 run-116 closed the
++	 * bit8=0 half as NEG): the vendor bits[11:8] = 0x2
++	 * is bit8=0 (0160, done) AND bit9=1. The fork has
++	 * no define between RDI_CFG0_TIMESTAMP_STB_SEL
++	 * BIT(8) and RDI_CFG0_DECODE_FORMAT shift 12
++	 * (camss-csid-gen3.c:82/:83), so bit9 is an
++	 * unnamed cell - set it on the 0160 base so the
++	 * readback shows configure 0x002b2240 / stream
++	 * 0x802b2240 = EXACT vendor bits[11:8]=0x2.
++	 * One cell vs 0160.
++	 */
++	val |= BIT(9);
+ 	/* Gen3 decodes the input before repacking it into MIPI RAW output. */
+ 	val |= format->decode_format << RDI_CFG0_DECODE_FORMAT;

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
 == rear verification, ov64b 56a18a72cfb0 ==
 <<<<<<<<<<
