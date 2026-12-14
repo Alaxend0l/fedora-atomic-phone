@@ -3480,6 +3480,29 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0164 A/B - CONCLUSIVE NEG, RUP_AUP_CMD axis CLOSED (2026-12-14,
+  run 120, boot 74, series 108, ko `85f57190`/`72b1f08bd48e`): the
+  last NAMED CSID cell with a vendor delta per 0163's localization -
+  `CSID_RUP_AUP_RDI(rdi)` `(BIT(4)|BIT(20))<<rdi` ->
+  `(BIT(0)|BIT(4)|BIT(20))<<rdi` so an RDI0 commit = the 0159
+  vendor `rup_aup_mup 0x110011` form (readback `0164 rup-aup(0x18):
+  wrote 0x00100011`, journal `cf26dd0a`) - rear `+1`/0 B UNMOVED;
+  `reargate.out` md5 `21a7d226` BYTE-IDENTICAL to the 0163 gate
+  (3rd consecutive zero-movement capture, ov64b control +11/
+  201098240 B). Named CSID axes now ALL closed: RDI_CFG0 bit8/
+  bit9/DT_ID (0160-0162), top-bank static (0163), RUP_AUP_CMD
+  (0164) - the dynamic 094/07C-BIT13/0xEC stall needs a
+  frame-bound cell: **0165 = RDI_CFG1(0x510) add CROP_H_EN|
+  CROP_V_EN (BIT7|BIT8) grounded by upstream "Fix RDI streaming
+  for CSID GEN3" (O'Donoghue 2026-04-07, Fixes d96fe1808dcc, Cc
+  stable): upstream commits 0x8560 with NO crop windows written,
+  fork writes 0x8400; fork already matches the post-fix port/VC
+  lineage verbatim (VC/port split, dt_id=port) - research pinned
+  `20261214-0165-research-upstream-rdi-cfg1-crop-findings.md`.
+  Patch-format pitfall re-pinned: a -/+ macro swap changes the
+  OLD budget - recount both after structural edits (`-30,5`
+  mis-draft read `patch fragment without header :46`).
+  `evidence/probes/20261214-0164-run120-rup-aup-bit0-findings.md`
 - **0163 READ-ONLY top-bank dump - BLOCKER NARROWED TO THE RDI
   frame-end/BUF_DONE commit stage (2026-12-14, run 119, boot 73,
   series 107, ko `0ba655a3`/`58782c78289f`): dumping the whole

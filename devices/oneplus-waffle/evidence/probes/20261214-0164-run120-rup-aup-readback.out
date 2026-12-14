@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 18:19:28 waffle kernel: qcom-camss acb6000.isp: CSID0 0164 rup-aup(0x18): wrote 0x00100011
+Dec 14 18:19:31 waffle kernel: qcom-camss acb6000.isp: CSID0 0164 rup-aup(0x18): wrote 0x00100011
+Dec 14 18:19:33 waffle kernel: qcom-camss acb6000.isp: CSID0 0164 rup-aup(0x18): wrote 0x00100011
+Dec 14 18:19:50 waffle kernel: qcom-camss acb6000.isp: CSID0 0164 rup-aup(0x18): wrote 0x00100011
