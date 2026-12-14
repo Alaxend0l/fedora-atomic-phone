@@ -1,0 +1,32 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0152] media: camss: csiphy-2ph replay the delay column: usleep_range(209,214) after 0x0094=0x07 and (1,6) after RESET_ENTER (timing A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index d974d6e76..3bd8adc2e 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -113,8 +113,9 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 	 * block's reset state.
+ 	 */
+ 	writel_relaxed(0x01, csiphy->base + 0x1000);
++	usleep_range(1, 6);
+ 	dev_info(csiphy->camss->dev,
+-		 "CSIPHY%d 0128 RESET_ENTER(0x1000): wrote 0x01 read 0x%x\n",
++		 "CSIPHY%d 0152 RESET_ENTER-D(0x1000): wrote 0x01 read 0x%x\n",
+ 		 csiphy->id, readl_relaxed(csiphy->base + 0x1000));
+ 	u32 rd;
+ 
+@@ -493,8 +494,9 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 	writel_relaxed(0x0F, csiphy->base + 0x0090);
+ 	writel_relaxed(0x08, csiphy->base + 0x0098);
+ 	writel_relaxed(0x07, csiphy->base + 0x0094);
++	usleep_range(209, 214);
+ 	dev_info(csiphy->camss->dev,
+-		 "CSIPHY%d 0141 FAMILY-A: 0x0094=0x%x 0x00A0=0x%x 0x0090=0x%x 0x0098=0x%x\n",
++		 "CSIPHY%d 0152 FAMILY-A-D: 0x0094=0x%x 0x00A0=0x%x 0x0090=0x%x 0x0098=0x%x\n",
+ 		 csiphy->id,
+ 		 readl_relaxed(csiphy->base + 0x0094),
+ 		 readl_relaxed(csiphy->base + 0x00A0),
