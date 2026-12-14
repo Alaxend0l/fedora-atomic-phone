@@ -3457,6 +3457,27 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0155 named-cell A/B - NEGATIVE (2026-12-14, boot 68,
+  run 114, qcom-camss `e5bb8f6e`)**: CSID4 gen3 STOP-path
+  `CSID_CSI2_RX_IRQ_MASK (0xA0) = 0x0` "Disable rx"
+  (0154 run-113 OBSERVED gap: `stream=0` kept
+  `rx-mask=0x01bfb800`; `cam_ife_csid_hw_ver2.c:5840-5845`,
+  `cam_ife_csid_lite780.h:490`; patch `7b6d853d`, series
+  `dd69548c` 102 entries, build `1797257974`
+  `applied: 0155` 102/102) - `CSID4 0155 STOP_RX_MASK(0xA0):
+  wrote 0x0 read 0x0` before the 0154 `0x80=0x1` line
+  (vendor order rx :5844 -> top :5861) + the 0074 read
+  site corroborates `stream=0 rx-mask=0x00000000` = 22nd
+  LATCH family at the CONCLUSIVE 0x0-vs-0x1bfb800 class;
+  next-visit signature UNCHANGED (`top=1 rx=0 buf_done=0`,
+  `top-mask=0x2001` re-armed, `+1`, raw 0 B) => 0xA0
+  closed at BOTH source-named values. Remaining ver2-bank
+  gap: `buf-mask=0x00000002` at stop -> 0156. Controls:
+  cold boot clean (both ids), ko gate `crop:(0,608)/6560x3712`,
+  rear `+11`/201098240 B (`5e0be0ee` video2 back after
+  113's `16f5b5cc`, racy selector both ways), stream
+  `f8b5fbb4`; revert head `qcom-camss-0154-live 9d1af9f0`.
+  `evidence/probes/20261214-0155-run114-csid4-stop-rx-mask-0x0-findings.md`
 - **0154 named-cell A/B - NEGATIVE (2026-12-14, boot 67,
   run 113, qcom-camss `9d1af9f0`)**: CSID4 gen3 STOP-path
   `CSID_TOP_IRQ_MASK (0x80) = 0x1` re-arm at `stream=0` -
