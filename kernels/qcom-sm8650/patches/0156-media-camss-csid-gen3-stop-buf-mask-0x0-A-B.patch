@@ -1,0 +1,35 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0156] media: camss: csid-gen3 write 0x0 to CSID_BUF_DONE_IRQ_MASK (0x90) at stream=0 stop (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+index 9d5781f10..7524e3a34 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -272,6 +272,24 @@ static void csid_configure_stream(struct csid_device *csid, u8 enable)
+ 					 "CSID%d 0155 STOP_RX_MASK(0xA0): wrote 0x0 read 0x%x\n",
+ 					 csid->id,
+ 					 readl(csid->base + CSID_CSI2_RX_IRQ_MASK));
++				/* 0156 named-cell A/B (0156 PREP, 0155
++				 * run-114 ranked #1): techpack
++				 * cam_ife_csid_ver2_stop 'Disable buf
++				 * done' writes buf_done_irq_mask = 0x0
++				 * (cam_ife_csid_hw_ver2.c:5857-5859)
++				 * AFTER rx 0x0 (:5844, 0155) and BEFORE
++				 * top 0x1 (:5861, 0154). The fork writes
++				 * 0x90 = 0x2 at start only (0113
++				 * stream=0 buf-mask=0x00000002 runs
++				 * 113/114); no 0x90=0x0 stop entry in
++				 * the LATCH map. 0x0-vs-0x2 CONCLUSIVE.
++				 * One cell.
++				 */
++				writel(0x0, csid->base + CSID_BUF_DONE_IRQ_MASK);
++				dev_info(csid->camss->dev,
++					 "CSID%d 0156 STOP_BUF_MASK(0x90): wrote 0x0 read 0x%x\n",
++					 csid->id,
++					 readl(csid->base + CSID_BUF_DONE_IRQ_MASK));
+ 				writel(0x1, csid->base + CSID_TOP_IRQ_MASK);
+ 				dev_info(csid->camss->dev,
+ 					 "CSID%d 0154 STOP_TOP(0x80): wrote 0x1 read 0x%x\n",
