@@ -3480,6 +3480,25 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0167 read-only A/B - HALT HYPOTHESIS REFUTED (2026-12-14, run 125,
+  boot 80, series 111, ko `b5fca6bf`/`51c964a5e505`): first sample of
+  the vendor techpack READ-ONLY per-RDI debug cells (`cam_ife_csid780.h
+  :651-:683`: `debug_byte_cntr_ping/pong 0x520/0x524`, `debug_camif_1/0
+  0x538/0x53C`, `debug_halt_status 0x568`) at configure + per-ISR
+  (`0c25edbf`): `0x568 = 0` on PASS AND FAIL - the CAMIF/RDI block is
+  NOT halted, so the 094/07C-BIT13/0xEC stall is not a named halt
+  state; byte counters read 0 even on the PASSing CSID0 (inert until
+  armed via `debug_clr_cmd 0x508` BIT2 = `debug_byte_cntr_rst_shift_val
+  2` :736); `debug_camif_1 0x538` raw word identical 0x48000008 at
+  stream start on CSID0(PASS) vs CSID1/2(FAIL), CSID0 mid-stream
+  0x40000a48/post-stop 0x000059 vs CSID1/2 2nd-configure 0x48000a08
+  (vendor never bit-decodes; observation only). reargate `21a7d226`
+  BYTE-IDENTICAL (6th zero-movement). **0168 = ARM the byte counters:
+  writel(BIT(2), 0x508+0x100*rdi) at configure + dump 0x520/0x524 at
+  configure/ISR** - the CSID0 PASS baseline makes the CSID1/2 reading
+  decisive for "no bytes reach CAMIF" vs "bytes flow, frame-end never
+  latches" (last fork in the 0163 evidence).
+  `evidence/probes/20261214-0167-run125-debug-cells-findings.md`
 - **0166 A/B - CONCLUSIVE NEG, EPOCH_IRQ_CFG axis CLOSED (2026-12-14,
   run 124, boot 79, series 110, ko `4dd7a3c1`/`e598ee4e80aa`): FIRST
   downstream-only named cell cracked from the offline techpack mirror
