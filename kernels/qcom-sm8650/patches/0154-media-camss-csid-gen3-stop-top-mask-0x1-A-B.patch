@@ -1,0 +1,38 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0154] media: camss: csid-gen3 write 0x1 to CSID_TOP_IRQ_MASK (0x80) at stream=0 stop re-arm (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+index 0cf837363..1132ba233 100644
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -239,6 +239,27 @@ static void csid_configure_stream(struct csid_device *csid, u8 enable)
+ 			__csid_configure_rdi_stream(csid, enable, i, 0);
+ 			__csid_configure_rx(csid, &csid->phy, 0);
+ 			__csid_ctrl_rdi(csid, enable, i);
++			/* 0154 named-cell A/B (0154 PREP, 0153 OBS
++			 * re-ranked #1): techpack cam_ife_csid_ver2_stop
++			 * writes top_irq_mask = top_reset_irq_mask = 0x1
++			 * as 'Disable top except rst_done' AFTER the
++			 * rx/path/buf_done mask disables
++			 * (cam_ife_csid_hw_ver2.c:5861-5863;
++			 * cam_ife_csid_lite780.h:477-479). The fork's
++			 * stop path (csid_configure_stream enable=0,
++			 * 0113 stream=0 log) never re-writes 0x80;
++			 * no 0x80=0x1 stop entry in the LATCH map.
++			 * 0x1-vs-0x2001 readback CONCLUSIVE. Next
++			 * visit's csid_reset re-arms 0x2001 (0113).
++			 * One cell = one variable.
++			 */
++			if (!enable) {
++				writel(0x1, csid->base + CSID_TOP_IRQ_MASK);
++				dev_info(csid->camss->dev,
++					 "CSID%d 0154 STOP_TOP(0x80): wrote 0x1 read 0x%x\n",
++					 csid->id,
++					 readl(csid->base + CSID_TOP_IRQ_MASK));
++			}
+ 			dev_info(csid->camss->dev,
+ 				 "CSID%d stream=%u rdi%u cfg0=0x%08x rx-mask=0x%08x buf-mask=0x%08x rdi-ctrl=0x%08x top-mask=0x%08x\n",
+ 				 csid->id, enable, i,

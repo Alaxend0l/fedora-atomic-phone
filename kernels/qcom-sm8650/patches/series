@@ -100,3 +100,4 @@
 0150-media-camss-csid-gen3-0x200-0x204-reset-cutoff-A-B.patch
 0151-media-camss-csiphy-2ph-skew-disabled-0x00-A-B.patch
 0152-media-camss-csiphy-2ph-delay-column-replay-A-B.patch
+0154-media-camss-csid-gen3-stop-top-mask-0x1-A-B.patch
