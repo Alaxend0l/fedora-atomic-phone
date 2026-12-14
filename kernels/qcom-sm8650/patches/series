@@ -79,3 +79,4 @@
 0125-media-camss-csiphy-2ph-0x1014-lane-enable-A-B.patch
 0126-media-camss-csiphy-2ph-lane3-0x0c04-0x0c08-A-B.patch
 0127-media-camss-csiphy-2ph-0x1018-0x101c-t-init-t-wakeup-A-B.patch
+0128-media-camss-csiphy-2ph-0x1000-reset-enter-exit-A-B.patch

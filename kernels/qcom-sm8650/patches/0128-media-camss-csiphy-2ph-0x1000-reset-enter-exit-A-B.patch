@@ -1,0 +1,47 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0128] media: camss: csiphy-2ph-1-0 write 0x1000 RESET enter/exit (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 654f87c1f..45077b94a 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -103,6 +103,19 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 	u8 settle_cnt;
+ 	u8 val, l = 0;
+ 	int i = 0;
++
++	/* 0128 named-cell A/B (0124 RAZ/WI RESET at 0x140 +
++	 * 0125 PREP re-map, re-ranked by 0125-0127
++	 * elimination): techpack 2.3.0
++	 * csiphy_reset_enter_reg_2_3_0[] :38 - 0x1000 = 0x01
++	 * BEFORE the config writes. 0x1000 has never been
++	 * written by any prior patch; it gates the PHY
++	 * block's reset state.
++	 */
++	writel_relaxed(0x01, csiphy->base + 0x1000);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0128 RESET_ENTER(0x1000): wrote 0x01 read 0x%x\n",
++		 csiphy->id, readl_relaxed(csiphy->base + 0x1000));
+ 	u32 rd;
+ 
+ 	settle_cnt = csiphy_settle_cnt_calc(link_freq, csiphy->timer_clk_rate);
+@@ -227,6 +240,16 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 csiphy->id,
+ 		 readl_relaxed(csiphy->base + 0x1018),
+ 		 readl_relaxed(csiphy->base + 0x101C));
++
++	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
++	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
++	 * lane_enable writes, matching techpack's own order
++	 * reset_enter -> config -> lane_enable -> reset_exit.
++	 */
++	writel_relaxed(0x02, csiphy->base + 0x1000);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0128 RESET_EXIT(0x1000): wrote 0x02 read 0x%x\n",
++		 csiphy->id, readl_relaxed(csiphy->base + 0x1000));
+ 	/* 0122 observational (read-only): name the live 2-phase
+ 	 * enable cells CSIPHY4 ACTUALLY writes - 0121 proved the
+ 	 * SM8650 res table binds CSIPHY4 to csiphy_ops_2ph_1_0,
