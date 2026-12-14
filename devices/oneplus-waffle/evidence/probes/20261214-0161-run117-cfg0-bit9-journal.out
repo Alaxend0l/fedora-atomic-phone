@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 17:26:06 waffle kernel: qcom-camss acb6000.isp: CSID0 0160 CFG0_STB_SEL(0x8): cleared read cfg0=0x002b2240
+Dec 14 17:26:06 waffle kernel: qcom-camss acb6000.isp: CSID0 stream=1 rdi0 cfg0=0x802b2240 rx-mask=0x01bfb800 buf-mask=0x00004000 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 14 17:26:09 waffle kernel: qcom-camss acb6000.isp: CSID0 0160 CFG0_STB_SEL(0x8): cleared read cfg0=0x002b2240
+Dec 14 17:26:11 waffle kernel: qcom-camss acb6000.isp: CSID1 0160 CFG0_STB_SEL(0x8): cleared read cfg0=0x002b2240
+Dec 14 17:26:11 waffle kernel: qcom-camss acb6000.isp: CSID1 stream=1 rdi0 cfg0=0x802b2240 rx-mask=0x01bfb800 buf-mask=0x00004000 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 14 17:26:26 waffle kernel: qcom-camss acb6000.isp: CSID1 0160 CFG0_STB_SEL(0x8): cleared read cfg0=0x002b2240
+Dec 14 17:26:27 waffle kernel: qcom-camss acb6000.isp: CSID2 0160 CFG0_STB_SEL(0x8): cleared read cfg0=0x002b2240
+Dec 14 17:26:27 waffle kernel: qcom-camss acb6000.isp: CSID2 stream=1 rdi0 cfg0=0x802b2240 rx-mask=0x01bfb800 buf-mask=0x00004000 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 14 17:26:42 waffle kernel: qcom-camss acb6000.isp: CSID2 0160 CFG0_STB_SEL(0x8): cleared read cfg0=0x002b2240

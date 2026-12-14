@@ -3480,6 +3480,27 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0161 A/B - CONCLUSIVE NEG, axis CLOSED (2026-12-14, run
+  117, boot 71, series 105, ko `935ff525`/`f578bc798cd9`):
+  setting the UNNAMED `RDI_CFG0` bit9 (`val |= BIT(9)`) on
+  the 0160 bit8=0 base reproduces the EXACT vendor
+  bits[11:8]=0x2 pair - readback `CSID0/1/2 ... cleared read
+  cfg0=0x002b2240` + `stream=1 rdi0 cfg0=0x802b2240` - and
+  the rear `+1`/0 B signature STILL does not move** (ov64b/
+  csid0 control byte-identical `+11`/201098240 B; lyt808/
+  csid1 + imx581/csid2 + imx615/csid4 `+1`/0 B, `reargate.out`
+  `65dd9c54`, journal `1b00cbf4`). LATCH: RDI_CFG0 bits[11:8]
+  BOTH halves (bit8 named 0160 + bit9 unnamed 0161) = NOT
+  the blocker; axis closed. Next ranked #1 = **CSID-instance
+  axis** (0159: every working session ran on CSID[2]; diff
+  our DT reg-base/irq/clock cells for csid1/csid4 vs csid0/
+  csid2 - a wrong csid1 resource cell fits `+1`/no-BUF_DONE
+  exactly). Patch-format pitfalls: hand-written hunk needs
+  exact `@@ -old,5 +new,17 @@` budgets (miscount = `corrupt
+  patch at :NN`; offsets shift +11 from the 0160 comment -
+  `apply --check` on the current container tree catches it);
+  `check-spdx.sh` gates tracked `.out` captures too (0160
+  `.out` files amended). `evidence/probes/20261214-0161-run117-cfg0-bit9-findings.md`
 - **0160 A/B - CONCLUSIVE NEG (2026-12-14, run 116, boot 70,
   series 104, ko `0a94beaf`/`f7cc9ac33ef5`): clearing the
   NAMED `RDI_CFG0_TIMESTAMP_STB_SEL` (bit8) in
