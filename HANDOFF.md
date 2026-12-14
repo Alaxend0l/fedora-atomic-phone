@@ -3480,6 +3480,21 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0183 A/B - CONCLUSIVE NEG, NAMED 3ph C-PHY CELL MAP NOW EXHAUSTED
+  (2026-12-14, run 182, boot 101, series 127, ko `4bd005e7`/`2893bcc23dea`):
+  the cell-by-cell diff named `0214` as the only C-PHY cell never written
+  with its vendor value on a rear (0159 rows: `0x20` PHY1/`0x09` PHY0/2,
+  hwreg.h :533/:909/:956); 0183 wrote them at the live rate_regs loop -
+  readback `0214=0x9/0x20/0x9` (`7160f76f`), rears +1/0 B, control
+  `+11`/201098240 B with reargate `7b0aa69b` byte-identical to the
+  0178/0180 healthy captures. **Named-cell exhaustion complete on BOTH
+  sides of the C-PHY link on a healthy live path: CSID map (0160-0177) +
+  settle x3 (0179/0180) + rate cells (fork buckets + vendor drate, 0181)
+  + lane 0214 (0183). No agent-side named register axis remains; the
+  remaining delta points at the DT inputs themselves (0111 link-freq/
+  settle mirror, owner boot-Image flash) or outside camss (Waydroid
+  host-AIDL, owner host_binder Image).**
+  `evidence/probes/20261214-0183-run182-perphy-0214-lane-findings.md`
 - **0182 heal - CONTROL RE-HEALED, VERBATIM REVERT PROVEN BY ko md5 IDENTITY
   (2026-12-14, run 178, boot 100, series 126, ko `e8455d70`/`8650d62ab040`):
   0182 deletes 0181's keyed rate_regs block verbatim; the rebuilt ko md5 came
