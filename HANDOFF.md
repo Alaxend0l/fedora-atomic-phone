@@ -3218,6 +3218,49 @@ snapshot + reboot.**
   `ce63d867`, qcom-camss `08c1b5c7`, ov64b `e82325d0`;
   revert `imx615-0113-live.ko 78b43bd3`, phantom
   `imx615-0114-void.ko d3ae74fa`.
+- **0115 BUILT+STAGED (2026-12-14): mode-row `0x3246/47
+  0x81 -> 0x89` - next queued 0110-decode-named cell
+  (patch `450199c` md5 `7f96db98`, series `97d5fede` 68
+  entries both sides).** Evidence: decoded vendor
+  `imx615_3.pb` writes `reg=0x3246 vals=0x89,0x89`
+  (bytes 0x3246+0x3247) in BOTH m0/m1, mode-independent
+  (`20261213-0110-lineage-imx615-pb-decoded-writes.txt:53
+  /:78`); mainline writes `0x81,0x81` in both rows.
+  Single cell: ONLY `mode_3264x1856_regs` pair flipped
+  (2448 row keeps `0x81,0x81`; `init_regs` never writes
+  0x3246/47). Hunk diff-generated on the 67-patch
+  replayed volume tree (`index e9a3d478d..cd54b0fa4`,
+  `e9a3d478d` = post-0114 blob; diff md5 `54e06117`,
+  `APPLY-CHECK-OK` on the 67-patch state). Build
+  `1797229286` exit 0, `applied: 0115` line 68/68,
+  source shows exactly one `0x3246, 0x89`; volume ko
+  `eceb6d444f0f8c0ffeba4c881ac9a2e1` fetched hop-verified
+  (volume -> mini-vm -> host `/tmp/opencode/imx615-0115.ko`
+  -> phone) and staged: live `imx615.ko eceb6d44`,
+  revert `imx615-0114-live.ko ce63d867` (prior) +
+  `imx615-0113-live.ko 78b43bd3`, `qcom-camss 08c1b5c7`
+  (build output identical) + `ov64b e82325d0` unchanged.
+  **New pitfall pinned: `fap-waffle-build.sh fetch_tree`
+  fetches ONLY when the volume tree HEAD != pinned
+  `WAFFLE_COMMIT` - leaving a hunk-generation replay
+  commit at HEAD makes the next detached build attempt a
+  `git fetch` that dies `Could not resolve host` (exit
+  128, 4x) even though manual container fetches resolve;
+  `git reset --hard 9359fc74 + git clean -fdq` on the
+  volume tree BEFORE `waffle-build` restores the
+  fetch-skip path.** Transient `unable to access
+  github.com` at build start also observed once (exit
+  128 with 0 `applied:` lines - re-check the log, do not
+  trust waffle-wait exit 128 alone).
+  **OWNER REBOOT PENDING -> boot 32 run 79: verify disk
+  ko md5 `eceb6d444f0f8c0ffeba4c881ac9a2e1` + fresh
+  `uptime -s`, ko-authenticity gate FIRST (sensor
+  `--get-format` after set-format must show `3280x1856`
+  `crop:(0,608)/6560x3712`), re-scp `/tmp/ov64b-recover.sh`
+  (tmpfs), cold-boot `-110` check, rear gate C5 FIRST,
+  then `0113-stream-3280-row-cells.sh` (`d59dfe8a`);
+  readout = CSID4 `cfg0`/`en_vc`/`rx` + raw vs the
+  `+1`/0 B signature.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
