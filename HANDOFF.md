@@ -3480,6 +3480,31 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0165 A/B - CONCLUSIVE NEG, RDI_CFG1 crop axis CLOSED (2026-12-14,
+  run 121, boot 75, series 109, ko `f3163b77`/`f10cb393475d`):
+  RDI_CFG1(0x510) written to the upstream "Fix RDI streaming for CSID
+  GEN3" value `0x8580` (PACKING|PIX_STORE|DROP_H|DROP_V|CROP_H_EN|
+  CROP_V_EN, NO crop windows) - readback `0165 RDI_CFG1(0x510): wrote
+  crop read 0x00008580` on CSID0/1/2 (journal `e7cc5ad6`) - rear `+1`/
+  0 B UNMOVED; gate lines byte-identical to 0164 except the
+  `/dev/videoN` enumeration-order line (4th consecutive zero-movement,
+  ov64b control +11/201098240 B). **All NAMED upstream-side CSID cells
+  now A/B'd: RDI_CFG0 bit8/bit9/DT_ID (0160-0162), top-bank static
+  (0163), RUP_AUP_CMD (0164), RDI_CFG1 crop (0165)** - the 094/07C-
+  BIT13/0xEC frame-end stall must live in a downstream-only cell.
+  Offline techpack mirror cracked it: `cam_ife_csid780.h :651-:663`
+  names the CSID780 per-RDI map (irq_status 0xEC/cfg0 0x500/cfg1
+  0x510 = fork-identical; `camif_frame_cfg 0x528`/`epoch_irq_cfg
+  0x52C` NEVER touched by the fork; `cam_ife_csid_hw_ver2.c :4394`
+  writes `epoch_cfg << epoch0_shift_val(16)` pre-stream, 0159 logs
+  `epoch_cfg 0x2e7`) => **0166 = write 0x2e70000 to 0x52C+0x100*rdi**
+  (patch committed, series 110). Patch-format pitfalls re-pinned:
+  tree SUBSAMPLE_PATTERN/PERIOD macros read `(0x348 + 0x100*(rdi))`
+  with 7-tab continuation (earlier 0061-era patch changed them -
+  never quote pre-patch `0x3094/0x200` 6-tab form); recount BOTH
+  budgets after every edit (`-113,6 +113,18` mis-drafts read
+  `corrupt patch :54`).
+  `evidence/probes/20261214-0165-run121-rdi-cfg1-crop-findings.md`
 - **0164 A/B - CONCLUSIVE NEG, RUP_AUP_CMD axis CLOSED (2026-12-14,
   run 120, boot 74, series 108, ko `85f57190`/`72b1f08bd48e`): the
   last NAMED CSID cell with a vendor delta per 0163's localization -
