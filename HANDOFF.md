@@ -3457,6 +3457,53 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0142 sensor-side A/B - NEGATIVE (2026-12-14, boot 57,
+  run 103): the ONE table cell the 0142 re-audit found
+  never written by any probe - vendor `imx615_init_setting`
+  LEADING `0x0100,0x00` standby pair (mtk `:752`) prepended
+  as `imx615_init_regs[0]` (`0142-media-imx615-init-leading-
+  0x0100-standby-A-B.patch`) - lands with the 0057
+  readback `streamed: readback 0x0100=0x01 (ret 0)` ACK
+  intact and CSID4 keeping the identical starvation
+  signature (`top=1 rx=0 buf_done=0`, `+1`, `raw 0 B`)
+  (`evidence/probes/20261214-0142-run103-init-leading-0x0100-findings.md)`**.
+  **SENSOR-SIDE TABLE DIMENSION NOW CLOSED VERBATIM: init
+  239/239 pairs, 1856 row = normal_video + 0070 cells,
+  2448 = preview - no untested transcription delta left**
+  (0142 PREP `4f01949` mechanical ordered-pair diffs vs
+  the recovered vendor copy, now committed as
+  `evidence/sources/imx615-mtk-mt6893-development-8f020d7b.c`).
+  Ranked next: (1) techpack lane-1..3 siblings
+  `0x0494/0x0894/0x0C94` families (low-value completion),
+  (2) CSID4-side `0xA4` clear-all refinement (0131b
+  recorded), (3) owner flash batch (0106/0111), (4) ADR
+  0005 pivot. Cold-boot ov64b `-110` race fired (4th
+  sighting) -> `/tmp/ov64b-recover.sh` -> `id 0x6442`
+  (pitfall 10 holds); self-reboot delegation practice
+  (boot 57 `up 0 min` + RTC + disk ko `7a91d59e`); ko
+  gate `crop:(0,608)/6560x3712` first try; rear control
+  reargate `5e0be0ee` **byte-identical 5th sighting**
+  (runs 98-101 + 103; run 102 = known `video0` variant)
+  `+11`/201098240 B; head-30 pitfall honored.
+  Raw stream `97262bf6`/reargate `5e0be0ee`; live imx615
+  `7a91d59e`, qcom-camss `3d82c084` (single-variable
+  intact), ov64b `e82325d0`, series `6e70169d` = 91
+  entries, revert `imx615-0141-live 7e9c998c`. No reboot
+  pending.
+- **0142 PREP 2026-12-14: sensor-side imx615 table-parity
+  RE-AUDIT (`4f01949`,
+  `evidence/probes/20261214-0142-prep-imx615-table-parity-findings.md`)**:
+  recovered the 3415-line vendor MTK `imx615mipiraw_
+  Sensor.c` (mini-vm `/tmp` copy, md5 `8f020d7b` - the
+  20261212 mode-table + 0100 init audits' source, no
+  fetch URL was ever pinned: gap acknowledged, copy now
+  committed verbatim under `evidence/sources/`);
+  ordered-pair parses (`0142-init-diff.py`/
+  `0142-mode-diff.py`) prove the fork's built tables
+  are values+order verbatim on ALL 238 init + 72/72
+  mode pairs, every value delta ledger-covered (0020/
+  0058/0070/0113/0114/0115...), the 239-vs-238 init
+  delta = the leading standby pair alone -> 0142.
 - **0141 named-cell A/B - NEGATIVE (2026-12-14, boot 56,
   run 102; FIRST SELF-REBOOTED RUN under the new owner
   delegation): the techpack `csiphy_2ph_v2_3_0_reg[]`
