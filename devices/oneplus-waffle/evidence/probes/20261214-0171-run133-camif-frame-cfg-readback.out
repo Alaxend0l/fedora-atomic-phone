@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 19:41:52 waffle kernel: qcom-camss acb6000.isp: CSID0 0171 camif-frame-cfg(0x528): read 0x00000000
+Dec 14 19:41:56 waffle kernel: qcom-camss acb6000.isp: CSID0 0171 camif-frame-cfg(0x528): read 0x00000000
+Dec 14 19:41:58 waffle kernel: qcom-camss acb6000.isp: CSID1 0171 camif-frame-cfg(0x528): read 0x00000000
+Dec 14 19:42:13 waffle kernel: qcom-camss acb6000.isp: CSID1 0171 camif-frame-cfg(0x528): read 0x00000000
+Dec 14 19:42:14 waffle kernel: qcom-camss acb6000.isp: CSID2 0171 camif-frame-cfg(0x528): read 0x00000000
+Dec 14 19:42:29 waffle kernel: qcom-camss acb6000.isp: CSID2 0171 camif-frame-cfg(0x528): read 0x00000000

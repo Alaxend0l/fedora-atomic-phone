@@ -3480,6 +3480,23 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0171 A/B - CONCLUSIVE NEG, CSID NAMED PER-RDI WRITE MAP EXHAUSTED
+  (2026-12-14, run 133, boot 85, series 115, ko `70dcce0c`/`6a612eaaf46d`):
+  explicit `writel(0x0)` to vendor `camif_frame_cfg` (0x528+0x100*rdi,
+  `cam_ife_csid780.h :663`) - the LAST untouched named per-RDI write
+  cell - readback `read 0x00000000` x2 on CSID0/1/2 (`39ed36d1`),
+  ov64b control intact +11/201098240 B, lyt808/imx581 `+1`/0 B,
+  reargate `21a7d226` BYTE-IDENTICAL (9th zero-movement). **RDI_CFG0
+  (0160-0162) + RDI_CFG1 x3 (0165/0169/0170) + EPOCH_IRQ_CFG (0166) +
+  camif_frame_cfg (0171) = EVERY named per-RDI write cell of the
+  :651-:683 table A/B'd - CSID-side named route EXHAUSTED.**
+  `multi_vcdt_cfg0 0x50C` pre-checked offline (ver2 :3835-3859 writes
+  it ONLY when multi-VC group 1 is valid; 0159 logs no vcdt line for
+  rears -> reset-0 weak class, skip). 0172 = CSIPHY window
+  0x1084/0x0EA0/0x0E30/0xE20. Ko-string gate 1 (new label); pitfall:
+  hunk 2 cited a blank context line the tree lacks (`patch failed
+  :348`) - diff context vs `nl -ba` before shipping.
+  `evidence/probes/20261214-0171-run133-camif-frame-cfg-findings.md`
 - **0170 A/B - CONCLUSIVE NEG, NAMED RDI_CFG1 AXIS CLOSED (2026-12-14,
   run 131, boot 84, series 114, ko `8c5f8313`/`640b52297f0d`):
   RDI_CFG1 = `0x9000` = PACKING(BIT15)|BIT12|BIT13 (the 0169
