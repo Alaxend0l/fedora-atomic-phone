@@ -3397,6 +3397,38 @@ snapshot + reboot.**
   and the decode axis is fully mined -> pivot per ADR
   0005 (Waydroid 0081 re-test / host-side AIDL
   `v4l2loopback`, C6 auto-rotation via `qcom,qmi-sensors`).**
+- **0117 CLOSED NEGATIVE (2026-12-14, boot 34, run 81):
+  mode-row `0x3f80/81 0x00,0xa0 -> 0x03,0x84` keeps the
+  identical signature (`evidence/probes/20261214-0117-
+  run81-0x3f80-81-0x03-84-findings.md`, raw `48a5b9ce`,
+  gate `fd8f2027`). =11= 0110-DECODE AXIS FULLY MINED:
+  all four register cells NAMED by the decoded vendor
+  `imx615_3.pb` are closed NEGATIVE - `0x0114 0x03->0x01`
+  (run 78 `3eab8d29`), `0x3246/47 0x81->0x89` (run 79
+  `73456735`), `0x3F14 0x01->0x00` (run 80 `ed81564f`),
+  `0x3F80/81 0x00,0xa0->0x03,0x84` (run 81 `48a5b9ce`) -
+  plus the 0113 mode-row width cells (run 76). None moved
+  the `en_vc=0x1`/`rx=0x00000000` `+1`/0 B signature.
+  Boot 34: `uptime -s` 2026-11-05 00:59:55 RTC STALE at
+  boot (freshness rule `up 0 min` + disk ko `7e9c998c`,
+  NTP corrected mid-session), cold boot clean (`3-0010`/
+  `6-0010`, no `-110`), gate via `/tmp/0116-gate.sh`
+  re-scped (`06d6b374`, tmpfs-volatile), rear gate exact
+  C5 `+11`/201098240 B (`V0=/dev/video0` auto-detected),
+  readout full 15 s window `07:48:02..07:48:17`,
+  `configure-rx cfg0=0x00532103 assign=0x3210`, `+1`/0 B.
+  Benign boot journal warning (`opening journal file ...
+  No such file or directory`, rotated-file race).
+  **PIVOT NOW (ADR 0005): Waydroid 0081 re-test on the
+  next mainline OTA / host-side AIDL `ICameraProvider` +
+  `v4l2loopback` (0077-0081), C6 auto-rotation via
+  `qcom,qmi-sensors`; re-opening the decode axis needs
+  NEW evidence naming a changed condition (different
+  vendor partition or mode row), not a re-run.** Live
+  kos: imx615 `7e9c998c`, qcom-camss `08c1b5c7`, ov64b
+  `e82325d0`; revert `imx615-0116-live.ko 73af1bca`,
+  `imx615-0115-live.ko eceb6d44`, `imx615-0113-live.ko
+  78b43bd3`, phantom `d3ae74fa`.
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
