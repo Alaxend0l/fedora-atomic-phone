@@ -3457,6 +3457,61 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0135 PREP 2026-12-14: CSID4 DEEP DIVE (offline +
+  online, no phone run) - strongest CSID4-silence
+  mechanism found so far
+  (`evidence/probes/20261214-0135-prep-csid4-deep-dive-findings.md`)**.
+  Decisive ONLINE source: upstream's OWN tested "media:
+  qcom: camss: Add Qualcomm SM8650 CAMSS support" v3
+  (Zapolskiy, kernelthread.org
+  20251017031131.2232687-1, Tested-by Neil Armstrong on
+  SM8650-QRD + SM5JN1 sensor, v6.18-rc1) - patch 3/4
+  `lane_regs_sm8650[]` is the authoritative D-PHY table:
+  clock-lane block `0x0E94/0x0EA0/0x0E90/0x0E98/0x0E30/
+  0x0E28/0x0E00=0x80/0x0E0C/0x0E38/0x0E2C/0x0E34/0x0E1C/
+  0x0E14/0x0E3C/0x0E04/0x0E20/`**`0x0E08=0x19
+  CSIPHY_SETTLE_CNT_LOWER_BYTE`**`/0x0E10`, then the same
+  19-cell blocks at 0x0000/0x0400/0x0800/0x0C00 (data
+  lanes, differing values 0x0000=0x8e, 0x0038=0xfe).
+  Patch 2/4 `csid_res_sm8650[]` uses the SAME
+  `csid_ops_gen3` as the fork (re-confirms 0129: no
+  0124-class wrong CSID map; techpack 780 offsets
+  re-verified cell-by-cell in this dive: 0x7C/0x80,
+  0x9C/0xA0, 0xEC+0x10*i, 0x200, 0x500/0x504/0x510,
+  vc 26:22, dt 0x10, rup_aup 0x200020).
+  **Mechanism (new):** the fork's base 2ph file computes
+  T_HS_SETTLE (`csiphy_settle_cnt_calc :73-94`) but
+  writes it ONLY into the 0124-proven RAZ/WI offsets
+  `LNn_CFG2/3 = 0x004/0x008 + 0x40*n` (0x004/0x044/0x084/
+  0x0C4 + 0x008/...); the LIVE SM8650 settle cells are
+  the stride-0x400 block cells **0x0008/0x0408/0x0808/
+  0x0C08 + clock-lane 0x0E08** - NEVER written with the
+  computed value. Without live HS-settle timing the PHY
+  lane RX never declares HS validity -> CSID4 captures no
+  SOT/EOT packets (ver2 bits 0-12) -> `rx=0`, no SOF ->
+  no RUP/buf_done -> only the reset-done `+1`, 0 B:
+  fits BOTH halves of the signature (why 0125-0134
+  latches didn't help AND why the CSID is silent, not
+  just unmasked - 0131 proved the mask itself latches).
+  Bonus online note: upstream DT sizes `csid_wrapper` at
+  **0x1000** (would cover 0x10) - context for the 0132
+  closure, but DT lives in the Image => owner-flash-
+  blocked, stays closed for ko hot-swap. CSID-980
+  upstream series confirms the gen3 interrupt model
+  (buf_done/RUP/SOF from CSID).
+  **Ranked 0136+: (1) write the fork's computed
+  `settle_cnt` to live `0x0E08` (clock lane, mainline
+  0x19), then data-lane `0x0008/0x0408/0x0808/0x0C08`;
+  (2) remaining upstream-TESTED 0x0E00-block cells
+  `0x0E00=0x80 0x0E04=0x0C 0x0E0C=0xFF 0x0E10=0x52
+  0x0E14=0x60 0x0E1C=0x0A 0x0E20=0x00 0x0E28=0x04
+  0x0E2C=0x01 0x0E30=0x00 0x0E34=0x0F 0x0E38=0x1F
+  0x0E3C=0xB8` (non-default-first per 0133 lesson);
+  family-A 0x00-class stays queued; 0131b `0xA4=
+  0xFFFFFFF` stays recorded.** No ko/series change:
+  live qcom-camss `d8d5f150`, imx615 `7e9c998c`, ov64b
+  `e82325d0`, series `ce125bf7` = 84 entries, revert
+  chain head `qcom-camss-0133-live 75b49059`.
 - **0134 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
   50, run 96): POSITIVE as instrumentation, NEGATIVE for
   streaming - `0x0E94/0x0EA0/0x0E90/0x0E98` combo block
