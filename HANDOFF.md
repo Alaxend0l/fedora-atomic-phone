@@ -3457,6 +3457,36 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0144 named-cell A/B - NEGATIVE (2026-12-14, boot 59,
+  run 105): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
+  lane-2 block (`:77-:81` + `:125-:136` in table order,
+  `:135 0x0808` skipped as 0137/0138-covered) ALL 16
+  cells LATCH (`0144 LANE2: 0x0894=0x7 0x08A0=0x0
+  0x0890=0xf 0x0898=0x8 0x0830=0x0 0x0800=0x8e
+  0x0838=0xfe 0x082C=0x1` + `LANE2b: 0x0834=0xf
+  0x081C=0xa 0x0814=0x60 0x083C=0xb8 0x0804=0xc
+  0x0820=0x0 0x0810=0x52` - 13th LATCH family) yet CSID4
+  stays starved
+  (`evidence/probes/20261214-0144-run105-lane2-0x0800-block-findings.md)`**.
+  Same-visit chain intact (0134 -> ... -> 0143 LANE1 ->
+  **0144 LANE2/LANE2b** -> RESET_EXIT 0x02); signature
+  identical `top=1 rx=0 buf_done=0`, `+1`, `raw 0 B`.
+  **Lane-2 0x0800 block CLOSED -> remaining verbatim
+  DEFAULT_PARAMS cells: 0145 = 0x0C00 lane-3 block
+  (`:82-:86` + `:137-:148`) - the LAST unexecuted set -
+  then SKEW_CAL section (`0xXX94=0xD7`,
+  `0xXX5C/0x60=0xBD/0x64=0x7F`) as a separate named
+  dimension; ko-swap only throughout.** Self-reboot
+  delegation; cold-boot ov64b `-110` race FIRED (5th
+  sighting) -> `/tmp/ov64b-recover.sh` -> id 0x6442 at
+  13:37:33 (pitfall 10 holds); ko gate `crop:(0,608)/
+  6560x3712` first try; rear control reargate `5e0be0ee`
+  **7th byte-identical occurrence** (98-101 + 103-105);
+  head-30 pitfall honored. Raw stream `37ca2f58`/
+  reargate `5e0be0ee`; live qcom-camss `657a28d1`,
+  imx615 `7a91d59e` (unchanged), ov64b `e82325d0`,
+  series `2ae61a9a` = 93 entries, revert chain head
+  `qcom-camss-0143-live 7e2bbb1d`. No reboot pending.
 - **0143 named-cell A/B - NEGATIVE (2026-12-14, boot 58,
   run 104): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
   lane-1 block (`:72-:76` + `:113-:124` in table order,
