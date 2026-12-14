@@ -1,0 +1,80 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0163] media: camss: csid-gen3 read-only top-IRQ bank (0x07C-0x0B0) readout at configure + ISR
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+The 0162 run 118 exonerated RDI_CFG0 for lyt808 - the vendor
+pre-EN configure value 0x02b2240 is byte-identical to our
+0161 readback 0x002b2240, yet CSID1/2 log `ISR: top=0x00000001
+rx=0x00000000 buf_done=0` (only TOP_IRQ_STATUS_RESET_DONE
+BIT(0), ZERO RX interrupts) while the PASSING CSID0 logs
+`top=0x00002000 rx=0x00400077 buf_done=0x00004000`. Ranked
+#1 next axis (0162 findings): the CSID top-IRQ bank - named
+0x07C/0x080/0x084/0x088/0x090/0x0A0/0x0A4 plus UNNAMED
+0x094/0x098/0x09C/0x0A8/0x0B0. Dump the whole 0x07C-0x0B0
+window at configure time and in every ISR on ALL CSIDs,
+read-only, so the CSID0 (PASS) vs CSID1/2 (FAIL) delta names
+the next single-cell A/B.
+
+Zero writel changes: the gate is ov64b control +11/201098240
+B and lyt808/imx581/imx615 +1/0 B UNCHANGED plus the new
+`0163 top-bank` journal lines present.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -241,9 +241,28 @@
+ 	writel(val, csid->base + CSID_RDI_CFG0(port));
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0160 CFG0_STB_SEL(0x8): cleared read cfg0=0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_CFG0(port)));
+ 
++	/* 0163 read-only top-bank diff (0162 run 118 closed
++	 * RDI_CFG0: lyt808 vendor pre-EN 0x02b2240 == our
++	 * 0x002b2240 yet CSID1/2 ISR top=0x1 rx=0 buf_done=0
++	 * vs CSID0 PASS top=0x2000 rx=0x400077): dump the
++	 * 0x07C-0x0B0 top-IRQ bank (named 07C/080/084/088/
++	 * 090/0A0/0A4 + UNNAMED 094/098/09C/0A8/0B0) at
++	 * configure; CSID0-vs-CSID1/2 delta names the next
++	 * single-cell A/B. No writel: zero behavior change.
++	 */
++	dev_info(csid->camss->dev,
++		 "CSID%d 0163 top-bank cfg: 07C=%#08x 080=%#08x 084=%#08x 088=%#08x 090=%#08x 094=%#08x 098=%#08x 09C=%#08x 0A0=%#08x 0A4=%#08x 0A8=%#08x 0B0=%#08x\n",
++		 csid->id,
++		 readl(csid->base + 0x07C), readl(csid->base + 0x080),
++		 readl(csid->base + 0x084), readl(csid->base + 0x088),
++		 readl(csid->base + 0x090), readl(csid->base + 0x094),
++		 readl(csid->base + 0x098), readl(csid->base + 0x09C),
++		 readl(csid->base + 0x0A0), readl(csid->base + 0x0A4),
++		 readl(csid->base + 0x0A8), readl(csid->base + 0x0B0));
++
+ 	val = RDI_CFG1_PACKING_FORMAT_MIPI;
+ 	val |= RDI_CFG1_PIX_STORE;
+ 	/* Pass the complete frame; no crop/drop windows are programmed. */
+@@ -398,7 +398,24 @@
+ 	writel(buf_done_val, csid->base + CSID_BUF_DONE_IRQ_CLEAR);
+ 
+ 	dev_info(csid->camss->dev, "CSID%d ISR: top=0x%08x rx=0x%08x buf_done=0x%08x en_vc=0x%x\n",
+ 		 csid->id, val, rx_val, buf_done_val, csid->phy.en_vc);
+ 
++	/* 0163 read-only top-bank diff (per-ISR): same 0x07C-
++	 * 0x0B0 window as the configure dump above, sampled
++	 * INSIDE the ISR - the failing CSID1/2 top=0x1
++	 * (RESET_DONE) vs CSID0 top=0x2000 (BUF_DONE BIT13)
++	 * delta must show whether 0x09C/0x0A8 differ per
++	 * instance. No writel: zero behavior change.
++	 */
++	dev_info(csid->camss->dev,
++		 "CSID%d 0163 top-bank isr: 07C=%#08x 080=%#08x 084=%#08x 088=%#08x 090=%#08x 094=%#08x 098=%#08x 09C=%#08x 0A0=%#08x 0A4=%#08x 0A8=%#08x 0B0=%#08x\n",
++		 csid->id,
++		 readl(csid->base + 0x07C), readl(csid->base + 0x080),
++		 readl(csid->base + 0x084), readl(csid->base + 0x088),
++		 readl(csid->base + 0x090), readl(csid->base + 0x094),
++		 readl(csid->base + 0x098), readl(csid->base + 0x09C),
++		 readl(csid->base + 0x0A0), readl(csid->base + 0x0A4),
++		 readl(csid->base + 0x0A8), readl(csid->base + 0x0B0));
++
+ 	/* Read and clear IRQ status for each enabled RDI channel */
+ 	for (i = 0; i < MSM_CSID_MAX_SRC_STREAMS; i++)
