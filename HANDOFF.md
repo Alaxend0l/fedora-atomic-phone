@@ -3457,6 +3457,50 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0138 BUILT+STAGED 2026-12-14: settle VALUE A/B -
+  static `0x19` (vendor techpack table + mainline-tested
+  value per 0138 PREP `d747ae8`) written to the five LIVE
+  settle cells `0x0E08/0x0008/0x0408/0x0808/0x0C08`,
+  inserted right after the 0137 SETTLE-DL block
+  (overwrites the 0136/0137 computed `0x31` in the same
+  enable visit, before RESET_EXIT), inline `0138
+  SETTLE-0x19:` readback
+  (`kernels/qcom-sm8650/patches/
+  0138-media-camss-csiphy-2ph-0x19-settle-value-A-B.patch`,
+  commit `a7be295`, md5 `4fc047f234864d27aa57b5255335e334`;
+  series `ce06a71b67a767f11f203e5346c88496` = **87
+  entries**, md5-verified both sides; forward `git apply
+  --check` APPLY-OK on the 0137 tip `ae297c856`; build
+  `1797247439` exit 0, `applied: 0138` line 87/87,
+  volume ko `qcom-camss.ko 6bb051a642f3bc6e997c27a60bb9897b`
+  hop-verified workstation -> `/home/phone/qcom-camss-0138.ko`
+  -> installed path, all `6bb051a6`; imx615 `7e9c998c`/
+  ov64b `e82325d0` UNTOUCHED).** Single variable = the
+  VALUE (offsets + latch behavior already proven by
+  0136/0137; both candidate values source-named: 0x31
+  fork-computed at 0112 400 MHz vs 0x19 vendor
+  `csiphy_2ph_v2_3_0_reg[]` :99-:147 + mainline
+  `lane_regs_sm8650[]`). Revert: `qcom-camss-0137-live.ko
+  06f8dbaf02d931bad44455dd2aa7411f` (backup pre-install)
+  + chain 0136 `c6ed4d96`/0134 `d8d5f150`/0133
+  `75b49059`/0132 `0f34f106`/0131 `6e54adc9`/0130
+  `83973fa4`/0128 `a4fe9798`/0127 `2eb31de2`/0126
+  `5147b6e5`/0125 `067d4bed`/0124 `c9ab2714`/0123
+  `eff1b677`/0122 `514d4bfe`/0121 `8e1bec8b`/0120
+  `54250b8e`/0119 `12647141`/0118 `08c1b5c7` + imx615
+  chain. **Owner reboot pending -> boot 53 run 99: verify
+  `up 0 min` + RTC + disk ko `6bb051a6`; ko gate
+  `--get-format 3280x1856`; rear gate (control); 0113
+  stream + DIRECT journal grep `0138 SETTLE-0x19` (head-30
+  pitfall). Verdict: `0x0E08=0x19 0x0008=0x19 ...` =
+  value latches (expected, 0136/0137 proved); csid4
+  `+N>1`/`rx!=0`/raw `>0` = **POSITIVE, the fork's
+  settle FORMULA (0112 400 MHz assumption) is the bug**;
+  `+1`/0 B = the ENTIRE settle dimension (live offsets +
+  BOTH source-named values) CLOSED -> 0139 = remaining
+  upstream-TESTED 0x0E00-block cells (0x0E00=0x80
+  0x0E0C=0xFF 0x0E14=0x60 0x0E38=0x1F..., non-default-
+  first), family-A 0x00-class queued, 0131b recorded.**
 - **0138 PREP 2026-12-14: TECHPACK SETTLE READOUT (offline,
   no phone run) - the 0137 open sub-question answered:
   the vendor's own 6.1 techpack table ships static
