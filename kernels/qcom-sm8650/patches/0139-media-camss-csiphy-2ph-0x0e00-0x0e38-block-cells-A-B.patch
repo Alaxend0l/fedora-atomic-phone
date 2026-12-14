@@ -1,0 +1,45 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0139] media: camss: csiphy-2ph-1-0 write 0x0E00/0x0E0C/0x0E14/0x0E38 non-default block cells (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 1f89ed4fb..4b6224f0b 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -405,6 +405,34 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x0808),
+ 		 readl_relaxed(csiphy->base + 0x0C08));
+ 
++	/* 0139 named-cell A/B (0138 run 99 ranking):
++	 * the four NON-DEFAULT cells of the
++	 * upstream-TESTED lane_regs_sm8650[]
++	 * 0x0E00 clock-lane block never written by
++	 * any run: 0x0E00=0x80, 0x0E0C=0xFF,
++	 * 0x0E14=0x60, 0x0E38=0x1F (mainline v3
++	 * Tested-by SM8650-QRD; siblings 0x0E90/
++	 * 0x0E94/0x0E98/0x0EA0/0x0E08 LATCH per
++	 * 0134/0136/0138). Non-default-first per
++	 * the 0133 lesson. Block family = one
++	 * variable; default-value cells (0x0E04=
++	 * 0x0C/0x0E10=0x52/0x0E28=0x04/0x0E2C=0x01/
++	 * 0x0E34=0x0F/0x0E1C=0x0A/0x0E3C=0xB8 and
++	 * the write-0 pair 0x0E30/0x0E20) stay
++	 * queued behind this spot-latch batch.
++	 */
++	writel_relaxed(0x80, csiphy->base + 0x0E00);
++	writel_relaxed(0xFF, csiphy->base + 0x0E0C);
++	writel_relaxed(0x60, csiphy->base + 0x0E14);
++	writel_relaxed(0x1F, csiphy->base + 0x0E38);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0139 0x0EBLK: 0x0E00=0x%x 0x0E0C=0x%x 0x0E14=0x%x 0x0E38=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0E00),
++		 readl_relaxed(csiphy->base + 0x0E0C),
++		 readl_relaxed(csiphy->base + 0x0E14),
++		 readl_relaxed(csiphy->base + 0x0E38));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
