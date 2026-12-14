@@ -3480,6 +3480,15 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0182 heal - CONTROL RE-HEALED, VERBATIM REVERT PROVEN BY ko md5 IDENTITY
+  (2026-12-14, run 178, boot 100, series 126, ko `e8455d70`/`8650d62ab040`):
+  0182 deletes 0181's keyed rate_regs block verbatim; the rebuilt ko md5 came
+  back byte-identical to 0180's `e8455d70` (boot sha `8650d62ab040`) - the
+  strongest revert gate (md5 identity proves the source tree was restored
+  bit-for-bit). reargate `0584d47a`: ov64b `+11`/201098240 B (start irq 0,
+  healthy family), rears back to `+1`/0 B baseline; 0181's irq-flood
+  regression fully undone and the reference gate is valid again.
+  `evidence/probes/20261214-0182-run178-revert-heal-findings.md`
 - **0181 A/B - NEG + CONTROL REGRESSION: vendor drate C-PHY cells break ov64b
   under the fork's DT link_freq mirror (2026-12-14, run 174, boot 99, series
   125, ko `1b8deeaf`/`1a7d5bf543a0`): the 0159 BW-walk-selected
