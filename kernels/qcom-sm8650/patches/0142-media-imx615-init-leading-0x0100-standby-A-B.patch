@@ -1,0 +1,32 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0142] media: imx615: prepend vendor init-table leading 0x0100 standby cell (sensor-side re-audit A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index 32056e8ce..0ad570818 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -138,6 +138,21 @@ static const char * const imx615_test_pattern_menu[] = {
+ 
+ /* 238 tuning registers from OnePlus 12 downstream kernel */
+ static const struct imx615_reg imx615_init_regs[] = {
++	/* 0142 sensor-side re-audit (rank 1 after 0141
++	 * run 102): the vendor imx615_init_setting
++	 * (imx615-mtk.c :751-:998, copy md5 8f020d7b)
++	 * leads with 0x0100,0x00 (:752) before the
++	 * clock block; the fork's 238-pair table is
++	 * otherwise values+order verbatim (0100 audit
++	 * 20261213-0100-init-audit.out pinned the
++	 * 239-vs-238 delta as exactly this leading
++	 * standby pair; no ledger entry ever wrote it
++	 * as a TABLE cell - 0083 A/B-ed the code
++	 * MODE_SELECT write (retracted), 0094 the
++	 * 0x0104 hold, 0093 read-only brackets).
++	 * Verbatim leading cell, single variable.
++	 */
++	{ 0x0100, 0x00 },
+ 	{ 0x0136, 0x18 },
+ 	{ 0x0137, 0x00 },
+ 	{ 0x3C7E, 0x02 },
