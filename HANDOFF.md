@@ -3480,6 +3480,35 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0160 A/B - CONCLUSIVE NEG (2026-12-14, run 116, boot 70,
+  series 104, ko `0a94beaf`/`f7cc9ac33ef5`): clearing the
+  NAMED `RDI_CFG0_TIMESTAMP_STB_SEL` (bit8) in
+  `__csid_configure_rdi_stream` (0159 split #1 of the
+  working `cfg0 0x2b2240` delta) does NOT change the rear
+  `+1`/0 B signature** - readback `CSID0/1/2 0160
+  CFG0_STB_SEL(0x8): cleared read cfg0=0x002b2040` +
+  `stream=1 rdi0 cfg0=0x802b2040` (only bit8 vs baseline
+  0x802b2140); ov64b/csid0 control byte-identical PASS
+  `+11`/201098240 B, lyt808/csid1 + imx581/csid2 (+
+  imx615/csid4) unchanged `+1`/0 B (`reargate.out`
+  `676b970d`, journal `a88bb518`). LATCH: bit8 NOT
+  required, NOT the blocker; vendor bits[11:8]=0x2 stands
+  as the PAIR bit8=0+bit9=1 -> **0161 `val |= BIT(9)` on
+  the 0160 base = exact vendor 0x802b2240** ranked #1,
+  CSID-instance axis #2. NEW pitfalls: `waffle-build
+  kernel` stage does NOT refresh `parts/*.tar.gz`,
+  BUILDINFO or boot_b/ (those are `images`-stage; the
+  Dec 13 tarball yielded a stale `4441000a` ko, `strings`
+  count 0, one wasted cycle - extract
+  `/work/out-waffle-full/drivers/.../qcom-camss.ko` via
+  `podman run cat` + `strings | grep` gate); swap-without-
+  rmmod needs the agent `reboot` before journal reflects
+  new code (verified `up 0 min` + ko md5); boot 70
+  `fap-home contains a file system with errors` ->
+  `nofail` left /home unmounted (empty /home/phone stub)
+  - `e2fsck -y /dev/disk/by-label/fap-home` + `mount
+  LABEL=fap-home /home` fixed non-destructively. `evidence/
+  probes/20261214-0160-run116-cfg0-stb-sel-0-findings.md`
 - **0159 OBSERVATIONAL - POSITIVE (2026-12-14, owner
   booted slot `_a` reference stack, no fap change, no
   flash): the WORKING techpack streams front `imx615` on
