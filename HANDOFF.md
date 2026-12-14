@@ -3457,6 +3457,37 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0124 OBSERVATIONAL - POSITIVE, DECISIVE (2026-12-14,
+  boot 40, run 87): class (a) self-clearing REFUTED, class
+  (b) UNIMPLEMENTED OFFSET (RAZ/WI) CONFIRMED on the
+  executed front path (`evidence/probes/20261214-0124-
+  run87-inline-readbacks-findings.md`, raw `b560df6a`, gate
+  `0584d47a` - **6th byte-identical rear C5**). Boot 40
+  fresh (`up 0 min` + RTC 09:11:44), cold boot clean, ko
+  gate FIRST. The inline `0124 post-*` reads AT THE WRITE
+  SITE (same timestamp, immediately after each writel):
+  `post-T_INIT(0x1EC): 0x0`, `post-T_WAKEUP(0x1F4): 0x0`,
+  `post-PWR_CFG(0x144): wrote 0x1f read 0x0` (smoking gun),
+  `post-CFG2/CFG3(lane3 0x0C4/0x0C8): 0x0`, `post-
+  INT_MASK/CLEAR(lane0..3 0x1ac+/0x1cc+): 0x0` - NO
+  transient latch at any of 8 sites kills (a); lanes0-2
+  `CFG2 0x004../CFG3 0x008..` latch `0x10/0x31` and
+  `GLBL_RESET 0x140` exists, so the fork `csiphy_ops_
+  2ph_1_0` define map is WRONG for SM8650 CSIPHY4 at the
+  named cells (fits `HW Version = 0x00`). Mechanistic
+  candidate for the `en_vc=0x1`/`rx=0` signature: the
+  enable never programs wake/init timings, lane3, or PHY
+  interrupts. 0118 axis RE-MAPPED: techpack
+  `cam_csiphy_2_3_0_hwreg.h` (0x1000-family) offsets are
+  now the authoritative comparison. **Next 0125: offline
+  exact offset table techpack-vs-fork restricted to the
+  CONFIRMED-RAZ/WI cells, then write-side A/B programming
+  the techpack offsets on the executed path (one named
+  cell per run) - first true fix candidate.** Live kos:
+  qcom-camss `c9ab2714`, imx615 `7e9c998c`, ov64b
+  `e82325d0`; revert chain 0123 `eff1b677`/0122
+  `514d4bfe`/0121 `8e1bec8b`/0120 `54250b8e`/0119
+  `12647141`/0118 `08c1b5c7` + imx615 chain.**
 - **0124 BUILT+STAGED 2026-12-14: (a)-vs-(b) discriminator -
   keeps the 0123 ladder but CAPTURES each post-write `readl`
   into `u32 rd` and `dev_info`s it IMMEDIATELY after the
