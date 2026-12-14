@@ -28,7 +28,7 @@ failing RDI latches wait on.
 diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
 --- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
 +++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
-@@ -155,4 +155,13 @@
+@@ -164,4 +164,14 @@
  #define CSID_RDI_CAMIF_FRAME_CFG(rdi)		(0x528 + 0x100 * (rdi))
  #define  CAMIF_FRAME_CFG_REFSTACK		0x0u
  
@@ -42,7 +42,7 @@ diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media
 +#define EPOCH_CFG_REFSTACK_PERLENS(rdi) \
 +	((rdi) == 0 ? 0x6bful : (rdi) == 2 ? 0x5dbu : 0x2e7u)
 +
- /* 0172: 0159 logs RDI_0 cfg0 = 0x2b2240 for EVERY
+ /* 0168: offline techpack cam_ife_csid780.h :655 names
 @@ -367,4 +377,5 @@
 -	writel(EPOCH_CFG_REFSTACK, csid->base + CSID_RDI_EPOCH_IRQ_CFG(port));
 +	writel(EPOCH_CFG_REFSTACK_PERLENS(port) << 16,

@@ -3480,6 +3480,25 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0173 A/B - CONTROL REGRESSION, PER-LENS epoch_cfg REJECTED (2026-12-14,
+  run 141, boot 89, series 117, ko `f1e5198f`/`8f09ce9fc57d`): the 0159
+  per-lens `epoch_cfg` rows (0x6bf/0x2e7/0x5db) written per CSID
+  (0x52C+0x100*rdi) read back `0x06bf0000` on ALL THREE (`4e5a2e2a`) -
+  the `PERLENS(port)` ternary keyed on the RDI loop var (always 0),
+  so CSID0 got the tele row 0x6bf0000 and the ov64b control
+  REGRESSED +11/201098240 B -> +1/0 B all-four (`8fe1d77f`, same
+  capture as 0172; 2 gates; boot 88 -110 fluke -> plain reboot).
+  **Third control regression (0169/0172/0173): EPOCH_IRQ_CFG
+  tolerates ONLY 0x2e70000 on this fork - the 0159 0x5db/0x6bf rows
+  belong to the vendor's logical multi-cam sub-sessions, not
+  physical CSID units; cell CLOSED.** Every named CSID+CSIPHY cell
+  with a NON-ZERO reference value is now A/B'd; 0174 = last
+  zero-valued named family `frm_drop 0x540/0x544` for completeness,
+  then re-rank to owner-gated DT link-freq mirror (0111) / Waydroid
+  host-AIDL (owner Image). Build pitfall: a bash parse error can
+  abort the rsync chain and burn a build on the stale patch (first
+  attempt exit 1 `fragment without header` - re-rsync after fixes).
+  `evidence/probes/20261214-0173-run141-perlens-epoch-findings.md`
 - **0172 A/B - CONTROL REGRESSION, VERBATIM CFG0|EN REJECTED (2026-12-14,
   run 136, boot 87, series 116, ko `f7f4827d`/`b1708d9757ff`): writing
   the 0159 reference `0x2b2240|BIT31 = 0x82b2240` to RDI_CFG0
