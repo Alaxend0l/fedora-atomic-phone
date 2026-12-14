@@ -1,0 +1,87 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0124] media: camss: csiphy-2ph-1-0 inline post-write readback logging (observational diag)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 5902bc0c4..a19dfde29 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -103,6 +103,7 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 	u8 settle_cnt;
+ 	u8 val, l = 0;
+ 	int i = 0;
++	u32 rd;
+ 
+ 	settle_cnt = csiphy_settle_cnt_calc(link_freq, csiphy->timer_clk_rate);
+ 
+@@ -117,19 +118,31 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 
+ 	writel_relaxed(0x1, csiphy->base +
+ 		       CAMSS_CSI_PHY_GLBL_T_INIT_CFG0);
+-	readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_T_INIT_CFG0);
++	rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_T_INIT_CFG0);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0124 post-T_INIT(0x1EC): 0x%x\n",
++		 csiphy->id, rd);
+ 	writel_relaxed(0x1, csiphy->base +
+ 		       CAMSS_CSI_PHY_T_WAKEUP_CFG0);
+-	readl_relaxed(csiphy->base + CAMSS_CSI_PHY_T_WAKEUP_CFG0);
++	rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_T_WAKEUP_CFG0);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0124 post-T_WAKEUP(0x1F4): 0x%x\n",
++		 csiphy->id, rd);
+ 
+ 	val = 0x1;
+ 	val |= lane_mask << 1;
+ 	writel_relaxed(val, csiphy->base + CAMSS_CSI_PHY_GLBL_PWR_CFG);
+-	readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_PWR_CFG);
++	rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_PWR_CFG);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0124 post-PWR_CFG(0x144): wrote 0x%x read 0x%x\n",
++		 csiphy->id, val, rd);
+ 
+ 	val = cfg->combo_mode << 4;
+ 	writel_relaxed(val, csiphy->base + CAMSS_CSI_PHY_GLBL_RESET);
+-	readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_RESET);
++	rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_RESET);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0124 post-RESET(0x140): wrote 0x%x read 0x%x\n",
++		 csiphy->id, val, rd);
+ 
+ 	for (i = 0; i <= c->num_data; i++) {
+ 		if (i == c->num_data)
+@@ -139,16 +152,28 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 
+ 		writel_relaxed(0x10, csiphy->base +
+ 			       CAMSS_CSI_PHY_LNn_CFG2(l));
+-		readl_relaxed(csiphy->base + CAMSS_CSI_PHY_LNn_CFG2(l));
++		rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_LNn_CFG2(l));
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d 0124 post-CFG2(lane%d): 0x%x\n",
++			 csiphy->id, l, rd);
+ 		writel_relaxed(settle_cnt, csiphy->base +
+ 			       CAMSS_CSI_PHY_LNn_CFG3(l));
+-		readl_relaxed(csiphy->base + CAMSS_CSI_PHY_LNn_CFG3(l));
++		rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_LNn_CFG3(l));
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d 0124 post-CFG3(lane%d): 0x%x\n",
++			 csiphy->id, l, rd);
+ 		writel_relaxed(0x3f, csiphy->base +
+ 			       CAMSS_CSI_PHY_INTERRUPT_MASKn(l));
+-		readl_relaxed(csiphy->base + CAMSS_CSI_PHY_INTERRUPT_MASKn(l));
++		rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_INTERRUPT_MASKn(l));
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d 0124 post-INT_MASK(lane%d): 0x%x\n",
++			 csiphy->id, l, rd);
+ 		writel_relaxed(0x3f, csiphy->base +
+ 			       CAMSS_CSI_PHY_INTERRUPT_CLEARn(l));
+-		readl_relaxed(csiphy->base + CAMSS_CSI_PHY_INTERRUPT_CLEARn(l));
++		rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_INTERRUPT_CLEARn(l));
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d 0124 post-INT_CLEAR(lane%d): 0x%x\n",
++			 csiphy->id, l, rd);
+ 	}
+ 	/* 0122 observational (read-only): name the live 2-phase
+ 	 * enable cells CSIPHY4 ACTUALLY writes - 0121 proved the
