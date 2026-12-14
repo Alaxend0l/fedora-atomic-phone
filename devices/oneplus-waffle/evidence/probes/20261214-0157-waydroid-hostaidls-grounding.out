@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+==waydroid status==
+Session:	RUNNING
+Container:	FROZEN
+Vendor type:	MAINLINE
+IP address:	192.168.240.112
+Session user:	phone(1000)
+Wayland display:	wayland-1
+==full hostaidls.conf==
+# Host AIDL services to pass through from the Halium host into the Waydroid
+# container (analogous to hosthals.xml for HIDL). One service name per line;
+# '#' starts a comment. A line that is a prefix of a service name also matches.
+
+# Consumed by frameworks/native libbinder (host-AIDL passthrough patch),
+# loaded from /system/etc/hostaidls.conf.
+
+android.hardware.camera.provider.ICameraProvider
+android.hardware.graphics.allocator.IAllocator
+==vendor VINTF manifest camera block==
+    <hal format="hidl">
+        <name>android.hardware.camera.provider</name>
+        <transport>hwbinder</transport>
+        <version>2.7</version>
+        <interface>
+            <name>ICameraProvider</name>
+            <instance>external/0</instance>
+        </interface>
+==framework VINTF camera mentions==
+0
+==/vendor/bin/hw camera binaries==
+(empty = image gap: VINTF declares the service, no binary ships)
+==props==
+v4l2
+
+13
+Sun Sep 27 08:26:09 CEST 2026
+Thu Oct 22 12:31:39 CEST 2026
+==dumpsys media.camera==
+Number of camera devices: 0
+Number of normal camera devices: 0
+Number of public camera devices visible to API1: 0
+==DONE==

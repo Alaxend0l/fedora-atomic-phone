@@ -3480,6 +3480,48 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0157 OBSERVATIONAL - POSITIVE (2026-12-14, boot 69,
+  no run): owner re-scope + the image names the host-AIDL
+  camera route; upstream OTA axis capped today**. OWNER
+  RULING: "just make the rear cameras work with waydroid"
+  + "all three rear cameras ... the standard, telephoto,
+  and ultrawide" -> active goal = `lyt808` (standard,
+  CSID1) + `ov64b` (telephoto, CSID0, native C5 PASS) +
+  `imx581` (ultrawide, CSID2) inside the Waydroid
+  container; the front-imx615 ko-swap loop rests where
+  0156 left it (named-cell axis FULLY CLOSED). Grounding
+  (raw `2f2947cace13b52febf40db51d2cc76e`):
+  `/system/etc/hostaidls.conf` verbatim = "Host AIDL
+  services to pass through from the Halium host into the
+  Waydroid container (analogous to hosthals.xml for
+  HIDL) ... Consumed by frameworks/native libbinder
+  (host-AIDL passthrough patch)" listing
+  `android.hardware.camera.provider.ICameraProvider` +
+  `graphics.allocator.IAllocator` => the 0077/0080
+  host-AIDL route is the image's OWN named channel;
+  missing piece = a Fedora-host daemon (0158 PREP
+  ranked #1). Vendor VINTF DECLARES HIDL
+  `@2.7::ICameraProvider/external/0` but
+  `/vendor/bin/hw | grep camera` EMPTY + no init rc
+  (0077 image gap re-pinned on boot 69); baseline
+  `v4l2`/prop-empty/`Number of camera devices: 0`.
+  OTA axis capped: BOTH `waydroid_arm64_only` and
+  `waydroid_arm64` MAINLINE channels top out at
+  `lineage-20.0-20261022` (datetime 1792665099/
+  1792664309) = the installed build -> 0081 re-test
+  stays blocked by upstream cadence. Pitfalls:
+  non-interactive `lxc-attach` HANGS from piped ssh
+  (exit 124, per-call timeout 40 ineffective) -> use
+  `waydroid shell </dev/null`; `waydroid shell`
+  argparse REJECTS leading-dash args (`sh -c`,
+  `grep -B1`) -> flag-free calls + host-side grep on
+  `cat` output. pmOS/Nura comparison (ADR 0006 inbound):
+  FP4 all-3-rear mainline enablement (6.17.6, MR !7281)
+  + same external-HAL container model, with #519's
+  CAMSS `<ignore><id>0..13</id>` + `<Orientation
+  degree="90"/>` config precedent informing our
+  node-mapping + C6 rotation. `evidence/probes/
+  20261214-0157-waydroid-hostaidls-grounding.md`
 - **0156 named-cell A/B - NEGATIVE (2026-12-14, boot 69,
   run 115, qcom-camss `051e735e`)**: CSID4 gen3 STOP-path
   `CSID_BUF_DONE_IRQ_MASK (0x90) = 0x0` "Disable buf
