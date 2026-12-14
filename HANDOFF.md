@@ -3457,6 +3457,40 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0147 named-cell A/B - NEGATIVE (2026-12-14, boot 62,
+  run 108): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
+  SKEW_CAL section rows `:149-:164` (0147 PREP `e657221`
+  placement: same vendor array after DEFAULT_PARAMS,
+  inserted after the 0146 LANE0 block, before
+  RESET_EXIT) ALL LATCH (`0147 SKEW: 0x0094=0xd7
+  0x005C=0x0 0x0060=0xbd 0x0064=0x7f 0x0494=0xd7
+  0x045C=0x0 0x0460=0xbd 0x0464=0x7f` + `SKEWb:
+  0x0894=0xd7 0x085C=0x0 0x0860=0xbd 0x0864=0x7f
+  0x0C94=0xd7 0x0C5C=0x0 0x0C60=0xbd 0x0C64=0x7f` -
+  16th LATCH family; the `0xXX94` rewrite 0x07 -> 0xd7
+  is table-faithful last-write) yet CSID4 stays starved
+  (`evidence/probes/20261214-0147-run108-skew-cal-rows-findings.md)`**.
+  Same-visit chain intact (0134 -> ... -> 0146 LANE0 ->
+  **0147 SKEW/SKEWb** -> RESET_EXIT 0x02); signature
+  identical `top=1 rx=0 buf_done=0`, `+1`, `raw 0 B`.
+  **`cam_csiphy_2_3_0_hwreg.h`'s 2ph table NOW EXHAUSTED
+  ROW-BY-ROW** (DEFAULT_PARAMS 0134/0139/0140/0141/
+  0143-0146 + SETTLE 0136-0138 + SKEW_CAL 0147 = 16
+  LATCH families, zero movement): the CSIPHY named-cell
+  axis is CLOSED. Next: CSID4-side named cells (0xA4
+  clear-all refinement, 0131b) then the CSID4 IRQ-model
+  dimension; owner flash batch (0106/0111) and ADR 0005
+  pivot remain queued. Self-reboot delegation; cold-boot
+  ov64b `-110` race FIRED (6th sighting) -> `/tmp/
+  ov64b-recover.sh` -> id 0x6442 at 14:02:47 (pitfall
+  10); ko gate `crop:(0,608)/6560x3712` first try; rear
+  control reargate `5e0be0ee` **9th byte-identical
+  occurrence** (98-101 + 103-104 + 106-108); head-30
+  pitfall honored. Raw stream `18a254bd`/reargate
+  `5e0be0ee`; live qcom-camss `bdb773de`, imx615
+  `7a91d59e` (unchanged), ov64b `e82325d0`, series
+  `5910de28` = 96 entries, revert chain head
+  `qcom-camss-0146-live 570e1e3b`. No reboot pending.
 - **0146 named-cell A/B - NEGATIVE (2026-12-14, boot 61,
   run 107): the techpack 2ph `csiphy_2ph_v2_3_0_reg[]`
   lane-0 block rows `:101-:110 + :112` - the LAST gap in
