@@ -3457,6 +3457,43 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0138 named-VALUE A/B - NEGATIVE (2026-12-14, boot 53,
+  run 99): static vendor/mainline `0x19` overwrites the
+  computed `0x31` in ALL FIVE live settle cells, CSID4
+  stays starved - the ENTIRE settle dimension is CLOSED
+  (`evidence/probes/20261214-0138-run99-settle-value-0x19-findings.md`)**.
+  Journal-verified same-visit chain: `0136 SETTLE(0x0E08)
+  0x31` -> `0137 SETTLE-DL 0x31x4` -> **`0138 SETTLE-0x19:
+  0x0E08=0x19 0x0008=0x19 0x0408=0x19 0x0808=0x19
+  0x0C08=0x19`** -> `RESET_EXIT 0x02`, yet ISR still
+  `top=1 rx=0 buf_done=0 en_vc=1`, `stream=1
+  cfg0=0x802b2140 top-mask=0x2001`, csid4 `+1`, `raw 0 B`.
+  **The 0135 HS-settle starvation hypothesis is refuted at
+  BOTH levels: wrong-offset (0136/0137 live-cell latch)
+  AND wrong-value (both source-named candidates: fork
+  0x31 @ 0112 400 MHz + vendor techpack `:99-:147` 0x19 +
+  mainline-tested 0x19). No source-named settle variable
+  remains** (techpack dynamic `settle_time/2e8` from camx
+  unobtainable on this stack, 0138 PREP `d747ae8`).
+  Controls green: ko gate `crop:(0,608)/6560x3712` first
+  try; rear ov64b `+11`/201098240 B (reargate `5e0be0ee`
+  byte-identical to run 98); boot `up 0 min` + RTC synced
+  at first query + disk ko `6bb051a6`; no crash lines.
+  **Next 0139 = remaining upstream-TESTED 0x0E00-block
+  cells `0x0E00=0x80 0x0E04=0x0C 0x0E0C=0xFF 0x0E10=0x52
+  0x0E14=0x60 0x0E1C=0x0A 0x0E20=0x00 0x0E28=0x04
+  0x0E2C=0x01 0x0E30=0x00 0x0E34=0x0F 0x0E38=0x1F
+  0x0E3C=0xB8`, non-default-first spot-latch batch
+  (0x0E00/0x0E0C/0x0E14/0x0E38, one block family = one
+  variable); family-A 0x00-class queued; 0131b recorded;
+  if the 0x0E00 set runs out silent, the CSIPHY named-cell
+  space is exhausted -> next dimension = CSID4
+  wrapper/CMU (0132 needs owner DT reg-size change to
+  retest) or sensor streaming-state re-audit.** Raw
+  stream `81e853d8`/reargate `5e0be0ee`; live qcom-camss
+  `6bb051a6`, imx615 `7e9c998c`, ov64b `e82325d0`, series
+  `ce06a71b` = 87 entries, revert chain head
+  `qcom-camss-0137-live 06f8dbaf`. No reboot pending.
 - **0138 BUILT+STAGED 2026-12-14: settle VALUE A/B -
   static `0x19` (vendor techpack table + mainline-tested
   value per 0138 PREP `d747ae8`) written to the five LIVE
