@@ -3457,6 +3457,44 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0125 BUILT+STAGED 2026-12-14: FIRST techpack named-cell
+  write A/B on the executed 2ph front path (0125 PREP
+  candidate 1) - adds the techpack 2.3.0
+  `csiphy_lane_en_reg_2_3_0` offset **`0x1014`
+  CSIPHY_LANE_ENABLE** with the techpack encoding
+  `BIT7 | BIT(pos*2)` per enabled lane (data pos 0..3 +
+  LN_CLK=1 -> **0xd5**, matching the live 6.1 techpack rear
+  log 0xd5 from 0118); the fork's proven-dead `0x144`
+  GLBL_PWR_CFG write stays untouched (single new
+  variable). Inline `0125 LANE_ENABLE(0x1014): wrote 0x%x
+  read 0x%x` dev_info = latch proof; 0122/0123/0124
+  instrumentation retained.** Patch `c68b369` md5
+  `f60fbe2c`, series `f6529819` 77 entries; hunk
+  diff-generated on the 76-patch replayed volume tree
+  (parent `26220d2f0` = 0124, blob `a19dfde29..874d95c55`,
+  diff md5 `5cc9d4ef`, reverse apply-check OK). Build
+  `1797237460` exit 0, `applied: 0125` line **77/77**,
+  write @154 in built source; volume `qcom-camss.ko
+  067d4bed50f39122bdd9e4ef9eb1c474`, `imx615 7e9c998c`
+  identical. Hop-verified staging; on-disk `qcom-camss
+  067d4bed`, NEW revert `qcom-camss-0124-live.ko
+  c9ab2714` (chain: 0123 `eff1b677`, 0122 `514d4bfe`,
+  0121 `8e1bec8b`, 0120 `54250b8e`, 0119 `12647141`, 0118
+  `08c1b5c7`); `ov64b e82325d0` unchanged. Pre-build
+  volume `reset --hard 9359fc74 + clean -fdq` as pinned.
+  **OWNER REBOOT PENDING -> boot 41 run 88: verify disk
+  `qcom-camss 067d4bed` + `up 0 min`, re-scp tmpfs
+  helpers, cold-boot `-110` check, ko gate FIRST, rear
+  gate C5 FIRST, then 0113 stream + `journalctl | grep
+  -E '0125|0124|0122'` SEPARATELY. Verdict rule: `CSIPHY4
+  0125 LANE_ENABLE(0x1014): wrote 0xd5 read 0xd5` (latch =
+  offset confirmed real) + streaming `+1`/0 B unchanged =
+  NEGATIVE for the cell VALUE but PROOF the 0x1014 offset
+  exists; `read 0xd5` + csid4 `+N>1`/raw `>0` = FIRST
+  POSITIVE fix candidate on the executed path; `read 0x0`
+  = 0x1014 ALSO RAZ/WI (re-map offset wrong - check
+  0x1014 against 0125 PREP again). Streaming is the
+  SUBJECT variable this time, not inert.**
 - **0125 PREP - offline techpack->fork 2ph OFFSET RE-MAP
   pinned (2026-12-14, source diff, no run): the
   0124-demanded table (`evidence/probes/20261214-0125-
