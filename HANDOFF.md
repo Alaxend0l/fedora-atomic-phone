@@ -3457,6 +3457,63 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0141 named-cell A/B - NEGATIVE (2026-12-14, boot 56,
+  run 102; FIRST SELF-REBOOTED RUN under the new owner
+  delegation): the techpack `csiphy_2ph_v2_3_0_reg[]`
+  `:66-:70` family-A rows VERBATIM (`0x0094=0x00`,
+  `0x00A0=0x00`, `0x0090=0x0F`, `0x0098=0x08`, second
+  `0x0094=0x07` mask-0xD1 row as plain writel) ALL
+  LATCH (`0141 FAMILY-A: 0x0094=0x7 0x00A0=0x0
+  0x0090=0xf 0x0098=0x8` - 11th LATCH family) yet CSID4
+  stays starved
+  (`evidence/probes/20261214-0141-run102-family-a-0x0090-findings.md`)**.
+  Same-visit chain intact (0134 -> 0136 0x31 -> 0137
+  0x31x4 -> 0138 0x19x5 -> 0139 0x0EBLK -> 0140
+  0x0EBLK2 -> **0141 FAMILY-A** -> RESET_EXIT 0x02);
+  signature identical `top=1 rx=0 buf_done=0`, `+1`,
+  `raw 0 B`. **Family-A 0x00-block CLOSED: both source
+  tables' clock block + lane-0 families are now fully
+  reproduced -> ranked next: (1) sensor-side imx615
+  streaming-state re-audit (mode rows/0x0305 gaps/
+  vendor init ordering - highest-value unexplored,
+  ko-swap only), (2) techpack lane-1..3 sibling cells
+  `0x0494/0x0894/0x0C94` families (same rows at stride
+  0x400, low-value completion), (3) 0131b recorded;
+  0132 wrapper stays CLOSED per the `3bae3fd` mispin
+  correction (no flash retest exists).** Delegation
+  practice verified: agent `sudo reboot` -> boot 56
+  `up 0 min` + RTC synced at first query + disk ko
+  `3d82c084` checklist; cold boot clean (both ids, no
+  `-110`); ko gate `crop:(0,608)/6560x3712` first try;
+  rear ov64b `+11`/201098240 B (reargate `16f5b5cc` =
+  known `V0=/dev/video0` variant, values identical to
+  the 98-101 streak); head-30 pitfall honored. Raw
+  stream `4ec87f5c`/reargate `16f5b5cc`; live
+  qcom-camss `3d82c084`, imx615 `7e9c998c`, ov64b
+  `e82325d0`, series `424de169` = 90 entries, revert
+  chain head `qcom-camss-0140-live 8de77584`. No
+  reboot pending.
+- **0141 PREP 2026-12-14: 0132 MISPIN CORRECTION +
+  OWNER DELEGATION (`3bae3fd`,
+  `evidence/probes/20261214-0141-prep-0132-mispin-correction-findings.md`)**:
+  the fork's OWN volume-tree DT (`9359fc74`
+  `sm8650.dtsi :5450`) names `csid_wrapper 0xacb6000`
+  size **`0x1000`**, NOT `0xC` (the `0xC` = downstream
+  6.1 mirror + techpack 3-slot table number; 0132
+  :61-65 + 0135 :55-59/:96-101 mispinned it as
+  "volume tree") -> the 0132 `wrapper+0x10` write was
+  INSIDE the DT-named mapping and its abort was a
+  PHYSICAL decode failure: the "0132 retest needs an
+  owner DT reg-size change (Image flash)" framing
+  (0139/0140 rankings) is **WITHDRAWN**, IO_PATH_CFG0-
+  for-lite upgraded to **refuted at the only
+  extrapolatable address**. **NEW DELEGATION: agent may
+  reboot the phone autonomously and keep the A/B loop
+  running until the front camera streams** (fastboot
+  flash/erase/set-back/slot flips stay owner-only);
+  crash class now self-recoverable. 0140 decision
+  point resolved: option (a) collapsed to this
+  correction -> 0141 = option (b) family-A.
 - **0140 named-cell A/B - NEGATIVE, CSIPHY NAMED-CELL
   SPACE EXHAUSTED (2026-12-14, boot 55, run 101): the
   REMAINING never-written cells of the upstream-TESTED
