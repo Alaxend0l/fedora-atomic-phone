@@ -1,0 +1,49 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0165] media: camss: csid-gen3 RDI_CFG1 add CROP_H_EN|CROP_V_EN (upstream 0x8560 form)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0164 (run 120) closed the last named RUP_AUP_CMD cell, so
+every NAMED CSID field with a 0159 vendor delta is now A/B'd
+(RDI_CFG0 bit8/bit9/DT_ID 0160-0162, top-bank static 0163,
+RUP_AUP_CMD 0164) while 094 BUF_DONE / 07C BIT13 / 0xEC
+RUP_DONE stay 0 on CSID1/2 despite the identical RX status
+09C=0x400077. Upstream research (20261214-0165-research-
+upstream-rdi-cfg1-crop-findings.md): "Fix RDI streaming for
+CSID GEN3" (O'Donoghue 2026-04-07, Fixes: d96fe1808dcc, Cc
+stable) commits RDI_CFG1 = PACKING_MIPI|PIX_STORE|DROP_H|
+DROP_V|CROP_H_EN|CROP_V_EN with NO crop-window registers
+written, while the fork writes 0x8400 (no CROP_EN). 0165 =
+set CROP_H_EN (BIT7) | CROP_V_EN (BIT8) as ONE RDI_CFG1
+(0x510) cell on the 0160..0164 base - an explicit (empty =
+full-frame) crop bound may let the RDI frame engine latch
+frame-end; readback must show configure 0x0580 (pre-EN).
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -275,7 +275,23 @@
+ 	val = RDI_CFG1_PACKING_FORMAT_MIPI;
+ 	val |= RDI_CFG1_PIX_STORE;
+ 	/* Pass the complete frame; no crop/drop windows are programmed. */
++	/* 0165 named-cell A/B (0164 run 120 closed
++	 * RUP_AUP_CMD; 0163 run 119 localized the stall to
++	 * the RDI frame-end latch: 094/07C-BIT13/0xEC stay
++	 * 0 though 09C=0x400077 matches PASS): upstream
++	 * "Fix RDI streaming for CSID GEN3" (O'Donoghue
++	 * 2026-04-07, Fixes d96fe1808dcc, Cc stable)
++	 * commits PACKING|PIX_STORE|DROP_H|DROP_V|CROP_H|
++	 * CROP_V with NO crop-window registers written -
++	 * the fork omits CROP_H_EN|CROP_V_EN (BIT7|BIT8).
++	 * Set them as ONE cell; readback 0x0580 pre-EN.
++	 */
++	val |= RDI_CFG1_CROP_H_EN | RDI_CFG1_CROP_V_EN;
+ 
+ 	writel(val, csid->base + CSID_RDI_CFG1(port));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0165 RDI_CFG1(0x510): wrote crop read 0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_RDI_CFG1(port)));
+ 
+ 	val = 0;
