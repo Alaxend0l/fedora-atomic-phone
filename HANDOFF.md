@@ -3457,6 +3457,58 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0134 BUILT+STAGED 2026-12-14: PHY never-written cell
+  A/B #2 - the `0x0E` combo block of techpack 2.3.0
+  `csiphy_2ph_v2_3_0_reg[]`
+  (`include/cam_csiphy_2_3_0_hwreg.h:61-65`, column-1
+  D-PHY): `0x0E94=0x00, 0x0EA0=0x00, 0x0E90=0x0F,
+  0x0E98=0x08, usleep_range(0xD1=209us), 0x0E94=0x07` -
+  inserted between the 0130 INT_BANK and the 0128
+  reset_exit, inline `0134 COMBO:` readback of all four
+  cells (`kernels/qcom-sm8650/patches/
+  0134-media-camss-csiphy-2ph-0x0e90-0x0e98-combo-block-A-B.patch`,
+  commit `5c00d2f`, md5 `ba05882c04d4f050186c6cb669047998`;
+  series `ce125bf739e3003b9c75b3a5cad05e0d` = **84
+  entries**, md5-verified both sides; forward `git apply
+  --check` APPLY-OK on the 0133 tip `dd9b91a40`; build
+  `1797244217` exit 0, `applied: 0134` line 84/84, no
+  `applied: 0132` line (removal persists), volume ko
+  `qcom-camss.ko d8d5f150be2b0a5f82338475da9ec867`
+  hop-verified workstation -> `/home/phone/qcom-camss-0134.ko`
+  -> installed path, all `d8d5f150`; imx615 `7e9c998c`/
+  ov64b `e82325d0` UNTOUCHED).** Write-point evidence:
+  `cam_csiphy_core.c:1545` selects `csiphy_2ph_reg` for
+  the front's D-PHY NON-combo case ('2PHASE Non combo
+  mode reg array selected' - matches live `configure-rx
+  cphy=0`) and the :1570+ `CSIPHY_DEFAULT_PARAMS` loop
+  writes the array rows IN ORDER with per-row delay;
+  the 0125-0130 precedent models that array inside the
+  fork's legacy `lanes_enable`, so the hunk preserves the
+  row order incl. the `0x0E94` `0x00->0x07` two-pass +
+  `usleep_range(209, 214)` (fork file already has
+  `linux/delay.h:14` + `usleep_range:60`). 0133 lesson
+  applied: `0x0E90=0x0F/0x0E98=0x08/0x0E94=0x07`
+  non-default = valid latch spot-checks;
+  `0x0E94=0x00/0x0EA0=0x00` inconclusive-by-construction.
+  Source-named offsets, no id-scaled extrapolation.
+  Revert: `qcom-camss-0133-live.ko
+  75b4905991cba2b12e38fa6f9a37f5c3` (backup pre-install)
+  + chain 0132 `0f34f106`/0131 `6e54adc9`/0130
+  `83973fa4`/0128 `a4fe9798`/0127 `2eb31de2`/0126
+  `5147b6e5`/0125 `067d4bed`/0124 `c9ab2714`/0123
+  `eff1b677`/0122 `514d4bfe`/0121 `8e1bec8b`/0120
+  `54250b8e`/0119 `12647141`/0118 `08c1b5c7` + imx615
+  chain. **Owner reboot pending -> boot 50 run 96:
+  verify `up 0 min` + RTC + disk ko `d8d5f150`; ko gate
+  `--get-format 3280x1856`; rear gate (control); 0113
+  stream + journal grep `0134`. Verdict: `COMBO:
+  0x0E94=0x7 0x0E90=0xf 0x0E98=0x8 0x0EA0=0x0` = the
+  non-default cells latch (7th family); csid4 `+N>1`/raw
+  `>0` = FIRST POSITIVE fix; `+1`/0 B = 0x0E combo block
+  CLOSED -> 0135 = family-A `0x0094/0x00A0/0x0090/0x0098`
+  (:66-70) or the `0x0E00/0x0E0C/0x0E28/...` set
+  (:86-94); `0x0E90=0x0` = block RAZ/WI at 0x0E-class
+  offsets -> re-rank.**
 - **0133 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
   49, run 95): POSITIVE as instrumentation, NEGATIVE for
   streaming - `0x1084/0x108C CLOSED`; next 0134 =
