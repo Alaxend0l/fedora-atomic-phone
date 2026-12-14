@@ -3457,7 +3457,39 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0120 OBSERVATIONAL - POSITIVE as instrumentation, and
+  it CORRECTS the ledger: CSIPHY4 never logs the gen2-cell
+  `dev_info`; it executes the `csiphy_lanes_enable` gen1
+  (3ph) else-branch, so 0119's `0x108C=0x01` (gen2 branch
+  only) was DEAD CODE for the front - 0119 NEGATIVE is
+  SUPERSEDED (VOID-front, 4th phantom-build-class event;
+  the ko itself was authentic - rear C5 exact on it).**
+  `evidence/probes/20261214-0120-run83-gen2-cells-diag-
+  findings.md`, raw `92e5bd8c`, gate `0584d47a` (run-83 rear
+  gate BYTE-IDENTICAL to run 82's - deterministic script).
+  Boot 36 (`up 0 min`, RTC stale at boot as usual), cold
+  boot clean, disk ko `54250b8e` hop-verified, ko gate
+  FIRST. Live gen2 cells: CSIPHY0/1/2 all `ctrl0=0x1
+  ctrl5=0x2a ctrl6=0x1 ctrl7=0x7a c84=0x0 c8c=0x1` -
+  `ctrl5=0x2a` matches the techpack WORKING rear log exactly
+  (0110 `lineage-dmesg.txt:1641`), validating the fork's
+  gen2 lane_enable computation on the path that uses it
+  (c8c=0x1 = 0119's write in effect on the rear, C5 still
+  exact). CSIPHY4's 0048 sites 10-12 prove `lanes_enable`
+  ran, but the 0120 line is absent = gen1 else-branch
+  (`ctrl6 PWRDN_B`/`ctrl7 0x02`/`ctrl0 0x00`/
+  `csiphy_gen1_config_lanes`, then `for i=11..21 writel(0,
+  CTRLn(i))` = the 0x102C..0x1054 zeroing 0118 named).
+  Consequences: `0x108C` cell RE-OPENED for the gen1 path;
+  the `0x1014` candidate still has NO live CSIPHY4 value;
+  0118 comparisons must target the gen1 branch (`CTRLn` =
+  `offset + 0x4*n`). Live kos: qcom-camss `54250b8e`,
+  imx615 `7e9c998c`, ov64b `e82325d0`; revert
+  `qcom-camss-0119-live.ko 12647141` + `qcom-camss-0118-
+  live.ko 08c1b5c7`.**
 - **0119 CLOSED NEGATIVE (2026-12-14, boot 35, run 82):
+  [SUPERSEDED by 0120: the write lived in the gen2 branch
+  CSIPHY4 never enters - VOID-front, cell re-opened]**
   CSIPHY4 gen2 enable `0x108C 0x00 -> 0x01` (techpack 2.3.0
   `csiphy_common_reg_2_3_0` named cell, first host-ko A/B of
   the hunt) keeps the identical signature (`evidence/probes/
