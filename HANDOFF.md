@@ -3457,6 +3457,54 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0139 BUILT+STAGED 2026-12-14: 0x0E00-block remainder
+  A/B - the four NON-DEFAULT never-written cells of the
+  upstream-TESTED `lane_regs_sm8650[]` clock-lane block
+  `0x0E00=0x80 0x0E0C=0xFF 0x0E14=0x60 0x0E38=0x1F`,
+  inserted right after the 0138 SETTLE-0x19 block, inline
+  `0139 0x0EBLK:` readback
+  (`kernels/qcom-sm8650/patches/
+  0139-media-camss-csiphy-2ph-0x0e00-0x0e38-block-cells-A-B.patch`,
+  commit `617b7e3`, md5 `8f3978cb2f49701d75c9436d974ddc8b`;
+  series `2a431b5f964b450aa83c837ce7d45f52` = **88
+  entries**, md5-verified both sides; forward `git apply
+  --check` APPLY-OK on the 0138 tip `715dee871`; build
+  `1797247897` exit 0, `applied: 0139` line 88/88,
+  volume ko `qcom-camss.ko bd33850edab7efe2328a847b17ef65f9`
+  hop-verified workstation -> `/home/phone/qcom-camss-0139.ko`
+  -> installed path, all `bd33850e`; imx615 `7e9c998c`/
+  ov64b `e82325d0` UNTOUCHED).** Ranking from 0138 run 99
+  (`f842ee7`): settle dimension CLOSED; the 0x0E block is
+  the best-evidenced live family (0x0E90/0x0E94/0x0E98/
+  0x0EA0/0x0E08 LATCH per 0134/0136/0138 - no
+  extrapolation); non-default-first per the 0133 lesson.
+  One block family = one variable (0134 precedent): 4
+  writels + 4 readbacks. Script hygiene note: the
+  fix.py header comment had one un-`#`-prefixed line
+  (pitfall 8 class) caught by `python3 -c compile()`
+  before scp - SYNTAX-OK pinned. Revert:
+  `qcom-camss-0138-live.ko
+  6bb051a642f3bc6e997c27a60bb9897b` (backup pre-install)
+  + chain 0137 `06f8dbaf`/0136 `c6ed4d96`/0134
+  `d8d5f150`/0133 `75b49059`/0132 `0f34f106`/0131
+  `6e54adc9`/0130 `83973fa4`/0128 `a4fe9798`/0127
+  `2eb31de2`/0126 `5147b6e5`/0125 `067d4bed`/0124
+  `c9ab2714`/0123 `eff1b677`/0122 `514d4bfe`/0121
+  `8e1bec8b`/0120 `54250b8e`/0119 `12647141`/0118
+  `08c1b5c7` + imx615 chain. **Owner reboot pending ->
+  boot 54 run 100: verify `up 0 min` + RTC + disk ko
+  `bd33850e`; ko gate `--get-format 3280x1856`; rear
+  gate (control); 0113 stream + DIRECT journal grep
+  `0139 0x0EBLK` (head-30 pitfall). Verdict:
+  `0x0E00=0x80 0x0E0C=0xff 0x0E14=0x60 0x0E38=0x1f` =
+  block-family latch (9th family); csid4 `+N>1`/`rx!=0`/
+  raw `>0` = **POSITIVE**; `+1`/0 B = non-default 0x0E00
+  batch CLOSED -> 0140 = remaining 0x0E00-block cells
+  (0x0E04=0x0C 0x0E10=0x52 0x0E28=0x04 0x0E2C=0x01
+  0x0E34=0x0F 0x0E1C=0x0A 0x0E3C=0xB8 + write-0
+  0x0E30/0x0E20), then CSIPHY named-cell space is
+  EXHAUSTED -> wrapper/CMU (needs owner DT reg-size
+  change) or sensor streaming-state re-audit.**
 - **0138 named-VALUE A/B - NEGATIVE (2026-12-14, boot 53,
   run 99): static vendor/mainline `0x19` overwrites the
   computed `0x31` in ALL FIVE live settle cells, CSID4
