@@ -1,0 +1,58 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0171] media: camss: csid-gen3 write vendor camif_frame_cfg 0x528 = 0x0
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0170 (run 131) closed the named RDI_CFG1 axis (0x8580/0x17000/
+0x9000 all A/B'd, d86b9ef/9be48f7). cam_ife_csid780.h :663
+names camif_frame_cfg_addr = 0x528 (+0x100*rdi) - the LAST
+untouched NAMED per-RDI write cell in the :651-:683 table.
+The offline techpack ver2/ver4 drivers NEVER write this cell
+(grep: only the .h tables reference it) and the 0159 reference
+stack logs `frame_cfg 0x0` in EVERY working session (:117/:155
+of the 0159 findings), so the reference value is the reset 0.
+0171 = explicit writel(0x0, 0x528 + 0x100*rdi) at configure
+with readback (expect 0x00000000): it completes the named
+per-RDI map, and forces the CAMIF frame-config latch to a
+known state before RDI_CFG0 EN (weak hypothesis - 0 is the
+reset value - but it is the last named cell standing before
+the CSIPHY window).
+
+Gate: ov64b control +11/201098240 B must stay; reargate md5
+21a7d226-pattern.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -146,3 +146,13 @@
+ #define CSID_RDI_CFG1_PACKED_CROPEN		0x9000u
+ 
++/* 0171: cam_ife_csid780.h :663 names
++ * camif_frame_cfg_addr = 0x528 (+0x100*rdi), the
++ * last untouched NAMED per-RDI write cell; ver2/ver4
++ * never write it (table-only grep) and 0159 logs
++ * `frame_cfg 0x0` in every working session -> write
++ * the reference 0 explicitly before RDI_CFG0 EN.
++ */
++#define CSID_RDI_CAMIF_FRAME_CFG(rdi)		(0x528 + 0x100 * (rdi))
++#define  CAMIF_FRAME_CFG_REFSTACK		0x0u
++
+ /* 0168: offline techpack cam_ife_csid780.h :655 names
+@@ -348,7 +358,16 @@
+ 	writel(EPOCH_CFG_REFSTACK, csid->base + CSID_RDI_EPOCH_IRQ_CFG(port));
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0166 epoch-irq-cfg(0x52C): read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_EPOCH_IRQ_CFG(port)));
++	/* 0171: last named per-RDI write cell -
++	 * camif_frame_cfg 0x528 = 0159 reference 0x0.
++	 */
++	writel(CAMIF_FRAME_CFG_REFSTACK,
++	       csid->base + CSID_RDI_CAMIF_FRAME_CFG(port));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0171 camif-frame-cfg(0x528): read 0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_RDI_CAMIF_FRAME_CFG(port)));
+ 	/* 0167 read-only vendor debug cells (offline
+ 	 * techpack cam_ife_csid780.h :651-:663 per-RDI
