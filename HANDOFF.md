@@ -3457,6 +3457,37 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0122 OBSERVATIONAL - POSITIVE as instrumentation
+  (2026-12-14, boot 38, run 85): first live readbacks INSIDE
+  the executed front enable file + NEW source-named anomaly
+  (`evidence/probes/20261214-0122-run85-2ph-readbacks-
+  findings.md`, raw `aff17dda`, gate `0584d47a` - 4th
+  byte-identical rear C5). Boot 38 fresh (`up 0 min` +
+  fresh RTC 08:53:48), cold boot clean, ko gate FIRST.
+  CSIPHY4 `0122 2ph` at the stream window start: ALL FOUR
+  GLOBALS read ZERO right after their own writes
+  (`reset=0x0 pwr=0x0 tinit=0x0 twake=0x0` vs written
+  T_INIT=1/T_WAKEUP=1/PWR_CFG=0x1F (lane_mask 0xF),
+  GLBL_RESET=0 expected); per-lane (data pos 0,1,2,3 +
+  CLK=1): lanes0-2 `cfg2=0x10 cfg3=0x31` LATCH, **lane3
+  (0x0C4/0x0C8) reads 0x0**, clock-lane write lands on
+  lane1 again, and the whole `INTERRUPT_MASKn/CLEARn`
+  bank (0x1ac+/0x1cc+) reads 0x0 despite `writel(0x3f)`;
+  `HW Version = 0x00`. Streaming signature UNCHANGED
+  (read-only): `cfg0=0x00532103`/`en_vc=0x1`/`rx=0`/`+1`/
+  0 B. Hypotheses for 0123 to discriminate (not facts):
+  (a) self-clearing/write-strobe regs (partial pattern
+  argues against a uniform rule); (b) unclocked CSIPHY4
+  sub-bank at lanes_enable (consistent with HW Version
+  0x00); (c) posted-write ordering - 2ph file has NO
+  readl-after-writel ladder (the 3ph 0048 sites do).
+  **Proposed 0123: 0048-style per-write `readl` ladder
+  inside the 2ph `csiphy_lanes_enable` (observational) -
+  if lane3/globals latch with the ladder, class (c);
+  else (a)/(b) remain.** Live kos: qcom-camss `514d4bfe`,
+  imx615 `7e9c998c`, ov64b `e82325d0`; revert chain
+  0121 `8e1bec8b`/0120 `54250b8e`/0119 `12647141`/
+  0118 `08c1b5c7` + imx615 chain.**
 - **0122 BUILT+STAGED 2026-12-14: first instrumentation INSIDE
   the EXECUTED front enable file `camss-csiphy-2ph-1-0.c`
   (0121 binding correction) - read-only `0122 2ph` dev_info
