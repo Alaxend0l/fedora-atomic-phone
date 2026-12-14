@@ -1,0 +1,33 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0126] media: camss: csiphy-2ph-1-0 write lane3 CFG2/CFG3 at 0x0C04/0x0C08 (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 874d95c55..66edb70d7 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -193,6 +193,22 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 			 "CSIPHY%d 0124 post-INT_CLEAR(lane%d): 0x%x\n",
+ 			 csiphy->id, l, rd);
+ 	}
++
++	/* 0126 named-cell A/B (0124 RAZ/WI lane3 at 0x0C4/0x0C8
++	 * + 0125 PREP family-B stride 0x400): write lane3's
++	 * CFG2/CFG3-class cells at the techpack 2.3.0 offsets
++	 * 0x0C04 (0x0C00 base + 0x04) and 0x0C08 (+0x08,
++	 * CSIPHY_SETTLE_CNT_LOWER_BYTE class) with the SAME
++	 * values the fork loop uses (0x10 / settle_cnt); the
++	 * single new variable is the correct stride.
++	 */
++	writel_relaxed(0x10, csiphy->base + 0x0C04);
++	writel_relaxed(settle_cnt, csiphy->base + 0x0C08);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0126 LN3(0x0C04/0x0C08): wrote 0x10/0x%x read 0x%x/0x%x\n",
++		 csiphy->id, settle_cnt,
++		 readl_relaxed(csiphy->base + 0x0C04),
++		 readl_relaxed(csiphy->base + 0x0C08));
+ 	/* 0122 observational (read-only): name the live 2-phase
+ 	 * enable cells CSIPHY4 ACTUALLY writes - 0121 proved the
+ 	 * SM8650 res table binds CSIPHY4 to csiphy_ops_2ph_1_0,
