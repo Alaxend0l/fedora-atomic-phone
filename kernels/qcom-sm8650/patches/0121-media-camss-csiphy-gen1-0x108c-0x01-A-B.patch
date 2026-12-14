@@ -1,0 +1,40 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0121] media: camss: csiphy-3ph-1-0 gen1 enable 0x108C 0x00 -> 0x01 on the executed branch + gen1 cell readbacks
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+index 6b77f4686..eab56b65c 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -2271,6 +2271,29 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x10B0));
+ 
+ 		csiphy_gen1_config_lanes(csiphy, cfg, settle_cnt);
++		/* 0121 A/B: the 0119 named cell on the EXECUTED path - the
++		 * gen1 else-branch is what CSIPHY4 runs (0120 run 83: no
++		 * gen2 dev_info for CSIPHY4); techpack 2.3.0
++		 * csiphy_common_reg_2_3_0 writes 0x108C = 0x01 (mask
++		 * 0x01) during power-up. Single cell on the live branch.
++		 */
++		writel_relaxed(0x01, csiphy->base + regs->offset + 0x8c);
++		/* 0121 observational (read-only): name live gen1 enable cells
++		 * gen1 enable cells after csiphy_gen1_config_lanes -
++		 * ctrl4 (0x1010)/ctrl5 (0x1014)/ctrl6/ctrl7/0x108C
++		 * readbacks - the still-missing half of the 0118 0x1014
++		 * candidate (techpack 0xd5 for assign 0x3210).
++		 */
++		dev_info(csiphy->camss->dev,
++			 "CSIPHY%d 0121 gen1 cells: ctrl0=0x%x ctrl4=0x%x"
++			 " ctrl5=0x%x ctrl6=0x%x ctrl7=0x%x c8c=0x%x\n",
++			 csiphy->id,
++			 readl_relaxed(csiphy->base + regs->offset + 0x000),
++			 readl_relaxed(csiphy->base + regs->offset + 0x010),
++			 readl_relaxed(csiphy->base + regs->offset + 0x014),
++			 readl_relaxed(csiphy->base + regs->offset + 0x018),
++			 readl_relaxed(csiphy->base + regs->offset + 0x01c),
++			 readl_relaxed(csiphy->base + regs->offset + 0x08c));
+ 	}
+ 
+ 	/* IRQ_MASK registers - disable all interrupts */
