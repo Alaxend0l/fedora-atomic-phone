@@ -3457,6 +3457,39 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0122 BUILT+STAGED 2026-12-14: first instrumentation INSIDE
+  the EXECUTED front enable file `camss-csiphy-2ph-1-0.c`
+  (0121 binding correction) - read-only `0122 2ph` dev_info
+  of globals `GLBL_RESET(0x140)/GLBL_PWR_CFG(0x144)/
+  T_INIT_CFG0(0x1EC)/T_WAKEUP_CFG0(0x1F4)` + per-lane
+  `LNn_CFG2/CFG3/INTERRUPT_MASKn/CLEARn` after
+  `csiphy_lanes_enable`'s write loop; no register writes
+  change. `#include "camss.h"` added (build `1797234623`
+  exit 2 - the 2ph file lacked the complete `struct camss`
+  the 3ph file gets; compile-only fix).** Patch `b344751`
+  md5 `8edb1882`, series `a4e5e6b5` 74 entries; hunk
+  diff-generated on the 73-patch replayed volume tree
+  (parent `452793b49` = 0121, blob `9d67e7fa6..ff58c703d`,
+  diff md5 `7111724a`, reverse apply-check OK). Build
+  `1797234705` exit 0, `applied: 0122` line **74/74**,
+  dev_info @144; volume `qcom-camss.ko
+  514d4bfe49f2a548ec70ec60a3ef3ba3`, `imx615 7e9c998c`
+  identical. Hop-verified staging; on-disk `qcom-camss
+  514d4bfe`, NEW revert `qcom-camss-0121-live.ko 8e1bec8b`
+  + 0120 `54250b8e` + 0119 `12647141` + 0118 `08c1b5c7`;
+  `ov64b e82325d0` unchanged. Pre-build volume `reset
+  --hard 9359fc74 + clean -fdq` as pinned. **OWNER REBOOT
+  PENDING -> boot 38 run 85: verify disk `qcom-camss
+  514d4bfe` + `imx615 7e9c998c` + `up 0 min`, re-scp tmpfs
+  helpers, cold-boot `-110` check, ko gate FIRST, rear gate
+  C5 FIRST, then `0113-stream-3280-row-cells.sh` +
+  `journalctl | grep '0122'` SEPARATELY (script filter
+  lacks the tag). Readout: `CSIPHY4 0122 2ph: reset= pwr=
+  tinit= twake=` + `CSIPHY4 0122 laneN: cfg2= cfg3= mask=
+  clear=` (lanes 0..3 + clk=4) - the live 2-phase values
+  the 0118 techpack re-map must target; expect CSIPHY0/1/2
+  silent (3ph file, no 0122 hunks). Streaming should equal
+  the `+1`/0 B baseline (read-only).**
 - **0121 CLOSED VOID-front #2 (2026-12-14, boot 37, run 84):
   the DEEPER correction - SM8650 `csiphy_res_sm8650` binds
   **CSIPHY4 to `csiphy_ops_2ph_1_0`** (`camss-csiphy-2ph-
