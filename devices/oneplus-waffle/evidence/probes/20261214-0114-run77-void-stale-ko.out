@@ -1,0 +1,39 @@
+/home/phone/0113-stream-3280-row-cells.sh: line 83: other: command not found
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=1
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=2
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-14 02:08:41..2026-12-14 02:08:41
+raw 0 bytes
+== journal (CSID4 configure-rx cphy/assign + 2ph hw_version + imx615 streamed) ==
+/home/phone/0113-stream-3280-row-cells.sh: line 83: other: command not found
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=2
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=3
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-14 02:09:20..2026-12-14 02:09:20
+raw 0 bytes
+== journal (CSID4 configure-rx cphy/assign + 2ph hw_version + imx615 streamed) ==
+/home/phone/0113-stream-3280-row-cells.sh: line 83: other: command not found
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=3
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=4
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-14 02:14:58..2026-12-14 02:14:58
+raw 0 bytes
+== journal (CSID4 configure-rx cphy/assign + 2ph hw_version + imx615 streamed) ==

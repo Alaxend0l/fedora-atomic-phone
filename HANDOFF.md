@@ -3119,7 +3119,9 @@ snapshot + reboot.**
   file md5 `a12ecb5e` both sides, series `aca1c008` 67
   entries both sides). 67-patch build `1797194658`
   (`applied: 0114` log line 67 of 67, waffle-wait exit 0):
-  live `imx615.ko 78b43bd3 -> d3ae74fa` (prior live saved
+  live `imx615.ko 78b43bd3 -> d3ae74fa` (VOIDED later:
+  `d3ae74fa` proved to be stale run47b-era bytes, see the
+  run-77 VOID entry below; prior live saved
   `/home/phone/imx615-0113-live.ko 78b43bd3`, reversible);
   on-disk `qcom-camss 08c1b5c7` UNTOUCHED (build's
   `4441000a` NOT staged - same single-variable precedent as
@@ -3150,6 +3152,46 @@ snapshot + reboot.**
   reset; (c) the build container's `/tmp` is NOT the
   host's - mount an output dir (`-v /tmp/0114-out:/out:z`)
   to retrieve the generated diff.**
+- **0114 run 77 VOID (2026-12-14, boot 30): the staged ko
+  was STALE BYTES, not the 0114 build
+  (`evidence/probes/20261214-0114-run77-void-stale-ko-
+  findings.md`).** Boot-30 checks passed (fresh RTC 02:03:41,
+  disk ko md5 `d3ae74fa`, `id 0x0615 fab 0xb4`, cold boot
+  no `-110`, rear gate exact C5 `+11`/201098240 B
+  `20261214-0114-run77-reargate.out bb29c6ec`) but all 3
+  stream attempts died `VIDIOC STREAMON returned -1
+  (Broken pipe)` BEFORE `configure-rx`
+  (`20261214-0114-run77-void-stale-ko.out 44caded1`):
+  `media-ctl --get-format '"imx615 3-0010":0'` showed the
+  PRE-0113 mode-1 geometry (`SRGGB10_1X10/3264x1856`,
+  `crop:(16,608)/6528x3712`) - impossible in the 67-patch
+  source (modes 3264x2448 + 3280x1856). Forensics: phone
+  `d3ae74fa` == the phone's ancient `imx615.ko.bak-run47b`;
+  `d3ae74fa` exists nowhere else - the real 67-patch
+  artifact is volume `/work/out-waffle-full/drivers/media/
+  i2c/imx615.ko ce63d867` (build `1797194658`, `applied:
+  0114` line 67/67, waffle-wait exit 0, source hunks
+  verified `imx615.c:510 { 0x0114, 0x01 }` / :416 2448-row
+  `0x03` kept / :610 `.width=3280`). **New pitfall: the
+  pinned 'disk ko md5 + initstate live' freshness rule is
+  SELF-CONFIRMING - it compares against the md5 staging
+  itself recorded; cross-check the build VOLUME artifact
+  md5 (`/work/out-waffle-full/...`) at staging time.**
+  0113 run 76 NEGATIVE stands (host `imx615-0113.ko
+  78b43bd3` matches the 14:34->14:39 build window).
+  Remediation: `ce63d867` fetched hop-verified (volume ->
+  mini-vm -> host `/tmp/opencode/imx615-0114.ko` -> phone),
+  on-disk `imx615.ko` now `ce63d867`, phantom kept
+  `/home/phone/imx615-0114-void.ko d3ae74fa`, revert point
+  `imx615-0113-live.ko 78b43bd3` untouched, `qcom-camss
+  08c1b5c7` + `ov64b e82325d0` unchanged. **OWNER REBOOT
+  PENDING -> boot 31 run 78: verify disk ko md5
+  `ce63d86735f1500ce76795b3f9a91f76`, re-scp
+  `/tmp/ov64b-recover.sh` (tmpfs), rear gate C5 FIRST,
+  then `0113-stream-3280-row-cells.sh` (`d59dfe8a`);
+  readout MUST first show sensor `--get-format 3280x1856`
+  (proves the 0113 width cell loaded), then CSID4
+  `cfg0`/`en_vc`/`rx` + raw vs the `+1`/0 B signature.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
