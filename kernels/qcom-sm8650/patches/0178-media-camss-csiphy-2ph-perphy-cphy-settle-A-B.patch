@@ -1,0 +1,47 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0178] media: camss: csiphy-2ph per-PHY vendor CPHY settle counts
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0136-0138 closed the settle dimension for the FRONT CSIPHY4
+with the fork-computed 0x31 and the techpack-table 0x19;
+0177 (0550953) exhausted the named CSID map on the healed
+stack. The 0159 per-lens rear table :133-:137 logs DIFFERENT
+C-PHY settle times per physical PHY (lyt808 PHY1 12600000000
+ps, imx581 PHY2 4800000000 ps, ov64b PHY0 7200000000 ps) -
+the fork's T_hs_settle formula (62.5 ns) never produces these
+rear-specific words. Under the 0112-forced 400 MHz timer
+(period 2500 ps) the fork formula settle = ps/2500 - 1 gives
+PHY0 1, PHY1 4, PHY2 0; C-PHY T_C_SETTLE ceil semantics
+(techpack CSIPHY_SETTLE_CNT_UPPER_CEILING) give PHY0 3,
+PHY1 6, PHY2 2. 0178 = write the ceil-derived per-PHY settle
+count to the live settle cells (0x0E08 + lane offsets, the
+0136-0137 paths) keyed on csiphy->id; front CSIPHY4 keeps
+the computed 0x31. One logical variable (the settle value
+source). Readback via the 0136 label expect 0x03/0x06/0x02
+per PHY and 0x31 on CSIPHY4.
+
+Gate: ov64b control +11/201098240 B (PHY0 word 0x02 must not
+regress the PASSing link); lyt808/imx581 expected to move off
++1/0 B if the C-PHY settle window is what their CSIDs wait on.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -120,5 +120,14 @@
+ 	u32 rd;
+
+-	settle_cnt = csiphy_settle_cnt_calc(link_freq, csiphy->timer_clk_rate);
++	/* 0178: 0159 per-lens rear table :133-:137 logs a
++	 * DIFFERENT C-PHY settle time per physical PHY
++	 * (lyt808 PHY1 12600000000 ps, imx581 PHY2
++	 * 4800000000, ov64b PHY0 7200000000); under the
++	 * 0112 400 MHz timer (2500 ps period) C-PHY
++	 * T_C_SETTLE ceil semantics ceil(ps/2500):
++	 * PHY0 3, PHY1 6, PHY2 2.
++	 * Front CSIPHY4 keeps the fork-computed value.
++	 */
++	settle_cnt = csiphy->id == 1 ? 6 : csiphy->id == 2 ? 2 : csiphy->id == 0 ? 3 : settle_cnt;
+
+ 	/* 0123 observational: readl_relaxed after EVERY

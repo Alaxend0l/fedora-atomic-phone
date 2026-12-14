@@ -121,3 +121,4 @@
 0175-media-camss-csid-gen3-epoch-revert-0x2e7-control-heal-A-B.patch
 0176-media-camss-csid-gen3-revert-cfg0-en-fork-bit31-heal-A-B.patch
 0177-media-camss-csid-gen3-perlens-epoch-csid-id-retest-A-B.patch
+0178-media-camss-csiphy-2ph-perphy-cphy-settle-A-B.patch
