@@ -3331,6 +3331,31 @@ snapshot + reboot.**
   `0113-stream-3280-row-cells.sh` (`d59dfe8a`); readout =
   CSID4 `cfg0`/`en_vc`/`rx` + raw vs the `+1`/0 B
   signature.**
+- **0116 CLOSED NEGATIVE (2026-12-14, boot 33, run 80):
+  mode-row `0x3f14 0x01 -> 0x00` (decoded vendor write)
+  keeps the identical signature
+  (`evidence/probes/20261214-0116-run80-0x3f14-0x00-
+  findings.md`, raw `ed81564f`, gate `0584d47a`).** Boot-33
+  fresh (RTC 07:36:34, up 0 min), disk ko `73af1bca`
+  verified, cold boot clean - bus numbers RETURNED to
+  `imx615 3-0010`/`ov64b 6-0010` after boot 32's
+  7-0010/5-0010 (re-confirming racy enumeration);
+  ko-authenticity gate FIRST via script-file pattern
+  (inline `sh -c` attempt died `Pad '"$SEN":0' not found`
+  - nested-quote pitfall re-pinned): `3280x1856` +
+  `crop:(0,608)/6560x3712`; rear gate exact C5 `+11`/
+  201098240 B (byte-identical to the run-78 gate file);
+  readout full 15 s window `07:38:56..07:39:11`,
+  `configure-rx cfg0=0x00532103 assign=0x3210`,
+  `en_vc=0x1`/`rx=0x00000000`, `+1`/0 B. ADR 0005:
+  `0x3F14` joins the closed 0110-named set; **ONE
+  decode-named cell remains queued: `0x3F80/81
+  0384-vs-00A0`** (then the 0110-decode axis is fully
+  mined). Live kos: imx615 `73af1bca`, qcom-camss
+  `08c1b5c7`, ov64b `e82325d0`; revert
+  `imx615-0115-live.ko eceb6d44`, `imx615-0114-live.ko
+  ce63d867`, `imx615-0113-live.ko 78b43bd3`, phantom
+  `d3ae74fa`.
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
