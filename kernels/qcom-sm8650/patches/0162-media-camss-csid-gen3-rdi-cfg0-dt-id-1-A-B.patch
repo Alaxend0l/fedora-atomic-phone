@@ -1,0 +1,30 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0162] media: camss: csid-gen3 force RDI_CFG0 DT_ID=1 (bits 28:27) on the 0160+0161 base
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -193,8 +193,20 @@
+ 	 * DT    : 21:16
+ 	 *
+ 	 * CID   : VC 3:0 << 2 | DT_ID 1:0
+ 	 */
+ 	u8 dt_id = port & 0x03;
++	/* 0162 named-cell A/B (0160+0161 closed bits[11:8]
++	 * as NEG, run 117): re-decode of the 0159 vendor
++	 * per-lens table shows the RDI_CFG0_DT_ID field
++	 * bits[28:27]: imx581 logs RDI_1 cfg0=0x8342240
++	 * and ov64b tele 0x9ab2240 -> DT_ID = 1 (RDI1),
++	 * while lyt808/imx615 log 0x2b2240 -> DT_ID = 0.
++	 * The fork always writes dt_id = port & 0x03 = 0
++	 * (:196); force ONE cell to 1 on the 0160+0161
++	 * base -> readback must show configure
++	 * 0x082b2240 / stream 0x882b2240 (BIT(27)).
++	 */
++	dt_id = 1;
+ 
+ 	val = RDI_CFG0_TIMESTAMP_EN;
+ 	/* 0160 named-cell A/B (0159 OBS POSITIVE reference
