@@ -3457,6 +3457,39 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0133 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
+  49, run 95): POSITIVE as instrumentation, NEGATIVE for
+  streaming - `0x1084/0x108C CLOSED`; next 0134 =
+  `0x0E94/0x0EA0/0x0E90/0x0E98` 2ph combo block
+  (`evidence/probes/20261214-0133-run95-common-cells-findings.md`,
+  raw `55d1d060`, gate `0584d47a` - back ON the known-good
+  streak). Boot 49 fresh (`up 0 min` + RTC 11:24:10), cold
+  boot clean. `CSIPHY4 0133 COMMON(0x108C): wrote 0x01
+  read 0x1` = **0x108C LATCHES at a source-named common
+  offset - 6th validated cell family**, the 0125 PREP
+  re-map model keeps predicting correctly.
+  `COMMON(0x1084): wrote 0x00 read 0x0` =
+  **inconclusive-by-construction** (written value == HW
+  default, cannot distinguish latch from RAZ/WI) - pinned.
+  Signature UNCHANGED: csid4 `+1`/0 B, `en_vc=0x1`/`rx=0`,
+  `rx-mask=0x01bfb800` (0131 stays). **The 0132 series
+  removal is CONFIRMED as the crash fix: the front 0113
+  stream completed normally (no hard reset), live ko back
+  in a safe state**; rear control held `+11`/201098240 B.
+  Cumulative LATCH map: 0x1000 enter/exit (0128), 0x1014
+  (0125), 0x0C04/0x0C08 (0126), 0x1018/0x101C (0127),
+  0x102c..0x1054+0x1058 (0130), 0x108C (0133);
+  inconclusive: 0x1084; RAZ/WI: 0x140/0x144/0x1EC/0x1F4/
+  0x0C4/0x0C8/0x1ac+/0x1cc+; crash-class: wrapper-at-id4
+  0x10 (0132, outside reg size 0xC). Next 0134 =
+  `csiphy_2ph_v2_3_0_reg[]` :60+ `0x0E94=0x00 0x0EA0=
+  0x00 0x0E90=0x0F 0x0E98=0x08` (+ the second
+  `0x0E94=0x07` delay-0xD1 row - decide at PREP whether
+  to model the usleep), then family-A `0x0094/0x00A0/
+  0x0090/0x0098`; 0131b `0xA4=0xFFFFFFF` refinement
+  stays recorded. Live kos: qcom-camss `75b49059`,
+  imx615 `7e9c998c`, ov64b `e82325d0`; revert
+  `qcom-camss-0132-live 0f34f106` + chain.**
 - **0133 BUILT+STAGED 2026-12-14: PHY never-written cell
   A/B #1 (top of the re-ranked list after 0130 EXHAUSTED
   the source-named executed-path cells and 0132 CRASHED

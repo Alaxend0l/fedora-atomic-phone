@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+/home/phone/0113-stream-3280-row-cells.sh: line 83: other: command not found
+V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
+BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=1
+AFTER:  csid0=11 csid1=1 csid2=1 csid3=0 csid4=2
+DELTA csid0 = 0
+DELTA csid1 = 0
+DELTA csid2 = 0
+DELTA csid3 = 0
+DELTA csid4 = 1
+STREAM window 2026-12-14 11:25:28..2026-12-14 11:25:43
+raw 0 bytes
+== journal (CSID4 configure-rx cphy/assign + 2ph hw_version + imx615 streamed) ==
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-pm irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-1 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-regulators irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-2 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0112 timer: forced timer_clk_rate=400000000 (6.1 clk_summary cam_cc_csi4phytimer_clk 400 MHz)
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0112 timer: forced timer_clk_rate=400000000 (6.1 clk_summary cam_cc_csi4phytimer_clk 400 MHz)
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-clk-rates irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-3 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-clks irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-4 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 power-irq irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-5 csiphy_set_power_legacy irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY HW Version = 0x00
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSID4 0131 RX_IRQ_MASK(0xA0): wrote 0x01bfb800 read 0x1bfb800
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSID4 reset: rst-cfg=0x00000011 rst-cmd=0x00000000 top-mask=0x00002001
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSID4 ISR: top=0x00000001 rx=0x00000000 buf_done=0x00000000 en_vc=0x1
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSID4 isr rdi0-status: 0x00000000
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSID4 configure-rx: cfg0=0x00532103 cfg1=0x00000001 cphy=0 lanes=4 assign=0x3210 phy=4
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSID4 stream=1 rdi0 cfg0=0x802b2140 rx-mask=0x01bfb800 buf-mask=0x00000002 rdi-ctrl=0x00000001 top-mask=0x00002001
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 pre-enable irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-10 csiphy_stream_on_legacy irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 pre-enable2 irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 site-11 csiphy_stream_on_legacy irq-status0: b0=0xff
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0128 RESET_ENTER(0x1000): wrote 0x01 read 0x1
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0124 post-T_INIT(0x1EC): 0x0
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0124 post-T_WAKEUP(0x1F4): 0x0
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0124 post-PWR_CFG(0x144): wrote 0x1f read 0x0
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0125 LANE_ENABLE(0x1014): wrote 0xd5 read 0xd5
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0133 COMMON(0x1084): wrote 0x00 read 0x0
+Dec 14 11:25:28 waffle kernel: qcom-camss acb6000.isp: CSIPHY4 0133 COMMON(0x108C): wrote 0x01 read 0x1
