@@ -3457,6 +3457,62 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0133 BUILT+STAGED 2026-12-14: PHY never-written cell
+  A/B #1 (top of the re-ranked list after 0130 EXHAUSTED
+  the source-named executed-path cells and 0132 CRASHED
+  the CSID-wrapper extrapolation) - techpack 2.3.0
+  `csiphy_common_reg_2_3_0[]`
+  (`include/cam_csiphy_2_3_0_hwreg.h:29-30`) column-1
+  D-PHY `0x1084 = 0x00` + `0x108C = 0x01` written in
+  `csiphy_lanes_enable` AFTER the 0125 `LANE_ENABLE`
+  (techpack order `cam_csiphy_core.c:2812-2833`:
+  `enable_hw`/lane-selection -> common regs ->
+  `config_dev`; `__csiphy_prgm_common_data:394-435`
+  `CSIPHY_DEFAULT_PARAMS` :415 writes `reg_data` as-is on
+  enable), inline `0133 COMMON(0x1084/0x108C):` readbacks
+  (`kernels/qcom-sm8650/patches/
+  0133-media-camss-csiphy-2ph-0x1084-0x108c-common-A-B.patch`,
+  commit `ee8cdf6`, md5 `401af27ac8d8e289a5c67127aefbca08`).
+  **Series hygiene: 0132 REMOVED from `series`** (its
+  CSID4 `IO_PATH_CFG0`-at-`0x10` bus-abort would
+  hard-crash every front stream of every future build;
+  the patch FILE stays tracked as pinned evidence, same
+  convention as 0119) - series `eee1906c12f1e87a259cfc34d1fe4afb`
+  = **83 entries** (82 pre-0132 + 0133), md5-verified
+  both sides; forward `git apply --check` APPLY-OK on the
+  0132-free 0131 tip `5b73ffc15`; build `1797243709`
+  exit 0, `applied: 0133` line 83/83 and **NO
+  `applied: 0132` line** (removal confirmed in the
+  build log), volume ko `qcom-camss.ko
+  75b4905991cba2b12e38fa6f9a37f5c3` hop-verified
+  workstation -> `/home/phone/qcom-camss-0133.ko` ->
+  installed path, all `75b49059`; imx615 `7e9c998c`/
+  ov64b `e82325d0` UNTOUCHED.** Offsets source-named -
+  no id-scaled extrapolation (0132 pitfall respected);
+  2ph file front-executed only (0121), rear C5 gate =
+  control. Replay note pinned: the first hunk-generation
+  replay ran on the un-rsynced 0132-tip mirror
+  (`REPLAYED 83`, tip `62e56efc6`) - 0133 hunks touch
+  only `camss-csiphy-2ph-1-0.c` (which 0132 does not),
+  so the diff is content-identical to the 0131-tip base,
+  verified by APPLY-OK on the 0132-free tip. Revert:
+  `qcom-camss-0132-live.ko 0f34f1065ef48fddf5991cfda9cc3955`
+  (backup pre-install) + chain 0131 `6e54adc9`/0130
+  `83973fa4`/0128 `a4fe9798`/0127 `2eb31de2`/0126
+  `5147b6e5`/0125 `067d4bed`/0124 `c9ab2714`/0123
+  `eff1b677`/0122 `514d4bfe`/0121 `8e1bec8b`/0120
+  `54250b8e`/0119 `12647141`/0118 `08c1b5c7` + imx615
+  chain. **Owner reboot pending -> boot 49 run 95:
+  verify `up 0 min` + RTC + disk ko `75b49059`; ko gate
+  `--get-format 3280x1856`; rear gate (control: must stay
+  +11/201098240 B); 0113 stream + journal grep `0133`.
+  Verdict: `0133 COMMON(0x1084): wrote 0x00 read 0x0` =
+  RAZ/WI or `read 0x0` default-latch check; `read 0x1`
+  on 0x108C = cell latches; csid4 `+N>1`/raw `>0` =
+  FIRST POSITIVE fix; `+1`/0 B = 0x1084/0x108C CLOSED ->
+  0134 = `0x0E94/0x0EA0/0x0E90/0x0E98` 2ph combo block
+  (`csiphy_2ph_v2_3_0_reg[]` :60+) or family-A
+  `0x0094/0x00A0/0x0090/0x0098`.**
 - **0132 named-cell A/B - HARD CRASH, hypothesis
   UNTESTABLE (2026-12-14, boot 47, run 94): the first
   in-loop kernel hard reset of the A/B series -
