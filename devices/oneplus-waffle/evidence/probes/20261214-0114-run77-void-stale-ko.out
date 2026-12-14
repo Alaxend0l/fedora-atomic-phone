@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 /home/phone/0113-stream-3280-row-cells.sh: line 83: other: command not found
 V0=/dev/video2 SEN=imx615 3-0010 kernel=7.4.0-rc3-fap-waffle+
 BEFORE: csid0=11 csid1=1 csid2=1 csid3=0 csid4=1

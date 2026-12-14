@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Probe 0114 run 77 (2026-12-14, boot 30): VOID - staged ko was stale bytes, not the 0114 build
 
 == Scope ==================================================
@@ -26,7 +27,7 @@ per the tmpfs pitfall.
 
 == Rear gate (before front A/B) ===========================
 `rear-verify-sfmt.sh` (`20261214-0114-run77-reargate.out`
-md5 `bb29c6ec`): ov64b 6-0010 csid0 irq 0 -> 11 (delta 11),
+md5 `523e597f`): ov64b 6-0010 csid0 irq 0 -> 11 (delta 11),
 raw 201098240 bytes - exact C5. (The gate also probes the
 front: `imx615 3-0010: csid4 irq 0 -> 1, raw 0 bytes` at
 02:08:16 - the pre-existing front signature.)
@@ -34,7 +35,7 @@ front: `imx615 3-0010: csid4 irq 0 -> 1, raw 0 bytes` at
 == Run 77 attempts ========================================
 `0113-stream-3280-row-cells.sh` run 3x (02:08:41,
 02:09:20, 02:14:58;
-`20261214-0114-run77-void-stale-ko.out` md5 `44caded1`):
+`20261214-0114-run77-void-stale-ko.out` md5 `226dffa6`):
 all three `VIDIOC STREAMON returned -1 (Broken pipe)`
 (-EPIPE), csid4 delta +1, raw 0 bytes, degenerate window
 `HH:MM:SS..HH:MM:SS` (fails before the first frame).

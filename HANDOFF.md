@@ -3158,10 +3158,10 @@ snapshot + reboot.**
   findings.md`).** Boot-30 checks passed (fresh RTC 02:03:41,
   disk ko md5 `d3ae74fa`, `id 0x0615 fab 0xb4`, cold boot
   no `-110`, rear gate exact C5 `+11`/201098240 B
-  `20261214-0114-run77-reargate.out bb29c6ec`) but all 3
+  `20261214-0114-run77-reargate.out 523e597f`) but all 3
   stream attempts died `VIDIOC STREAMON returned -1
   (Broken pipe)` BEFORE `configure-rx`
-  (`20261214-0114-run77-void-stale-ko.out 44caded1`):
+  (`20261214-0114-run77-void-stale-ko.out 226dffa6`):
   `media-ctl --get-format '"imx615 3-0010":0'` showed the
   PRE-0113 mode-1 geometry (`SRGGB10_1X10/3264x1856`,
   `crop:(16,608)/6528x3712`) - impossible in the 67-patch
@@ -3192,6 +3192,32 @@ snapshot + reboot.**
   readout MUST first show sensor `--get-format 3280x1856`
   (proves the 0113 width cell loaded), then CSID4
   `cfg0`/`en_vc`/`rx` + raw vs the `+1`/0 B signature.**
+- **0114 CLOSED NEGATIVE (2026-12-14, boot 31, run 78):
+  mode-row `0x0114 0x03 -> 0x01` (decoded vendor
+  clock-lane byte) leaves the identical signature
+  (`evidence/probes/20261214-0114-run78-clock-lane-0x0114-
+  findings.md`, raw `3eab8d29`, gate `0584d47a`).** Boot-31
+  verification fresh (RTC 07:08:53, disk ko `ce63d867`
+  == the build-volume artifact, cold boot no `-110`);
+  NEW ko-authenticity gate FIRST: sensor ACTIVE
+  `3280x1856 crop:(0,608)/6560x3712` proves the
+  0113 width + `0x034d` cells loaded (the boot-30
+  phantom rejected 3280 with EINVAL); rear gate exact C5
+  `+11`/201098240 B (its front probe's `STREAMON -1` is
+  the pre-existing gate 2448-row format quirk, rear raw
+  exact); readout = full 15 s window
+  `07:11:06..07:11:21`, `configure-rx cfg0=0x00532103
+  assign=0x3210`, `en_vc=0x1`/`rx=0x00000000`,
+  `stream=1 rdi0 cfg0=0x802b2140`, `+1`/0 B. ADR 0005
+  stop rule holds: `0x0114` joins the closed 0110-named
+  set; queued cells `0x3246/47 89-vs-81`, `0x3F14
+  00-vs-01`, `0x3F80/81 0384-vs-00A0` remain. Host
+  `/tmp/opencode` was wiped by a workstation power loss
+  (ov64b-recover.sh rebuilt `da559ee7`, re-scped; run-77
+  .out files already committed). Live kos: imx615
+  `ce63d867`, qcom-camss `08c1b5c7`, ov64b `e82325d0`;
+  revert `imx615-0113-live.ko 78b43bd3`, phantom
+  `imx615-0114-void.ko d3ae74fa`.
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
