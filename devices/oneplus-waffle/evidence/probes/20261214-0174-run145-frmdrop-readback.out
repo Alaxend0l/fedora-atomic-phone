@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 20:32:53 waffle kernel: qcom-camss acb6000.isp: CSID0 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:33:07 waffle kernel: qcom-camss acb6000.isp: CSID0 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:33:09 waffle kernel: qcom-camss acb6000.isp: CSID1 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:33:24 waffle kernel: qcom-camss acb6000.isp: CSID1 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:33:25 waffle kernel: qcom-camss acb6000.isp: CSID2 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:33:40 waffle kernel: qcom-camss acb6000.isp: CSID2 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:33:50 waffle kernel: qcom-camss acb6000.isp: CSID0 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:34:05 waffle kernel: qcom-camss acb6000.isp: CSID0 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:34:06 waffle kernel: qcom-camss acb6000.isp: CSID1 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:34:21 waffle kernel: qcom-camss acb6000.isp: CSID1 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:34:23 waffle kernel: qcom-camss acb6000.isp: CSID2 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000
+Dec 14 20:34:38 waffle kernel: qcom-camss acb6000.isp: CSID2 0174 frm-drop(0x540/0x544): read 0x00000000/0x00000000

@@ -3480,6 +3480,24 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0174 A/B - INCONCLUSIVE (STACK-INHERITED CONTROL), NAMED CSID+CSIPHY WRITE
+  MAP COMPLETE (2026-12-14, run 145, boot 90, series 118, ko `ee30c4e9`/
+  `88ca0fa236db`): explicit `writel(0)` to the LAST never-written NAMED
+  per-RDI cells `frm_drop0/1 (0x540/0x544)` (cam_ife_csid780.h :673-:674)
+  read back `0x00000000/0x00000000` x2 on CSID0/1/2 (`5125f519`), but the
+  ov64b control shows +1/0 B (`b9919239`, 3 gates) because series 118
+  STILL CARRIES 0173's `0x6bf0000` epoch - the regression is INHERITED
+  from the stack, not caused by 0174's reset-value write. With this
+  readback every NAMED CSID+CSIPHY write cell (non-zero AND zero-valued)
+  is A/B'd = named map COMPLETE. 0175 = revert the epoch cell to
+  `EPOCH_CFG_REFSTACK` (0x2e7<<16) keeping 0174 live - the one-variable
+  control re-heal, expect ov64b +11/201098240 B restored; then re-rank
+  to owner-gated DT link-freq mirror (0111) / Waydroid host-AIDL (owner
+  Image). Patch pitfalls: hunk-2 old side must be CONTIGUOUS - re-anchor
+  AFTER the 0171 block (`@@ -383,10 +393,17`, first context = `/* 0171:`
+  comment, not the 0173 writel: off-by-one `patch failed :377`); new
+  budget counts closing `*/`+blank (4+10=14, `corrupt :43`).
+  `evidence/probes/20261214-0174-run145-frmdrop-findings.md`
 - **0173 A/B - CONTROL REGRESSION, PER-LENS epoch_cfg REJECTED (2026-12-14,
   run 141, boot 89, series 117, ko `f1e5198f`/`8f09ce9fc57d`): the 0159
   per-lens `epoch_cfg` rows (0x6bf/0x2e7/0x5db) written per CSID
