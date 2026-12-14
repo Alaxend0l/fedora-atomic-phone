@@ -3480,6 +3480,32 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0166 A/B - CONCLUSIVE NEG, EPOCH_IRQ_CFG axis CLOSED (2026-12-14,
+  run 124, boot 79, series 110, ko `4dd7a3c1`/`e598ee4e80aa`): FIRST
+  downstream-only named cell cracked from the offline techpack mirror
+  - CSID780 `epoch_irq_cfg_addr 0x52C+0x100*rdi` written
+  `0x2e70000` (0159 `epoch_cfg 0x2e7` << `epoch0_shift_val(16)` per
+  `cam_ife_csid_hw_ver2.c :4394`) at configure, readback
+  `0166 epoch-irq-cfg(0x52C): read 0x02e70000` on CSID0/1/2
+  (journal `0dff17a4`) - rear `+1`/0 B UNMOVED, `reargate.out` md5
+  `21a7d226` BYTE-IDENTICAL to 0163/0164 (5th zero-movement capture).
+  FALSE-ALARM regression pinned (boots 76-77, `2ec2acdb`): first two
+  0166 boots died on `ov64b reg 0x300b -110` at early probe ->
+  Broken-pipe STREAMON on ALL FOUR sensors with ZERO 0166 readbacks
+  (configure never ran); revert-A/B to 0165 ko fixed it, re-swap of
+  the SAME 0166 ko passed - transient i2c flakiness, NOT code.
+  Lesson: probe-stage -110 + all-sensor Broken-pipe can mimic a ko
+  regression; check readback count + revert-A/B + same-ko retest
+  before condemning. Patch-format trio re-pinned: new-budget
+  undercount (`corrupt patch :54`), tree SUBSAMPLE macros are the
+  0061-era `0x348/0x34C+0x100*rdi` 7-tab form (not pre-patch
+  `0x3094/0x200` 6-tab), sed dropping the leading context space
+  (`corrupt patch :36`). Next 0167 (same `cam_ife_csid780.h
+  :651-:663` table): READ-ONLY dump of `debug_halt_status 0x568` +
+  `debug_camif_1/0 0x538/0x53C` + `debug_clr_cmd 0x508` to NAME the
+  stuck CAMIF/RDI sub-stage; `camif_frame_cfg 0x528` remains the
+  last untouched named per-RDI write.
+  `evidence/probes/20261214-0166-run124-epoch-irq-cfg-findings.md`
 - **0165 A/B - CONCLUSIVE NEG, RDI_CFG1 crop axis CLOSED (2026-12-14,
   run 121, boot 75, series 109, ko `f3163b77`/`f10cb393475d`):
   RDI_CFG1(0x510) written to the upstream "Fix RDI streaming for CSID

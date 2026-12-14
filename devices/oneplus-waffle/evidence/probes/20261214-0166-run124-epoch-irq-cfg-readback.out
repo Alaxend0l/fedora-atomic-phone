@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 18:46:47 waffle kernel: qcom-camss acb6000.isp: CSID0 0166 epoch-irq-cfg(0x52C): read 0x02e70000
+Dec 14 18:46:51 waffle kernel: qcom-camss acb6000.isp: CSID0 0166 epoch-irq-cfg(0x52C): read 0x02e70000
+Dec 14 18:46:52 waffle kernel: qcom-camss acb6000.isp: CSID1 0166 epoch-irq-cfg(0x52C): read 0x02e70000
+Dec 14 18:47:07 waffle kernel: qcom-camss acb6000.isp: CSID1 0166 epoch-irq-cfg(0x52C): read 0x02e70000
+Dec 14 18:47:09 waffle kernel: qcom-camss acb6000.isp: CSID2 0166 epoch-irq-cfg(0x52C): read 0x02e70000
+Dec 14 18:47:24 waffle kernel: qcom-camss acb6000.isp: CSID2 0166 epoch-irq-cfg(0x52C): read 0x02e70000

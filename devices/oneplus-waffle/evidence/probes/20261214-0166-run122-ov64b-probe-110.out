@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 18:41:07 waffle kernel: ov64b 6-0010: Error reading reg 0x300b: -110
+Dec 14 18:41:07 waffle kernel: ov64b 6-0010: failed to find sensor: -110
+Dec 14 18:41:07 waffle kernel: ov64b 6-0010: probe with driver ov64b failed with error -110
+Dec 14 18:43:05 waffle kernel: ov64b 6-0010: OmniVision OV64B identified (id 0x6442)
+0
