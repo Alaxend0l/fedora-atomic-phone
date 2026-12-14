@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Nov 05 01:00:00 waffle kernel: Kernel command line: console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p imx615.dyndbg=+p i2c_qcom_geni.dyndbg=+p
+Nov 05 01:00:00 waffle kernel: simple-framebuffer d5100000.framebuffer: [drm] Registered 1 planes with drm panic
+Nov 05 01:00:00 waffle kernel: watchdog: NMI not fully supported
+Nov 05 01:00:00 waffle kernel: watchdog: Hard watchdog permanently disabled
+Dec 14 11:10:47 waffle systemd[847]: Startup finished in 648ms.
+Dec 14 11:10:48 waffle systemd[1]: Starting fap-boot-ok.service - Mark boot slot b successful (fedora-atomic-phone dual boot)...
+Dec 14 11:10:54 waffle systemd[1385]: Startup finished in 540ms.
+Dec 14 11:11:48 waffle kernel: qcom-camss acb6000.isp: CSID0 0132 IO_PATH_CFG0(0x0): wrote 0x101 read 0x101
+Dec 14 11:11:52 waffle kernel: qcom-camss acb6000.isp: CSID0 0132 IO_PATH_CFG0(0x0): wrote 0x101 read 0x101
+Dec 14 11:11:54 waffle kernel: qcom-camss acb6000.isp: CSID1 0132 IO_PATH_CFG0(0x4): wrote 0x101 read 0x101
+Dec 14 11:11:59 waffle fap-boot-ok[1881]: SLOT _b: already marked successful
+Dec 14 11:11:59 waffle fap-boot-ok[1881]: SLOT _b: Marked boot successful
+Dec 14 11:11:59 waffle fap-boot-ok[1014]: fap-boot-ok: slot b marked successful
+Dec 14 11:11:59 waffle systemd[1]: fap-boot-ok.service: Deactivated successfully.
+Dec 14 11:11:59 waffle systemd[1]: Finished fap-boot-ok.service - Mark boot slot b successful (fedora-atomic-phone dual boot).
+Dec 14 11:11:59 waffle systemd[1]: Startup finished in 4.463s (kernel) + 56.018s (userspace) = 1min 482ms.
+Dec 14 11:11:59 waffle audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=fap-boot-ok comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 14 11:11:59 waffle audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=fap-boot-ok comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 14 11:11:59 waffle kernel: audit: type=1130 audit(1797243119.489:205): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=fap-boot-ok comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 14 11:11:59 waffle kernel: audit: type=1131 audit(1797243119.489:206): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=kernel msg='unit=fap-boot-ok comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 14 11:12:08 waffle kernel: qcom-camss acb6000.isp: CSID1 0132 IO_PATH_CFG0(0x4): wrote 0x101 read 0x101

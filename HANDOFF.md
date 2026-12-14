@@ -3457,6 +3457,43 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0132 named-cell A/B - HARD CRASH, hypothesis
+  UNTESTABLE (2026-12-14, boot 47, run 94): the first
+  in-loop kernel hard reset of the A/B series -
+  `evidence/probes/20261214-0132-run94-io-path-cfg0-findings.md`
+  (stream `2b48595c` truncated at 188 B, journal `1d8c4f5e`,
+  gate `fd8f2027`). Boot 47 fresh, ko gate PASSED, rear
+  C5 control PASSED with 0132 live (`+11`/201098240 B,
+  `fd8f2027` variant); then during the 0113 front stream
+  the journal shows `CSID0 IO_PATH_CFG0(0x0)` +
+  `CSID1 IO_PATH_CFG0(0x4)`: `wrote 0x101 read 0x101` x2
+  each but **NO `CSID4 (0x10)` line EVER** - hard stop
+  11:12:09 mid-CSIPHY1-disable, NO panic/Oops line,
+  EMPTY pstore, RTC-at-epoch self-reboot to boot 48 =
+  synchronous bus abort on an UNMAPPED offset.
+  **Root cause pinned offline**: `sm8650.dtsi:5453`
+  `csid_wrapper` reg `0xacb6000` **size 0xC** = only ids
+  0-2 (0x0/0x4/0x8) mapped; the fork's `0x4*id` formula
+  extrapolates to `0x10` OUTSIDE the devm region. Both
+  references agree: mainline `is_lite` return + techpack
+  full-780/880 `io_path_cfg0_addr = {0x0,0x4,0x8}` (no
+  id-3+ entry in ANY table) + lite780 `.need_top_cfg = 0`
+  (`cam_ife_csid_hw_ver2.c:4973` 'top not supported') -
+  the skips are CORRECT for SM8650. **IO_PATH_CFG0-for-
+  lite CLOSED as untestable-with-sources** (not
+  falsified: no source names an id-4 addr; extending the
+  DT reg size = unsourced guess + owner-flash-blocked).
+  NEW PITFALL pinned: before writing ANY wrapper/global
+  reg at an id-scaled offset, check the DT reg SIZE -
+  a bus abort gives NO panic line, NO pstore, only a
+  silent reset + RTC-at-epoch. Live ko stays `0f34f106`
+  (revert `qcom-camss-0131-live 6e54adc9` ready): the
+  **front 0113 stream is UNSAFE until 0133 supersedes
+  it**; ko gate + rear gate are safe with this ko; boot
+  48 clean, no owner flash needed. Next 0133 = PHY
+  never-written cells at source-named offsets
+  (`0x1084/0x108C` common first), 0131b `0xA4=0xFFFFFFF`
+  refinement stays recorded.**
 - **0132 BUILT+STAGED 2026-12-14: CSID-side named-cell A/B
   #2 (0129 PREP candidate 2 - the BIGGEST live-vs-dead
   asymmetry) - drop the `is_lite` early return in
