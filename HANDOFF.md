@@ -3480,6 +3480,22 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0176 A/B - CONCLUSIVE NEG + CONTROL HEALED (2026-12-14, run 152, boot 93,
+  series 120, ko `075615f5`/`2446b6c31f80`): reverting 0172's enable site
+  to `val |= RDI_CFG0_EN` RESTORED ov64b +11/201098240 B on 3 gates
+  (`3002ee92`, irq-base 0/11/22 so md5 is new but the signature matches
+  the `21a7d226` family) - 0175's re-attribution CONFIRMED: 0172's
+  verbatim word lost the fork's enable (readback 0x082b2240) and starved
+  every RDI. Readback shows the healthy word alternating `0x882b2240`/
+  `0x082b2240` across configure passes (enable bit self-clears between
+  stream states). **Stack HEALED with 0169-0175 live; 0172 CFG0-EN axis
+  CLOSED by revert.** 0173's per-lens epoch rows rode the broken stack
+  and MUST be re-tested on this healed base (0177, keyed on `csid->id`
+  not `port`: CSID0 0x6bf0000/CSID1 0x2e70000/CSID2 0x5db0000). Patch
+  quirk: a 2-line hunk with ONLY leading context failed `git apply`;
+  the same lines with the `-` line FIRST + trailing context
+  (`@@ -454,2 +454,2`) applied - prefer deleted-line-first reverts.
+  `evidence/probes/20261214-0176-run152-cfg0-en-revert-findings.md`
 - **0175 A/B - CONTROL NOT HEALED: STACK BREAKER RE-ATTRIBUTED TO 0172's
   CFG0-EN (2026-12-14, run 148, boot 92, series 119, ko `c79f031e`/
   `151fc938435f`): reverting EPOCH_IRQ_CFG to the 0166 constant read back
