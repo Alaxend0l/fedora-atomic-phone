@@ -3429,6 +3429,44 @@ snapshot + reboot.**
   `e82325d0`; revert `imx615-0116-live.ko 73af1bca`,
   `imx615-0115-live.ko eceb6d44`, `imx615-0113-live.ko
   78b43bd3`, phantom `d3ae74fa`.
+- **0119 BUILT+STAGED 2026-12-14: FIRST A/B touching
+  `qcom-camss.ko` since the cell hunt resumed - gen2 enable-path
+  CSIPHY cell `0x108C 0x00 -> 0x01` (techpack 2.3.0
+  `csiphy_common_reg_2_3_0 {0x108C, 0x01, mask 0x01}`, named by
+  the 0118 source diff, `camss-csiphy-3ph-1-0.c`
+  `csiphy_lanes_enable`; the 0x84=0 write kept = single cell).**
+  Patch `22d4952` md5 `75a02f72`, series `ac2ace25` 71 entries;
+  hunk diff-generated on the 70-patch replayed volume tree
+  (parent `13e22cbac` = 0117, blob `b3f72d738..17c9ddb2d`, diff
+  md5 `84ab99fe`, `git apply --check --reverse` APPLY-CHECK-OK;
+  hunk lands after the 0048 `0x10B0` dev_info anchor at
+  line ~2111). Build `1797232615` exit 0, `applied: 0119` line
+  **71/71**, source shows `writel_relaxed(0x01, ... + 0x8c)` @
+  2115; volume `qcom-camss.ko 126471414085abf7691943e6f0733f4d`,
+  `imx615 7e9c998c` (identical to live - untouched), `ov64b
+  d4d39664` (never-staged precedent). Fetched hop-verified
+  (volume -> mini-vm -> host -> phone, md5 match all hops) and
+  staged: on-disk `qcom-camss.ko 12647141`, revert
+  `/home/phone/qcom-camss-0118-live.ko 08c1b5c7` (NEW revert
+  file - first host-ko change of the hunt), live `imx615
+  7e9c998c` + `ov64b e82325d0` unchanged. Pre-build volume
+  `reset --hard 9359fc74 + clean -fdq` applied as pinned.
+  **OWNER REBOOT PENDING -> boot 35 run 82: verify disk kos
+  `qcom-camss 12647141` + `imx615 7e9c998c` + `ov64b e82325d0`
+  + fresh boot (`up 0 min`), re-scp bus-agnostic
+  `/tmp/ov64b-recover.sh` + `/tmp/0116-gate.sh` (tmpfs),
+  cold-boot `-110` check, ko-authenticity gate FIRST
+  (`3280x1856 crop:(0,608)/6560x3712`), rear gate C5 FIRST -
+  extra-critical this run: the NEW qcom-camss ko serves ALL
+  sensors, so the rear `+11`/201098240 B exact gate validates
+  the host ko itself, then `0113-stream-3280-row-cells.sh`
+  (`d59dfe8a`); readout = CSIPHY4 `0x10B0` site logs + CSID4
+  `cfg0`/`en_vc`/`rx` + raw vs the `+1`/0 B signature. If
+  NEGATIVE, the `0x108C` cell closes; remaining named 0118
+  candidates: `0x1014 lane_enable` value (needs a live ctrl5
+  readback probe first) and the `0x102c..0x1054` irq-mask
+  bank; techpack CSID `cam_ife_csid_hw_ver2.c` diff still
+  queued.**
 - **0118 OBSERVATIONAL - 6.1 source diff CORRECTS an assumption
   and RE-OPENS the host axis (`evidence/probes/20261214-0118-
   techpack-source-diff-findings.md`):** the running slot-a 6.1
