@@ -3457,6 +3457,32 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0156 named-cell A/B - NEGATIVE (2026-12-14, boot 69,
+  run 115, qcom-camss `051e735e`)**: CSID4 gen3 STOP-path
+  `CSID_BUF_DONE_IRQ_MASK (0x90) = 0x0` "Disable buf
+  done" (`cam_ife_csid_hw_ver2.c:5857-5859`, 0155-ranked
+  #1, the LAST never-written source-named value in the
+  CSID4 ver2/cmn IRQ bank; patch `2928b4d0`, series
+  `7a1344f3` 103 entries, build `1797258343`
+  `applied: 0156` 103/103) - `CSID4 0156
+  STOP_BUF_MASK(0x90): wrote 0x0 read 0x0` at every
+  teardown in the EXACT vendor order `0155 0xA0=0x0`
+  (:5844) -> `0156 0x90=0x0` (:5857) -> `0154 0x80=0x1`
+  (:5861), 0074 site corroborates `stream=0 rx-mask=0x0
+  buf-mask=0x0 top-mask=0x1` (all CONCLUSIVE) = 23rd
+  LATCH family; next-visit signature UNCHANGED (`top=1
+  rx=0 buf_done=0`, `stream=1 buf-mask=0x2` re-armed,
+  `+1`, raw 0 B). CLOSURE: every source-named cell in the
+  `cam_ife_csid_lite_780_csi2_reg_info`+cmn banks the
+  fork exposes is now executed at BOTH start AND stop
+  values (0131/0074/0148/0150/0154/0155/0156; 0x9C/0xA8
+  demoted 0153) => CSID4 IRQ/reset named-value axis
+  FULLY CLOSED; live axes = owner flash batch (0106/0111)
+  + ADR 0005 pivots. Controls: cold boot clean (both
+  ids), ko gate `crop:(0,608)/6560x3712`, rear
+  `+11`/201098240 B (`5e0be0ee`), stream `e8aa9120`;
+  revert head `qcom-camss-0155-live e5bb8f6e`.
+  `evidence/probes/20261214-0156-run115-csid4-stop-buf-mask-0x0-findings.md`
 - **0155 named-cell A/B - NEGATIVE (2026-12-14, boot 68,
   run 114, qcom-camss `e5bb8f6e`)**: CSID4 gen3 STOP-path
   `CSID_CSI2_RX_IRQ_MASK (0xA0) = 0x0` "Disable rx"
