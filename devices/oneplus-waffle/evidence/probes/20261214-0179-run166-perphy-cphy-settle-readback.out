@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Dec 14 21:42:26 waffle kernel: qcom-camss acb6000.isp: CSIPHY0 enable settle: link_freq=1050000000 timer_clk=400000000 settle_cnt=0x3 cphy=1
+Dec 14 21:42:31 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable settle: link_freq=2412800000 timer_clk=400000000 settle_cnt=0x6 cphy=1
+Dec 14 21:42:48 waffle kernel: qcom-camss acb6000.isp: CSIPHY2 enable settle: link_freq=1422400000 timer_clk=400000000 settle_cnt=0x2 cphy=1

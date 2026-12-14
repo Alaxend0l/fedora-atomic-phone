@@ -3480,6 +3480,21 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0179 A/B - CONCLUSIVE NEG, PER-PHY C-PHY settle CLOSED ON THE LIVE 3ph PATH
+  (2026-12-14, run 166, boot 97, series 123, ko `c450bc6e`/`9b848f6e32b9`):
+  0178's wrong-file confounder fixed - override at `camss-csiphy-3ph-1-0.c`
+  :1892 landed on the live `enable settle:` path (`CSIPHY0 0x3 CSIPHY1 0x6
+  CSIPHY2 0x2`, `dc836831`, the 0159 rear ceil(ps/2500) words) with the
+  ov64b control +11/201098240 B and rears still +1/0 (reargate `21a7d226`
+  byte-identical to the healthy family). **C-PHY settle CLOSED on both
+  sides: formula 0x1d/0x1c AND vendor per-lens words.** Two process
+  catches: the first build pass showed `applied: 0179` = 0 + ko md5
+  identical to 0178 (PREP rsync'd the patch but not `series` - the
+  `applied: NNNN` gate caught it); hunk ending on `+` lines with NO
+  trailing context failed `git apply` a 3rd time (deleted-line-first +
+  1 trailing context applied). Next 0180 = per-PHY CPHY rate-tuning
+  words (0268/0278/0288/0294, live via `enable cphy-rate:`).
+  `evidence/probes/20261214-0179-run166-perphy-cphy-settle-findings.md`
 - **0178 A/B - INCONCLUSIVE WRONG-FILE CONFOUNDER (2026-12-14, run 162, boot 96,
   series 122, ko `a5f949c5`/`0d0d62cb11ee`): 0178 keyed `settle_cnt` in
   `camss-csiphy-2ph-1-0.c`, but the rear links are C-PHY served by
