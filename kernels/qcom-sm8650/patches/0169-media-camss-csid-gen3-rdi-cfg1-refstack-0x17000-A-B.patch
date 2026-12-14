@@ -1,0 +1,61 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0169] media: camss: csid-gen3 write vendor reference RDI_CFG1 0x17000
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0165 (run 121) set RDI_CFG1 (0x510) to the upstream "Fix RDI
+streaming for CSID GEN3" value 0x8580 (fork bit numbering:
+PACKING BIT15|PIX_STORE BIT12|DROP_H BIT10|DROP_V BIT8|
+CROP_H BIT7|CROP_V BIT6) - NEG. Re-decoding the 0159 reference
+dump against the offline techpack shifts (cam_ife_csid780.h
+:625-:626 crop_v_en_shift_val = 13, crop_h_en_shift_val = 12)
+shows the vendor's logged `cfg1 0x17000` = BIT12|BIT13 =
+crop_h_en|crop_v_en ONLY - no PACKING/PIX_STORE/DROP bits at
+all, and cam_ife_csid_hw_ver2.c never writes hcrop 0x550/vcrop
+0x554 on CSID780 (only debugfs reads :6759-:6760), so the crop
+windows stay at reset 0 in EVERY working vendor session. 0169 =
+write the exact reference value 0x17000 to (0x510 + 0x100*rdi)
+at configure with readback (expect 0x00017000). One cell vs
+0165's composition.
+
+Gate: ov64b control +11/201098240 B unchanged; lyt808/imx581
+expected to move off +1/0 B if the reference CFG1 bit
+composition (crop-EN at 12/13, no packing/store) is what the
+frame-end latch needs.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -126,6 +126,16 @@
+ #define CSID_RDI_EPOCH_IRQ_CFG(rdi)		(0x52C + 0x100 * (rdi))
+ #define  EPOCH_CFG_REFSTACK			(0x2e7u << 16)
+ 
++/* 0169: 0159 logged vendor `cfg1 0x17000` per working
++ * session; cam_ife_csid780.h :625-:626 name
++ * crop_v_en_shift_val 13 / crop_h_en_shift_val 12, so
++ * 0x17000 = BIT12|BIT13 = crop_h_en|crop_v_en ONLY (no
++ * PACKING/PIX_STORE/DROP); ver2 never writes hcrop
++ * 0x550/vcrop 0x554 (:6759-:6760 read-only) -> windows
++ * stay reset 0. Write the exact reference value.
++ */
++#define CSID_RDI_CFG1_REFSTACK			0x17000u
++
+ /* 0168: offline techpack cam_ife_csid780.h :655 names
+  * debug_clr_cmd_addr = 0x508, :736 names
+  * debug_byte_cntr_rst_shift_val = 2: BIT(2) of
+@@ -312,8 +322,14 @@
+ 	val |= RDI_CFG1_CROP_H_EN | RDI_CFG1_CROP_V_EN;
+ 
+ 	writel(val, csid->base + CSID_RDI_CFG1(port));
++	/* 0169: exact reference value replaces the 0165
++	 * upstream composition (0x8580 NEG, run 121):
++	 * 0x17000 = vendor crop_h_en(12)|crop_v_en(13),
++	 * no packing/store/drop bits (0159 per lens).
++	 */
++	writel(CSID_RDI_CFG1_REFSTACK, csid->base + CSID_RDI_CFG1(port));
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0165 RDI_CFG1(0x510): wrote crop read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_CFG1(port)));
+ 	/* 0166: vendor CAMIF epoch_irq_cfg (0x52C) cell -

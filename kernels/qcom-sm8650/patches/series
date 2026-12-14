@@ -112,3 +112,4 @@
 0166-media-camss-csid-gen3-epoch-irq-cfg-0x52c-A-B.patch
 0167-media-camss-csid-gen3-vendor-debug-cells-readout-A-B.patch
 0168-media-camss-csid-gen3-arm-byte-counters-0x508-A-B.patch
+0169-media-camss-csid-gen3-rdi-cfg1-refstack-0x17000-A-B.patch
