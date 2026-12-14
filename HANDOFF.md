@@ -3457,6 +3457,44 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0137 named-cell A/B - NEGATIVE (2026-12-14, boot 52,
+  run 98): the COMPUTED `settle_cnt` LATCHES on ALL FOUR
+  live DATA-lane settle cells `0x0008/0x0408/0x0808/
+  0x0C08` but CSID4 stays starved
+  (`evidence/probes/20261214-0137-run98-data-lane-settle-cells-findings.md`)**.
+  `0137 SETTLE-DL: 0x0008=0x31 0x0408=0x31 0x0808=0x31
+  0x0C08=0x31` (direct journal grep per the 0136 head-30
+  pitfall) - the same computed T_HS_SETTLE stores in every
+  live settle cell of the stride-0x400 family - yet the
+  signature is identical: ISR `top=1 rx=0 buf_done=0
+  en_vc=0x1`, `stream=1 cfg0=0x802b2140 top-mask=0x2001`,
+  csid4 `+1`, `raw 0 B`; full sequence intact (ENTER ->
+  0124/0125/0133/0134 COMBO -> 0136 SETTLE 0x31 -> **0137
+  SETTLE-DL 0x31x4** -> EXIT 0x02). **The ENTIRE settle
+  cell family (0x0E08 clock 0136 + 4 data lanes 0137) is
+  CLOSED with the computed value at live offsets - the
+  0135 HS-settle starvation hypothesis is REFUTED as
+  stated** (remaining sub-question: whether 0x31 is the
+  right VALUE vs the techpack's programmed settle - a
+  VALUE A/B would need techpack readout evidence, not
+  another offset). Controls green: ko gate
+  `crop:(0,608)/6560x3712` first try, rear ov64b
+  `+11`/201098240 B known-good streak (V0=video2 racy
+  variant), boot `up 0 min` + RTC already synced at first
+  query + disk ko `06f8dbaf`, no crash lines. **Settle
+  family CLOSED -> 0138 = remaining upstream-TESTED
+  0x0E00-block cells `0x0E00=0x80 0x0E04=0x0C 0x0E0C=
+  0xFF 0x0E10=0x52 0x0E14=0x60 0x0E1C=0x0A 0x0E20=0x00
+  0x0E28=0x04 0x0E2C=0x01 0x0E30=0x00 0x0E34=0x0F
+  0x0E38=0x1F 0x0E3C=0xB8`, non-default-first (0x0E00/
+  0x0E0C/0x0E14/0x0E38 first per 0133 lesson);
+  family-A 0x00-class queued behind (0x0E-block
+  writability evidence favors 0x0E first); 0131b
+  recorded.** Raw stream `741c4746`/reargate `5e0be0ee`;
+  live qcom-camss `06f8dbaf`, imx615 `7e9c998c`, ov64b
+  `e82325d0`, series `65ebebe2` = 86 entries, revert
+  chain head `qcom-camss-0136-live c6ed4d96`. No reboot
+  pending.
 - **0137 BUILT+STAGED 2026-12-14: data-lane settle cells
   A/B - the fork's COMPUTED `settle_cnt` written to the
   four LIVE data-lane settle cells `0x0008/0x0408/0x0808/
