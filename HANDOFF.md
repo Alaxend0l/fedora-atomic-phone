@@ -3480,6 +3480,19 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0181 A/B - NEG + CONTROL REGRESSION: vendor drate C-PHY cells break ov64b
+  under the fork's DT link_freq mirror (2026-12-14, run 174, boot 99, series
+  125, ko `1b8deeaf`/`1a7d5bf543a0`): the 0159 BW-walk-selected
+  `data_rate_settings_2_3_0` rows (lyt808 `datarate_230_350Msps`, ov64b
+  `_1p2Gsps`, imx581 `_1p5Gsps`) landed live on the 3ph rate_regs write
+  (readback `026c=0x1c 0278=0x3c 028c=0x42 0294=0x4` PHY0/2, `0x08/0x01/0x0a`
+  PHY1, `92ccd01f`): rears still +1/0 B AND the ov64b control REGRESSED to an
+  irq flood with ZERO payload (`+257`/`+243`, raw 0 B, reargate `2168ce95`) -
+  the higher-symbol-rate tuning words are incompatible with the fork's DT
+  link_freq mirror (PHY0 1050 MHz). Strongest agent-side evidence yet for the
+  0111 owner-gated DT link-freq axis. 0182 = REVERT 0181 to re-heal the
+  control before any further rear probe.
+  `evidence/probes/20261214-0181-run174-vendor-drate-cphy-findings.md`
 - **0180 A/B - CONCLUSIVE NEG, PER-PHY settle CLOSED WITH THE NAMED VENDOR FORMULA
   (2026-12-14, run 170, boot 98, series 124, ko `e8455d70`/`8650d62ab040`):
   0179's guessed base replaced by the techpack's NAMED derivation

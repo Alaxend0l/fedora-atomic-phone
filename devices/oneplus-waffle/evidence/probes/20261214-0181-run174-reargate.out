@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+V0=[/dev/video2] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b 56a18a72cfb0 ==
+== ov64b 6-0010: csid0 irq 257 -> 500 (delta 243), raw 0 bytes ==
+== lyt808 5-001a: csid1 irq 1 -> 2 (delta 1), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 1 -> 2 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== imx615 3-0010: csid4 irq 1 -> 2 (delta 1), raw 0 bytes ==
