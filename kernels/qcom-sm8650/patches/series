@@ -93,3 +93,4 @@
 0142-media-imx615-init-leading-0x0100-standby-A-B.patch
 0143-media-camss-csiphy-2ph-0x0400-lane1-block-A-B.patch
 0144-media-camss-csiphy-2ph-0x0800-lane2-block-A-B.patch
+0145-media-camss-csiphy-2ph-0x0c00-lane3-block-A-B.patch
