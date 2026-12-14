@@ -1,0 +1,41 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0133] media: camss: csiphy-2ph-1-0 write common 0x1084/0x108C (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 6b713764d..a05fb5f46 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -168,6 +168,30 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 csiphy->id, rd,
+ 		 readl_relaxed(csiphy->base + 0x1014));
+ 
++	/* 0133 named-cell A/B (never-written cells, top of
++	 * the re-ranked list after 0132's CSID-wrapper
++	 * crash): techpack 2.3.0
++	 * csiphy_common_reg_2_3_0[] (include/
++	 * cam_csiphy_2_3_0_hwreg.h:29-30) column-1
++	 * D-PHY values 0x1084 = 0x00, 0x108C = 0x01
++	 * (col-2 0x00/0x01 are the cphy/combo columns).
++	 * The fork's 2ph file NEVER writes these two
++	 * common cells; offsets are source-named, no
++	 * id-scaled extrapolation (0132 pitfall).
++	 * Placement mirrors techpack
++	 * cam_csiphy_core.c:2812-2833: enable_hw +
++	 * lane-selection (0125 0x1014) THEN common regs
++	 * THEN config (0126/0127/0130/0128 exit).
++	 */
++	writel_relaxed(0x00, csiphy->base + 0x1084);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0133 COMMON(0x1084): wrote 0x00 read 0x%x\n",
++		 csiphy->id, readl_relaxed(csiphy->base + 0x1084));
++	writel_relaxed(0x01, csiphy->base + 0x108C);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0133 COMMON(0x108C): wrote 0x01 read 0x%x\n",
++		 csiphy->id, readl_relaxed(csiphy->base + 0x108C));
++
+ 	val = cfg->combo_mode << 4;
+ 	writel_relaxed(val, csiphy->base + CAMSS_CSI_PHY_GLBL_RESET);
+ 	rd = readl_relaxed(csiphy->base + CAMSS_CSI_PHY_GLBL_RESET);
