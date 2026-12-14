@@ -3457,6 +3457,35 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0126 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
+  42, run 89): POSITIVE as per-lane offset proof, NEGATIVE
+  for streaming - lane3 CLOSED as sole missing cell
+  (`evidence/probes/20261214-0126-run89-lane3-0x0c04-
+  findings.md`, raw `3246c4f1`, gate `0584d47a` - the
+  byte-identical C5 streak RESUMES after 0125's racy
+  `V0=[/dev/video0]` break). Boot 42 fresh (`up 0 min` +
+  RTC 09:51:55), cold boot clean, ko gate FIRST. `CSIPHY4
+  0126 LN3(0x0C04/0x0C08): wrote 0x10/0x31 read 0x10/0x31`
+  - family-B per-lane stride (lane3 base 0x0C00+0x04/0x08)
+  LATCHES: the 0125 PREP re-map is now validated for BOTH
+  0x1000-family globals (0125: 0x1014) AND 0x400-stride
+  per-lane families. The fork's own 0x0C4/0x0C8 readbacks
+  stay 0x0 alongside (both maps coexist: 0x40-stride
+  RAZ/WI, 0x400-stride live). Signature UNCHANGED: csid4
+  `+1`/0 B, `en_vc=0x1`/`rx=0`, all other 0124/0125
+  readbacks identical. Cumulative live-cell map pinned:
+  0x1014 + 0x0C04/0x0C08 LATCH; 0x140/0x144/0x1EC/0x1F4/
+  0x0C4/0x0C8/0x1ac+/0x1cc+ RAZ/WI. Remaining dead cells
+  to re-map: T_INIT 0x1EC->0x1018, T_WAKEUP
+  0x1F4->0x101C, RESET 0x140->0x1000, INT bank
+  0x1ac+->0x102c..0x1054. **Next 0127 = PREP candidate 3:
+  `0x1018` (T_INIT, techpack 0x01) + `0x101C` (T_WAKEUP,
+  0x7A), inline proof + 0113 gate.** Live kos: qcom-camss
+  `5147b6e5`, imx615 `7e9c998c`, ov64b `e82325d0`;
+  revert chain 0125 `067d4bed`/0124 `c9ab2714`/0123
+  `eff1b677`/0122 `514d4bfe`/0121 `8e1bec8b`/0120
+  `54250b8e`/0119 `12647141`/0118 `08c1b5c7` + imx615
+  chain.**
 - **0126 BUILT+STAGED 2026-12-14: PREP candidate 2 named-cell
   A/B - lane3 `CFG2/CFG3`-class cells at the techpack 2.3.0
   family-B stride: `0x0C04` (lane base 0x0C00+0x04) = 0x10
