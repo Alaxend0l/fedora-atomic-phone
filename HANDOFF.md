@@ -3480,6 +3480,51 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0159 OBSERVATIONAL - POSITIVE (2026-12-14, owner
+  booted slot `_a` reference stack, no fap change, no
+  flash): the WORKING techpack streams front `imx615` on
+  CSID[2] with named values differing from our failing
+  CSID4 session in exactly two RDI cfg0 bit-fields**.
+  Slot `_a` identity: stock-style fingerprint
+  (`U.R4T3`, user build, `ro.debuggable=0`) but `uname -r`
+  = `6.1.173-g84220fe763ed` = our exact common-kernel
+  mirror pin + LineageOS Aperture app -> owner's
+  "lineageOS on boot_a" confirmed (vendor-style
+  fingerprint). Root via `adb root` (adbd `u:r:su:s0`);
+  gates `debug_mdl=0xC028 debug_type=0xF` live
+  (`/sys/module/camera/parameters/`). `dumpsys
+  media.camera`: 6 devices `device@1.1/vendor_qti/0..5`.
+  DECISIVE (raw `590def7f`, 376k lines): after flip tap,
+  `Sensor Power up success for imx615 sensor_id:0x615` ->
+  `CSID[2] enable_core clk_rate 95805136` -> `start cmd:
+  0x1 res: IPP/RDI_0` -> `CAM_START_DEV Success` ->
+  **1435 SOF/EOF events = frames flow on CSID2**, with
+  CSIPHY4 DPHY `lane_cnt:0x4 assign:0x3210
+  lane_enable:0xd5 settle:5600000000 datarate:716300000`.
+  Named-value diff vs our `+1`/0 B CSID4 anchor:
+  `RDI_0 cfg0 = 0x002b2240` (vendor) vs `0x802b2140`
+  (ours) = bit31 cleared + bits[11:8]=2; `cfg1 0x17000`,
+  `epoch_cfg 0x4cf`, `rup_aup_mup 0x110011` IDENTICAL.
+  Rear phases (raw `d84b3ce8`, 1.0M lines, 64,574 CSID):
+  lyt808 CPHY PHY1 `datarate:685700000`, imx581/
+  ov64b40_tele/ov32c all START_DEV Success - every
+  vendor session used **CSID[2]**, never csid4 -> the
+  DT-fixed csid4 binding for imx615 (and csid1/2 for
+  rear) is a first-class suspect (0131 instance axis
+  re-opened with a working csid2 reference). Ranked A/B:
+  0160 `RDI_0 cfg0=0x002b2240` on CSID4 then split pair
+  (`0x802b2240`/`0x002b2140`); instance-parity dig
+  csid4-vs-csid0 resources. UI pitfalls: Aperture lens
+  bar = 4 REAR lenses (537/659/781/903 @2359); front =
+  `flipCameraButton` (1223,2673) - neighbor at (1216,2359)
+  is FLASH (wasted capture `08297fff`); `monkey` can't
+  launch fishfood (no LAUNCHER) -> `am start -n
+  org.lineageos.aperture/.CameraLauncher`; techpack
+  `dump_imp_regs` only fires on reset-TIMEOUT -> success
+  values come from `enable_core/init_hw/enable_path/
+  parse_lane_info` CAM_DBG lines. Raw gz: rear `d84b3ce8`
+  front `590def7f` front-miss `08297fff`. `evidence/
+  probes/20261214-0159-refstack-imx615-csid2-findings.md`
 - **0158 PREP - POSITIVE grounding (2026-12-14, boot 69,
   no phone change): the host-AIDL camera route is verified
   end-to-end on the INSTALLED image; Rust from-scratch
