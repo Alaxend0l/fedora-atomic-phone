@@ -1,0 +1,31 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0175] media: camss: csid-gen3 revert epoch_cfg to 0x2e7 control re-heal
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0173 (run 141, 5a9c3f2) closed EPOCH_IRQ_CFG: the 0159
+per-lens rows (0x6bf/0x5db) regress the ov64b control,
+which tolerates ONLY the 0x2e70000 spacing on this fork.
+0174 (run 145, 2d481c0) completed the named CSID+CSIPHY
+write map but rode the STACK with the inherited 0x6bf0000
+regression - its zero-write verdict is inconclusive.
+0175 = revert the configure write from
+EPOCH_CFG_REFSTACK_PERLENS(port) << 16 back to the 0166
+constant EPOCH_CFG_REFSTACK (0x2e7u << 16) with every
+other probe (incl. 0174 frm_drop) live: one logical
+variable (the epoch cell value), the control re-heal.
+
+Gate: ov64b control MUST recover to +11/201098240 B
+proving the stack is healthy again; lyt808/imx581 then
+carry a VALID 0174 verdict (0x00000000/0x00000000 on a
+healed control = inert). Readback via the 0166 label
+expect 0x02e70000 on every CSID.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -377,2 +387,2 @@
+-	writel(EPOCH_CFG_REFSTACK_PERLENS(port) << 16,
++	writel(EPOCH_CFG_REFSTACK,
+ 	       csid->base + CSID_RDI_EPOCH_IRQ_CFG(port));

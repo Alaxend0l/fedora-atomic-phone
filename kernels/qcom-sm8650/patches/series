@@ -118,3 +118,4 @@
 0172-media-camss-csid-gen3-rdi-cfg0-en-refstack-0x82b2240-A-B.patch
 0173-media-camss-csid-gen3-perlens-epoch-cfg-A-B.patch
 0174-media-camss-csid-gen3-frm-drop-0x540-0x544-A-B.patch
+0175-media-camss-csid-gen3-epoch-revert-0x2e7-control-heal-A-B.patch
