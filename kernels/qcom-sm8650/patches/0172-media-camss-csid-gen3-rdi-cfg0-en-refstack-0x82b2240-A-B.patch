@@ -1,0 +1,54 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0172] media: camss: csid-gen3 write exact vendor CFG0|EN 0x82b2240 at stream enable
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0171 (run 133) exhausted every NAMED per-RDI write cell of
+the cam_ife_csid780.h :651-:683 table (2a7ded3). The one
+remaining CFG0 difference vs the 0159 reference is the
+STREAM-ENABLE word: 0160 cleared bit8 (EN write 0x802b2040,
+run 116) and 0161 set bit9 (0x802b2240, run 117) but never
+wrote the exact reference bits[11:8]=0x2 pair WITH EN in one
+cell (bits[11:8] was only proven as a pair for the
+pre-EN word, 0x002b2240 == vendor 0x2b2240, 0162 run 118).
+0172 = at csid_enable_rdi, overwrite CFG0(0x504+0x100*rdi)
+with RDI_CFG0_TIMESTAMP_EN | BIT(9) | DT_ID(1)<<20 |
+DECODE_FORMAT(2)<<12 | VC(0)<<16 | DT(0x2b)<<8 | EN(BIT31)
+= 0x82b2240 = (0x2b2240 | BIT31), the verbatim 0159 logged
+RDI_0 cfg0 with the enable bit, mirroring the 0169 CFG1
+verbatim methodology; readback expect 0x82b2240.
+
+Gate: ov64b control +11/201098240 B (its configure word is
+already 0x002b2240, so the EN word is identical - control
+must not move); lyt808/imx581 expected to move off +1/0 B if
+the EN-latch path re-samples a differently-masked CFG0.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -146,3 +146,12 @@
+ #define CSID_RDI_CFG1_PACKED_CROPEN		0x9000u
+ 
++/* 0172: 0159 logs RDI_0 cfg0 = 0x2b2240 for EVERY
++ * working lens (:651-:683 named cells exhausted,
++ * 2a7ded3); the fork's EN write (:417) is
++ * readl|BIT31 - 0160 (0x802b2040) and 0161
++ * (0x802b2240) never wrote the verbatim
++ * 0x2b2240|EN = 0x82b2240 in one cell.
++ */
++#define RDI_CFG0_REFSTACK_EN			0x82b2240u
++
+ /* 0171: cam_ife_csid780.h :663 names
+@@ -414,6 +423,10 @@
+ 	val = readl(csid->base + CSID_RDI_CFG0(port));
+ 
+ 	if (enable)
+-		val |= RDI_CFG0_EN;
++		val = RDI_CFG0_REFSTACK_EN;
+ 	writel(val, csid->base + CSID_RDI_CFG0(port));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0172 CFG0-EN(0x504): read 0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_RDI_CFG0(port)));
+ }
