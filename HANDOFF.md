@@ -3457,6 +3457,31 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0150 named-cell A/B - NEGATIVE (2026-12-14, boot 64,
+  run 110, qcom-camss `4c0290c4`)**: CSID4-side gen3
+  pre-reset INPUT CUTOFF `0x200=0x00` + `0x204=0x00`
+  immediately before `RST_CFG/RST_CMD` (0149 OBS ranked
+  #1: the techpack's "Input cut off prior to SW reset"
+  `cam_ife_csid_hw_ver2.c:2716-2719`, cells
+  OTA-binary-named by the 0148 OBS
+  `cam_ife_csid_lite_780_csi2_reg_info` dump; patch
+  `bce863ab`, series `b3fdfc93` 98 entries, build
+  `1797256059` `applied: 0150` 98/98) -
+  `CSID4 0150 CUTOFF(0x200/0x204): wrote 0x0/0x0 read
+  0x0/0x0` on every instance = 18th LATCH family at the
+  WEAKEST readback class (0x0-vs-0 inconclusive by
+  construction; no-bus-abort proves landing inside the
+  0x1000 wrapper reg). SIGNATURE UNCHANGED (`top=1 rx=0
+  buf_done=0`, `rx-mask=0x01bfb800 top-mask=0x2001`,
+  csid4 `+1`, raw 0 B): mid-reset RX-decode blanking
+  changed no surviving latched state. CSID4 csi2
+  CFG-bank pre-reset named dimension CLOSED. Controls:
+  cold boot clean (both ids, no `-110`), ko gate
+  `crop:(0,608)/6560x3712`, rear `+11`/201098240 B
+  (`5e0be0ee` video2 variant, 10th sighting), stream
+  `f0329c54`; revert head `qcom-camss-0148-live
+  54e9f1a0`.
+  `evidence/probes/20261214-0150-run110-csid4-0x200-0x204-reset-cutoff-findings.md`
 - **0149 OBSERVATIONAL (2026-12-14): HOW the OTA executes
   the tables - two decoding corrections + three
   never-executed value/timing dimensions**
