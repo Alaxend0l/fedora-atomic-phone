@@ -3457,6 +3457,56 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0137 BUILT+STAGED 2026-12-14: data-lane settle cells
+  A/B - the fork's COMPUTED `settle_cnt` written to the
+  four LIVE data-lane settle cells `0x0008/0x0408/0x0808/
+  0x0C08` (upstream tested `lane_regs_sm8650[]` rows,
+  `CSIPHY_SETTLE_CNT_LOWER_BYTE`), inserted right after
+  the 0136 `SETTLE(0x0E08)` block, inline `0137
+  SETTLE-DL:` readback
+  (`kernels/qcom-sm8650/patches/
+  0137-media-camss-csiphy-2ph-0x0008-0x0c08-data-lane-settle-cnt-A-B.patch`,
+  commit `6f2de35`, md5 `0193c9a8c2430ab62ba4f7f92e39cc7d`;
+  series `65ebebe29a5e59e240f1fd6c0d295ae8` = **86
+  entries**, md5-verified both sides; forward `git apply
+  --check` APPLY-OK on the 0136 tip `1fea5960b`; build
+  `1797246454` exit 0, `applied: 0137` line 86/86,
+  volume ko `qcom-camss.ko 06f8dbaf02d931bad44455dd2aa7411f`
+  hop-verified workstation -> `/home/phone/qcom-camss-0137.ko`
+  -> installed path, all `06f8dbaf`; imx615 `7e9c998c`/
+  ov64b `e82325d0` UNTOUCHED).** Mechanism (0135 PREP
+  `67794e4`, clock-lane half closed NEG by 0136 `dc5ff40`):
+  the four data-lane siblings are the ONLY settle cells
+  never written with the computed value; the stride-0x400
+  family's lane-3 cells 0x0C04/0x0C08 LATCH (0126) and
+  the clock-lane 0x0E08 latched 0x31 (0136) - no
+  extrapolation. Without live HS-settle timing on the
+  DATA lanes the D-PHY RX state machines never declare HS
+  validity -> CSID4 captures no SOT/EOT (ver2 bits 0-12)
+  -> `rx=0`/`+1`/0 B starvation. One cell family = one
+  variable (0134 precedent): 4 writels of the SAME
+  computed value + 4 readbacks. Revert:
+  `qcom-camss-0136-live.ko
+  c6ed4d968175f44fcb80fa19d48d2e46` (backup pre-install)
+  + chain 0134 `d8d5f150`/0133 `75b49059`/0132
+  `0f34f106`/0131 `6e54adc9`/0130 `83973fa4`/0128
+  `a4fe9798`/0127 `2eb31de2`/0126 `5147b6e5`/0125
+  `067d4bed`/0124 `c9ab2714`/0123 `eff1b677`/0122
+  `514d4bfe`/0121 `8e1bec8b`/0120 `54250b8e`/0119
+  `12647141`/0118 `08c1b5c7` + imx615 chain. **Owner
+  reboot pending -> boot 52 run 98: verify `up 0 min` +
+  RTC + disk ko `06f8dbaf`; ko gate `--get-format
+  3280x1856`; rear gate (control); 0113 stream + DIRECT
+  journal grep `0137 SETTLE-DL` (0136 pitfall: the 0113
+  head-30 window may clip the line). Verdict: `0x0008=
+  0x31 0x0408=0x31 0x0808=0x31 0x0C08=0x31` (computed
+  value) = data-lane settle cells latch; csid4 `+N>1`/
+  `rx!=0`/raw `>0` = **POSITIVE FIX, the 0135 data-lane
+  starvation mechanism confirmed**; `+1`/0 B = data-lane
+  settle CLOSED -> 0138 = upstream-TESTED 0x0E00-block
+  remainder (0x0E00=0x80 0x0E0C=0xFF 0x0E14=0x60
+  0x0E38=0x1F..., non-default-first), family-A 0x00-class
+  queued, 0131b recorded.**
 - **0136 named-cell A/B - NEGATIVE (2026-12-14, boot 51,
   run 97): the fork's COMPUTED `settle_cnt` on the LIVE
   clock-lane settle cell `0x0E08` LATCHES but does not
