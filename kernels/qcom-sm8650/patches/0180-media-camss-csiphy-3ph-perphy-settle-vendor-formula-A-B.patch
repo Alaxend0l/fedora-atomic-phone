@@ -1,0 +1,37 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0180] media: camss: csiphy-3ph per-PHY settle with the named vendor formula
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0179 (1064856) derived the per-lens C-PHY settle words with a
+GUESSED base (ceil(ps/2500) under the 0112 400 MHz timer ->
+0x03/0x06/0x02) and got a NEG. The offline 0159-stack techpack
+names the REAL formula: cam_csiphy_core.c :1261-1263
+settle_cnt = settle_time / 200000000 (integer do_div). Applying
+it to the 0159 per-lens settle_time values (lyt808 PHY1
+12600000000 -> 63, imx581 PHY2 4800000000 -> 24, ov64b PHY0
+7200000000 -> 36) gives 0x3f/0x18/0x24 - and the /2e8 divisor
+is corroborated by 0138's separately-sourced techpack-table
+value 0x19 for the front (12600000000/2e8=63=0x3f family of
+vendor words). 0180 = fix the 0179 ternary constants at the
+same live 3ph :1892 site (one logical variable: the derived
+words); front CSIPHY4 keeps the fork formula value.
+
+Gate: ov64b control +11/201098240 B must survive its PHY0
+0x24 word; lyt808/imx581 expected to move off +1/0 B if the
+vendor's actual settle spacing (not the guessed 2500-ps base)
+is what their CSIDs wait on. Readback via the existing
+`CSIPHY%d enable settle:` label expect 0x24/0x3f/0x18.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1901,2 +1901,6 @@
+-	settle_cnt = csiphy->id == 1 ? 0x06 : csiphy->id == 2 ? 0x02 : csiphy->id == 0 ? 0x03 : csiphy_settle_cnt_calc(link_freq, csiphy->timer_clk_rate);
++	/* 0180: named vendor formula (cam_csiphy_core.c
++	 * :1261-1263) settle_time/200000000 on the 0159
++	 * per-lens words: PHY1 0x3f PHY2 0x18 PHY0 0x24.
++	 */
++	settle_cnt = csiphy->id == 1 ? 0x3f : csiphy->id == 2 ? 0x18 : csiphy->id == 0 ? 0x24 : csiphy_settle_cnt_calc(link_freq, csiphy->timer_clk_rate);
+ 	/* FAP diagnostic 0040 (read-only): log the inputs and the
