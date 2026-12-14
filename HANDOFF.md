@@ -3457,6 +3457,40 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0131 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
+  46, run 93): POSITIVE as instrumentation, NEGATIVE for
+  streaming - `0xA0-at-0x01bfb800 CLOSED`; next 0132 = the
+  `is_lite`-skipped `CSID_IO_PATH_CFG0` wrapper write
+  (`evidence/probes/20261214-0131-run93-rx-irq-mask-findings.md`,
+  raw `a086c753`, gate `fd8f2027`). Boot 46 fresh (`up 0
+  min` + RTC 10:57:59), cold boot clean. **`CSID4 0131
+  RX_IRQ_MASK(0xA0): wrote 0x01bfb800 read 0x1bfb800`** -
+  the never-written CSID-side cell LATCHES on the lite
+  core (not RAZ/WI) and on all four CSIDs of the shared
+  gen3 ops; 0110 `rx-mask` readback moved from
+  `0x00000000` (HW default) to `0x01bfb800` - first
+  non-zero in any run. Signature UNCHANGED: csid4 `+1`/0
+  B, `en_vc=0x1`/`rx=0` (`rx=0` in ISR is consistent with
+  no packets arriving upstream). **Live-path control
+  HELD**: rear +11/201098240 B; gate md5 `fd8f2027` is
+  byte-identical to the known run-88 `V0=[/dev/video0]`
+  variant (racy enumeration line + fresh-boot `0 -> 11`
+  counters, diff-pinned vs run-92 `543d0b35`, no
+  behavioral change). Next 0132: un-skip the `is_lite`
+  early return in `__csid_configure_wrapper` (:164) and
+  write `CSID_IO_PATH_CFG0` (OUTPUT_IFE_EN |
+  INTERNAL_CSID) at `csid_wrapper_base` for CSID4 - the
+  working rear csid0 DOES write it (biggest live-vs-dead
+  asymmetry per 0129); recorded refinement variant:
+  techpack `0xA4 = 0xFFFFFFF` clear-all at enable
+  (`cam_ife_csid_hw_ver2.c:5207`) as a 0131b value if a
+  re-rank needs it. Live kos: qcom-camss `6e54adc9`,
+  imx615 `7e9c998c`, ov64b `e82325d0`; revert
+  `qcom-camss-0130-live 83973fa4` + chain 0128
+  `a4fe9798`/0127 `2eb31de2`/0126 `5147b6e5`/0125
+  `067d4bed`/0124 `c9ab2714`/0123 `eff1b677`/0122
+  `514d4bfe`/0121 `8e1bec8b`/0120 `54250b8e`/0119
+  `12647141`/0118 `08c1b5c7` + imx615 chain.**
 - **0131 BUILT+STAGED 2026-12-14: FIRST CSID-side named-cell
   A/B (0129 PREP candidate 1, top of the re-ranked
   never-written list after 0130 EXHAUSTED the executed-path
