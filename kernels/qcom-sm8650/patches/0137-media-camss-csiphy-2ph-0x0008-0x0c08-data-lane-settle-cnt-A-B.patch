@@ -1,0 +1,42 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0137] media: camss: csiphy-2ph-1-0 write computed settle_cnt to live 0x0008/0x0408/0x0808/0x0C08 (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index e44d2bffa..d9b07c921 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -350,6 +350,31 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 csiphy->id, settle_cnt,
+ 		 readl_relaxed(csiphy->base + 0x0E08));
+ 
++	/* 0137 named-cell A/B (0135 PREP mechanism,
++	 * clock-lane half closed NEG by 0136): the SAME
++	 * computed settle_cnt to the four LIVE
++	 * data-lane settle cells (upstream
++	 * lane_regs_sm8650[] {0x0008,0x19,..},
++	 * {0x0408,..}, {0x0808,..}, {0x0C08,..}
++	 * CSIPHY_SETTLE_CNT_LOWER_BYTE; 0126 proved
++	 * 0x0C04/0x0C08 of this stride-0x400 family
++	 * LATCH). Data lanes never got HS-settle
++	 * timing at live offsets -> SOT/EOT capture
++	 * (ver2 bits 0-12) stays dark -> rx=0/+1/0B.
++	 * One family = one variable (0134 precedent).
++	 */
++	writel_relaxed(settle_cnt, csiphy->base + 0x0008);
++	writel_relaxed(settle_cnt, csiphy->base + 0x0408);
++	writel_relaxed(settle_cnt, csiphy->base + 0x0808);
++	writel_relaxed(settle_cnt, csiphy->base + 0x0C08);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0137 SETTLE-DL: 0x0008=0x%x 0x0408=0x%x 0x0808=0x%x 0x0C08=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0008),
++		 readl_relaxed(csiphy->base + 0x0408),
++		 readl_relaxed(csiphy->base + 0x0808),
++		 readl_relaxed(csiphy->base + 0x0C08));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
