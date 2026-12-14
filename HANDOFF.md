@@ -3480,6 +3480,21 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0178 A/B - INCONCLUSIVE WRONG-FILE CONFOUNDER (2026-12-14, run 162, boot 96,
+  series 122, ko `a5f949c5`/`0d0d62cb11ee`): 0178 keyed `settle_cnt` in
+  `camss-csiphy-2ph-1-0.c`, but the rear links are C-PHY served by
+  `camss-csiphy-3ph-1-0.c` - the live `enable settle:` label (3ph :1901)
+  logs PHY0 `0x1d` PHY1/2 `0x1c` (3ph formula :1268) every boot and the
+  2ph 0136/0138 labels NEVER fired: the 2ph named-cell blocks are DEAD
+  CODE on SM8650, so 0136-0138's settle closures only ever applied to a
+  path the rears never run and 0178 changed nothing live (control
+  +11/201098240 `7b0aa69b`, rears +1/0). **Lesson: prove the target
+  function is LIVE via an existing per-boot dev_info label before an
+  A/B - file-level guesses (2ph vs 3ph) are a confounder class.**
+  0179 (e863560, series 123) = same variable on the LIVE 3ph :1892
+  (0x03/0x06/0x02 per 0159 rear table). Boot 95 hit the `ov64b -110`
+  fluke again (boots 76-77, 81, 86, 88, 91, 95) - plain reboot.
+  `evidence/probes/20261214-0178-run162-perphy-settle-findings.md`
 - **0177 A/B - CONCLUSIVE NEG, PER-LENS epoch_cfg CLOSED ON THE HEALED STACK
   (2026-12-14, run 157, boot 94, series 121, ko `887e3d2c`/`a0c6aa274e3e`):
   0173's per-lens test was INVALID (port-keyed ternary + 0172-broken
