@@ -3457,6 +3457,29 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **Ops pin (0154-0156 batch): patch-generation replay
+  flow is now the standard** - write `NNNN-edit.py` +
+  `NNNN-replay.sh` (bash, `set -e`, applies
+  `head -<N>` of `series` on `9359fc74`, commits base,
+  runs the edit, `git diff HEAD~1 HEAD > /work/...`) on
+  the workstation, `scp` BOTH to mini-vm `/tmp`, run
+  `bash /tmp/NNNN-replay.sh`, relay via
+  `podman run ... cat /work/...`: inline nested
+  ssh+podman heredoc quoting (`\$(...)`, `$P`) started
+  failing on 0154 and is retired. Two failure modes
+  pinned: (a) the edit's anchor must reproduce the
+  PREVIOUS patch's exact continuation-column spacing -
+  0156's first replay died on `assert s.count(a) == 1`
+  (anchor missed ` readl(...));`'s leading space,
+  `cat -A`-checked in the 0155 `.patch`); the assert is
+  what makes it LOUD - a missed anchor with the
+  tree already at the post-replay state emitted a bogus
+  4808-line `git diff HEAD~1 HEAD` (uncommitted,
+  re-replayed 29 lines, `2928b4d0`); (b) the 0113
+  `V0=/dev/videoN` selector is racy both ways
+  (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
+  `16f5b5cc` video0 runs 102/105-106/109/113) - both
+  gate identically.
 - **0156 named-cell A/B - NEGATIVE (2026-12-14, boot 69,
   run 115, qcom-camss `051e735e`)**: CSID4 gen3 STOP-path
   `CSID_BUF_DONE_IRQ_MASK (0x90) = 0x0` "Disable buf
