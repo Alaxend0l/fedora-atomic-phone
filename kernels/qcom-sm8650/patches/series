@@ -111,3 +111,4 @@
 0165-media-camss-csid-gen3-rdi-cfg1-crop-en-A-B.patch
 0166-media-camss-csid-gen3-epoch-irq-cfg-0x52c-A-B.patch
 0167-media-camss-csid-gen3-vendor-debug-cells-readout-A-B.patch
+0168-media-camss-csid-gen3-arm-byte-counters-0x508-A-B.patch

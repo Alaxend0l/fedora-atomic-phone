@@ -1,0 +1,85 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0168] media: camss: csid-gen3 arm vendor byte counters 0x508 BIT2 and read 0x520/0x524
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0167 (run 125) refuted the halt hypothesis (debug_halt_status
+0x568 = 0 on PASS and FAIL) but showed the vendor byte counters
+debug_byte_cntr_ping/pong (0x520/0x524) read 0 EVEN on the
+PASSing CSID0 streaming 201 MB: they are inert until armed. The
+same offline techpack table (cam_ife_csid780.h :651-:683) names
+debug_clr_cmd_addr = 0x508 (:655) and
+debug_byte_cntr_rst_shift_val = 2 (:736), i.e. BIT(2) of 0x508 +
+0x100*rdi resets/arms the ping-pong byte counters. 0168 = write
+BIT(2) to 0x508 + 0x100*rdi at configure (before RDI_CFG0 EN at
+:332-class writes) and dump 0x520/0x524 at configure AND inside
+every csid_isr. The CSID0 PASS baseline (must count bytes) makes
+the CSID1/2 reading decisive between "no payload bytes reach
+CAMIF" and "bytes flow but the RDI frame-end never latches" -
+the last un-resolved fork in the 0163 evidence
+(09C=0x400077 identical on FAIL and PASS).
+
+Gate: ov64b control +11/201098240 B unchanged; reargate md5
+21a7d226-pattern.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -126,6 +126,16 @@
+ #define CSID_RDI_EPOCH_IRQ_CFG(rdi)		(0x52C + 0x100 * (rdi))
+ #define  EPOCH_CFG_REFSTACK			(0x2e7u << 16)
+ 
++/* 0168: offline techpack cam_ife_csid780.h :655 names
++ * debug_clr_cmd_addr = 0x508, :736 names
++ * debug_byte_cntr_rst_shift_val = 2: BIT(2) of
++ * 0x508 + 0x100*rdi resets/arms the ping-pong byte
++ * counters at 0x520/0x524 (:661-:662), which 0167 found
++ * inert (0 even on the PASSing CSID0). Arm before stream.
++ */
++#define CSID_RDI_DEBUG_CLR_CMD(rdi)		(0x508 + 0x100 * (rdi))
++#define  DEBUG_BYTE_CNTR_RST			BIT(2)
++
+ #define CSID_RDI_IRQ_SUBSAMPLE_PERIOD(rdi)	(csid_is_lite(csid) && IS_CSID_690(csid) ?\
+ 							(0x34C + 0x100 * (rdi)) :\
+ 							(0x54C + 0x100 * (rdi)))
+@@ -332,6 +342,21 @@
+ 		 readl(csid->base + 0x538 + 0x100 * port),
+ 		 readl(csid->base + 0x53C + 0x100 * port),
+ 		 readl(csid->base + 0x568 + 0x100 * port));
++	/* 0168: arm the vendor CAMIF byte counters
++	 * (debug_clr_cmd 0x508 BIT2 per cam_ife_csid780.h
++	 * :655/:736) before the stream starts, then read
++	 * the ping/pong counters: CSID0(PASS) must count
++	 * bytes to validate the baseline; CSID1/2 values
++	 * decide no-bytes vs frame-end-never-latches.
++	 */
++	writel(DEBUG_BYTE_CNTR_RST,
++	       csid->base + CSID_RDI_DEBUG_CLR_CMD(port));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0168 cntr-arm rdi%u: 508=%#08x 520=%#08x 524=%#08x\n",
++		 csid->id, port,
++		 readl(csid->base + CSID_RDI_DEBUG_CLR_CMD(port)),
++		 readl(csid->base + 0x520 + 0x100 * port),
++		 readl(csid->base + 0x524 + 0x100 * port));
+ 
+ 	val = 0;
+ 	writel(val, csid->base + CSID_RDI_IRQ_SUBSAMPLE_PERIOD(port));
+@@ -519,7 +544,17 @@
+ 		 readl(csid->base + 0x520),
+ 		 readl(csid->base + 0x524),
+ 		 readl(csid->base + 0x538),
+ 		 readl(csid->base + 0x53C),
+ 		 readl(csid->base + 0x568));
++	/* 0168 per-ISR byte-counter sample (RDI0): the
++	 * CSID0(PASS) isr must show growing 520/524; the
++	 * CSID1/2 single-ISR reading says whether payload
++	 * bytes reached CAMIF at all. Read-only here.
++	 */
++	dev_info(csid->camss->dev,
++		 "CSID%d 0168 cntr isr: 520=%#08x 524=%#08x\n",
++		 csid->id,
++		 readl(csid->base + 0x520),
++		 readl(csid->base + 0x524));
+ 
+ 	/* Read and clear IRQ status for each enabled RDI channel */
