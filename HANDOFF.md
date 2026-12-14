@@ -3457,6 +3457,67 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0132 BUILT+STAGED 2026-12-14: CSID-side named-cell A/B
+  #2 (0129 PREP candidate 2 - the BIGGEST live-vs-dead
+  asymmetry) - drop the `is_lite` early return in
+  `__csid_configure_wrapper` (`camss-csid-gen3.c:164`) so
+  CSID4-lite writes `CSID_IO_PATH_CFG0` =
+  `OUTPUT_IFE_EN|INTERNAL_CSID` (`0x101`) at
+  `csid_wrapper_base + 0x4*id` (`:18-20`), inline `0132
+  IO_PATH_CFG0(0x10):` readback
+  (`kernels/qcom-sm8650/patches/
+  0132-media-camss-csid-gen3-io-path-cfg0-lite-A-B.patch`,
+  commit `ff17b3a`, md5 `59f43f458ce6aa3b6c6836573858ce0a`;
+  series `f736587d656f5c85f4d2fe60894018b7` = **83
+  entries**, md5-verified both sides; forward `git apply
+  --check` APPLY-OK on the 0131 tip `6d277aab0`; build
+  `1797242877` exit 0 (HEAD reset `9359fc74` first - no
+  offline trap), `applied: 0132` line 83/83, volume ko
+  `qcom-camss.ko 0f34f1065ef48fddf5991cfda9cc3955`
+  hop-verified workstation -> `/home/phone/qcom-camss-0132.ko`
+  -> installed path, all `0f34f106`; imx615 `7e9c998c`/
+  ov64b `e82325d0` UNTOUCHED).** NEW PREP evidence
+  pinned this round: **BOTH references skip the wrapper
+  for lite** - mainline via the fork's `is_lite` return
+  AND techpack 6.1 via `.need_top_cfg = 0`
+  (`cam_ife_csid_lite780.h:1054`) short-circuiting
+  `cam_ife_csid_ver2_program_top()`
+  (`cam_ife_csid_hw_ver2.c:4973-4977` 'top not
+  supported') - so this A/B tests whether SM8650's
+  `csid_lite1` actually needs the `OUTPUT_IFE_EN`
+  path-enable despite both skips. Cell identity
+  cross-checked vs the full-780 table:
+  `io_path_cfg0_addr = {0x0,0x4,0x8}`
+  (`cam_ife_csid780.h:1386`; fork `CSID_IO_PATH_CFG0
+  (csid)=0x4*csid` matches), `out_ife_en_shift_val = 8`
+  (`:1398` = fork `OUTPUT_IFE_EN 0x100`),
+  `io_path_cfg_rst_val = 1` (`:1405` = fork
+  `INTERNAL_CSID 1`); `csid->id=4` -> offset `0x10` (only
+  known addr for id 4, no source contradiction).
+  Crash-safety: `csid_wrapper_base` is the GLOBAL camss-DT
+  reg (`camss.c:4929-4937`), already non-NULL - rear
+  csid0 writes through it every run; the write is a no-op
+  on csid0/1/2 (same `0x101`), rear C5 gate = explicit
+  control. Revert: `qcom-camss-0131-live.ko
+  6e54adc96d6e50cca2fd5d6d8acac7b1` (backup pre-install) +
+  chain 0130 `83973fa4`/0128 `a4fe9798`/0127 `2eb31de2`/
+  0126 `5147b6e5`/0125 `067d4bed`/0124 `c9ab2714`/0123
+  `eff1b677`/0122 `514d4bfe`/0121 `8e1bec8b`/0120
+  `54250b8e`/0119 `12647141`/0118 `08c1b5c7` + imx615
+  chain. **Owner reboot pending -> boot 47 run 94: verify
+  `up 0 min` + RTC + disk ko `0f34f106`; ko gate
+  `--get-format 3280x1856`; rear gate (control: must stay
+  +11/201098240 B); 0113 stream + journal grep `0132`.
+  Verdict: `0132 IO_PATH_CFG0(0x10): wrote 0x101 read
+  0x101` on CSID4 = lite wrapper cell latches; csid4
+  `+N>1`/raw `>0` = FIRST POSITIVE fix (lite output path
+  enable); `+1`/0 B = IO_PATH_CFG0-at-0x10 CLOSED ->
+  0133+ = PHY never-written cells (`0x1084/0x108C`
+  common, `0x0E94/0x0EA0/0x0E90/0x0E98` combo,
+  `0x0094/0x00A0/0x0090/0x0098` family A) or the
+  recorded `0xA4=0xFFFFFFF` clear-all refinement (0131b);
+  read `0x0` = wrapper offset wrong for lite4 -> re-check
+  `csid_wrapper_base` reg mapping in DT.**
 - **0131 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
   46, run 93): POSITIVE as instrumentation, NEGATIVE for
   streaming - `0xA0-at-0x01bfb800 CLOSED`; next 0132 = the
