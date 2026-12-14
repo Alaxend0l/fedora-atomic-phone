@@ -3457,6 +3457,41 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0126 BUILT+STAGED 2026-12-14: PREP candidate 2 named-cell
+  A/B - lane3 `CFG2/CFG3`-class cells at the techpack 2.3.0
+  family-B stride: `0x0C04` (lane base 0x0C00+0x04) = 0x10
+  and `0x0C08` (+0x08, `CSIPHY_SETTLE_CNT_LOWER_BYTE`
+  class) = `settle_cnt` - the SAME values the fork loop
+  computes, so the single new variable is the CORRECT
+  STRIDE (0124 proved 0x0C4/0x0C8 RAZ/WI). Inline `0126
+  LN3(0x0C04/0x0C08): wrote 0x10/0x%x read 0x%x/0x%x` =
+  latch proof; 0122-0125 instrumentation retained.** Patch
+  `2721c0e` md5 `de013759`, series `85f2a95f` 78 entries;
+  hunk diff-generated on the 77-patch replayed volume tree
+  (parent `dd28614a5` = 0125, blob `874d95c55..66edb70d7`,
+  diff md5 `c700c993`, reverse apply-check OK). Build
+  `1797238172` exit 0, `applied: 0126` line **78/78**,
+  writes @208 in built source; volume `qcom-camss.ko
+  5147b6e5912949d780bb7f08f0f4fb73`, `imx615 7e9c998c`
+  identical. Hop-verified staging; on-disk `qcom-camss
+  5147b6e5`, NEW revert `qcom-camss-0125-live.ko
+  067d4bed` (chain: 0124 `c9ab2714`, 0123 `eff1b677`,
+  0122 `514d4bfe`, 0121 `8e1bec8b`, 0120 `54250b8e`, 0119
+  `12647141`, 0118 `08c1b5c7`); `ov64b e82325d0`
+  unchanged. Pre-build volume `reset --hard 9359fc74 +
+  clean -fdq` as pinned. **OWNER REBOOT PENDING -> boot
+  42 run 89: verify disk `qcom-camss 5147b6e5` +
+  `up 0 min`, re-scp tmpfs helpers, cold-boot `-110`
+  check, ko gate FIRST, rear gate C5 FIRST, then 0113
+  stream + `journalctl | grep -E '0126|0125|0124|0122'`
+  SEPARATELY. Verdict rule: `CSIPHY4 0126 LN3(0x0C04/
+  0x0C08): wrote 0x10/0x31 read 0x10/0x31` = lane3 cells
+  EXIST at the family-B stride (re-map validated per-lane)
+  - if csid4 still `+1`/0 B, lane3 is CLOSED as the sole
+  missing cell and candidate 3 (`0x1018/0x101C` T_INIT/
+  T_WAKEUP) is next; `read 0x0/0x0` = family-B lane3
+  offset wrong too (re-check 0x0C00 base); `+N>1`/raw
+  `>0` = FIRST POSITIVE.**
 - **0125 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
   41, run 88): POSITIVE as offset proof, NEGATIVE for
   streaming (`evidence/probes/20261214-0125-run88-0x1014-
