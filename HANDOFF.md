@@ -3429,6 +3429,32 @@ snapshot + reboot.**
   `e82325d0`; revert `imx615-0116-live.ko 73af1bca`,
   `imx615-0115-live.ko eceb6d44`, `imx615-0113-live.ko
   78b43bd3`, phantom `d3ae74fa`.
+- **0118 OBSERVATIONAL - 6.1 source diff CORRECTS an assumption
+  and RE-OPENS the host axis (`evidence/probes/20261214-0118-
+  techpack-source-diff-findings.md`):** the running slot-a 6.1
+  stack is the DOWNSTREAM Qualcomm techpack (`camera.ko` md5
+  `83f36d51`, `cam_csiphy_core_cfg`/`msm_csid2` naming), not
+  the mainline `qcom/camss` also present in the common kernel
+  (commit `84220fe763ed`, verified). Mainline-vs-mainline file
+  diff = zero named cells (2ph-1-0 delta is only the
+  `csiphy_init` stub). Techpack `lineage-22.2` HEAD
+  `d87faa4443` vs fork: the CSIPHY4 per-lane grid
+  (`csiphy_2ph_v2_3_0_reg` vs `lane_regs_sm8650` @3ph-1-0.c:713)
+  is BYTE-IDENTICAL (lane-cell axis negative), BUT three NEW
+  global cells are source-NAMED on the enable path -
+  **`0x108C bit0: techpack 0x01 vs fork 0x00`** (cheapest A/B,
+  `csiphy_lanes_enable` writes `0x1084=0, 0x108C=0`),
+  `0x1014 lane_enable` value (techpack log `0xd5` @dmesg:1820
+  vs fork BIT7|BIT(pos*2) computation - live ctrl5 readback
+  not in the current series log), and the `0x102c..0x1054`
+  irq-mask bank (techpack `ff,ff,fb,ff,7f,ff,ff,ef,ff,ff,ff`
+  vs fork all-zero). Reset enter/exit `0x1000=0x01->0x02` and
+  `0x101C=0x7A/0x1018=0x01` MATCH. These satisfy the ADR 0005
+  re-opening bar (new evidence naming a changed condition,
+  per ADR 0006 no D20 caveat needed). Next: 0119 A/B
+  `0x108C 0x00->0x01` on CSIPHY4; techpack CSID
+  `cam_ife_csid_hw_ver2.c` (7829 L) diff still queued.
+  Offline only - no phone time used.
 - **GOVERNANCE: D20 source blockage RESCINDED (owner ruling
   2026-12-14, ADR `docs/decisions/0006-d20-source-blockage-
   rescinded.md`):** the inbound knowledge/code blockage on
