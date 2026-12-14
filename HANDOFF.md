@@ -3457,6 +3457,58 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0140 BUILT+STAGED 2026-12-14: 0x0E00-block COMPLETION
+  A/B - the REMAINING never-written cells of the
+  upstream-TESTED `lane_regs_sm8650[]` clock-lane block
+  `0x0E04=0x0C 0x0E10=0x52 0x0E28=0x04 0x0E2C=0x01
+  0x0E34=0x0F 0x0E1C=0x0A 0x0E3C=0xB8` + write-0 pair
+  `0x0E30/0x0E20`, inserted right after the 0139 0x0EBLK
+  block, inline `0140 0x0EBLK2:` readback
+  (`kernels/qcom-sm8650/patches/
+  0140-media-camss-csiphy-2ph-0x0e04-0x0e20-block-completion-A-B.patch`,
+  commit `ca7daa0`, md5 `96d4a4d6f1c5a4e6637ca9895f3dfd54`;
+  series `5cd56e9867e737dd76ad359103553ef7` = **89
+  entries**, md5-verified both sides; forward `git apply
+  --check` APPLY-OK on the 0139 tip `b1484284d`; build
+  `1797248473` exit 0, `applied: 0140` line 89/89,
+  volume ko `qcom-camss.ko 8de77584172c8264ecd3716278a580ea`
+  hop-verified workstation -> `/home/phone/qcom-camss-0140.ko`
+  -> installed path, all `8de77584`; imx615 `7e9c998c`/
+  ov64b `e82325d0` UNTOUCHED).** After this run the
+  ENTIRE 0x0E00 block from mainline's hardware-tested
+  table is reproduced in the executed 2ph path
+  (0x0E90/94/98/EA0 per 0134, 0x0E08 per 0136/0138,
+  0x0E00/0C/14/38 per 0139, rest here) and the CSIPHY
+  named-cell space from BOTH source families (mainline
+  `lane_regs_sm8650[]` + techpack
+  `csiphy_2ph_v2_3_0_reg[]`) is EXHAUSTED for the
+  executed path. The 7 non-zero cells carry the latch
+  proof; the two write-0 cells are inconclusive-by-
+  construction but complete the block. One block family
+  = one variable (0134/0139 precedent): 9 writels + 9
+  readbacks. Revert: `qcom-camss-0139-live.ko
+  bd33850edab7efe2328a847b17ef65f9` (backup pre-install)
+  + chain 0138 `6bb051a6`/0137 `06f8dbaf`/0136
+  `c6ed4d96`/0134 `d8d5f150`/0133 `75b49059`/0132
+  `0f34f106`/0131 `6e54adc9`/0130 `83973fa4`/0128
+  `a4fe9798`/0127 `2eb31de2`/0126 `5147b6e5`/0125
+  `067d4bed`/0124 `c9ab2714`/0123 `eff1b677`/0122
+  `514d4bfe`/0121 `8e1bec8b`/0120 `54250b8e`/0119
+  `12647141`/0118 `08c1b5c7` + imx615 chain. **Owner
+  reboot pending -> boot 55 run 101: verify `up 0 min` +
+  RTC + disk ko `8de77584`; ko gate `--get-format
+  3280x1856`; rear gate (control); 0113 stream + DIRECT
+  journal grep `0140 0x0EBLK2` (head-30 pitfall).
+  Verdict: 7 non-zero readbacks == written = block
+  family fully latched (10th family); csid4 `+N>1`/
+  `rx!=0`/raw `>0` = **POSITIVE**; `+1`/0 B = the 0x0E00
+  block is FULLY reproduced and the CSIPHY named-cell
+  space EXHAUSTED -> next dimension decision with the
+  owner: (a) CSID4 wrapper/CMU retest needs an owner DT
+  `reg` size change (Image flash), (b) family-A
+  0x00-class block 0x0094/0x00A0/0x0090/0x0098 (queued,
+  testable without flash), (c) sensor streaming-state
+  re-audit; 0131b recorded.**
 - **0139 named-cell A/B - NEGATIVE (2026-12-14, boot 54,
   run 100): the four NON-DEFAULT never-written cells of
   the upstream-TESTED `0x0E00` clock-lane block ALL LATCH
