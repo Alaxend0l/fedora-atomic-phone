@@ -3480,6 +3480,31 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0163 READ-ONLY top-bank dump - BLOCKER NARROWED TO THE RDI
+  frame-end/BUF_DONE commit stage (2026-12-14, run 119, boot 73,
+  series 107, ko `0ba655a3`/`58782c78289f`): dumping the whole
+  CSID top bank 0x07C-0x0B0 at configure + inside every ISR shows
+  EVERY static cell IDENTICAL between PASS CSID0 and FAIL CSID1/2
+  (080=0x2001, 090=0x4000, 0A0=0x1bfb800, 088/098/0A8/0B0=0) and
+  the failing instances reach the EXACT vendor-style RX packet
+  status `09C=0x400077` at the post-stream configure - the
+  CSIPHY->CSID wire + C-PHY decode WORK; only 094 BUF_DONE,
+  07C BIT13 and RDIN_IRQ_STATUS(0) 0xEC (RUP_DONE BIT23) stay 0
+  (CSID0 0xEC=0x00e11ff8). Zero-regression gate confirmed (
+  `reargate.out` md5 `21a7d226`: ov64b +11/201098240 B, others
+  +1/0 B; journal `2b01df0c`). Register map resolved from fork
+  #defines :30-:105 (094=BUF_DONE_CLEAR not status, 09C=CSI2_RX
+  status, 0xA8=RX_SET). **Ranked #1 next A/B 0164: NAMED
+  RUP_AUP_CMD(0x18) cell - the 0159 vendor logs `rup_aup_mup
+  0x110011` (RDI0 BIT(0)|BIT(4)|BIT(20)) vs the fork's
+  `(BIT(4)|BIT(20))<<rdi` = 0x10010 MISSING BIT(0)**; forced-DT
+  0x34 DEMOTED (0159 imx581 RDI_0 = 0x2b2240 RAW10 in the shared
+  session). ko-extraction pitfall re-pinned: `sh -c "ls; cat" >
+  ko` with a failing earlier sub-command leaves a stale-sized
+  file - use a dedicated `podman run ... cat` (first pull
+  9c36266f/1032837 B was wrong; clean cat = container md5
+  0ba655a3/1032600 B at all 4 hops). CSID4 lite 090=0x2 pinned.
+  `evidence/probes/20261214-0163-run119-top-bank-findings.md`
 - **0162 A/B - CONCLUSIVE NEG, RDI_CFG0 EXONERATED for lyt808
   (2026-12-14, run 118, boot 72, series 106, ko `afc6f0a1`/
   `96683c7a409d`): forcing the NAMED `RDI_CFG0_DT_ID` bits
