@@ -3457,6 +3457,64 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0149 OBSERVATIONAL (2026-12-14): HOW the OTA executes
+  the tables - two decoding corrections + three
+  never-executed value/timing dimensions**
+  (`evidence/probes/20261214-0149-obs-ota-table-execution-findings.md)`**.
+  The unlinked `camera.ko` disassembles with RELA
+  placeholder branches (unfollowable), so the proven-parity
+  same-commit source is the authoritative "how".
+  Correction 1: `csiphy_reg_t` col 3 = **delay us**
+  (`cam_csiphy_dev.h:220-225`; every walker does
+  `usleep_range(delay, delay+5)` per row) - the 0148 OBS
+  "mask" label superseded: `0x0094=0x07`+209us,
+  `0x1054`+100us, ENTER `0x1000=0x01`+1us, dead 3PH exit
+  row 3048us; the fork wrote all cells back-to-back with
+  ZERO delays. Correction 2: `csiphy_param_type` is a
+  BITFIELD (h:44-58: 16=2PH, 32=3PH, 128=2PH_COMBO gates,
+  4=SETTLE_LOWER, 64=SKEW_CAL) - the 0148 OBS "type
+  16/32/128 phases" reading superseded, which
+  retro-explains 0128's `RESET_EXIT=0x02` (2PH-gated) and
+  marks `0x1000=0x0E` a dead C-PHY row; mask-RMW
+  hypothesis REFUTED (plain `cam_io_w_mb` in every case of
+  every walker, C:414-434/1305-1345/1568-1598); the static
+  settle `0x19` is a placeholder overwritten by computed
+  `settle_time/200000000` (0136+0138 already bracketed).
+  New ranked single-variable candidates: (1) CSID4
+  pre-reset INPUT CUTOFF `0x200=0x00`+`0x204=0x00` before
+  the reset write (`cam_ife_csid_hw_ver2.c:2716-2719`,
+  OTA-binary-named cells, never in the LATCH map - inside
+  the ranked-#1 CSID4 reset/IRQ dimension); (2) SKEW_CAL
+  DISABLED-path `0x0060=0x00`/`0x0064=0x00` (+lane twins,
+  C:1585-1591 `mipi_flags` gate, never-written values);
+  (3) DELAY-column verbatim replay (209us/1us
+  inter-row sleeps). Named-cell closure (ADR 0005) stands:
+  all candidates are values/timings on already-named cells.
+- **0148 named-cell A/B - NEGATIVE (2026-12-14, boot 63,
+  run 109, qcom-camss `54e9f1a0`)**: CSID4-side gen3
+  `0xA4 = 0xFFFFFFF` RX-irq CLEAR-ALL (the executed
+  "0131b" refinement, PREP `28f8219`, patch
+  `831c2566`, build `1797253957` `applied: 0148` 97/97,
+  series `26d48131` 97 entries) - LATCH YES with a
+  PREP self-correction: the predicted W1C
+  "inconclusive-by-construction" readback is REFUTED,
+  `CSID4 0148 RX_IRQ_CLEAR(0xA4): wrote 0xFFFFFFF
+  read 0xfffffff` on EVERY CSID instance (0xA4 RETAINS
+  the written value = 17th LATCH family; the
+  inconclusive list drops 0xA4 and the 0x0030/0x0E30
+  W1C precedent is queued for re-examination).
+  SIGNATURE UNCHANGED (`top=0x00000001 rx=0 buf_done=0
+  en_vc=0x1`, `rx-mask=0x01bfb800 top-mask=0x2001`,
+  csid4 delta `+1`, raw 0 B): the blanket clear-all at
+  reset flushed no hidden latched RX error. The value
+  is the OTA-binary-named `irq_mask_all` (0148 OBS).
+  CSID4 CLEAR-bank named dimension CLOSED. Controls:
+  ko gate `crop:(0,608)/6560x3712` first, rear gate
+  `+11`/201098240 B (md5 `16f5b5cc` `video0` variant,
+  3rd sighting), cold boot clean (no `-110`), stream
+  `b1ab8113`; live chain head `qcom-camss-0147-live
+  bdb773de`.
+  `evidence/probes/20261214-0148-run109-csid4-0xa4-clear-all-findings.md`
 - **0148 OBSERVATIONAL (2026-12-14): the Oneplus 12 OTA's
   OWN camera driver re-extracted and cross-checked -
   ZERO table drift**
