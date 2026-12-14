@@ -1,0 +1,51 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0170] media: camss: csid-gen3 RDI_CFG1 PACKING plus vendor-numbered crop-enables 0x9000
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0169 (run 129) wrote the verbatim 0159 reference cfg1 0x17000
+and REGRESSED the ov64b control (+11/201098240 B -> +1/0 B):
+the fork's stream path needs RDI_CFG1_PACKING_FORMAT_MIPI
+(BIT15), which the vendor word lacks. The 0159 re-decode
+survives: cam_ife_csid780.h :625-:626 name the CSID780
+crop_h_en_shift_val = 12 / crop_v_en_shift_val = 13, so the
+reference crop-enables are BIT12|BIT13 - NOT the upstream
+GEN3 BIT7|BIT8 the 0165 A/B used (fork RDI_CFG1 macros).
+0170 = ONE cell: keep PACKING and set the vendor-numbered
+crop-enables, (0x510 + 0x100*rdi) = 0x9000, with the 0165
+readback label (expect 0x00009000).
+
+Gate: ov64b control +11/201098240 B must SURVIVE (0169 proof
+BIT15 is mandatory); lyt808/imx581 move off +1/0 B if the
+CSID780 shift numbering is the missing CFG1 piece. If 0x9000
+also regresses CSID0 (BIT12 colliding with the fork's
+PIX_STORE numbering), the named CFG1 axis closes for this
+fork lineage.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -137,3 +137,12 @@
+ #define CSID_RDI_CFG1_REFSTACK			0x17000u
+ 
++/* 0170: 0169 run 129 showed verbatim 0x17000 kills
++ * the fork CSID0 (PACKING BIT15 mandatory); the
++ * :625-:626 re-decode still says CSID780 crop-enables
++ * are BIT12|BIT13 (not upstream BIT7|BIT8 of 0165).
++ * Keep PACKING + vendor-numbered crop-EN:
++ * 0x8000|0x1000|0x2000 = 0x9000.
++ */
++#define CSID_RDI_CFG1_PACKED_CROPEN		0x9000u
++
+ /* 0168: offline techpack cam_ife_csid780.h :655 names
+@@ -327,8 +336,8 @@
+ 	 * 0x17000 = vendor crop_h_en(12)|crop_v_en(13),
+ 	 * no packing/store/drop bits (0159 per lens).
+ 	 */
+-	writel(CSID_RDI_CFG1_REFSTACK, csid->base + CSID_RDI_CFG1(port));
++	writel(CSID_RDI_CFG1_PACKED_CROPEN, csid->base + CSID_RDI_CFG1(port));
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0165 RDI_CFG1(0x510): wrote crop read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_CFG1(port)));
