@@ -1,0 +1,25 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0116] media: imx615: mode row 0x3f14 0x01 -> 0x00 (decoded vendor imx615_3.pb write)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/i2c/imx615.c b/drivers/media/i2c/imx615.c
+index cd54b0fa4..75af4a1ed 100644
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -573,7 +573,13 @@ static const struct imx615_reg mode_3264x1856_regs[] = {
+ 	{ 0x3c13, 0x52 },
+ 	{ 0x3c14, 0x3e },
+ 	{ 0x3f0c, 0x00 },
+-	{ 0x3f14, 0x01 },
++		/* A/B 0116: decoded vendor imx615_3.pb (0110 evidence
++		 * 20261213-0110-lineage-imx615-pb-decoded-writes.txt:66/:91
++		 * writes reg=0x3F14 vals=0x0 in BOTH m0/m1 (mode-
++		 * independent); mainline writes 0x01 in both mode rows
++		 * and init_regs never writes 0x3f14. Flip ONLY the
++		 * streamed 1856 row cell to 0x00 (2448 row keeps 0x01). */
++		{ 0x3f14, 0x00 },
+ 	{ 0x3f80, 0x00 },
+ 	{ 0x3f81, 0xa0 },
+ 	{ 0x3f8c, 0x00 },
