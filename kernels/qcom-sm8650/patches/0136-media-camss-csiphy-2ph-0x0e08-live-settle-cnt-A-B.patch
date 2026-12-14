@@ -1,0 +1,38 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0136] media: camss: csiphy-2ph-1-0 write computed settle_cnt to live 0x0E08 (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 56b884f1c..e44d2bffa 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -329,6 +329,27 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x0E98),
+ 		 readl_relaxed(csiphy->base + 0x0EA0));
+ 
++	/* 0136 named-cell A/B (0135 PREP top mechanism):
++	 * the fork's COMPUTED settle_cnt (T_HS_SETTLE /
++	 * timer period - 1, csiphy_settle_cnt_calc)
++	 * has only ever been written to the RAZ/WI
++	 * legacy offsets LNn_CFG2/3 = 0x004/0x008 +
++	 * 0x40*n (0124); the LIVE SM8650 clock-lane
++	 * settle cell is 0x0E08 (upstream lane_regs_
++	 * sm8650[] {0x0e08, 0x19,
++	 * CSIPHY_SETTLE_CNT_LOWER_BYTE}, Zapolskiy v3
++	 * Tested-by SM8650-QRD). Write the computed
++	 * value to the live cell: if the D-PHY RX was
++	 * missing HS-settle timing, CSID4's SOT/EOT
++	 * capture (ver2 bits 0-12) lights up -> rx != 0,
++	 * buf_done, raw > 0. One variable.
++	 */
++	writel_relaxed(settle_cnt, csiphy->base + 0x0E08);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0136 SETTLE(0x0E08): wrote 0x%02x read 0x%x\n",
++		 csiphy->id, settle_cnt,
++		 readl_relaxed(csiphy->base + 0x0E08));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
