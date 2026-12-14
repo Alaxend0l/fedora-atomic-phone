@@ -3457,6 +3457,40 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0128 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
+  44, run 91): POSITIVE as offset proof, NEGATIVE for
+  streaming - RESET-at-0x1000 CLOSED (`evidence/probes/
+  20261214-0128-run91-0x1000-reset-findings.md`, raw
+  `75a3b732`, gate `f877fd98`). Boot 44 fresh (`up 0 min`
+  + RTC 10:06:27), cold boot clean - imx615 on racy bus
+  `4-0010` this boot (scripts auto-detect). `CSIPHY4 0128
+  RESET_ENTER(0x1000): wrote 0x01 read 0x1` + `RESET_EXIT
+  (0x1000): wrote 0x02 read 0x2` - 0x1000 LATCHES at both
+  points: 4th 0125 PREP re-map family validated (0x1014,
+  0x0C04/0x0C08, 0x1018/0x101C, 0x1000). Fork's own
+  `post-RESET(0x140): 0x0` stays dead alongside
+  (dual-map). Signature UNCHANGED: csid4 `+1`/0 B,
+  `en_vc=0x1`/`rx=0`, all other readbacks identical.
+  Cumulative map: LATCH = 0x1000/0x1014/0x0C04-0x0C08/
+  0x1018-0x101C; RAZ/WI = 0x140/0x144/0x1EC/0x1F4/0x0C4/
+  0x0C8/0x1ac+/0x1cc+. Gate md5 `f877fd98` break vs
+  `0584d47a` = ONLY the two `Unable to parse link (22)`
+  lines from the `4-0010` entity rename (diff pinned, no
+  numeric change). ONLY remaining source-named re-map on
+  the executed-path list: INT bank 0x102c..0x1054 +
+  clear 0x1058 + status 0x10B0 (candidate 5); if 0129
+  also NEGATIVE, remaining suspects shift to cells the
+  fork NEVER writes (family A 0x0090-class, 0x1084/
+  0x108C, 0x0E00 combo blocks) - PREP re-ranking, not
+  another same-shape A/B. **Next 0129 = irq bank
+  0x102c..0x1054 (values ff,ff,fb,ff,7f,ff,ff,ef,ff,ff,
+  64 @:48-58) + 0x1058 clear + 0x10B0 status reads,
+  inline proof + 0113 gate.** Live kos: qcom-camss
+  `a4fe9798`, imx615 `7e9c998c`, ov64b `e82325d0`;
+  revert chain 0127 `2eb31de2`/0126 `5147b6e5`/0125
+  `067d4bed`/0124 `c9ab2714`/0123 `eff1b677`/0122
+  `514d4bfe`/0121 `8e1bec8b`/0120 `54250b8e`/0119
+  `12647141`/0118 `08c1b5c7` + imx615 chain.**
 - **0128 BUILT+STAGED 2026-12-14: PREP candidate 4 named-cell
   A/B (re-ranked by 0125-0127 elimination) - the RESET cell
   at the techpack 2.3.0 offset: `0x1000 = 0x01`
