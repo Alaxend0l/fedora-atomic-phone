@@ -3480,6 +3480,22 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0170 A/B - CONCLUSIVE NEG, NAMED RDI_CFG1 AXIS CLOSED (2026-12-14,
+  run 131, boot 84, series 114, ko `8c5f8313`/`640b52297f0d`):
+  RDI_CFG1 = `0x9000` = PACKING(BIT15)|BIT12|BIT13 (the 0169
+  re-decoded CSID780 `crop_h_en_shift 12/crop_v_en_shift 13` grafted
+  onto the fork's mandatory PACKING bit) - readback `wrote crop read
+  0x00009000` on CSID0/1/2 (`eb1fa850`), ov64b control SURVIVES +11/
+  201098240 B (proves BIT15 was 0169's regression cause), lyt808/
+  imx581 `+1`/0 B unmoved, reargate `21a7d226` BYTE-IDENTICAL (8th
+  zero-movement). **CFG1 A/B'd with 3 compositions: 0x8580 (0165
+  upstream), 0x17000 (0169 verbatim, control regression), 0x9000
+  (0170 hybrid) - named CFG1 cell CLOSED for this fork lineage.**
+  Next 0171: `camif_frame_cfg 0x528` (last untouched NAMED per-RDI
+  write; re-decode 0159 `frame_cfg 0x0` vs header shift names
+  first), then `multi_vcdt_cfg0 0x50C`, then CSIPHY window
+  0x1084/0x0EA0/0x0E30/0xE20.
+  `evidence/probes/20261214-0170-run131-cfg1-0x9000-findings.md`
 - **0169 A/B - CONTROL REGRESSION, RAW 0x17000 REJECTED (2026-12-14,
   run 129, boot 83, series 113, ko `11ba609f`/`3012af531870`): writing
   the EXACT 0159 vendor `cfg1 0x17000` to RDI_CFG1 (0x510+0x100*rdi)
