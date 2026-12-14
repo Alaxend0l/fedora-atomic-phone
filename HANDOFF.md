@@ -3457,6 +3457,42 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0139 named-cell A/B - NEGATIVE (2026-12-14, boot 54,
+  run 100): the four NON-DEFAULT never-written cells of
+  the upstream-TESTED `0x0E00` clock-lane block ALL LATCH
+  (`0139 0x0EBLK: 0x0E00=0x80 0x0E0C=0xff 0x0E14=0x60
+  0x0E38=0x1f` - 9th LATCH family) but CSID4 stays
+  starved
+  (`evidence/probes/20261214-0139-run100-0e00-block-nondefault-findings.md`)**.
+  Values exactly as in mainline's hardware-tested
+  `lane_regs_sm8650[]` (non-default => latch readback
+  conclusive per 0133 lesson); same-visit chain intact
+  (0134 COMBO -> 0136 0x31 -> 0137 0x31x4 -> 0138 0x19x5
+  -> **0139 0x0EBLK** -> RESET_EXIT 0x02); signature
+  identical: ISR `top=1 rx=0 buf_done=0 en_vc=1`,
+  `stream=1 cfg0=0x802b2140 top-mask=0x2001`, csid4
+  `+1`, `raw 0 B`. Controls green: ko gate
+  `crop:(0,608)/6560x3712` first try; rear ov64b
+  `+11`/201098240 B, reargate `5e0be0ee` byte-identical
+  to runs 98+99 (three-run known-good control streak);
+  boot `up 2 min` + RTC synced + disk ko `bd33850e`;
+  head-30 pitfall honored (direct journal grep).
+  **Non-default 0x0E00 batch CLOSED -> 0140 = the
+  remaining 0x0E00-block cells `0x0E04=0x0C 0x0E10=0x52
+  0x0E28=0x04 0x0E2C=0x01 0x0E34=0x0F 0x0E1C=0x0A
+  0x0E3C=0xB8` (+ write-0 pair 0x0E30/0x0E20 completing
+  the block) - after that the CSIPHY named-cell space
+  from BOTH source families (mainline lane_regs_sm8650[]
+  + techpack csiphy_2ph_v2_3_0_reg[]) is EXHAUSTED for
+  the 2ph executed path -> next dimensions: (a) CSID4
+  wrapper/CMU (0132 retest needs owner DT reg-size
+  change), (b) family-A 0x00-class block
+  0x0094/0x00A0/0x0090/0x0098 (queued), (c) sensor
+  streaming-state re-audit; 0131b recorded.** Raw stream
+  `82bbcffd`/reargate `5e0be0ee`; live qcom-camss
+  `bd33850e`, imx615 `7e9c998c`, ov64b `e82325d0`,
+  series `2a431b5f` = 88 entries, revert chain head
+  `qcom-camss-0138-live 6bb051a6`. No reboot pending.
 - **0139 BUILT+STAGED 2026-12-14: 0x0E00-block remainder
   A/B - the four NON-DEFAULT never-written cells of the
   upstream-TESTED `lane_regs_sm8650[]` clock-lane block
