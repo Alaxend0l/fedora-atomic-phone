@@ -83,3 +83,4 @@
 0130-media-camss-csiphy-2ph-0x102c-0x1054-int-bank-A-B.patch
 0131-media-camss-csid-gen3-0xa0-rx-irq-mask-A-B.patch
 0133-media-camss-csiphy-2ph-0x1084-0x108c-common-A-B.patch
+0134-media-camss-csiphy-2ph-0x0e90-0x0e98-combo-block-A-B.patch

@@ -1,0 +1,47 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0134] media: camss: csiphy-2ph-1-0 write 0x0E90/0x0E98/0x0E94/0x0EA0 combo block (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index a05fb5f46..56b884f1c 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -299,6 +299,36 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x1054),
+ 		 readl_relaxed(csiphy->base + 0x10B0));
+ 
++	/* 0134 named-cell A/B (never-written cells #2):
++	 * techpack 2.3.0 csiphy_2ph_v2_3_0_reg[]
++	 * (cam_csiphy_2_3_0_hwreg.h:61-65) column-1
++	 * D-PHY block 0x0E94=0x00 0x0EA0=0x00
++	 * 0x0E90=0x0F 0x0E98=0x08 [delay 0xD1=209us]
++	 * 0x0E94=0x07, selected for the front's D-PHY
++	 * non-combo case at cam_csiphy_core.c:1545
++	 * ('2PHASE Non combo mode reg array selected')
++	 * and written in-array order by the :1570+ loop;
++	 * row order + the 0x0E94 0x00->0x07 two-pass
++	 * delay modeled (usleep_range, linux/delay.h
++	 * :14). 0x0E90/0x0E98/0x0E94=0x07 non-default =
++	 * valid latch spot-checks; 0x0E94=0x00/0x0EA0=
++	 * 0x00 inconclusive-by-construction (0133
++	 * lesson). Family-A 0x0090-class queued 0135.
++	 */
++	writel_relaxed(0x00, csiphy->base + 0x0E94);
++	writel_relaxed(0x00, csiphy->base + 0x0EA0);
++	writel_relaxed(0x0F, csiphy->base + 0x0E90);
++	writel_relaxed(0x08, csiphy->base + 0x0E98);
++	usleep_range(209, 214);	/* techpack delay 0xD1 */
++	writel_relaxed(0x07, csiphy->base + 0x0E94);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0134 COMBO: 0x0E94=0x%x 0x0E90=0x%x 0x0E98=0x%x 0x0EA0=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0E94),
++		 readl_relaxed(csiphy->base + 0x0E90),
++		 readl_relaxed(csiphy->base + 0x0E98),
++		 readl_relaxed(csiphy->base + 0x0EA0));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
