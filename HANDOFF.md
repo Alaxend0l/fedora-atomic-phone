@@ -3457,6 +3457,35 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0125 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
+  41, run 88): POSITIVE as offset proof, NEGATIVE for
+  streaming (`evidence/probes/20261214-0125-run88-0x1014-
+  lane-enable-findings.md`, raw `9479e628`, gate
+  `fd8f2027`). Boot 41 fresh (`up 0 min` + RTC 09:44:17),
+  cold boot clean, ko gate FIRST. `CSIPHY4 0125
+  LANE_ENABLE(0x1014): wrote 0xd5 read 0xd5` - the
+  techpack 2.3.0 `0x1014` offset **LATCHES** on CSIPHY4:
+  the 0125 PREP re-map's 0x1000-family global offsets are
+  VALIDATED as the real 2.3.0 register space (first
+  techpack-offset write to survive the 0124 RAZ/WI
+  screen). But the `0xd5` write ALONE does not move the
+  signature: csid4 `+1`/0 B, `en_vc=0x1`/`rx=0`, all
+  0124/0122 readbacks unchanged alongside. Rear gate C5
+  numbers byte-identical; md5 differs from the `0584d47a`
+  streak ONLY via the known racy `V0=[/dev/video2]->[0]`
+  enumeration line (diff pinned in findings). Sequence
+  unknown pinned: fork writes 0x1014 BEFORE the
+  (RAZ/WI) 0x140/0x1EC/0x1F4; techpack's own order is
+  reset-enter 0x1000=0x01 -> config -> lane_enable ->
+  reset_exit 0x1000=0x02. **Next 0126 = PREP candidate 2:
+  per-lane family B at the RIGHT stride - `LN3_CFG2=0x0C04`
+  / `LN3_CFG3=0x0C08` (lane3 base 0x0C00+0x04/0x08, the
+  cells 0124 proved dead at 0x0C4/0x0C8), same inline
+  proof + 0113 gate.** Live kos: qcom-camss `067d4bed`,
+  imx615 `7e9c998c`, ov64b `e82325d0`; revert chain 0124
+  `c9ab2714`/0123 `eff1b677`/0122 `514d4bfe`/0121
+  `8e1bec8b`/0120 `54250b8e`/0119 `12647141`/0118
+  `08c1b5c7` + imx615 chain.**
 - **0125 BUILT+STAGED 2026-12-14: FIRST techpack named-cell
   write A/B on the executed 2ph front path (0125 PREP
   candidate 1) - adds the techpack 2.3.0
