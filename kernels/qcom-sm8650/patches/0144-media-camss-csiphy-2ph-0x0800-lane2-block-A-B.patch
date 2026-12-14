@@ -1,0 +1,68 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0144] media: camss: csiphy-2ph-1-0 write techpack lane-2 block 0x0800-stride cells (named cell A/B)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+index 1eccf618a..5fe722e40 100644
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-2ph-1-0.c
+@@ -551,6 +551,57 @@ static void csiphy_lanes_enable(struct csiphy_device *csiphy,
+ 		 readl_relaxed(csiphy->base + 0x0420),
+ 		 readl_relaxed(csiphy->base + 0x0410));
+ 
++	/* 0144 named-cell A/B (0143 PREP f1744dc):
++	 * techpack 2ph lane-2 block -
++	 * csiphy_2ph_v2_3_0_reg[] :77-:81 + :125-:136
++	 * in table order (:135 0x0808 skipped, already
++	 * 0137/0138-covered): the 0x0800 stride-block
++	 * mirror of the 0x0E00 block 0134/0139/0140
++	 * reproduced and 0x0400 block 0143 reproduced.
++	 * Non-default 0x0800=0x8E/0x0838=0xFE/
++	 * 0x0814=0x60/0x083C=0xB8 => latch conclusive
++	 * (0133 lesson); mask-0xD1 row as plain writel
++	 * (0134 precedent); one stride-block = one
++	 * variable (0140/0143 precedent).
++	 */
++	writel_relaxed(0x00, csiphy->base + 0x0894);
++	writel_relaxed(0x00, csiphy->base + 0x08A0);
++	writel_relaxed(0x0F, csiphy->base + 0x0890);
++	writel_relaxed(0x08, csiphy->base + 0x0898);
++	writel_relaxed(0x07, csiphy->base + 0x0894);
++	writel_relaxed(0x00, csiphy->base + 0x0830);
++	writel_relaxed(0x8E, csiphy->base + 0x0800);
++	writel_relaxed(0xFE, csiphy->base + 0x0838);
++	writel_relaxed(0x01, csiphy->base + 0x082C);
++	writel_relaxed(0x0F, csiphy->base + 0x0834);
++	writel_relaxed(0x0A, csiphy->base + 0x081C);
++	writel_relaxed(0x60, csiphy->base + 0x0814);
++	writel_relaxed(0xB8, csiphy->base + 0x083C);
++	writel_relaxed(0x0C, csiphy->base + 0x0804);
++	writel_relaxed(0x00, csiphy->base + 0x0820);
++	writel_relaxed(0x52, csiphy->base + 0x0810);
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0144 LANE2: 0x0894=0x%x 0x08A0=0x%x 0x0890=0x%x 0x0898=0x%x 0x0830=0x%x 0x0800=0x%x 0x0838=0x%x 0x082C=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0894),
++		 readl_relaxed(csiphy->base + 0x08A0),
++		 readl_relaxed(csiphy->base + 0x0890),
++		 readl_relaxed(csiphy->base + 0x0898),
++		 readl_relaxed(csiphy->base + 0x0830),
++		 readl_relaxed(csiphy->base + 0x0800),
++		 readl_relaxed(csiphy->base + 0x0838),
++		 readl_relaxed(csiphy->base + 0x082C));
++	dev_info(csiphy->camss->dev,
++		 "CSIPHY%d 0144 LANE2b: 0x0834=0x%x 0x081C=0x%x 0x0814=0x%x 0x083C=0x%x 0x0804=0x%x 0x0820=0x%x 0x0810=0x%x\n",
++		 csiphy->id,
++		 readl_relaxed(csiphy->base + 0x0834),
++		 readl_relaxed(csiphy->base + 0x081C),
++		 readl_relaxed(csiphy->base + 0x0814),
++		 readl_relaxed(csiphy->base + 0x083C),
++		 readl_relaxed(csiphy->base + 0x0804),
++		 readl_relaxed(csiphy->base + 0x0820),
++		 readl_relaxed(csiphy->base + 0x0810));
++
+ 	/* 0128 (cont): techpack csiphy_reset_exit_reg_2_3_0[]
+ 	 * :42 - 0x1000 = 0x02 (2PH exit) AFTER all config +
+ 	 * lane_enable writes, matching techpack's own order
