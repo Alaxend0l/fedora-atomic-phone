@@ -3457,6 +3457,39 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0127 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
+  43, run 90): POSITIVE as offset proof, NEGATIVE for
+  streaming - T_INIT/T_WAKEUP CLOSED as sole missing cells
+  (`evidence/probes/20261214-0127-run90-0x1018-0x101c-
+  findings.md`, raw `f0bc7db3`, gate `0584d47a` - C5
+  streak byte-identical). Boot 43 fresh (`up 0 min` + RTC
+  09:59:00), cold boot clean, ko gate FIRST. `CSIPHY4 0127
+  T_INIT/T_WAKEUP(0x1018/0x101C): wrote 0x01/0x7a read
+  0x1/0x7a` - both techpack common-timing cells LATCH:
+  the 0125 PREP re-map now validated for THREE families
+  (0125 global 0x1014, 0126 per-lane 0x0C04/0x0C08, 0127
+  common 0x1018/0x101C). The fork's own `post-T_INIT(0x1EC):
+  0x0`/`post-T_WAKEUP(0x1F4): 0x0` stay dead alongside
+  (dual-map pattern re-confirmed). Signature UNCHANGED:
+  csid4 `+1`/0 B, `en_vc=0x1`/`rx=0`, all other readbacks
+  identical. Cumulative map pinned: LATCH = 0x1014,
+  0x0C04/0x0C08, 0x1018/0x101C; RAZ/WI = 0x140/0x144/
+  0x1EC/0x1F4/0x0C4/0x0C8/0x1ac+/0x1cc+. Remaining
+  source-named re-maps: RESET 0x140->0x1000 (enter 0x01
+  @:38, exit 0x02 @:42) and INT bank 0x1ac+/0x1cc+->
+  0x102c..0x1054+0x1058. Ordering caveat re-pinned: the
+  pair lands at END of lanes_enable after the dead 0x140
+  write; since 0x1000 is still never written, RESET is now
+  the HIGHEST-ranked remaining candidate (it gates the
+  block's reset state). **Next 0128 = `0x1000=0x01`
+  reset-enter before config + `0x1000=0x02` reset-exit at
+  end, inline proof + 0113 gate; INT bank stays
+  candidate 5.** Live kos: qcom-camss `2eb31de2`, imx615
+  `7e9c998c`, ov64b `e82325d0`; revert chain 0126
+  `5147b6e5`/0125 `067d4bed`/0124 `c9ab2714`/0123
+  `eff1b677`/0122 `514d4bfe`/0121 `8e1bec8b`/0120
+  `54250b8e`/0119 `12647141`/0118 `08c1b5c7` + imx615
+  chain.**
 - **0127 BUILT+STAGED 2026-12-14: PREP candidate 3 named-cell
   A/B - techpack 2.3.0 `csiphy_common_reg_2_3_0` timing
   offsets **`0x1018` (T_INIT class, `0x01`) + `0x101C`
