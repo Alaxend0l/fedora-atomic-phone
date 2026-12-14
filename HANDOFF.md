@@ -3429,6 +3429,20 @@ snapshot + reboot.**
   `e82325d0`; revert `imx615-0116-live.ko 73af1bca`,
   `imx615-0115-live.ko eceb6d44`, `imx615-0113-live.ko
   78b43bd3`, phantom `d3ae74fa`.
+- **GOVERNANCE: D20 source blockage RESCINDED (owner ruling
+  2026-12-14, ADR `docs/decisions/0006-d20-source-blockage-
+  rescinded.md`):** the inbound knowledge/code blockage on
+  the Nura/postmarketOS codebase (incl. the ATL repository
+  itself) is scrapped - browse, cite and use it as a fix
+  source without per-file legality hedges; the 2026-12-13
+  "ATL repository only" scope clause is superseded.
+  Outbound courtesy rules STAND: no upstream PRs/issues/
+  push targets/suggesting upstreaming. Historical evidence
+  keeps its original D20 wording; new files drop the hedge.
+  This unblocks the 0118 source-diff axis (LineageOS 6.1
+  `techpack/camera` @ `84220fe763ed`, verified in
+  `LineageOS/android_kernel_oneplus_sm8650`) and any future
+  ATL/Nura tree reading.
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
