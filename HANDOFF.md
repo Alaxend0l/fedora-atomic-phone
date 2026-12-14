@@ -3457,6 +3457,45 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0121 BUILT+STAGED 2026-12-14: 0119's named cell MOVED to
+  the EXECUTED gen1 branch - `csiphy_lanes_enable` else-side
+  `writel_relaxed(0x01, ... + 0x8c)` after
+  `csiphy_gen1_config_lanes` (0120 proved CSIPHY4 runs the
+  gen1 branch; 0119's gen2 write was dead for the front),
+  plus read-only `0121 gen1 cells` dev_info of
+  ctrl0/ctrl4(0x1010)/ctrl5(0x1014)/ctrl6/ctrl7/0x108C -
+  names the still-missing live gen1 values for 0118's open
+  `0x1014` candidate.** Patch `b52e648` md5 `7394e3b7`,
+  series `1c314e4a` 73 entries; hunk diff-generated on the
+  72-patch replayed volume tree (parent `23b1bff7d` = 0120,
+  blob `6b77f4686..eab56b65c`, diff md5 `47326014`, reverse
+  apply-check OK). Build `1797233863` exit 0, `applied: 0121`
+  line **73/73**, source dev_info @2288 + 2x `0x8c=0x01`
+  writes (gen2 branch 0119 + gen1 branch 0121); volume
+  `qcom-camss.ko 8e1bec8b0bccbf196ab0d6619aba7489`, `imx615
+  7e9c998c` identical. Hop-verified staging; on-disk
+  `qcom-camss 8e1bec8b`, NEW revert `qcom-camss-0120-live.ko
+  54250b8e` + `qcom-camss-0119-live.ko 12647141` +
+  `qcom-camss-0118-live.ko 08c1b5c7`; `ov64b e82325d0`
+  unchanged. Front A/B vs run 83 = exactly ONE executed
+  write (+ readbacks); the gen2 0119 write stays live on
+  CSIPHY0/1/2 - rear C5 validated on it twice (runs 82+83
+  byte-identical `0584d47a`). Pre-build volume `reset --hard
+  9359fc74 + clean -fdq` as pinned. **OWNER REBOOT PENDING
+  -> boot 37 run 84: verify disk `qcom-camss 8e1bec8b` +
+  `imx615 7e9c998c` + `up 0 min`, re-scp tmpfs helpers
+  (`/tmp/ov64b-recover.sh 3064cce0`, `/tmp/0116-gate.sh
+  06d6b374`), cold-boot `-110` check, ko gate FIRST
+  (`3280x1856 crop:(0,608)/6560x3712`), rear gate C5 FIRST,
+  then `0113-stream-3280-row-cells.sh` (`d59dfe8a`) +
+  `journalctl | grep '0121 gen1 cells'` (the 0113 script's
+  filter does NOT include the new tag - grep separately, as
+  run 83 showed). Readout: `CSIPHY4 0121 gen1 cells:
+  ctrl0= ctrl4= ctrl5= ctrl6= ctrl7= c8c=` - if `ctrl5`
+  already equals techpack `0xd5` the 0x1014 candidate is
+  falsified; else the delta names the 0122 forcing A/B.
+  Streaming verdict vs `+1`/0 B closes 0x108C on the live
+  branch or POSITIVES it.**
 - **0120 OBSERVATIONAL - POSITIVE as instrumentation, and
   it CORRECTS the ledger: CSIPHY4 never logs the gen2-cell
   `dev_info`; it executes the `csiphy_lanes_enable` gen1
