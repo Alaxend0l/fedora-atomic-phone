@@ -3292,6 +3292,45 @@ snapshot + reboot.**
   `eceb6d44`, qcom-camss `08c1b5c7`, ov64b `e82325d0`;
   revert `imx615-0114-live.ko ce63d867`,
   `imx615-0113-live.ko 78b43bd3`, phantom `d3ae74fa`.
+- **0116 BUILT+STAGED (2026-12-14): mode-row `0x3f14
+  0x01 -> 0x00` - last-but-one queued 0110-decode-named
+  cell (patch `577db95` md5 `e91d0090`, series `fcf07de2`
+  69 entries both sides).** Evidence: decoded vendor
+  `imx615_3.pb` writes `reg=0x3F14 vals=0x0` in BOTH
+  m0/m1, mode-independent
+  (`20261213-0110-lineage-imx615-pb-decoded-writes.txt:66
+  /:91`); mainline writes `0x01` in both mode rows and
+  `init_regs` never writes 0x3f14. Single cell: ONLY
+  `mode_3264x1856_regs` flipped (2448 row keeps `0x01`).
+  Hunk diff-generated on the 68-patch replayed volume
+  tree (`index cd54b0fa4..75af4a1ed`, `cd54b0fa4` =
+  post-0115 blob; diff md5 `1ebae51e`, `APPLY-CHECK-OK`
+  on the 68-patch state; python-script-file pattern
+  `/out/fix.py` after an inline heredoc mangled quoting).
+  Build `1797230080` exit 0, `applied: 0116` line 69/69,
+  source shows exactly one `0x3f14, 0x00` (line 582) with
+  2448 row `0x01` kept (line 476); volume ko
+  `73af1bca3c41f7b77edeecdacb86c60b` fetched hop-verified
+  (volume -> mini-vm -> host -> phone) and staged: live
+  `imx615.ko 73af1bca`, revert `imx615-0115-live.ko
+  eceb6d44` (prior) + `imx615-0114-live.ko ce63d867` +
+  `imx615-0113-live.ko 78b43bd3`, `qcom-camss 08c1b5c7`
+  (build output identical) + `ov64b e82325d0` unchanged.
+  Pre-build `git reset --hard 9359fc74 + git clean -fdq`
+  on the volume tree applied as pinned (replay commit
+  must NOT be left at HEAD).
+  **OWNER REBOOT PENDING -> boot 33 run 80: verify disk
+  ko md5 `73af1bca3c41f7b77edeecdacb86c60b` + fresh
+  `uptime -s`, re-scp bus-agnostic `/tmp/ov64b-recover.sh`
+  (`3064cce0`, tmpfs - bus numbers racy, boot 32 was
+  `imx615 7-0010`/`ov64b 5-0010`), cold-boot `-110` check
+  + bind recovery, ko-authenticity gate FIRST (sensor
+  `--get-format` after set-format must show `3280x1856`
+  `crop:(0,608)/6560x3712`), rear gate C5 FIRST (expect
+  cosmetic `Unable to parse link (22)` label noise), then
+  `0113-stream-3280-row-cells.sh` (`d59dfe8a`); readout =
+  CSID4 `cfg0`/`en_vc`/`rx` + raw vs the `+1`/0 B
+  signature.**
 - **0104 map CORRECTED by a same-day re-mine (2026-12-13,
   zero build): `evidence/probes/20261213-0105-research-
   i2c-address-findings.md`.** 'Vendor-named space exhausted'
