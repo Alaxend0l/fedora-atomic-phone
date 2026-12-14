@@ -3457,6 +3457,45 @@ snapshot + reboot.**
   ctrl0= ctrl5= ctrl6= ctrl7= c84= c8c=` - compare `ctrl5`
   against techpack `0xd5` (0110 dmesg:1820) to name the next
   single-variable A/B.**
+- **0127 BUILT+STAGED 2026-12-14: PREP candidate 3 named-cell
+  A/B - techpack 2.3.0 `csiphy_common_reg_2_3_0` timing
+  offsets **`0x1018` (T_INIT class, `0x01`) + `0x101C`
+  (T_WAKEUP class, `0x7A`)** appended at the end of
+  `csiphy_lanes_enable` on the executed 2ph path - the
+  cells the CSID `en_vc=0x1`/`rx=0` signature most
+  directly implicates (0124 proved the fork's 0x1EC/0x1F4
+  RAZ/WI; 0126 closed lane3). The fork's dead writes
+  stay; single new variable = the 0x1018/0x101C pair.
+  Inline `0127 T_INIT/T_WAKEUP(0x1018/0x101C): wrote
+  0x01/0x7a read 0x%x/0x%x` = latch proof; 0122-0126
+  instrumentation retained.** Patch `6e6a281` md5
+  `21b17754`, series `db122099` 79 entries; hunk
+  diff-generated on the 78-patch replayed volume tree
+  (parent `2c1ec710a` = 0126, blob `66edb70d7..654f87c1f`,
+  diff md5 `d2a3a7d3`, reverse apply-check OK). Build
+  `1797238635` exit 0, `applied: 0127` line **79/79**,
+  writes @226 in built source; volume `qcom-camss.ko
+  2eb31de2cb375973b32345226ce7671f`, `imx615 7e9c998c`
+  identical. Hop-verified staging; on-disk `qcom-camss
+  2eb31de2`, NEW revert `qcom-camss-0126-live.ko
+  5147b6e5` (chain: 0125 `067d4bed`, 0124 `c9ab2714`,
+  0123 `eff1b677`, 0122 `514d4bfe`, 0121 `8e1bec8b`,
+  0120 `54250b8e`, 0119 `12647141`, 0118 `08c1b5c7`);
+  `ov64b e82325d0` unchanged. Pre-build volume
+  `reset --hard 9359fc74 + clean -fdq` as pinned. **OWNER
+  REBOOT PENDING -> boot 43 run 90: verify disk
+  `qcom-camss 2eb31de2` + `up 0 min`, re-scp tmpfs
+  helpers, cold-boot `-110` check, ko gate FIRST, rear
+  gate C5 FIRST, then 0113 stream + `journalctl | grep
+  -E '0127|0126|0125|0x124|0122'` SEPARATELY. Verdict
+  rule: `read 0x1/0x7a` = T_INIT/T_WAKEUP offsets real
+  per the re-map; `+N>1`/raw `>0` alongside = FIRST
+  POSITIVE fix (timing cells were the hole); `+1`/0 B
+  alongside = T_INIT/T_WAKEUP CLOSED as sole missing
+  cells, remaining dead-cell re-maps: RESET 0x140->
+  0x1000 (enter 0x01/exit 0x02) then INT bank
+  0x1ac+->0x102c..0x1054; `read 0x0/0x0` = 0x1018/0x101C
+  wrong, re-check PREP table.**
 - **0126 named-cell A/B - SPLIT VERDICT (2026-12-14, boot
   42, run 89): POSITIVE as per-lane offset proof, NEGATIVE
   for streaming - lane3 CLOSED as sole missing cell
