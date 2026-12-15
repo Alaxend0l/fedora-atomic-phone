@@ -1,0 +1,60 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0186] media: camss C-PHY guard floor 700M->300M + lyt808 menu 685700000
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0185 v2 (a14e483, ko 87d2c62b) produced the FIRST positive rear
+movement of the campaign: `CSIPHY1 enable settle: link_freq=705000000`
+write-path proof + lyt808 csid1 delta 22722 (top=0x4 rx=0x1000 = 0x9C
+BIT12 inside rx-mask 0x1bfb800; healthy ov64b never asserts an in-mask
+bit) - the C-PHY link trains and RX decodes, closing the link bring-up
+layer. Remaining: buf_done=0/rdi0-status=0/CAMIF 520/524=0 (RDI store
+layer, 0163/0164 stall, now downstream of a live RX).
+
+v1 evidence (20261215-0185v1): the exact 0159-named word 685700000
+(lyt808 `datarate=685700000`, 350Msps `data_rate_settings_2_3_0` row)
+was silently -EINVAL'd by the fork-invented band guard
+csiphy_stream_on_legacy :454-457 (0069 lineage: floor 700000000 raised
+from run-36's 455 MHz rejection, 0067 XCLK 19.2 MHz rationale). The
+guard itself is the structural blocker between the fork and the
+vendor's named rate.
+
+0186 = ONE logical variable (guard band permits the vendor word):
+lower the low-band floor 700000000 -> 300000000 in qcom-camss.ko
+(upper 1500000000 and the 1.8G-2.5G band unchanged; the 350Msps
+symbol-named bucket and 685700000 both pass) and set lyt808 menu
+idx 1 back to the exact 0159-named 685700000 (705 MHz was only the
+guard-passing approximation). LYT808_LINK_FREQ 2412800000 stays for
+the check_hwcfg :1509 DT compare (probe survives).
+
+Effects on the live path: csiphy_set_clock_rates_legacy :150
+min_rate link_freq/14 (49 MHz), :1931 bucket chain <=1200M -> 0x35
+(0159 350Msps row word; 0x8A remains unwritten at the bucket site,
+0184-proven), rate_regs_sm8650_cphy_1200 :1760, csid_set_clock_rates
+:549/:561.
+
+Gate: `CSIPHY1 enable settle: link_freq=685700000` label (write-path
+proof), lyt808 must stay RX-live (delta >> 1, ideally buf_done
+firing); ov64b control +11/201098240 B untouched (its 1050e6 sits in
+both the old and new band - guard change cannot affect the control);
+imx581 unchanged. camss.ko swap requires an agent-side reboot (no
+rmmod rule); lyt808.ko hot-swaps live.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy.c b/drivers/media/platform/qcom/camss/camss-csiphy.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy.c
+@@ -454,4 +454,4 @@
+ 	if (cfg->csi2->lane_cfg.is_cphy &&
+-	    !((link_freq > 700000000LL && link_freq <= 1500000000LL) || /* A/B 0069: the (1.0,1.5] floor is a 24 MHz-grounded vendor band (run 36 rejected 455 MHz); the 0067 XCLK 19.2 MHz re-scales the 1050 row to 840 MHz, which needs the low band - upper bound unchanged */
++	    !((link_freq > 300000000LL && link_freq <= 1500000000LL) || /* 0186: 0159 names lyt808 datarate=685700000 (350Msps data_rate_settings_2_3_0 row) - BELOW the 0069 700M floor, which silently -EINVAL'd v1 (20261215-0185v1). 0185 v2 proved the rate axis live (csid1 +22722 at 705M). Lower floor to 300M to admit the vendor word; upper bound and 1.8G-2.5G band unchanged */
+ 	      (link_freq > 1800000000LL && link_freq <= 2500000000LL)))
+ 		return -EINVAL;
+diff --git a/drivers/media/i2c/lyt808.c b/drivers/media/i2c/lyt808.c
+--- a/drivers/media/i2c/lyt808.c
++++ b/drivers/media/i2c/lyt808.c
+@@ -59,3 +59,3 @@
+ #define LYT808_LINK_FREQ		2412800000LL
+-#define LYT808_LINK_FREQ_VENDOR		705000000LL
++#define LYT808_LINK_FREQ_VENDOR		685700000LL
+ #define LYT808_NUM_DATA_LANES		3
