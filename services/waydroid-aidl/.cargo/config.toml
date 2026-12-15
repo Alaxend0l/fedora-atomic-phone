@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Cross-linking aarch64-unknown-linux-musl from x86_64: the
+# bundled rust-lld (self-contained runtime) avoids needing an
+# aarch64 gcc/binutils on the workstation; the host `cc`
+# otherwise feeds x86_64 `ld.bfd` aarch64-only flags
+# (`--fix-cortex-a53-843419` -> unrecognized option).
+[target.aarch64-unknown-linux-musl]
+linker = "rust-lld"

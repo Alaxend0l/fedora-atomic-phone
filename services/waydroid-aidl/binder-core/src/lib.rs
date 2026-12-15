@@ -13,6 +13,8 @@
 //!
 //! Unit tests are hermetic (no /dev/binder, no network).
 
+pub mod serve;
+
 /// Kernel `_IO(_type, _nr)` encoding.
 pub const fn io(type_: u32, nr: u32) -> u32 {
     nr | (type_ << 8)
@@ -41,6 +43,20 @@ pub mod driver {
     pub const BINDER_SET_CONTEXT_MGR: u32 = super::io(b'b' as u32, 7);
     pub const BINDER_THREAD_EXIT: u32 = super::io(b'b' as u32, 8);
     pub const BINDER_VERSION: u32 = super::ior(b'b' as u32, 9, 4);
+
+    /// `struct binder_write_read` (uapi): the `BINDER_WRITE_READ`
+    /// ioctl argument. 6 x u64 = 48 B on aarch64/x86_64, which
+    /// is the size baked into `BINDER_WRITE_READ`.
+    #[repr(C)]
+    #[derive(Default, Debug)]
+    pub struct BinderWriteRead {
+        pub write_size: u64,
+        pub write_consumed: u64,
+        pub write_buffer: u64, // binder_uintptr_t
+        pub read_size: u64,
+        pub read_consumed: u64,
+        pub read_buffer: u64, // binder_uintptr_t
+    }
 }
 
 pub mod bc {
@@ -63,21 +79,29 @@ pub mod bc {
 }
 
 pub mod br {
-    //! Incoming command words (`_IO('r', n)` family).
-    pub const BR_NO_ERROR: u32 = super::io(b'r' as u32, 0);
-    pub const BR_ATTEMPT_ACQUIRE: u32 = super::io(b'r' as u32, 1);
-    pub const BR_FINISHED: u32 = super::io(b'r' as u32, 2);
-    pub const BR_TRANSACTION_COMPLETE: u32 = super::io(b'r' as u32, 3);
-    pub const BR_DEAD_REPLY: u32 = super::io(b'r' as u32, 5);
-    pub const BR_TRANSACTION: u32 = super::io(b'r' as u32, 6);
-    pub const BR_REPLY: u32 = super::io(b'r' as u32, 7);
-    pub const BR_ACQUIRE: u32 = super::io(b'r' as u32, 8);
-    pub const BR_RELEASE: u32 = super::io(b'r' as u32, 9);
-    pub const BR_INCREFS: u32 = super::io(b'r' as u32, 11);
-    pub const BR_DECREFS: u32 = super::io(b'r' as u32, 13);
-    pub const BR_DEAD_BINDER: u32 = super::io(b'r' as u32, 15);
-    pub const BR_CLEAR_DEATH_NOTIFICATION_DONE: u32 = super::io(b'r' as u32, 17);
-    pub const BR_FAILED_REPLY: u32 = super::io(b'r' as u32, 18);
+    //! Incoming command words (`_IO('r', n)` family, modern
+    //! uapi ordering). PINNED AS ASSUMPTIONS alongside the
+    //! BC_/SM/ICameraProvider codes - re-verify against the
+    //! host kernel's `linux/binder.h` at 0210 (no copy of the
+    //! header is in any offline tree; an earlier draft of
+    //! this table used a stale Android-5-era numbering).
+    pub const BR_UNDEFINED_BR_COMMAND: u32 = super::io(b'r' as u32, 0);
+    pub const BR_NOOP: u32 = super::io(b'r' as u32, 1);
+    pub const BR_TRANSACTION_COMPLETE: u32 = super::io(b'r' as u32, 2);
+    pub const BR_INCREFS: u32 = super::io(b'r' as u32, 3);
+    pub const BR_ACQUIRE: u32 = super::io(b'r' as u32, 4);
+    pub const BR_RELEASE: u32 = super::io(b'r' as u32, 5);
+    pub const BR_DECREFS: u32 = super::io(b'r' as u32, 6);
+    pub const BR_ATTEMPT_ACQUIRE: u32 = super::io(b'r' as u32, 7); // legacy
+    pub const BR_FINISHED: u32 = super::io(b'r' as u32, 8); // legacy
+    pub const BR_DEAD_REPLY: u32 = super::io(b'r' as u32, 9);
+    pub const BR_TRANSACTION: u32 = super::io(b'r' as u32, 10);
+    pub const BR_REPLY: u32 = super::io(b'r' as u32, 11);
+    pub const BR_ACQUIRE_RESULT: u32 = super::io(b'r' as u32, 12); // legacy
+    pub const BR_FAILED_REPLY: u32 = super::io(b'r' as u32, 13);
+    pub const BR_DEAD_BINDER: u32 = super::io(b'r' as u32, 14);
+    pub const BR_CLEAR_DEATH_NOTIFICATION_DONE: u32 = super::io(b'r' as u32, 15);
+    pub const BR_GET_DEBUG_INFO: u32 = super::io(b'r' as u32, 16);
 }
 
 pub mod flat {
@@ -365,7 +389,7 @@ impl<'a> ParcelReader<'a> {
 /// aarch64: `binder_uintptr_t` = u64, struct = 64 B) - the
 /// BR_TRANSACTION / BR_REPLY frame the driver writes around
 /// the Parcel buffer.
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct IncomingTransaction {
     pub target_handle: u32,
     pub cookie: u64,
@@ -377,12 +401,21 @@ pub struct IncomingTransaction {
     pub offsets_size: usize,
     pub data: Vec<u8>,
     pub offsets: Vec<u64>,
+    /// Raw `data.ptr`/`offsets.ptr` values from the frame
+    /// (absolute addresses in the reader's buffer) - kept so
+    /// `serve`'s decoder can validate/recompute offsets and
+    /// tests can assert the round-trip.
+    pub data_ptr_hint: u64,
+    pub offsets_ptr_hint: u64,
 }
 
 impl IncomingTransaction {
-    /// Parse one `binder_transaction_data` from a BR_* payload.
-    pub fn parse(buf: &[u8]) -> Option<Self> {
-        let mut r = ParcelReader::new(buf);
+    /// Parse just the 64-byte `binder_transaction_data`
+    /// header (raw `data.ptr`/`offsets.ptr` kept as hints,
+    /// `data`/`offsets` empty). `serve`'s decoder fills the
+    /// payloads with base-relative slices of its read buffer.
+    pub fn parse_header(frame: &[u8]) -> Option<Self> {
+        let mut r = ParcelReader::new(frame);
         let target_handle = r.read_int32()? as u32;
         r.read_int32()?; // target_descendant (pad for the u64)
         let cookie = r.read_int64()? as u64;
@@ -392,14 +425,8 @@ impl IncomingTransaction {
         let sender_euid = r.read_int32()?;
         let data_size = r.read_int64()? as usize;
         let offsets_size = r.read_int64()? as usize;
-        let data_off = r.read_int64()? as usize;
-        let offsets_off = r.read_int64()? as usize;
-        let data = buf.get(data_off..data_off + data_size)?.to_vec();
-        let mut offsets = Vec::with_capacity(offsets_size / 8);
-        let mut or_ = ParcelReader::new(&buf[offsets_off..]);
-        for _ in 0..offsets_size / 8 {
-            offsets.push(or_.read_int64()? as u64);
-        }
+        let data_ptr_hint = r.read_int64()? as u64;
+        let offsets_ptr_hint = r.read_int64()? as u64;
         Some(Self {
             target_handle,
             cookie,
@@ -409,9 +436,29 @@ impl IncomingTransaction {
             sender_euid,
             data_size,
             offsets_size,
-            data,
-            offsets,
+            data: Vec::new(),
+            offsets: Vec::new(),
+            data_ptr_hint,
+            offsets_ptr_hint,
         })
+    }
+
+    /// Parse one `binder_transaction_data` from a self-
+    /// referential buffer (pointers are offsets into `buf`) -
+    /// the shape the round-trip tests use.
+    pub fn parse(buf: &[u8]) -> Option<Self> {
+        let h = Self::parse_header(buf)?;
+        let data = buf
+            .get(h.data_ptr_hint as usize..h.data_ptr_hint as usize + h.data_size)?
+            .to_vec();
+        let mut or_ = ParcelReader::new(
+            buf.get(h.offsets_ptr_hint as usize..h.offsets_ptr_hint as usize + h.offsets_size)?,
+        );
+        let mut offsets = Vec::with_capacity(h.offsets_size / 8);
+        for _ in 0..h.offsets_size / 8 {
+            offsets.push(or_.read_int64()? as u64);
+        }
+        Some(Self { offsets, data, ..h })
     }
 
     /// Serialize one `binder_transaction_data` (for
@@ -428,7 +475,17 @@ impl IncomingTransaction {
             offsets_size: p.offsets().len() * 8,
             data: p.data().to_vec(),
             offsets: p.offsets().to_vec(),
+            data_ptr_hint: 0,
+            offsets_ptr_hint: 0,
         }
+    }
+
+    /// Encode the header for a `BC_REPLY`: echoes the
+    /// incoming frame's `cookie`/`target_handle` (the driver
+    /// routes the reply back to the caller) with pointers
+    /// into the caller's live write buffer.
+    pub fn encode_for_reply(&self, data_ptr: u64, offsets_ptr: u64) -> Vec<u8> {
+        self.encode(data_ptr, offsets_ptr)
     }
 
     /// Write the 64-byte struct (data/offsets pointers are
@@ -466,8 +523,8 @@ mod tests {
         assert_eq!(bc::BC_TRANSACTION, 0xc040_6300);
         // _IOWR('b', 1, 48) = 3<<30 | 48<<16 | 'b'<<8 | 1
         assert_eq!(driver::BINDER_WRITE_READ, 0xc030_6201);
-        // _IO('r', 5)
-        assert_eq!(br::BR_DEAD_REPLY, 0x0000_7205);
+        // _IO('r', 9)
+        assert_eq!(br::BR_DEAD_REPLY, 0x0000_7209);
     }
 
     #[test]

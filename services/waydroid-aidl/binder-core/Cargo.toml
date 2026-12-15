@@ -7,3 +7,4 @@ license.workspace = true
 description = "0158: hand-rolled Android binder wire codec (Parcel, BC_/BR_, ioctl words) - pure std"
 
 [dependencies]
+libc = "0.2"
