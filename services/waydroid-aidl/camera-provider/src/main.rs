@@ -22,32 +22,11 @@
 use std::io::Error;
 
 pub mod metadata;
-
-/// The three rear sensors (0157 owner re-scope: standard,
-/// telephoto, ultrawide).
-pub const CAMERA_IDS: [&str; 3] = [
-    "device@1.0/internal/0", // lyt808  (standard, CSID1)
-    "device@1.0/internal/1", // ov64b   (telephoto, CSID0, native PASS)
-    "device@1.0/internal/2", // imx581  (ultrawide, CSID2)
-];
+pub mod provider;
 
 fn main() -> Result<(), Error> {
-    for id in CAMERA_IDS {
-        println!("ICameraProvider/internal/0: {id}");
+    for cam in provider::CAMERAS {
+        println!("ICameraProvider/internal/0: {} ({})", cam.id, cam.label);
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn three_rear_ids_distinct() {
-        assert_eq!(CAMERA_IDS.len(), 3);
-        let mut sorted = CAMERA_IDS.to_vec();
-        sorted.sort_unstable();
-        sorted.dedup();
-        assert_eq!(sorted.len(), 3);
-    }
 }
