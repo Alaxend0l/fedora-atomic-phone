@@ -3480,6 +3480,32 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0189 A/B - CLEAN-RX PEAK IS A NARROW SPIKE AT EXACTLY
+  300745614 = 685700000/2.28: rate-response curve CLOSED with 4
+  samples; 300745614 ko restored as the locked baseline for the
+  RDI-store probes (2026-12-15, run 191, boot 103, series 133,
+  lyt808 ko `c8107751` tested, `0f035c72` live):** `0189-*.patch`
+  set menu idx 1 to the named round `350000000` (fork `<=1200M ->
+  0x35` bucket + 0159 `data_rate_settings_2_3_0` 350Msps row);
+  APPLY-OK pre-commit, series 133 rsynced FIRST, build `1797305558`
+  exit 0 `applied: 0189` = 1, hot-swap + 4-hop md5. Label
+  `link_freq=350000000` + `+38748`/0 B; ~38748 ISRs: 33731 x
+  `0x1000` but **0 x `0x00400077`, 1 x `0x00000000`** - 350M (16%
+  above) already kills the clean words. Curve: 300745614 = 10+4
+  (0187) / 350000000 = 0+1 (0189) / 685700000 = 0+0 (0186) /
+  1058245614 = 0+1 (0188): the sensor's real symbol rate for
+  `mode_4096x3072_regs` is ~300.7 Msym/s (0159 datarate / 2.28
+  EXACTLY), ruling out round 350M and DT 2412800000. `buf_done=0`/
+  CAMIF `520/524=0` at the locked word => the RDI store layer is
+  the ONLY remaining rear blocker on a framed link. Controls ov64b
+  `44 -> 55`/201098240 B, imx581/imx615 `4 -> 5`. Baseline re-swap
+  to `lyt808-0187.ko` `0f035c72` (no rebuild; `sed f > f`
+  self-truncation pitfall cost one botched swap - write to /tmp
+  then mv).
+  `evidence/probes/20261215-0189-run191-lyt808-350000000-clean-spike-at-300745614-findings.md`
+  + `20261215-0191-run191-reargate.out`. Next: single-variable RDI
+  store cells on the clean-framing CSID1 (0x508-adjacent, legacy
+  0x020C settle 0x3f vs 0184's 0x8a at this word).
 - **0188 A/B - NEG WITH A RATE-RESPONSE PEAK: clean-RX samples peak
   at 300745614 (10 x rx=0x00400077), vanish at 1058245614 (0 x) -
   the sensor's real wire rate is ~300 Msym/s, contradicting the
