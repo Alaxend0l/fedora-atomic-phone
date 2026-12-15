@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# 0158 plan (ADR 0007): from-scratch Rust host-side AIDL-binder
+# daemons exposing Android interfaces to the Waydroid container
+# via /dev/host_binder (libbinder patch 0015 queryHostService).
+# Asahi-style: own code, no AOSP framework rebuild.
+[workspace]
+resolver = "2"
+members = [
+    "binder-core",
+    "host-sm",
+    "camera-provider",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+
+[profile.release]
+strip = true

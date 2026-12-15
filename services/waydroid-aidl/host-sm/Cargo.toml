@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[package]
+name = "waydroid-host-sm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "0158 step 2: minimal android.os.IServiceManager on a host binder handle 0"
+
+[dependencies]
+binder-core = { path = "../binder-core" }

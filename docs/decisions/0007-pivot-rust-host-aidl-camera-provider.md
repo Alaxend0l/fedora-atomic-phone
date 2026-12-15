@@ -49,12 +49,15 @@ patch series.
   remain the measurement record; the mergeable end-state stays
   the handful of real fixes, not the diagnostic echoes.
 - The earlier note at `HANDOFF.md:4041` ("owner host_binder
-  Image") is superseded by the 0158 grounding: no host kernel
-  patch is needed for the MVP — the container's `/dev/host_binder`
-  is a bind-mount of the existing host `/dev/binder`, and the
-  host handle 0 is unclaimed on Fedora. A droidland-style boot
-  `Image` remains an owner-side option only if a later probe
-  shows the stock host binder driver lacks a needed feature.
+  Image") is REVIVED by 0209: the container's `/dev/host_binder`
+  bind-mount and the 0015 code path work against the existing
+  host node, but the host's Anbox `binder` module is a SINGLE
+  global domain (the container's own servicemanager owns
+  handle 0 via `/dev/anbox-binder`, and `BINDER_CTL_ADD` on a
+  second `mount -t binder` returns `EINVAL` for every name) -
+  a separate host-owned handle-0 domain for `waydroid-host-sm`
+  needs an owner-side boot `Image` with in-tree binderfs
+  (`host_binder`/`host_ns`, droidland-style).
 - The Rust daemons are new from-scratch AGPL components in this
   repo (owner's 2026-12-14 Asahi framing: "start making our own
   drivers in rust similar to what Asahi Linux did"). Outbound

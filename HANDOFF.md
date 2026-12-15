@@ -3480,6 +3480,45 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0209 host-AIDL mount - POSITIVE (plumbing) + BLOCKED
+  (domain separation): container `/dev/host_binder` exists and
+  0015 `queryHostService` runs, but the host's Anbox `binder`
+  module is ONE global domain so `waydroid-host-sm` cannot own
+  a separate handle 0 without an owner-side in-tree-binderfs
+  boot Image (2026-12-15, boot 123, config backup
+  `config.0209.bak`, no ko/image change):** 0158 ranked step
+  1 executed - `lxc.mount.entry = /dev/anbox-binder
+  dev/host_binder none bind,rw,create=file 0 0` in
+  `/var/lib/waydroid/lxc/waydroid/config`. Two corrections:
+  (a) host `/dev/binder -> /dev/binderfs/binder` is a DANGLING
+  symlink (the Anbox module's fstype is `binder`, its binderfs
+  carries only `anbox-*` nodes; a source `/dev/binder` entry
+  makes LXC ABORT with `Failed to mount ... No such file`);
+  (b) a second `mount -t binder` succeeds but `BINDER_CTL_ADD`
+  (`IOWR(98,1,264)`, `256sII` pack per waydroid
+  `drivers.py`) returns EINVAL for every name on it - node
+  allocation works ONLY on the primary mount = ONE global
+  binder domain, handle 0 owned by the container's own SM.
+  Proof: `waydroid status` RUNNING, `ls /dev/host_binder` ->
+  exists, logcat `Waydroid: host-AIDL whitelisted:
+  ICameraProvider` (PIDs 33/70/119/91), `service check
+  .../internal/0` -> `not found`, `dumpsys media.camera` ->
+  `Number of camera devices: 0` baseline. CLI pitfalls pinned:
+  no `start` action (`session start` needs
+  `XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1`;
+  default wayland-0 socket absent); `waydroid shell` REQUIRES
+  root; `echo pass | sudo -S cmd </dev/null` - the trailing
+  redirect kills the password pipe (nest `< /dev/null` inside
+  `bash -c`). Verdict: ADR 0007 amended (the 4041 "owner
+  host_binder Image" note is REVIVED - in-tree-binderfs boot
+  Image needed for the host SM MVP). Agent-side path forward:
+  hermetic Rust codec `services/waydroid-aidl/` (new Cargo
+  workspace: `binder-core` hand-rolled Parcel/`BC_`/`BR_`/
+  `BINDER_WRITE_READ` with `_IO`-formula-derived constants +
+  5 passing offline tests, `waydroid-host-sm`/
+  `waydroid-camera-provider` stubs, `device@1.0/internal/0..2`
+  id table). Evidence
+  `evidence/probes/20261215-0209-host-binder-mount-findings.md`.
 - **0208 readout - configure-exit RDI setup words BYTE-IDENTICAL
   across CSID0 (PASS)/CSID1/CSID2: static RDI routing/mux axis
   CLOSED, and the C A/B loop PAUSES per ADR 0007 for the 0158

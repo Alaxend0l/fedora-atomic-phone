@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[package]
+name = "waydroid-camera-provider"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "0158 step 3: android.hardware.camera.provider.ICameraProvider/internal/0 for the three rear sensors"
+
+[dependencies]
+binder-core = { path = "../binder-core" }

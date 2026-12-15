@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[package]
+name = "binder-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "0158: hand-rolled Android binder wire codec (Parcel, BC_/BR_, ioctl words) - pure std"
+
+[dependencies]
