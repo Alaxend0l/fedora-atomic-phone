@@ -1,0 +1,45 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0191] media: camss csiphy-3ph-1-0 CSIPHY1 settle 0x8a -> 0x35 at the locked 300745614
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0189 (31ce775) locked the rate: clean-RX (rx=0x00400077) spikes
+only at 685700000/2.28 = 300745614 (~300.7 Msym/s). 0190 (88b86ae)
+wrote every remaining NAMED 780 per-RDI store cell at its vendor
+word (err_recovery_cfg0 0x514=0x9 read back x6) with zero frames -
+and exposed the timing sensitivity: at the SAME word the clean
+counts moved 10+4 (0187 boot) -> 0+1 (0190 boot), the signature of
+a marginal settle window.
+
+The live settle site (3ph-1-0.c :1946, 0184-proven via
+`enable cphy-rate: ... settle0c=` readback) currently writes
+CSIPHY1 0x020C = 0x8a - the 0159 data_rate_settings_2_3_0 350Msps
+row word chosen in 0184 when 685.7e6 was believed the rate. At the
+now-proven 300.7 Msym/s the correct <=1200M word is the bucket
+value 0x35 (53 ticks = 132.5 ns at timer_clk 400 MHz) - the SAME
+word the ALREADY-PASSING CSIPHY0 (ov64b, 1050 MHz) writes
+(settle0c=0x35 readback, control +11/201098240 B); 0x8a (138 ticks
+= 345 ns) holds TX settle ~2.6x longer than the passing control.
+
+0191 = ONE constant at the proven live site (:1946): `csiphy->id
+== 1 ? 0x8a` -> `0x35` (PHY0 0x35/PHY2 0x2e/buckets untouched;
+lyt808 ko stays the pinned 0187 0f035c72, camss-only variable +
+agent-side reboot).
+
+Gate: `CSIPHY1 enable cphy-rate: ... settle0c=0x35` readback;
+metric = rx=0x00400077 count recovering to >= 0187 baseline AND
+ideally buf_done=0x4000 + CAMIF 520/524 counting + raw bytes;
+ov64b control +11/201098240 B (0x35 is its own live word - zero
+change), imx581/imx615 untouched.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1944,5 +1944,5 @@
+ 		 * 350Msps 0x8A, 1p2Gsps 0x35, 1p5Gsps
+ 		 * 0x2e); front CSIPHY4 keeps buckets. */
+-		settle_cnt = csiphy->id == 1 ? 0x8a :
++		settle_cnt = csiphy->id == 1 ? 0x35 :
+ 			csiphy->id == 2 ? 0x2e :
+ 			csiphy->id == 0 ? 0x35 : settle_cnt;
