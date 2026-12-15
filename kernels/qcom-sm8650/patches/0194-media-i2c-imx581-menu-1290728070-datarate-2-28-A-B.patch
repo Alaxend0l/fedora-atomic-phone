@@ -1,0 +1,49 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0194] media: i2c: imx581 menu 1290728070 = 0159 datarate/2.28 symbol rate
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0186+0187 proved for lyt808 that the DT-labeled `link_freq` word
+(2412800000) is 8x the sensor's real C-PHY SYMBOL rate: the
+0159 reference per-lens table's `datarate: 685700000` (bits/trio)
+divided by 2.28 = 300745614 produced the first error-free CSID RX
+status words (rx=0x00400077). 0189 closed the rate axis with a
+4-sample spike exactly at that word.
+
+0193 (129c503c) exhausted the named 780 per-RDI cells on the
+CSID side (write AND read banks identical between healthy CSID0
+and broken CSID1/2), so the ultrawide imx581 - still +1/0 B -
+gets the same proven transform: the 0159 per-lens row for imx581
+(20261214-0159-refstack-imx615-csid2-findings.md) names
+`datarate: 2942860000`; /2.28 = 1290728070, inside the 0186
+csiphy guard band (300M, 1.5G].
+
+0194 = mirror the lyt808 two-define pattern: ADD
+`#define IMX581_LINK_FREQ_VENDOR 1290728070LL` next to
+`IMX581_LINK_FREQ 1422400000LL` (which KEEPS the `:850`
+`imx581_check_hwcfg` DT `link-frequencies` compare, 0185
+forensics: the DT cell only gates probe) and swap the single
+`link_freq[]` menu entry (:116) to the vendor word; the live
+control shows `link_frequency (intmenu) value=0 -> 1290728070`.
+lyt808/ov64b/imx615 kos untouched; imx581.ko hot-swaps live
+(unbind `4-001a`/rmmod/modprobe - no reboot, 0187/0188 precedent).
+
+Gate: ov64b control `+11`/201098240 B (healthy family), lyt808
+unchanged `+~40000`/0 B; metric = imx581 CSID2 `csid2 irq` delta
+rising above +1 with clean `rx=0x00400077`/`0x00000000` words and
+ideally raw bytes on /dev/video (buf_done latching).
+
+diff --git a/drivers/media/i2c/imx581.c b/drivers/media/i2c/imx581.c
+--- a/drivers/media/i2c/imx581.c
++++ b/drivers/media/i2c/imx581.c
+@@ -58,3 +58,4 @@
+ /* CSI2 HW configuration */
+ #define IMX581_LINK_FREQ		1422400000LL
++#define IMX581_LINK_FREQ_VENDOR		1290728070LL
+ #define IMX581_NUM_DATA_LANES		3
+@@ -115,3 +116,3 @@
+ static const s64 link_freq[] = {
+-	IMX581_LINK_FREQ,
++	IMX581_LINK_FREQ_VENDOR,
+ };
