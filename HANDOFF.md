@@ -3480,6 +3480,32 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0190 A/B - NAMED-CELL EXHAUSTION EXTENDED TO THE STORE BANK:
+  `err_recovery_cfg0 0x514=0x9` (vendor overflow ctrl) read back on
+  all 3 CSIDs, still 0 frames; the remaining un-attributed delta is
+  the CSIPHY settle cell at the locked word (2026-12-15, run 192,
+  boot 104, series 134, camss ko `b85506e4`, lyt808 ko `0f035c72`
+  restored at 300745614):** `3657549` added ONE `writel(0x9,
+  0x514+0x100*rdi)` at the 0174 site (780.h :658 + :631-:632
+  `overflow_ctrl_en=1|mode=0x8`, ver2.c :4096-:4098 writes it on
+  EVERY RDI path; fork never touched 0x514). Patch-draft pitfall:
+  first version `corrupt patch at :60` (hunk counts) - re-anchored
+  from `nl -ba` (no blank between :408/:409). Third rsync-lag miss
+  (`1797306076` `applied: 0190` = 0; re-rsync -> `1797306139` = 1);
+  camss 1041208 B `b85506e4` 4-hop + reboot (boot 104), lyt808
+  re-pinned to the 0187 ko `0f035c72` (no rebuild). Readback proof
+  `0190 err-recovery-cfg0(0x514): read 0x00000009` x6; lyt808
+  `+40297`/0 B with only 1 x `rx=0x00000000`, **0 x `0x00400077`**
+  (0187: 10+4) - the write did not improve framing. Controls ov64b
+  `0 -> 11`/201098240 B, imx581/imx615 `0 -> 1`. All named 780
+  per-RDI WRITE cells now at vendor words (CFG0/CFG1/EPOCH/
+  camif_frame/frm_drop/subsample/debug_clr/err_recovery). Clean-
+  sample counts moving 10+4 -> 0+1 at the SAME word exposes
+  marginal settle timing: 0191 = write the label-derived `0x3f` (or
+  bucket `0x35`) to legacy `0x020C` for CSIPHY1 at 300745614
+  instead of 0184's `0x8a`.
+  `evidence/probes/20261215-0190-run192-err-recovery-0514-0x9-neg-findings.md`
+  + `20261215-0192-run192-reargate.out`.
 - **0189 A/B - CLEAN-RX PEAK IS A NARROW SPIKE AT EXACTLY
   300745614 = 685700000/2.28: rate-response curve CLOSED with 4
   samples; 300745614 ko restored as the locked baseline for the
