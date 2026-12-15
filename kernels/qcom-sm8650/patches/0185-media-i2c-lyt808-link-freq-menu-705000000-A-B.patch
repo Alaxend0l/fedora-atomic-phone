@@ -1,0 +1,73 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0185] media: i2c: lyt808 link_freq menu mirror to 705000000 (guard floor)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0184 (bae469b) closed the last named CSIPHY/CSID register cell with
+readback proof, leaving the RATE INPUTS as the only proven-divergent
+axis (0181 control-kill at the 1050 MHz mirror). New forensics: the
+`link_freq=` labels (1050/2412.8/1422.4 MHz) trace to the sensor
+drivers' own V4L2_CID_LINK_FREQ int-menu constants, NOT the DT -
+camss.c :4561 v4l2_get_link_freq() reads the subdev control and
+ov64b.c :58 1050000000 / imx581.c :59 1422400000 / lyt808.c :59
+2412800000 reproduce the labels exactly. The DT link-frequencies
+cell only gates probe (lyt808_check_hwcfg :1508-1513 compares the
+flashed cell to LYT808_LINK_FREQ; changing the #define alone fails
+probe -EINVAL - the 0111 "DT mirror" premise corrected here).
+0159 ref-stack named CSIPHY rows (data_rate_settings_2_3_0 ->
+350Msps/1p2Gsps/1p5Gsps): lyt808 datarate=685700000 is the 3.5x
+outlier vs the fork's 2412.8e6; ov64b control passes at 1050e6;
+imx581 2400000000 vs 1422.4e6 is bucket-close yet fails ->
+separate 0186 candidate.
+
+v1 (685700000) NEG via a NEW structural find: csiphy_stream_on_legacy
+:454-457 (0069 lineage) silently rejects C-PHY link_freq outside
+(700000000,1500000000] or (1800000000,2500000000] with -EINVAL -
+STREAMON -1 (Invalid argument), NO dev_err, no `enable settle:`
+label (journal 03:30:07 shows power/reset sites 1-8 then silence;
+CSID clamps at :551 and still labels stream=1). The vendor's named
+350Msps row is BELOW this fork-invented floor: the guard itself may
+be a "fundamentally wrong" structural input (0186 candidate: relax
+the band in the camss ko and mirror 350000000).
+
+0185 v2 = menu idx 1 = 705000000 (guard-passing minimum, closest
+feasible mirror of the vendor's 685.7e6/350Msps intent), both modes'
+link_freq_idx at it (:1045/:1060), LYT808_LINK_FREQ kept for the
+hwcfg DT compare (:1509) so probe stays alive. One logical variable:
+the control value csiphy (min_rate link_freq/14 :162 -> 50 MHz,
+:1931 bucket <=1200M -> 0x35, rate_regs_sm8650_cphy_1200 :1760) and
+csid (:549, min_rate link_freq/4 :561) clocks consume.
+
+Gate: probe survives (hwcfg #define unchanged); `CSIPHY1 enable
+settle: link_freq=705000000` label = write-path proof; ov64b
+control +11/201098240 B untouched (separate ko); lyt808 expected
+off +1/0 B if the OEM-tuned mode_4096x3072_regs really put the
+vendor's rate on the 3 triads and 2412.8e6 is the mislabel.
+
+diff --git a/drivers/media/i2c/lyt808.c b/drivers/media/i2c/lyt808.c
+--- a/drivers/media/i2c/lyt808.c
++++ b/drivers/media/i2c/lyt808.c
+@@ -58,3 +58,4 @@
+ /* CSI2 HW configuration */
+ #define LYT808_LINK_FREQ		2412800000LL
++#define LYT808_LINK_FREQ_VENDOR		705000000LL
+ #define LYT808_NUM_DATA_LANES		3
+@@ -114,4 +115,5 @@
+ 
+ static const s64 link_freq[] = {
+ 	LYT808_LINK_FREQ,
++	LYT808_LINK_FREQ_VENDOR,
+ };
+@@ -1043,4 +1044,4 @@
+ 		/* Measured 30 fps with LL 9696 and FLL 7528. */
+ 		.pclk = 2189761920,
+-		.link_freq_idx = 0,
++		.link_freq_idx = 1,
+ 		.reg_list = {
+@@ -1058,4 +1059,4 @@
+ 		.vblank_max = 0xffff - 6144,
+ 		.pclk = 1094880960,
+-		.link_freq_idx = 0,
++		.link_freq_idx = 1,
+ 		.reg_list = {
