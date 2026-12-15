@@ -141,3 +141,4 @@
 0197-media-camss-csiphy-3ph-cphy2-settle-0x35-1290728070-A-B.patch
 0199-media-camss-csid-gen3-top-irq-mask-0x80-0x2001-A-B.patch
 0200-media-camss-csid-gen3-rx-irq-clear-0xa4-0x1bfb800-A-B.patch
+0202-media-camss-csid-gen3-rdi-053c-0x4000-camif-cmd-A-B.patch

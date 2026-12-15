@@ -1,0 +1,69 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0202] media: camss csid-gen3 RDI 0x53C write 0x4000 (buf_done BIT14 class)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0200 (87f33075) proved the global status bank is cleanable at
+configure (`09C=0` on every CSID) yet the store signature is
+unchanged: CSID1 `520/524=0`, `538=0x48000008` (bits 3/27/31),
+`53C=0`, `568=0` vs healthy CSID0 `538=0x000059` (bits 0/3/4/6),
+`53C=0`, `568=0`. 780.h names :667 `debug_camif_1 0x538` and
+:679 `debug_halt_status 0x568` - both READ-ONLY with no named
+shift fields anywhere in the ver2/780 headers, and `568=0` on
+BOTH CSIDs re-confirms 0167's halt refutation. The only
+un-written neighbour in that cell cluster is `0x53C`
+(`+0x100*rdi`, same cluster as `buf_done_irq_set 0x98`-class
+:1273): the fork's 0163 dumps show every CSID arming
+`buf_done_irq_mask 0x90 = 0x004000` (BIT14) but no probe ever
+WRITES 0x53C.
+
+0202 = ONE writel at the 0174/0190/0199/0200 configure site:
+`writel(0x4000, csid->base + 0x53C + 0x100 * port)` + an
+`0202 camif-cmd(0x53C): read 0x... 538=0x...` echo to see
+whether 0x538 mirrors a CAMIF command handshake the fork never
+issues (0x48000008 bit3 vs healthy 0x59 bit3 shared, but 27/31
+only on broken - if 0x53C drives it, 538 should change).
+
+Hunk mechanically built in-container from the post-0200 tree
+(build-0202-body.sh: context 446-452 + 3 trailing 453-455,
+-446,10/+446,25 after the 445->446 anchor-drift fix) =
+BODY-OK.
+
+Gate: `CSID[012] 0202 camif-cmd(0x53C): read 0x... 538=0x...`
+x6; metric = CSID1 `538` value movement vs 0x48000008 +
+`520/524` + lyt808 raw bytes; controls ov64b +11/201098240 B
+(538=0x59), imx581 +1 (ko 8283fc41), imx615 +1; camss-only +
+agent-side reboot.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -446,10 +446,25 @@
+ 	writel(0x1bfb800, csid->base + CSID_CSI2_RX_IRQ_CLEAR);
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0200 rx-irq-clear(0xA4): wrote 0x1bfb800 read 0x%08x 09C=0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_CSI2_RX_IRQ_CLEAR),
+ 		 readl(csid->base + CSID_CSI2_RX_IRQ_STATUS));
+ 
++	/* 0202: store-bank signature (0201 boot):
++	 * CSID1 538=0x48000008 (bits 3/27/31) +
++	 * 53C=0/568=0 vs healthy CSID0 538=0x59
++	 * (bits 0/3/4/6); 0x53C = 780.h :1273
++	 * buf_done_irq_set-class cell, never written
++	 * by any fork probe; write the 0163 buf_done
++	 * mask bit (0x90=0x004000, BIT14) on RDI0
++	 * and watch 538/520/524/568 + raw bytes.
++	 */
++	writel(0x4000, csid->base + 0x53C + 0x100 * port);
++	dev_info(csid->camss->dev,
++		 "CSID%d 0202 camif-cmd(0x53C): read 0x%08x 538=0x%08x\n",
++		 csid->id,
++		 readl(csid->base + 0x53C + 0x100 * port),
++		 readl(csid->base + 0x538 + 0x100 * port));
+ 	/* 0193: the ONLY named 780 per-RDI cells never touched by
+ 	 * 0160-0192 (cam_ife_csid780.h :656 multi_vcdt_cfg0
+ 	 * 0x50C, :659-:660 err_recovery_cfg1/2 0x518/0x51C,
