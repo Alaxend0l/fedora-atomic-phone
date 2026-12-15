@@ -3480,6 +3480,35 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0203 A/B - per-RDI `debug_camif_1 0x538` write `0x59`:
+  readback NEVER honors the injection (CSID1 `0x48000008` x2,
+  CSID2 `0x48000008`/`0x48000a08`; CSID0's `0x59` is its own
+  streaming word) - 0x538 is READ-ONLY, the CSID readout-cell
+  axis (0x528-0x568 cluster) is CLOSED (2026-12-15, run 203,
+  boot 116, series 143, camss ko `e63d9ea2`, lyt808
+  `0f035c72`, imx581 `8283fc41`):** one writel + `0203
+  camif1(0x538)` echo; hunk-build lessons - anchor 463-469 +
+  trailing 470-472 landed INSIDE the following `/* 0193 */`
+  comment (exit 2 `invalid type argument of unary '*'` at
+  :487; use leading 461-467 ending at `));` + trailing
+  468-470 = `-461,10/+461,27`), and a stale local
+  `0203-body.patch` (assembled before the fixed container
+  re-run) failed APPLY - ALWAYS scp the fresh body back
+  first; build `1797318292` `applied: 0203` = 1; camss
+  1045272 B `e63d9ea2` 4-hop. **Boot flake streak 113-115:**
+  `i2c-qcom-cci ac16000.cci: master 0 queue 0 timeout` ->
+  `ov64b failed to find sensor -110` on 3 fast consecutive
+  reboots (all rears `Unable to parse link (22)`/0 B); a
+  180 s pre-reboot cool-down cleared it (116 clean, ov64b
+  `+11`/201098240 B) - cool down after rapid reboots, not a
+  regression; `rmmod: Module in use` during re-pin is benign
+  (scripts fall back to unbind/rebind, md5s verify). CSID1
+  stays FROZEN `0x48000008` while healthy CSIDs evolve ->
+  the CAMIF FSM never advances (no complete RDI line); next
+  0204 = sensor stream-on side (lyt808 register-list readout
+  A/B before writing a sensor word).
+  `evidence/probes/20261215-0203-run203-rdi-0538-write-0x59-readonly-findings.md`
+  + `20261215-0203-run203-reargate.out`.
 - **0202 A/B - per-RDI `0x53C` write `0x4000`: readback `0`
   (W1C-like), `538` FROZEN `0x48000008` on CSID1 both
   configures, but healthy CSID0 `538` EVOLVES `0x40000088 ->
