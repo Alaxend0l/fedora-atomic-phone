@@ -1,0 +1,67 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0184] media: camss: csiphy-3ph per-PHY C-PHY settle at the LIVE re-derivation
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Label cross-check (boot 101): 0179 (1064856) and 0180
+(a7afc1e) overrode settle_cnt at csiphy_lanes_enable :1918
+and the `enable settle:` label printed 0x03/0x06/0x02 and
+0x24/0x3f/0x18 - but :1931-1937 then re-derives
+`if (c->is_cphy) settle_cnt = 0x35/0x22/0x2e` from the
+link_freq bucket BEFORE csiphy_gen2_config_lanes writes
+0x020C (val = settle_cnt :1775). The `enabled: settle_cnt=`
+label confirms the real C-PHY cell values on every healthy
+boot: PHY0 53 (0x35) PHY1 34 (0x22) PHY2 46 (0x2e) - the
+0179/0180 overrides were dead on arrival for C-PHY (same
+confounder class as 0178's wrong-file: the label proves the
+line ran, not that the cell received it). The named vendor
+rows selected by the 0159 BW-walk (data_rate_settings_2_3_0,
+cam_csiphy_2_3_0_hwreg.h) carry static SETTLE_CNT_LOWER
+cells: lyt808 350Msps 0x020C=0x8A, ov64b 1p2Gsps
+0x020C=0x35, imx581 1p5Gsps 0x020C=0x2e. The fork's bucket
+chain already agrees with the vendor for the control
+(1050 MHz -> 0x35) and imx581 (1422.4 -> 0x2e); only lyt808
+diverges (DT mirror 2412.8 MHz > 1800 -> 0x22 vs named
+0x8A). 0184 = write the per-PHY named words PHY0 0x35
+PHY1 0x8A PHY2 0x2e at the LIVE re-derivation (front
+CSIPHY4 keeps the bucket chain). One logical variable (the
+live C-PHY settle word).
+
+Gate: ov64b control +11/201098240 B must survive its named
+0x35 (no-op by value); lyt808 expected to move off +1/0 B
+if the vendor's 350Msps settle spacing (0x8A, 2.8x the
+fork's 0x22) is what its CSID RX needs to catch the SOF;
+imx581 word is a no-op by value. Readback: the `enable
+cphy-rate:` label's settle0c= and `enabled: settle_cnt=`
+must show 0x8a/138 on CSIPHY1 this time (cell-level proof,
+closing the confounder).
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1928,13 +1928,24 @@
+ 		 "CSIPHY%d enable settle: link_freq=%lld timer_clk=%u settle_cnt=0x%x cphy=%d\n",
+ 		 csiphy->id, (long long)link_freq, csiphy->timer_clk_rate,
+ 		 settle_cnt, c->is_cphy);
+ 	if (c->is_cphy) {
+ 		if (link_freq <= 1200000000ULL)
+ 			settle_cnt = 0x35;
+ 		else if (link_freq > 1800000000ULL)
+ 			settle_cnt = 0x22;
+ 		else
+ 			settle_cnt = 0x2e;
++		/* 0184: the :1918 override was dead for
++		 * C-PHY - the :1931 re-derivation is the
++		 * LIVE site feeding 0x020C via :1775
++		 * (enabled: settle_cnt= 53/34/46 label
++		 * proof). Write the per-PHY words named
++		 * by the 0159 BW-walk rows (hwreg.h
++		 * 350Msps 0x8A, 1p2Gsps 0x35, 1p5Gsps
++		 * 0x2e); front CSIPHY4 keeps buckets. */
++		settle_cnt = csiphy->id == 1 ? 0x8a :
++			csiphy->id == 2 ? 0x2e :
++			csiphy->id == 0 ? 0x35 : settle_cnt;
+ 	}
+ 
+ 	val = CSIPHY_3PH_CMN_CSI_COMMON_CTRL5_CLK_ENABLE;
