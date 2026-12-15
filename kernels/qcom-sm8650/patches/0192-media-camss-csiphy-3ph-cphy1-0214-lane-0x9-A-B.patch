@@ -1,0 +1,43 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0192] media: camss csiphy-3ph-1-0 CSIPHY1 0214 lane word 0x20 -> 0x9 at locked rate
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+Locked state after 0189/0191: link_freq 300745614 (685700000/2.28)
++ CSIPHY1 settle 0x020C=0x35 reproduce the best-ever clean-RX
+baseline (10 x rx=0x00400077 + 4 x rx=0x00000000, run 193) yet
+buf_done/CAMIF 520/524 stay 0 - the RDI store layer on a framed
+link is the sole rear blocker.
+
+The 0191 readback exposed the LAST un-attributed per-PHY
+differential on the live path: `CSIPHY1 enable cphy-rate: ...
+0214=0x20` while BOTH passing controls (CSIPHY0 ov64b
++11/201098240 B, CSIPHY2 imx581) read `0214=0x9`. 0183 (:1789)
+keyed PHY1 to 0x20 from the 0159 BW-walk rows (hwreg.h :533) when
+685.7e6 was believed the rate; at the now-proven 300.7 Msym/s that
+row selection is suspect, and 0x9 is the healthy fork 1200/1500
+bucket value both rears already run. A wrong per-lane config word
+can gate the CAMIF pixel handshake (store side) while RX framing
+stays clean - exactly the observed signature.
+
+0192 = ONE constant at :1789: `(csiphy->id == 1) ? 0x20 : 0x09` ->
+`0x09` (all three rears 0x9; front CSIPHY4 keeps the fork table;
+lyt808 ko stays the pinned 0187 0f035c72; camss-only variable +
+agent-side reboot).
+
+Gate: `CSIPHY1 enable cphy-rate: ... 0214=0x9` readback + clean
+counts holding at the 0191 baseline (10+4); expect buf_done=0x4000
++ CAMIF 520/524 counting + raw bytes; ov64b control
++11/201098240 B, imx581/imx615 untouched.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1787,5 +1787,5 @@
+ 		if (csiphy->id == 1 || csiphy->id == 0 || csiphy->id == 2) {
+ 			if (r->reg_addr == 0x0214 || r->reg_addr == 0x0614)
+-				val = (csiphy->id == 1) ? 0x20 : 0x09;
++				val = (csiphy->id == 1) ? 0x09 : 0x09;
+ 		}
+ 		writel_relaxed(val, csiphy->base + r->reg_addr);
