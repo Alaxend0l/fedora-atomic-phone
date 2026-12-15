@@ -3480,6 +3480,31 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0187 A/B - FIRST ERROR-FREE RX WORDS ON A REAR CSID AT SYMBOL
+  RATE 300745614, STILL 0 FRAMES; BANDWIDTH MATH POINTS TO
+  1058245614 (2026-12-15, run 189, boot 103, series 131, lyt808 ko
+  `0f035c72`, camss unchanged `94904bc9`):** `c500f20` set lyt808
+  menu idx 1 to `685700000/2.28 = 300745614` (C-PHY 2.28 bits/symbol;
+  control proof: passing `OV64B_LINK_FREQ 1050000000 ~= 0159
+  datarate 2400000000/2.28 = 1052631579` - the fork's link_freq
+  semantic IS symbol rate). Series-rsync gate caught the first build
+  (`1797304444` `applied: 0187` = 0, mini mirror lag); `rsync` +
+  `1797304560` exit 0 `applied: 0187` = 1; sensor-ko hot-swap
+  (unbind 5-001a, no reboot, `swap-lyt808-0187.sh` `52f60171`), 4-hop
+  md5 to `/lib/modules`. Write-path label `CSIPHY1 enable settle:
+  link_freq=300745614` + lyt808 `+40004`/0 B. **NEW: 78411 ISRs
+  decompose to 10 x `rx=0x00400077` (DL0-2 SOT+EOT + WARNING_ECC,
+  zero in-mask error bits - the healthy-ov64b word family) + 4 x
+  `rx=0x00000000`** beside 36005 x `0x1000` (BIT12 SOT err) - the
+  SOT flood is no longer 100%, wire speed in the right ballpark;
+  `buf_done=0`/`rdi0-status=0`/CAMIF `520/524=0` persist. Controls
+  ov64b `22 -> 33`/201098240 B, imx581/imx615 `2 -> 3`. Re-analysis:
+  the fork's `mode_4096x3072_regs` @30fps RAW10 needs >=1102
+  Msym/s, so 300745614 (2.06 Gb/s) is UNDER the payload rate -
+  no frame can ever end. 0188 = DT word/2.28 = `1058245614`
+  (7.24 Gb/s, guard-passing, same derivation as the PASSING ov64b).
+  `evidence/probes/20261215-0189-run189-lyt808-300745614-symbol-clean-rx-findings.md`
+  + `20261215-0189-run189-reargate.out`.
 - **0186 A/B - NEG FOR FRAMES, RATE LAYER NOW FULLY MIRRORED AT THE EXACT
   0159 WORD; RDI STORE PATH = SOLE REMAINING REAR BLOCKER (2026-12-15,
   run 188, boot 103, series 130, camss `94904bc9`, lyt808 `224ae288`):**
