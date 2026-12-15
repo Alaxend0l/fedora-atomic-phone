@@ -1,0 +1,70 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0193] media: camss csid-gen3 revert 0214 + read-only 0x50C/0x518/0x51C/0x530/0x534
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0192 (dd998b97) proved CSIPHY1 `0214=0x9` COLLAPSES the clean-RX
+baseline (0+1 vs 10+4 at `0x20`, run 194): the 0159 hwreg.h :533
+row word 0x20 is the best RX word at the locked 300745614, next to
+the 0191 settle 0x35. Rate/settle/lane axes are each locked at
+their best observed words and `buf_done` never latches - the RDI
+store/CAMIF layer stays the sole rear blocker (`538=0x48000008`,
+`568=0`, `520/524=0`).
+
+The only NAMED 780 per-RDI cells never touched by any probe
+(0160-0192) are cam_ife_csid780.h :656 `multi_vcdt_cfg0 = 0x50C`,
+:658-:660 `err_recovery_cfg1/2 = 0x518/0x51C` and :665-:666
+`epoch0/1_subsample_ptrn = 0x530/0x534` (+0x100*rdi). Their
+post-reset values on the healthy CSID0 (frames +11/201098240 B)
+vs the broken CSID1 are the last un-read store-bank state before
+guessing a write word.
+
+0193 = ONE behavior variable (0192 revert: `0214 0x09 -> 0x20` at
+3ph-1-0.c :1789, restoring the best baseline) + READ-ONLY labels
+(zero writel) for the 5 never-read cells at the 0174/0190
+configure site. lyt808 ko stays the pinned 0187 0f035c72;
+camss-only variable + agent-side reboot.
+
+Gate: `CSID[012] 0193 untried rdi0: 50C=... 518=... 51C=...
+530=... 534=...` on every configure (compare CSID0 vs CSID1) +
+`CSIPHY1 enable cphy-rate: ... 0214=0x20 settle0c=0x35` with the
+clean-RX count back at the 0191 baseline (10+4); ov64b control
++11/201098240 B, imx581/imx615 untouched.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -423,5 +423,22 @@
+ 		 "CSID%d 0190 err-recovery-cfg0(0x514): read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_ERR_RECOVERY_CFG0(port)));
++
++	/* 0193: the ONLY named 780 per-RDI cells never touched by
++	 * 0160-0192 (cam_ife_csid780.h :656 multi_vcdt_cfg0
++	 * 0x50C, :659-:660 err_recovery_cfg1/2 0x518/0x51C,
++	 * :665-:666 epoch0/1_subsample_ptrn 0x530/0x534, all
++	 * +0x100*rdi): READ-ONLY post-reset values, healthy CSID0
++	 * vs broken CSID1, before guessing a write word. No
++	 * writel: zero behavior change.
++	 */
++	dev_info(csid->camss->dev,
++		 "CSID%d 0193 untried rdi%u: 50C=%#08x 518=%#08x 51C=%#08x 530=%#08x 534=%#08x\n",
++		 csid->id, port,
++		 readl(csid->base + 0x50C + 0x100 * port),
++		 readl(csid->base + 0x518 + 0x100 * port),
++		 readl(csid->base + 0x51C + 0x100 * port),
++		 readl(csid->base + 0x530 + 0x100 * port),
++		 readl(csid->base + 0x534 + 0x100 * port));
+ 
+ 	/* 0167 read-only vendor debug cells (offline
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1787,5 +1787,5 @@
+ 		if (csiphy->id == 1 || csiphy->id == 0 || csiphy->id == 2) {
+ 			if (r->reg_addr == 0x0214 || r->reg_addr == 0x0614)
+-				val = (csiphy->id == 1) ? 0x09 : 0x09;
++				val = (csiphy->id == 1) ? 0x20 : 0x09;
+ 		}
+ 		writel_relaxed(val, csiphy->base + r->reg_addr);

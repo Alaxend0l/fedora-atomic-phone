@@ -136,3 +136,4 @@
 0190-media-camss-csid-gen3-err-recovery-cfg0-0514-0x9-A-B.patch
 0191-media-camss-csiphy-3ph-cphy1-settle-0x35-locked-rate-A-B.patch
 0192-media-camss-csiphy-3ph-cphy1-0214-lane-0x9-A-B.patch
+0193-media-camss-revert-0214-read-only-untried-rdi-cells-A-B.patch
