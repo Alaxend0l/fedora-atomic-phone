@@ -3480,6 +3480,31 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0197 A/B - CSIPHY2 `settle0c 0x2e -> 0x35` at the 0159 symbol
+  word: readback PROVEN, CSID2 STILL SILENT (1 status ISR) -
+  imx581's silence is upstream of CSID RX, not PHY timing; the
+  same boot's 0163 top-bank dump exposes the NEXT named
+  WRITABLE differential: healthy CSID0/CSID2 `top_irq_mask
+  0x80=0x2001` vs broken CSID1 at the 0154 STOP word `0x1`
+  (pending `07C=BIT2` masked, :627 ISR clear never runs)
+  (2026-12-15, run 198, boot 109, series 139, camss ko
+  `62d56ebf`, imx581 `8283fc41`, lyt808 `0f035c72`):** ONE
+  constant at :1947 (`id==2 ? 0x2e -> 0x35`); patch-format
+  lessons: printf hunks need the `diff --git/---/+++` header,
+  a leading SPACE on EVERY context line (space+tab, `corrupt
+  at :36`), exact counts (4,4 after 5,5 `corrupt at :41`);
+  APPLY-OK; build `1797315606` `applied: 0197` = 1; camss
+  `62d56ebf` 4-hop + reboot; post-boot re-pin both sensor kos.
+  Journal `CSIPHY2 enable cphy-rate: ... settle0c=0x35` +
+  `link_freq=1290728070` yet `csid2 irq 0 -> 1` (total 1 ISR,
+  `rx=0 en_vc=1`); controls ov64b `+11`/201098240 B, lyt808
+  `+41992`/0 B, imx615 `+1`. 0199 = `writel(0x2001,
+  CSID_TOP_IRQ_MASK)` at the 0174/0190 configure site
+  (mechanical hunk build: extract context from the post-series
+  tree + 3 trailing context lines for default `-C3` fuzz -
+  `-C1/-C2` had masked the missing trailing context).
+  `evidence/probes/20261215-0197-run198-cphy2-settle-0x35-csid2-still-silent-findings.md`
+  + `20261215-0198-run198-reargate.out`.
 - **0194 A/B - THE `0159 datarate/2.28` TRANSFORM DOES NOT REVIVE
   CSID2: imx581 menu `1290728070` written + proven on the wire
   (`CSIPHY2 enable settle: link_freq=1290728070`) yet CSID2 stays

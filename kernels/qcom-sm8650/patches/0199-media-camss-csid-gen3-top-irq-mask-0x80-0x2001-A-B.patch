@@ -1,0 +1,57 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0199] media: camss csid-gen3 top_irq_mask 0x80 = 0x2001 (healthy CSID0 word)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+The 0197 boot's 0163 top-bank dump (780.h :1268-:1271:
+top_irq_status 0x7C / top_irq_mask 0x80 / top_irq_clear 0x84)
+is the first NAMED WRITABLE differential left after 0193
+exhausted the per-RDI cells: healthy CSID0 configures
+`080=0x002001`, silent CSID2 also `0x2001`, but broken lyt808
+CSID1 sits at `0x000001` - the `0154 STOP_TOP(0x80): wrote 0x1`
+value (:560) never re-raised on configure (0113 note :511-:518:
+the start path "never re-writes 0x80"). Consequence on CSID1:
+its pending `07C=0x000004` (BIT2) top error is MASKED (BIT2 not
+in 0x1), so the ISR clear path (:627-:628 readl STATUS ->
+writel CLEAR) never runs for it, and the top-bank error state
+stuck (`084=0x4` last-clear readback) is the only top-cell that
+separates broken CSID1 from healthy CSID0/CSID2.
+
+0199 = ONE writel at the proven 0174/0190 configure site
+(:421 anchor, after the 0190 readback): `writel(0x2001,
+csid->base + CSID_TOP_IRQ_MASK)` (define :49) + an
+`0199 top-irq-mask(0x80)` readback label. Self-A/B: CSID0/CSID2
+already hold 0x2001 (idempotent), CSID1 gets the healthy word.
+
+Gate: `CSID[012] 0199 top-irq-mask(0x80): read 0x002001` x6;
+metric = lyt808 CSID1 `07C` pending cleared at configure and
+`buf_done`/raw bytes latching on /dev/video; controls ov64b
++11/201098240 B, imx581 (+1, ko 8283fc41), imx615 (+1)
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -420,9 +420,21 @@
+ 	writel(ERR_RECOVERY_OVERFLOW_CTRL,
+ 	       csid->base + CSID_RDI_ERR_RECOVERY_CFG0(port));
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0190 err-recovery-cfg0(0x514): read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_ERR_RECOVERY_CFG0(port)));
++	/* 0199: 0163 top-bank differential (780.h :1269):
++	 * healthy CSID0 + silent CSID2 configure
++	 * CSID_TOP_IRQ_MASK(0x80)=0x2001, broken CSID1 stays at
++	 * the 0154 STOP word 0x1, masking its pending
++	 * 07C=BIT2 so the :627 ISR clear never runs. Write the
++	 * healthy word on every configure.
++	 */
++	writel(0x2001, csid->base + CSID_TOP_IRQ_MASK);
++	dev_info(csid->camss->dev,
++		 "CSID%d 0199 top-irq-mask(0x80): read 0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_TOP_IRQ_MASK));
+ 
+ 	/* 0193: the ONLY named 780 per-RDI cells never touched by
+ 	 * 0160-0192 (cam_ife_csid780.h :656 multi_vcdt_cfg0
