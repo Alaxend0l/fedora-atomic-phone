@@ -3480,6 +3480,62 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0193 A/B - NAMED 780 PER-RDI CELLS NOW EXHAUSTED BOTH WAYS
+  (WRITE + READ): `0x50C/0x518/0x51C=0`, `0x530/0x534=1` are
+  IDENTICAL on healthy CSID0 (+11/201098240 B) and broken CSID1/2;
+  `0214=0x20` baseline restored; clean-RX counts (10+4 vs 0+1 at
+  the SAME words across boots) are a NOISY metric - the store
+  layer's `520/524=0`/`538=0x48000008`/`568=0` invariant is the
+  real signal (2026-12-15, run 195, boot 108, series 137, camss
+  ko `129c503c`, lyt808 ko `0f035c72`):** `0193-*.patch` = 0192
+  revert (`0214 0x09 -> 0x20` at :1789) + READ-ONLY labels for the
+  5 never-read named cells (780.h :656/:659-:660/:665-:666).
+  Patch-count drift caught pre-build (`+423,21 -> ,23 -> ,22` via
+  an awk hunk-line map; corrupt-at-:61 twice); fifth rsync-lag
+  miss (build `1797314491` `applied: 0193` = 0 - the repo mirror
+  kept the pre-sed copy; re-rsync -> `1797314529` = 1); camss
+  `129c503c` 4-hop + reboot. Boot 107 flake: `ov64b` ABSENT from
+  the media graph (probe-order drift) -> gate's hardcoded
+  `6-0010` link string `Unable to parse link (22/1)` + camss
+  configure never ran (0 x `0190` labels) - NOT a 0193 regression;
+  reboot 108 restored the normal graph and gate (`+11`/201098240
+  B). Readback: `CSID[012] 0193 untried rdi0: 50C=0x000000
+  518=0x000000 51C=0x000000 530=0x000001 534=0x000001` x6 -
+  healthy/broken IDENTICAL, and `0214=0x20 settle0c=0x35` proven;
+  lyt808 `+40734`/0 B with 0+1 clean words (vs 10+4 at 0191 with
+  the SAME words: cross-boot noise, so treat clean-count as
+  sampled, the store counters as invariant). All named 780
+  per-RDI cells (write AND read) now at/matching vendor values -
+  the store block (`538=0x48000008` vs healthy `0x000059`, no
+  named bit decodes in ver2 headers) needs a NEW axis. 0194 =
+  port the proven lyt808 rate transform to imx581: add
+  `IMX581_LINK_FREQ_VENDOR 1290728070` (0159 datarate
+  2942860000/2.28, inside the 0186 guard band) on the menu while
+  `IMX581_LINK_FREQ 1422400000` keeps the `:850` DT compare;
+  imx581.ko hot-swaps live (no reboot).
+  `evidence/probes/20261215-0193-run195-revert-0214-untried-rdi-read-only-findings.md`
+  + `20261215-0195-run195-reargate.out`.
+- **0192 A/B - `0214 0x20 -> 0x9` (match both passing controls)
+  COLLAPSES the clean-RX baseline (0+1 vs 10+4): the 0159
+  `hwreg.h :533` row word `0x20` is the LOCKED PHY1 lane word at
+  the true rate; best baseline = 300745614 + `0214=0x20` +
+  `settle0c=0x35` (2026-12-15, run 194, boot 106, series 136,
+  camss ko `dd998b97`, lyt808 ko `0f035c72`):** `0192-*.patch`
+  changed ONE constant at `:1789`; APPLY-OK pre-commit, series 136
+  rsynced FIRST, build `1797314078` `applied: 0192` = 1, camss
+  1041224 B `dd998b97` 4-hop + reboot (boot 106, `06:56:02`),
+  lyt808 re-pin. Proof `CSIPHY1 enable cphy-rate: ... 0214=0x9
+  settle0c=0x35`; 41089 ISRs with **0 x `rx=0x00400077` + 1 x
+  `0x00000000`** - mirroring the 0190 `0x8a` dip: at 300745614 the
+  0159-named `0x20` is the good RX word and 0x9 degrades framing.
+  `buf_done=0`/CAMIF `520/524=0`/`538=0x48000008` in EVERY word
+  combo: the RDI store/CAMIF layer stays the sole rear blocker.
+  Controls ov64b `0 -> 11`/201098240 B, imx581/imx615 `0 -> 1`.
+  `evidence/probes/20261215-0192-run194-0214-0x9-rx-collapse-findings.md`
+  + `20261215-0194-run194-reargate.out`. 0193 queued: revert to
+  `0x20` + READ-ONLY labels for the last never-read named cells
+  (`multi_vcdt_cfg0 0x50C`, `err_recovery_cfg1/2 0x518/0x51C`,
+  `epoch0/1_subsample_ptrn 0x530/0x534`).
 - **0191 A/B - SETTLE AXIS LOCKED AT THE PASSING CONTROL'S WORD:
   CSIPHY1 `0x020C 0x8a -> 0x35` reproduces the BEST-EVER clean-RX
   baseline (10 x `0x00400077` + 4 x `0x00000000`, = 0187) yet still
