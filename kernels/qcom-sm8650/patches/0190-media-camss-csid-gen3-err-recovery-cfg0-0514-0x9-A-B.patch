@@ -1,0 +1,67 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0190] media: camss csid-gen3 write vendor err_recovery_cfg0 0x514=0x9 (overflow ctrl)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0189 (31ce775) CLOSED the rate axis: the clean-RX (rx=0x00400077)
+response is a narrow spike exactly at 685700000/2.28 = 300745614
+(10+4 words; 0 at 350M/685.7M/1058.2M), so CSID1 now runs with the
+sensor's true symbol rate and `buf_done=0`/CAMIF `520/524=0`
+isolate the RDI STORE layer as the sole rear blocker on a framed
+link.
+
+NEW named-cell diff vs the vendor stack: offline techpack
+cam_ife_csid780.h :658 names `err_recovery_cfg0_addr = 0x514`
+(+0x100*rdi) and :631-:632 set `overflow_ctrl_en = 1` +
+`overflow_ctrl_mode_val = 0x8`; cam_ife_csid_hw_ver2.c :4096-4098
+writes `1 | 0x8 = 0x9` to it on EVERY RDI path during rdi_init (all
+six 780-family tables :518/631/715/823/930/1041 carry the same
+pair). The fork's gen3 driver never touches 0x514 (0160-0177 closed
+CFG0/CFG1/EPOCH/frm_drop/camif but not the err-recovery bank).
+Without overflow_ctrl the RDI pixel path can stay armed-but-not-
+storing while RX framing succeeds - consistent with top=0x4 +
+sporadic clean rx words and buf_done never latching.
+
+0190 = ONE writel at the existing 0174 configure site: `writel(0x9,
+base + CSID_RDI_ERR_RECOVERY_CFG0(port))` with
+`#define CSID_RDI_ERR_RECOVERY_CFG0(rdi) (0x514 + 0x100 * (rdi))`
+(780.h :658 named) + a readback label; applies to all CSIDs (CSID0
+control must keep +11/201098240 B - its ver2 counterpart writes the
+same 0x9). lyt808 ko stays the 0187 locked `0f035c72` (300745614):
+camss-only variable, agent-side reboot after swap (0184 pitfall).
+
+Gate: `CSID[012] 0190 err-recovery-cfg0(0x514): read 0x00000009`
+readback on every configure; expect `buf_done=0x4000` + CAMIF
+`520/524` counting + raw bytes on lyt808 (imx581 shares the fix);
+ov64b control +11/201098240 B (reargate family).
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -194,4 +194,15 @@
+ #define CSID_RDI_DEBUG_CLR_CMD(rdi)		(0x508 + 0x100 * (rdi))
+ #define  DEBUG_BYTE_CNTR_RST			BIT(2)
+ 
++/* 0190: cam_ife_csid780.h :658 names err_recovery_cfg0_addr =
++ * 0x514 (+0x100*rdi); :631-:632 set overflow_ctrl_en = 1 +
++ * overflow_ctrl_mode_val = 0x8 and cam_ife_csid_hw_ver2.c
++ * :4096-:4098 writes 1|0x8 = 0x9 to it on EVERY RDI path in
++ * rdi_init (all six 780 tables repeat the pair). The fork
++ * never touches 0x514 - write the vendor word at the 0174
++ * configure site (store-path arm).
++ */
++#define CSID_RDI_ERR_RECOVERY_CFG0(rdi)		(0x514 + 0x100 * (rdi))
++#define  ERR_RECOVERY_OVERFLOW_CTRL		(1u | 0x8u)
++
+ #define CSID_RDI_IRQ_SUBSAMPLE_PERIOD(rdi)	(csid_is_lite(csid) && IS_CSID_690(csid) ?\
+@@ -408,2 +419,9 @@
+ 		 readl(csid->base + CSID_RDI_FRM_DROP1(port)));
++	writel(ERR_RECOVERY_OVERFLOW_CTRL,
++	       csid->base + CSID_RDI_ERR_RECOVERY_CFG0(port));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0190 err-recovery-cfg0(0x514): read 0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_RDI_ERR_RECOVERY_CFG0(port)));
++
+ 	/* 0167 read-only vendor debug cells (offline
