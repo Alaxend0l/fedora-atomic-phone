@@ -3480,6 +3480,32 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0191 A/B - SETTLE AXIS LOCKED AT THE PASSING CONTROL'S WORD:
+  CSIPHY1 `0x020C 0x8a -> 0x35` reproduces the BEST-EVER clean-RX
+  baseline (10 x `0x00400077` + 4 x `0x00000000`, = 0187) yet still
+  0 frames; the readback exposes the LAST un-attributed per-PHY
+  differential `0214=0x20` (PHY1) vs `0x9` (both passing controls)
+  (2026-12-15, run 193, boot 105, series 135, camss ko
+  `d259e531`, lyt808 ko `0f035c72`):** `0191-*.patch` changed ONE
+  constant at the 0184-proven live site `:1946` (`id==1 ? 0x8a` ->
+  `0x35`, the `<=1200M` bucket + CSIPHY0's own word); 0190's 0+1
+  dip at the same locked word = 0x8a (138 ticks) being marginal at
+  300.7 Msym/s. Patch-draft pitfalls caught pre-build: `@@ ,6` vs
+  5-line body (corrupt at :46), `csidphy` typo, and an `nl -ba |
+  sed` range DISPLAY indentation shift (real file = 2 tabs; verify
+  via `git apply -v` search block + direct `sed|cat -A`, not the
+  nl pipeline). Fourth rsync-lag variant: fix committed locally but
+  the mini repo mirror kept the pre-fix copy -> build `1797306761`
+  exit 1 `applied: 0191` = 0; re-rsync + `1797306780` = 1; camss
+  `d259e531` 4-hop + reboot (boot 105) + lyt808 re-pin. Proof
+  `CSIPHY1 enable cphy-rate: ... settle0c=0x35`; lyt808 `+42073`/0
+  B, 10+4 clean words (best reproduction), `buf_done=0`/CAMIF
+  `520/524=0`/`538=0x48000008`. Controls ov64b `0 -> 11`/
+  201098240 B, imx581/imx615 `0 -> 1`. `0x35` = new locked PHY1
+  word; 0192 = ONE constant `0214 0x20 -> 0x9` at `:1789` (0183's
+  0159-BW-row pick under the old rate; match both controls).
+  `evidence/probes/20261215-0191-run193-settle-0x35-clean-baseline-locked-findings.md`
+  + `20261215-0193-run193-reargate.out`.
 - **0190 A/B - NAMED-CELL EXHAUSTION EXTENDED TO THE STORE BANK:
   `err_recovery_cfg0 0x514=0x9` (vendor overflow ctrl) read back on
   all 3 CSIDs, still 0 frames; the remaining un-attributed delta is
