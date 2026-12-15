@@ -1,0 +1,40 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0197] media: camss csiphy-3ph-1-0 CSIPHY2 settle 0x2e -> 0x35 at 1290728070
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0194 (8283fc41) put the proven 0159 transform on the ultrawide:
+`datarate 2942860000/2.28 = 1290728070` on the imx581 menu (0196
+journal proof `CSIPHY2 enable settle: link_freq=1290728070` +
+`enable cphy-rate ... settle0c=0x2e`) - but CSID2 stays SILENT
+(`csid2 irq 1 -> 2`, total 2 ISRs; no `rx=0x1000` stream like
+lyt808's ~40k), unlike lyt808 which went RX-live at its
+datarate/2.28 word. imx581 never needed the 0186 guard floor
+(2942860000 was already in the old (1.8G,2.5G] band), so the
+remaining CSIPHY-side differential for the silent link is the
+0184 `0x2e` (1p2Gsps-row) settle word: at the true ~1290.7 Msym/s
+the `<=1200M`-class word `0x35` (53 ticks, the PASSING CSIPHY0's
+own `settle0c`, and 0191's proven-good word for PHY1) is the
+candidate; `0x2e` (46 ticks) may under-window settle at this rate.
+
+0197 = ONE constant at the 0184-proven live site (:1947):
+`csiphy->id == 2 ? 0x2e` -> `0x35` (PHY0/PHY1 already 0x35; lyt808
+ko stays `0f035c72`, imx581 ko stays `8283fc41`; camss-only
+variable + agent-side reboot).
+
+Gate: `CSIPHY2 enable cphy-rate: ... settle0c=0x35` readback;
+metric = CSID2 ISR count rising from ~1 to the 10^4-order RX-live
+signature (`rx=0x00001000`-family words) and ideally clean
+`rx=0x00400077` + `buf_done` + raw bytes; ov64b control
++11/201098240 B, lyt808/imx615 unchanged.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+--- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
++++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
+@@ -1945,4 +1945,4 @@
+ 		 * 0x2e); front CSIPHY4 keeps buckets. */
+ 		settle_cnt = csiphy->id == 1 ? 0x35 :
+-			csiphy->id == 2 ? 0x2e :
++			csiphy->id == 2 ? 0x35 :
+ 			csiphy->id == 0 ? 0x35 : settle_cnt;
