@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b 56a18a72cfb0 ==
+Unable to parse link: Invalid argument (22)
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 0 -> 2929 (delta 2929), raw 201098240 bytes ==
+Unable to parse link: Invalid argument (22)
+== lyt808 5-001a: csid1 irq 0 -> 37469 (delta 37469), raw 0 bytes ==
+Unable to parse link: Invalid argument (22)
+== imx581 4-001a: csid2 irq 0 -> 54457 (delta 54457), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+Unable to parse link: Invalid argument (22)
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== imx615 3-0010: csid4 irq 0 -> 1 (delta 1), raw 0 bytes ==
+V0=[/dev/video0] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b 56a18a72cfb0 ==
+Unable to parse link: Invalid argument (22)
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 2929 -> 5821 (delta 2892), raw 201098240 bytes ==
+Unable to parse link: Invalid argument (22)
+== lyt808 5-001a: csid1 irq 37469 -> 73749 (delta 36280), raw 0 bytes ==
+Unable to parse link: Invalid argument (22)
+== imx581 4-001a: csid2 irq 54457 -> 108819 (delta 54362), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+Unable to parse link: Invalid argument (22)
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== imx615 3-0010: csid4 irq 1 -> 2 (delta 1), raw 0 bytes ==

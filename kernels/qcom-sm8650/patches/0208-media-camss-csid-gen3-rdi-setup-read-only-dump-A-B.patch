@@ -1,0 +1,39 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Date: Tue, 15 Dec 2026 11:40:00 +0100
+Subject: [PATCH 0208] media: camss csid-gen3 read-only rdi-setup dump at configure exit
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0207 LOCALIZED the lyt808 failure upstream of the RDI event
+generators: CSID1's per-RDI 0xEC bank reads 0x00000000 at
+EVERY one of ~35k ISRs across the whole stream (538 frozen
+0x48000008 pre/post) while CSID2 latches 0x00000cc0
+(BITS8-11) every ISR with 538 moving (0x08000019 ->
+0x08000c19) - zero RDI events are generated on CSID1
+despite 34607 global RX ISRs, so mask (0205/0206), the
+0x094 commit latch (0163-0206) and the sensor write path
+(0204) are all exonerated. The next suspect is the RDI
+sub-block SETUP itself: routing/mux (en_vc/DT mapping in
+RDI_CFG0), RDI_CTRL 0x504 gating, or camif_frame_cfg.
+0208 = ONE read-only '0208 rdi-setup' echo at the configure
+exit (after the 0172 CFG0-EN echo, before the closing
+brace): RDI_CFG0 0x500 / RDI_CTRL 0x504 / RDI_CFG1 /
+RDI_CAMIF_FRAME_CFG 0x528 per port + csid->phy.en_vc -
+the CSID1 vs CSID2 setup words side by side, NO writel,
+zero behavior change.
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -576,4 +576,12 @@
+ 		 "CSID%d 0172 CFG0-EN(0x504): read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_RDI_CFG0(port)));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0208 rdi-setup rdi%u: 500=0x%08x 504=0x%08x 508=0x%08x 528=0x%08x en_vc=0x%02x\n",
++		 csid->id, port,
++		 readl(csid->base + CSID_RDI_CFG0(port)),
++		 readl(csid->base + CSID_RDI_CTRL(port)),
++		 readl(csid->base + CSID_RDI_CFG1(port)),
++		 readl(csid->base + CSID_RDI_CAMIF_FRAME_CFG(port)),
++		 csid->phy.en_vc);
+ }

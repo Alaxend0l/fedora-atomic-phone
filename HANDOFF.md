@@ -3480,6 +3480,38 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0208 readout - configure-exit RDI setup words BYTE-IDENTICAL
+  across CSID0 (PASS)/CSID1/CSID2: static RDI routing/mux axis
+  CLOSED, and the C A/B loop PAUSES per ADR 0007 for the 0158
+  Rust host-AIDL plan (2026-12-15, run 208, boot 123, series
+  148, camss ko `d0ff6197`, lyt808 `f0bf06de`, imx581
+  `8283fc41`):** ONE read-only `0208 rdi-setup rdi%u: 500=
+  504= 508= 528= en_vc=` echo at the `camss_csid_hw_setup`
+  exit (hunk `-576,4/+576,12`, zero offset). Every CSID logs
+  the identical two-pass pair `500=0x882b2240 -> 0x082b2240`,
+  `504=0`, `508=0x9000`, `528=0`, `en_vc=0x01` - the failing
+  CSIDs' static RDI setup is indistinguishable from the
+  PASSing CSID0's, so with 0207 (events never fire) the
+  differentiator is dynamic (per-stream bit8 EN window,
+  CSID1 clock during streaming, or cells written after this
+  echo point). Launch-drift note: an ad-hoc verify step
+  aborted the PREP chain (`repro-0208.sh` not yet in mini
+  `/tmp/opencode`), skipping `git commit`+`waffle-build`; a
+  later `waffle-wait` on the never-created status file read
+  as "build stopped" - re-running the chain committed
+  `694e6ac` + built `1797329703`. Gate (boot 123): ov64b
+  `0 -> 2929`/201098240 B PASS, lyt808 `0 -> 37469 ->
+  73749`/0 B, imx581 `0 -> 54457 -> 108819`/0 B, imx615
+  `0 -> 1 -> 2` + `STREAMON -1`. Evidence
+  `evidence/probes/20261215-0208-run208-rdi-setup-identical-findings.md`
+  + `20261215-0208-run208-reargate.out`. **Pivot (ADR 0007,
+  `docs/decisions/0007-pivot-rust-host-aidl-camera-provider.md`):
+  owner ruling "pivot to moving the camera driver to rust now
+  ... do the 0158 plan" - next probe 0209 = 0158 ranked step
+  1 (bind-mount host `/dev/binder` as `/dev/host_binder` in
+  `/var/lib/waydroid/lxc/waydroid/config`, restart, confirm
+  `queryHostService` reaches handle 0), then Rust
+  `waydroid-host-sm` + `waydroid-camera-provider`.**
 - **0207 readout - per-RDI `0xEC` sampled PRE/POST the
   buf_done-ISR clear: CSID1 (lyt808) `0EC=0x00000000` at
   EVERY one of ~35k ISRs while CSID2 (imx581) latches
