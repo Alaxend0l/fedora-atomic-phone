@@ -3480,6 +3480,30 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0188 A/B - NEG WITH A RATE-RESPONSE PEAK: clean-RX samples peak
+  at 300745614 (10 x rx=0x00400077), vanish at 1058245614 (0 x) -
+  the sensor's real wire rate is ~300 Msym/s, contradicting the
+  4096x3072@30 bandwidth math (2026-12-15, run 190, boot 103,
+  series 132, lyt808 ko `2bbf8eda`, camss unchanged `94904bc9`):**
+  `0188-*.patch` set menu idx 1 to DT `2412800000/2.28 =
+  1058245614` (7.24 Gb/s, the ov64b-consistent derivation); APPLY-OK
+  pre-commit, series rsynced FIRST (132 both sides - avoiding the
+  0187 rsync-lag miss), build `1797305054` exit 0 `applied: 0188` =
+  1, hot-swap `ff0c9be0` no reboot, 4-hop md5. Label
+  `link_freq=1058245614` + `+39613`/0 B; 39204 ISRs: 35101 x
+  `0x1000`, but **0 x `0x00400077`, 1 x `0x00000000`** vs 10 x + 4 x
+  at 300745614 and 0 x at 685700000 (0186) - the clean-RX response
+  has an INTERIOR MAXIMUM near 300 Msym/s for the reg list this
+  driver drives, so the sensor's actual lane rate is ~300 Msym/s
+  (the `pclk 2189761920` comment is a target, not the achieved wire
+  rate). `buf_done=0` at both under-rate and over-rate words.
+  Controls ov64b `33 -> 44`/201098240 B, imx581/imx615 `3 -> 4`.
+  `evidence/probes/20261215-0188-run190-lyt808-1058245614-clean-peak-lost-findings.md`
+  + `20261215-0190-run190-reargate.out`. Next: keep 300745614 (the
+  locked word) and attack the RDI store cells on a clean-framing
+  CSID1 (0x508 neighbors, 0x514/0x518 subsample-style, 0x020C
+  settle), or compute the sensor's true PLL bit-rate from the OEM
+  `mode_4096x3072_regs` cells.
 - **0187 A/B - FIRST ERROR-FREE RX WORDS ON A REAR CSID AT SYMBOL
   RATE 300745614, STILL 0 FRAMES; BANDWIDTH MATH POINTS TO
   1058245614 (2026-12-15, run 189, boot 103, series 131, lyt808 ko
