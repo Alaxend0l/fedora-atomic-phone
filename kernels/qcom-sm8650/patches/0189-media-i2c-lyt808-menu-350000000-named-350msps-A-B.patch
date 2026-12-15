@@ -1,0 +1,37 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0189] media: i2c: lyt808 menu 350000000 = named 350Msps row as symbol rate
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0187 (d7ed32f) + 0188 (84058b2) bracketed the clean-RX response:
+rx=0x00400077 error-free status words appear ONLY near 300 Msym/s
+(10 x at 300745614; 0 x at 685700000 and at 1058245614) - the
+sensor's actual C-PHY lane rate for the `mode_4096x3072_regs` list
+(LL 9696, FLL 7528, INCLK 19.2 MHz) is in the low hundreds of
+Msym/s, NOT the DT-labeled 2412800000/2.28.
+
+The fork's own gen3 settle bucket (`:1931 <=1200M -> 0x35`) and the
+0159 `data_rate_settings_2_3_0` table both name a 350 Msps row -
+the closest named round symbol word to the observed clean-RX peak.
+0189 = ONE #define: LYT808_LINK_FREQ_VENDOR 300745614 ->
+350000000 (inside the 0186 guard band; LYT808_LINK_FREQ
+2412800000 keeps the check_hwcfg :1509 DT compare; camss untouched).
+
+Gate: `CSIPHY1 enable settle: link_freq=350000000` write-path
+proof; the metric is the COUNT of clean words (rx=0x00400077 +
+rx=0x00000000) - if it rises well above 0187's 14/78411 the true
+word is being approached (then hold the best word and attack the
+RDI store cells); if it drops, 300745614 is the peak and the next
+probe is the sensor PLL split (0x0202/0x0224) instead.
+ov64b/imx581/imx615 untouched; lyt808.ko hot-swaps live (no
+reboot; camss stays 0186 94904bc9).
+
+diff --git a/drivers/media/i2c/lyt808.c b/drivers/media/i2c/lyt808.c
+--- a/drivers/media/i2c/lyt808.c
++++ b/drivers/media/i2c/lyt808.c
+@@ -59,3 +59,3 @@
+ #define LYT808_LINK_FREQ		2412800000LL
+-#define LYT808_LINK_FREQ_VENDOR		1058245614LL
++#define LYT808_LINK_FREQ_VENDOR		350000000LL
+ #define LYT808_NUM_DATA_LANES		3
