@@ -1,0 +1,43 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0187] media: i2c: lyt808 menu 300745614 = 0159 datarate/2.28 symbol rate
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0186 (23df497) mirrored the rate INPUTS verbatim (guard floor 300M +
+menu 685700000) and proved via the 0159 rear per-lens table + CSID780
+naming (cam_ife_csid780.h :20 rx_irq_desc: bit12 =
+ERROR_CPHY_SOT_RECEPTION) that lyt808 sits in a SOT-error flood
+(rx=0x1000 x18981, buf_done=0, CAMIF 520/524=0) - the RX decodes
+framing but mis-samples symbols.
+
+NEW ARITHMETIC PROOF from the control group: the 0159 rear table
+(:134-136) names per-lens CSIPHY `datarate` as BITS PER TRIO, and C-PHY
+encodes 2.28 bits/symbol, so symbol/link_freq = datarate/2.28 -
+ov64b: 2400000000/2.28 = 1052631579 ~ the fork's ALREADY-PASSING
+OV64B_LINK_FREQ 1050000000 (:58, control +11/201098240 B) - the fork's
+C-PHY link_freq semantic (symbol rate, cf. settle buckets <=1200M) is
+confirmed against the vendor's own numbers.
+
+0187 = ONE #define: LYT808_LINK_FREQ_VENDOR 685700000 -> 300745614
+(685700000/2.28, the exact symbol rate of the 0159 lyt808 row; clears
+the 0186 guard floor 300000000 by 745614 Hz). As a symbol rate 685.7e6
+was 2.28x too fast for the wire the OEM mode_4096x3072_regs drive -
+consistent with per-symbol SOT reception errors. 0184's 0x8A settle
+override (keyed on csiphy->id) and the <=1200M bucket path stay as-is
+(separate proven axes). imx581 mirror = 2942860000/2.28 = 1290728070
+is the follow-up 0188 (inside the band already).
+
+Gate: `CSIPHY1 enable settle: link_freq=300745614` write-path proof;
+expect the rx=0x1000 SOT flood to STOP (ideally buf_done=0x4000 frames
++ CAMIF 520/524 counting); ov64b/imx581/imx615 untouched (separate
+kos); lyt808.ko hot-swaps live (no reboot; camss stays 0186 94904bc9).
+
+diff --git a/drivers/media/i2c/lyt808.c b/drivers/media/i2c/lyt808.c
+--- a/drivers/media/i2c/lyt808.c
++++ b/drivers/media/i2c/lyt808.c
+@@ -59,3 +59,3 @@
+ #define LYT808_LINK_FREQ		2412800000LL
+-#define LYT808_LINK_FREQ_VENDOR		685700000LL
++#define LYT808_LINK_FREQ_VENDOR		300745614LL
+ #define LYT808_NUM_DATA_LANES		3
