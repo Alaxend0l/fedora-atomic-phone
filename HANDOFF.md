@@ -3480,6 +3480,38 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0206 A/B - global `buf_done_irq_mask 0x90` write
+  `0x3fffffff`: the WRITABLE cell lands (readback
+  `0x0fffffff` = bits 31:28 reserved) yet `094=0` at
+  configure and CSID1 `538` stays FROZEN `0x48000008` - the
+  global buf_done ENABLE-mask axis is CLOSED (2026-12-15,
+  run 206, boot 119, series 146, camss ko `9605b90e`,
+  lyt808 `f0bf06de`, imx581 `8283fc41`):** ONE
+  `writel(0x3fffffff, CSID_BUF_DONE_IRQ_MASK 0x90)` +
+  `0206 buf-done-mask(0x90): read 0x... 094=...` echo at
+  the configure site, hunk `-535,6/+535,13` anchored at a
+  complete-statement boundary (0205 lesson: applied ZERO
+  offset first try). Both IRQ enable masks now proven
+  non-gating (per-RDI `0xF0` 0205, global `0x90` 0206).
+  CSID2 note: `538` MOVES across its stream (`0x8000019` ->
+  `0x48000a08`, raw 0) while CSID1 sits at the identical
+  `0x48000008` across 0160-0206 - the sharpest open clue.
+  Lessons: series file has 2 raw `#` lines (147 physical,
+  146 entries) so `head -N` prefixes drift past the last
+  entry - `repro-0206.sh` iterates the WHOLE series; an
+  ad-hoc `--check` on the dirty stage tree gave a false
+  `does not apply` (formal `apply_patches` reset =
+  authority); ALWAYS run the swap script (`install` step)
+  BEFORE the reboot - the first reboot loaded the old ko.
+  Gate (boot 119): ov64b `0 -> 3367 -> 6822`/201098240 B
+  PASS, lyt808 `0 -> 43223 -> 84664`/0 B, imx581 `0 ->
+  69675 -> 139541`, imx615 `0 -> 1 -> 2` + `STREAMON -1`.
+  Evidence
+  `evidence/probes/20261215-0206-run206-buf-done-irq-mask-0x90-0x0fffffff-frozen-findings.md`
+  + `20261215-0206-run206-reargate.out`. 0207 = read-only
+  `debug_camif_1 0x538` sub-field DECODE echo (frozen CSID1
+  `0x48000008` vs moving CSID2 `0x8000019`/`0x48000a08`)
+  before another blind write.
 - **0205 A/B - per-RDI `irq_mask 0xF0` write `0xffffffff`:
   the cell WRITES (readback `0x3fffffff` x6, every CSID both
   configures) but the store stays frozen (`538=0x48000008`,
