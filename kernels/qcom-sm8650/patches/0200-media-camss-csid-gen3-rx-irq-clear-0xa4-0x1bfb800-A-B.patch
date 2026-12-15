@@ -1,0 +1,65 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0200] media: camss csid-gen3 RX_IRQ_CLEAR 0xA4 = 0x1bfb800 at configure
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0199 (2f21c52d) proved the top-bank axis is clean: with
+CSID_TOP_IRQ_MASK(0x80)=0x2001 the pending 07C=BIT2 clears and
+the ISR now writes 0xA4 (global CSID_CSI2_RX_IRQ_CLEAR, 780.h
+:1181), yet the store bank never moves (`520/524=0`,
+`538=0x48000008`, `568=0`) and lyt808 stays 0 B. The 0199-boot
+CSID1 census shows the global status word (0x9C) stuck in the
+error family: rx=0x00001000 x38704 + 0x1001/0x1811/0x1810,
+NEVER the healthy CSID0 word 0x00400077 (0163 cfg 09C).
+
+0148 already wrote 0xFFFFFFF to this W1C cell (:781) but only
+at ENABLE; the 0163 dumps show 0xA4 readback 0x001000 at
+configure time (ISR-derived) - stale error bits may predate and
+gate the first RDI store. 0200 = ONE writel of the 0131
+own-mask word 0x1bfb800 (the exact RX_IRQ_MASK 0xA0 value every
+CSID arms) to CSID_CSI2_RX_IRQ_CLEAR (0xA4, :55) at the
+0174/0190/0199 configure site, + an `0200 rx-irq-clear(0xA4)`
+readback label echoing 09C.
+
+Hunk built mechanically in-container from the post-series tree
+(build-0200-body.sh: sed context 431-437 + s/^/ / + 3 trailing
+context lines 438-440; counts -431,10/+431,24 for 7+3 old /
+10+14 new after the 0199 block) = BODY-OK.
+
+Gate: `CSID[012] 0200 rx-irq-clear(0xA4): wrote 0x1bfb800 read
+0x000000 09C=0x...` x6 with 09C cleared at configure; metric =
+CSID1 0167 `520/524/538/568` movement + lyt808 raw bytes;
+controls ov64b +11/201098240 B, imx581 +1 (ko 8283fc41),
+imx615 +1; camss-only variable + agent-side reboot.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -431,10 +431,24 @@
+ 	 * healthy word on every configure.
+ 	 */
+ 	writel(0x2001, csid->base + CSID_TOP_IRQ_MASK);
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0199 top-irq-mask(0x80): read 0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + CSID_TOP_IRQ_MASK));
++	/* 0200: CSID1 global status census (0199 boot)
++	 * is rx=0x00001000 x38704 - error bits stay
++	 * latched across configure. 0148 wrote
++	 * 0xFFFFFFF to this W1C cell (780.h :1181)
++	 * at ENABLE; write the 0131 own-mask word
++	 * 0x1bfb800 at CONFIGURE instead, then watch
++	 * 09C + 520/524/538/568.
++	 */
++	writel(0x1bfb800, csid->base + CSID_CSI2_RX_IRQ_CLEAR);
++	dev_info(csid->camss->dev,
++		 "CSID%d 0200 rx-irq-clear(0xA4): wrote 0x1bfb800 read 0x%08x 09C=0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_CSI2_RX_IRQ_CLEAR),
++		 readl(csid->base + CSID_CSI2_RX_IRQ_STATUS));
+ 
+ 	/* 0193: the ONLY named 780 per-RDI cells never touched by
+ 	 * 0160-0192 (cam_ife_csid780.h :656 multi_vcdt_cfg0
