@@ -3480,6 +3480,37 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0205 A/B - per-RDI `irq_mask 0xF0` write `0xffffffff`:
+  the cell WRITES (readback `0x3fffffff` x6, every CSID both
+  configures) but the store stays frozen (`538=0x48000008`,
+  `520/524=0`, `0EC=0`) - the per-RDI IRQ ENABLE-mask axis
+  is CLOSED by direct readout (2026-12-15, run 205, boot
+  117, series 145, camss ko `75d22543`, lyt808 `f0bf06de`,
+  imx581 `8283fc41`):** `#define CSID_CSI2_RDIN_IRQ_MASK
+  (0xF0+0x10*rdi)` + ONE writel + `0205 rdi-irq-mask(0xF0)`
+  echo at the configure site. Reset default `0xF0` =
+  `0x3fffffff` (all named bits ALREADY enabled), so
+  `0xEC=0x00e11ff8` RUP_DONE pending was never mask-blocked
+  - the `0x094/0x07C` BIT13 non-latch is NOT an IRQ-mask
+  problem. Hunk saga (7 rebuilds, 3 failure classes): an
+  insertion AFTER a multi-line `dev_info`'s last arg line
+  SPLIT the call - every `git apply` shape passed but the
+  C compiler died at the NEXT statement (`:530 expected )`);
+  on a failed compile grep the applied tree for the
+  inserted line and read +-10 lines. Hand-edited `@@`
+  counts after addition-list edits -> `corrupt patch at
+  :20/:35`; counts must be mechanical (old = ctx runs, new
+  = old + `grep -c '^+'`). `swap-camss-0205.sh` resolves
+  ALL four i2c nodes live (0204 drift fix generalized).
+  Gate (boot 117): ov64b `0 -> 3260 -> 7290`/201098240 B
+  PASS, lyt808 `0 -> 42377 -> 82036`/0 B, imx581 `0 ->
+  69725 -> 139855`, imx615 `0 -> 1 -> 2` + `STREAMON -1`.
+  D27 trap re-confirmed: 0203-camss + 0204-lyt808 = 201098240
+  B PASS (the combo flagged broken pre-0133/0139). Evidence
+  `evidence/probes/20261215-0205-run205-rdi-irq-mask-0f0-03fffffff-frozen-findings.md`
+  + `20261215-0205-run205-reargate.out`. 0206 = global
+  `buf_done_irq_mask 0x90` write `0x3fffffff` + `094` echo
+  (0163 read `0x90=0x004000` BIT14; never written).
 - **0204 A/B - read-only lyt808 stream-on framing dump: the
   sensor answers EXACTLY the in-tree mode-table words
   (`0111=0x0003 0112=0x000a 0113=0x000a 0114=0x0002

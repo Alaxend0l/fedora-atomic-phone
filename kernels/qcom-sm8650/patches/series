@@ -144,3 +144,4 @@
 0202-media-camss-csid-gen3-rdi-053c-0x4000-camif-cmd-A-B.patch
 0203-media-camss-csid-gen3-rdi-0538-write-0x59-A-B.patch
 0204-media-i2c-lyt808-streamon-framing-regs-read-only-A-B.patch
+0205-media-camss-csid-gen3-rdi-irq-mask-0xf0-0xffffffff-A-B.patch

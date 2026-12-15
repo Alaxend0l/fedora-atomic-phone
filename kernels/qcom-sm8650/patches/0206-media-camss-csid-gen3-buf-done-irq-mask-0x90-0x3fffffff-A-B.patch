@@ -1,0 +1,39 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Date: Tue, 15 Dec 2026 10:30:00 +0100
+Subject: [PATCH 0206] media: camss csid-gen3 global buf_done_irq_mask 0x90 write 0x3fffffff
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0205 closed the per-RDI irq_mask 0xF0 axis by direct readout
+(reset default 0x3fffffff: already enabled, writel no-op,
+store frozen 538=0x48000008). The named 780 per-RDI cell
+list (0x500-0x568 + 0xEC/0xF0/0xF4/0xF8) is now fully
+probed (0193/0202/0203/0205); the remaining never-WRITTEN
+cells are the 780 COMMON banks: cam_ife_csid780.h names
+buf_done_irq_mask 0x90 / buf_done_irq_status 0x94 /
+buf_done_irq_clear 0x98, and 0163 read 0x90=0x004000
+(BIT14 only) - a mask the fork uses at :632 (writel 0 on
+stop) but never enables at configure. 0x094 BIT13 is the
+frame-commit bit 0163-0205 never see latch on CSID1/2.
+0206 = ONE writel(0x3fffffff, CSID_BUF_DONE_IRQ_MASK 0x90)
+at the 0174/0190/0199/0200/0205 configure site + '0206
+buf-done-mask(0x90): read 0x... 094=...' echo. If 0x94
+BIT13 still never latches, the global buf_done mask axis
+is CLOSED too and only 0x98/clear semantics remain.
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -535,6 +535,13 @@
+ 		 csid->id,
+ 		 readl(csid->base + CSID_CSI2_RDIN_IRQ_MASK(port)),
+ 		 readl(csid->base + CSID_CSI2_RDIN_IRQ_STATUS(port)));
++	writel(0x3fffffff,
++	       csid->base + CSID_BUF_DONE_IRQ_MASK);
++	dev_info(csid->camss->dev,
++		 "CSID%d 0206 buf-done-mask(0x90): read 0x%08x 094=0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_BUF_DONE_IRQ_MASK),
++		 readl(csid->base + 0x94));
+ 	/* 0168: arm the vendor CAMIF byte counters
+ 	 * (debug_clr_cmd 0x508 BIT2 per cam_ife_csid780.h
+ 	 * :655/:736) before the stream starts, then read

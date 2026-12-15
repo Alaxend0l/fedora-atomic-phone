@@ -1,0 +1,74 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0205] media: camss csid-gen3 per-RDI irq_mask 0xF0 write 0xffffffff (buf_done enable)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0204 ran the sensor-side branch: the lyt808 stream-on dump
+answers EXACTLY the in-tree mode-table words (0111=0x0003
+0112=0x000a 0113=0x000a 0114=0x0002 0136=0x0013 0137=0x0033,
+0 'failed to start streaming') - the sensor write path is
+faithful at the register level, so the store axis returns to
+the CSID per-RDI bank. 780.h :651-:679 names the RDI0 irq
+bank irq_status 0xEC / irq_mask 0xF0 / irq_clear 0xF4 /
+irq_set 0xF8, and the techpack registers THAT bank as
+csid%d_buf_done (cam_ife_csid_hw_ver2.c :7610). The fork
+defines 0xEC/0xF4/0xF8 (:68-:72) but NEVER 0xF0, and :876
+closed 'RDI0 irq masked' only because the MAINLINE gen3 map
+lacks the cell - a D20-rescinded inbound-knowledge limit:
+the 780 header names it directly. 0163 saw 0xEC=0x00e11ff8
+(BIT23 RUP_DONE pending, fork :69 RUP_DONE_IRQ_STATUS
+BIT(23)) yet 0x094/0x07C BIT13 never latches into the frame
+commit.
+
+0205 = #define CSID_CSI2_RDIN_IRQ_MASK(rdi) (0xF0 + 0x10*rdi)
++ ONE writel(0xffffffff, ...) at the 0174/0190/0199/0200
+configure site (techpack irq_mask is an ENABLE mask -
+all-ones un-gates every per-RDI event incl. RUP_DONE; the
+fork never touches the cell, so this tests the mask axis
+alone) + '0205 rdi-irq-mask(0xF0): read 0x... 0EC=0x...'
+echo.
+
+Mechanical two-hunk body (build-0205-body.sh on the
+post-0203 tree from repro-0204.sh): hunk 1 context 71-72 +
+13 added + 73-74 = -71,4/+71,16; hunk 2 context 482-484 + 8
+added + 485-487 = -482,6/+482,14 (applies at 494, offset 12,
+= the post-0203 drift) = CHECK-OK.
+
+Gate: 'CSID[012] 0205 rdi-irq-mask(0xF0): read ... 0EC=...'
+x6; metric = CSID1 538 movement off 0x48000008 + 0x094/0x07C
+BIT13 + lyt808 raw bytes; controls ov64b +11/201098240 B,
+imx581 +1, imx615 +1; camss-only + agent-side reboot.
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -71,4 +71,16 @@
+ #define CSID_CSI2_RDIN_IRQ_CLEAR(rdi)	(0xF4 + 0x10 * (rdi))
+ #define CSID_CSI2_RDIN_IRQ_SET(rdi)	(0xF8 + 0x10 * (rdi))
++
++/* 0205 named-cell A/B (0203 CLOSED the 0x528-0x568
++ * readout cluster; 780.h :651-:679 names the per-RDI
++ * irq bank 0xEC/0xF0/0xF4/0xF8 and the techpack logs it
++ * as csid%d_buf_done (cam_ife_csid_hw_ver2.c :7610):
++ * the fork defines 0xEC/0xF4/0xF8 (:68-:72) but NEVER
++ * 0xF0 irq_mask. 0163 saw 0xEC=0x00e11ff8 (BIT23
++ * RUP_DONE pending) yet 0x094/0x07C BIT13 never latches.
++ * Techpack irq_mask is an ENABLE mask: write all-ones
++ * to un-gate every per-RDI event incl. RUP_DONE.
++ */
++#define CSID_CSI2_RDIN_IRQ_MASK(rdi)	(0xF0 + 0x10 * (rdi))
+ 
+ #define CSID_CSI2_RX_CFG0		0x200
+@@ -484,6 +484,13 @@
+ 		 readl(csid->base + 0x538 + 0x100 * port),
+ 		 readl(csid->base + 0x53C + 0x100 * port),
+ 		 readl(csid->base + 0x568 + 0x100 * port));
++	writel(0xffffffff,
++	       csid->base + CSID_CSI2_RDIN_IRQ_MASK(port));
++	dev_info(csid->camss->dev,
++		 "CSID%d 0205 rdi-irq-mask(0xF0): read 0x%08x 0EC=0x%08x\n",
++		 csid->id,
++		 readl(csid->base + CSID_CSI2_RDIN_IRQ_MASK(port)),
++		 readl(csid->base + CSID_CSI2_RDIN_IRQ_STATUS(port)));
+ 	/* 0168: arm the vendor CAMIF byte counters
+ 	 * (debug_clr_cmd 0x508 BIT2 per cam_ife_csid780.h
+ 	 * :655/:736) before the stream starts, then read
