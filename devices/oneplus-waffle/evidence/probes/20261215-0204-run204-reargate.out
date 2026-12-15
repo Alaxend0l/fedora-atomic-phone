@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Unable to parse link: Invalid argument (22)
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 44 -> 55 (delta 11), raw 201098240 bytes ==
+Unable to parse link: Invalid argument (22)
+== lyt808 5-001a: csid1 irq 166990 -> 208376 (delta 41386), raw 0 bytes ==
+Unable to parse link: Invalid argument (22)
+== imx581 4-001a: csid2 irq 4 -> 5 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+Unable to parse link: Invalid argument (22)
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== imx615 3-0010: csid4 irq 4 -> 5 (delta 1), raw 0 bytes ==

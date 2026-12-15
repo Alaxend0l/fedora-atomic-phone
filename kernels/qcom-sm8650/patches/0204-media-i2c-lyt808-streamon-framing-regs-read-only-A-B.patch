@@ -1,0 +1,77 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0204] media: i2c lyt808 read-only stream-on framing register dump
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0202/0203 fully characterized the CSID readout cluster: `0x53C`
+is W1C-like (readback 0), `0x538` (780.h :667 debug_camif_1) is
+READ-ONLY (writel 0x59 never sticks), and `0x568`
+(debug_halt_status :679) is 0 on all CSIDs (0167 halt
+refutation). CSID1 stays FROZEN at `0x48000008/0x48000008`
+across configures while healthy CSID0 evolves `0x40000088 ->
+0x000059` (ov64b: 201098240 B) and CSID2 `0x48000008 ->
+0x48000a08`: the CSID CAMIF FSM never advances because no
+COMPLETE RDI line ever arrives from the wire, despite ~40k
+RX ISRs at the locked 300745614 link rate (0187 menu, 0214 =
+0x20 0192, settle 0x35 0191).
+
+The remaining axis is the sensor stream-on side: does the
+fork's lyt808 300745614 menu actually program the vendor
+framing (HTS/VTS/active-array) the 0159 reference dump
+(datarate 685700000 = 300745614 * 2.28) implies? 0204 = a
+READ-ONLY dump at the end of lyt808_start_streaming (right
+after MODE_SELECT 0x0100 = 0x01 + stabilization): eight
+cci_read of HTS 0x0111/0x0112, VTS 0x0113/0x0114, X_OUT_SIZE
+0x0136/0x0137, Y_OUT_SIZE 0x0138/0x013A + one `0204 streamon:`
+label. Zero writel: no behavior change, lyt808 ko hot-swap,
+NO reboot (proven repeatable 0194/0199/0203 re-pins).
+
+Hunk mechanically built in-container from the post-0203 tree
+(build-0204-body.sh: leading context 1384-1387 ending at
+usleep_range, 27 additions, 3 trailing 1388-1390, -1384,7/
++1384,34) = BODY-OK.
+
+Gate: `lyt808 5-001a: 0204 streamon: 0111=... 0112=...` per
+STREAMON; metric = framing words vs the 0159 lyt808 table
+(datarate 685700000 mode) and vs healthy expectations;
+controls unchanged (CSID1 40k ISRs/0 B, ov64b +11/
+201098240 B, imx581 +1 ko 8283fc41).
+
+diff --git a/drivers/media/i2c/lyt808.c b/drivers/media/i2c/lyt808.c
+--- a/drivers/media/i2c/lyt808.c
++++ b/drivers/media/i2c/lyt808.c
+--- a/drivers/media/i2c/lyt808.c
++++ b/drivers/media/i2c/lyt808.c
+@@ -1386,4 +1386,31 @@
+ 	usleep_range(10000, 12000);
+ 
++	/* 0204: the CSID readout cluster is CLOSED
++	 * (0202 0x53C W1C-like, 0203 0x538 READ-
++	 * ONLY, 0167 0x568 halt=0): CSID1 stays frozen
++	 * at 0x48000008 while healthy CSIDs evolve, so
++	 * the CAMIF FSM never sees a complete RDI line.
++	 * Read the sensor OWN framing words right after
++	 * MODE_SELECT streaming (HTS 0x0111/0x0112,
++	 * VTS 0x0113/0x0114, X_OUT 0x0136/0x0137,
++	 * Y_OUT 0x0138-0x013A) to compare the locked
++	 * 300745614 menu against the 0159 vendor table
++	 * (datarate 685700000). Read-only cci_read x8:
++	 * zero behavior change, ko hot-swap, no reboot.
++	 */
++	{
++		u64 v111, v112, v113, v114, v136, v137, v138, v13a;
++		cci_read(lyt808->regmap, CCI_REG8(0x0111), &v111, NULL);
++		cci_read(lyt808->regmap, CCI_REG8(0x0112), &v112, NULL);
++		cci_read(lyt808->regmap, CCI_REG8(0x0113), &v113, NULL);
++		cci_read(lyt808->regmap, CCI_REG8(0x0114), &v114, NULL);
++		cci_read(lyt808->regmap, CCI_REG8(0x0136), &v136, NULL);
++		cci_read(lyt808->regmap, CCI_REG8(0x0137), &v137, NULL);
++		cci_read(lyt808->regmap, CCI_REG8(0x0138), &v138, NULL);
++		cci_read(lyt808->regmap, CCI_REG8(0x013A), &v13a, NULL);
++		dev_info(lyt808->dev,
++			"0204 streamon: 0111=0x%04llx 0112=0x%04llx 0113=0x%04llx 0114=0x%04llx 0136=0x%04llx 0137=0x%04llx 0138=0x%04llx 013A=0x%04llx\n",
++			v111, v112, v113, v114, v136, v137, v138, v13a);
++	}
+ 	return 0;
+ }

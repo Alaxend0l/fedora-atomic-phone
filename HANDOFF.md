@@ -3480,6 +3480,42 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0204 A/B - read-only lyt808 stream-on framing dump: the
+  sensor answers EXACTLY the in-tree mode-table words
+  (`0111=0x0003 0112=0x000a 0113=0x000a 0114=0x0002
+  0136=0x0013 0137=0x0033`) — the sensor-side write path is
+  faithful at the register level at the locked 300745614
+  menu; HTS=778/VTS=2562/X_OUT=4915, and 0159 shows the same
+  `0136/0137` at `datarate:685700000` (2026-12-15, run 204,
+  boot 116, series 144, lyt808 ko `f0bf06de`, camss unchanged
+  `e63d9ea2`, no reboot):** 8 `cci_read(CCI_REG8(...))` + one
+  `0204 streamon:` label after `MODE_SELECT 0x01`; zero
+  writel. Build `1797322592` exit 0 `applied: 0204` = 1; ko
+  4-hop `f0bf06de`. Hunk saga (5 rebuilds): a leading context
+  run STARTING on a blank line (1384) is rejected by BOTH
+  `git apply` and `patch` at byte-identical context
+  (`-1384,6`/`-1383,7` FAILED); accepted anchor INSIDE
+  statements `usleep_range`(1386)+blank(1387) /
+  `return 0;`(1388)+`}`(1389) = `-1386,4/+1386,31` BODY-OK +
+  `REPRO-OK` (`repro-0204.sh` replays apply_patches reset
+  9359fc748 + series 0001-0203 + check 0204 in a fresh
+  container). Two zero sources caught: builder `printf`
+  consuming a bare `%04llx` (literal `0x0000` in the
+  `08:26:57` line, fixed `%%04llx`) and first-draft
+  `CCI_REG16` vs the table's `CCI_REG8` map (fixed pre-
+  build). Swap-script adapter drift live-fixed: hardcoded
+  `5-001a` silently skipped unbind on a `4-001a` boot
+  (rmmod "in use" -> OLD module stayed resident, no label);
+  now `D=$(ls /sys/bus/i2c/drivers/lyt808/ | grep -oE
+  '[0-9]+-001a')`. Gate (boot 116 continues): lyt808
+  `166990 -> 208376` (+41386)/0 B, CSID1 `538=0x48000008`
+  frozen; controls ov64b `+11`/201098240 B, imx581 `+1`,
+  imx615 `+1` + `STREAMON -1`. Evidence
+  `evidence/probes/20261215-0204-run204-lyt808-streamon-regs-faithful-findings.md`
+  + `20261215-0204-run204-reargate.out`. 0205 = per-RDI
+  `irq_mask 0xF0` (780.h :651-:679 names it; the fork
+  defines 0xEC/0xF4/0xF8 but NEVER 0xF0; techpack `csid%d_
+  buf_done` :7610) `writel(0xffffffff)` enable-all.
 - **0203 A/B - per-RDI `debug_camif_1 0x538` write `0x59`:
   readback NEVER honors the injection (CSID1 `0x48000008` x2,
   CSID2 `0x48000008`/`0x48000a08`; CSID0's `0x59` is its own
