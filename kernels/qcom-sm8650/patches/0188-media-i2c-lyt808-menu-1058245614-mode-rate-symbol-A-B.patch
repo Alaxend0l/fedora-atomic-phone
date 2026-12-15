@@ -1,0 +1,44 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0188] media: i2c: lyt808 menu 1058245614 = DT 2412800000/2.28 for the 4096x3072 mode
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0187 (d7ed32f) proved the symbol-rate axis live: menu 300745614
+(0159 datarate 685700000/2.28) produced the FIRST error-free RX
+status words on a rear CSID (10 x rx=0x00400077 = DL0-2 SOT+EOT +
+WARNING_ECC, no in-mask bits; 4 x rx=0x00000000) - but 36005 of
+78411 ISRs still assert BIT12 and buf_done never fires.
+
+Bandwidth proof from the fork's own mode table: mode_4096x3072_regs
+at 30 fps RAW10 = 4096*3072*10/8*30 = 943 MB/s = 7.55 Gb/s payload;
+3 data lanes x 2.28 bits/symbol require >= 1102 Msym/s, so 300745614
+(2.06 Gb/s cap) is UNDER the payload rate - no full frame can ever
+be stored (pixel starvation -> no frame end -> buf_done=0). The
+0159 session's datarate 685700000 (300 Msym/s) belongs to a
+lower-resolution mode, not the one the fork drives.
+
+0188 = ONE #define: LYT808_LINK_FREQ_VENDOR 300745614 ->
+1058245614 = the DT-declared LYT808_LINK_FREQ 2412800000 / 2.28
+(rounded down) - the identical bits/trio -> symbol derivation the
+ALREADY-PASSING ov64b control embodies (0159 datarate 2400000000 ->
+OV64B_LINK_FREQ 1050000000, control +11/201098240 B). 1058245614 x
+2.28 x 3 = 7.24 Gb/s, right-sized for 4096x3072@30 with vendor
+overhead margin, and inside the 0186 guard band (<= 1500000000, no
+camss change; the <=1200M settle bucket 0x35 stays). LYT808_LINK_FREQ
+2412800000 keeps the check_hwcfg :1509 DT compare (probe survives).
+
+Gate: `CSIPHY1 enable settle: link_freq=1058245614` write-path
+proof; expect the 0x00400077 clean samples to DOMINATE (ideally
+buf_done=0x4000 frames + CAMIF 520/524 counting + raw bytes);
+ov64b/imx581/imx615 untouched (separate kos); lyt808.ko hot-swaps
+live (no reboot; camss stays 0186 94904bc9).
+
+diff --git a/drivers/media/i2c/lyt808.c b/drivers/media/i2c/lyt808.c
+--- a/drivers/media/i2c/lyt808.c
++++ b/drivers/media/i2c/lyt808.c
+@@ -59,3 +59,3 @@
+ #define LYT808_LINK_FREQ		2412800000LL
+-#define LYT808_LINK_FREQ_VENDOR		300745614LL
++#define LYT808_LINK_FREQ_VENDOR		1058245614LL
+ #define LYT808_NUM_DATA_LANES		3
