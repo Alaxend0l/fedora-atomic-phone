@@ -21,6 +21,8 @@
 
 use std::io::Error;
 
+pub mod metadata;
+
 /// The three rear sensors (0157 owner re-scope: standard,
 /// telephoto, ultrawide).
 pub const CAMERA_IDS: [&str; 3] = [

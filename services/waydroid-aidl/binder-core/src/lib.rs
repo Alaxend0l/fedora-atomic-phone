@@ -88,6 +88,59 @@ pub mod flat {
     pub const FLAG_WEAK: u32 = 1 << 1;
 }
 
+pub mod aidl {
+    //! AIDL (aidl3, Android 13) call/reply framing constants.
+    //! `BpBinder::transact(code, ...)` sends `code` in the
+    //! `binder_transaction_data.code` field; the reply body
+    //! starts with an int32 exception code.
+    pub const FIRST_CALL_TRANSACTION: u32 = 1;
+    pub const STATUS_NONE: u32 = 0; // reply: no exception
+    pub const EX_TRANSACTION_FAILED: u32 = 1;
+    pub const EX_SECURITY: u32 = 2;
+    pub const EX_BAD_PARCELABLE: u32 = 3;
+    pub const EX_ILLEGAL_ARGUMENT: u32 = 4;
+    pub const EX_NULL_POINTER: u32 = 5;
+    pub const EX_ILLEGAL_STATE: u32 = 6;
+    pub const EX_NETWORK_MAIN_THREAD: u32 = 7;
+    pub const EX_UNSUPPORTED_OPERATION: u32 = 8;
+    pub const EX_SERVICE_SPECIFIC: u32 = 9;
+    pub const EX_PARCELABLE: u32 = 10;
+
+    /// `android.os.IServiceManager` (framework AIDL) method
+    /// codes in declaration order (0158 grounding names
+    /// addService/getService/checkService/
+    /// registerForNotifications/isDeclared; the numeric
+    /// order MUST be re-verified against the image's
+    /// `IServiceManager.aidl` at 0210 integration - pinned
+    /// as an assumption here).
+    pub const SM_GET_SERVICE: u32 = FIRST_CALL_TRANSACTION; // 1
+    pub const SM_ADD_SERVICE: u32 = FIRST_CALL_TRANSACTION + 1; // 2
+    pub const SM_GET_DECLARED_INSTANCES: u32 = FIRST_CALL_TRANSACTION + 2; // 3
+    pub const SM_CAN_SKIP_INTERNAL_SERVICE_CHECK: u32 = FIRST_CALL_TRANSACTION + 3; // 4
+    pub const SM_REGISTER_FOR_NOTIFICATIONS: u32 = FIRST_CALL_TRANSACTION + 4; // 5
+    pub const SM_UNREGISTER_FOR_NOTIFICATIONS: u32 = FIRST_CALL_TRANSACTION + 5; // 6
+    pub const SM_IS_DECLARED: u32 = FIRST_CALL_TRANSACTION + 6; // 7
+    pub const SM_GET_INTERFACE_DEBUG: u32 = FIRST_CALL_TRANSACTION + 7; // 8
+
+    pub const SERVICE_MANAGER_DESCRIPTOR: &str = "android.os.IServiceManager";
+    pub const CAMERA_PROVIDER_DESCRIPTOR: &str = "android.hardware.camera.provider.ICameraProvider";
+
+    /// `ICameraProvider` method codes in declaration order
+    /// (0158 decoded surface: setCallback, getCameraIdList,
+    /// getCameraDeviceInterface, getVendorTags,
+    /// notifyDeviceStateChange, getConcurrentCameraIds,
+    /// dumpState, close; verification-pinned at 0210 like
+    /// the SM codes).
+    pub const CP_SET_CALLBACK: u32 = FIRST_CALL_TRANSACTION; // 1
+    pub const CP_GET_CAMERA_ID_LIST: u32 = FIRST_CALL_TRANSACTION + 1; // 2
+    pub const CP_GET_CAMERA_DEVICE_INTERFACE: u32 = FIRST_CALL_TRANSACTION + 2; // 3
+    pub const CP_GET_VENDOR_TAGS: u32 = FIRST_CALL_TRANSACTION + 3; // 4
+    pub const CP_NOTIFY_DEVICE_STATE_CHANGE: u32 = FIRST_CALL_TRANSACTION + 4; // 5
+    pub const CP_GET_CONCURRENT_CAMERA_IDS: u32 = FIRST_CALL_TRANSACTION + 5; // 6
+    pub const CP_DUMP_STATE: u32 = FIRST_CALL_TRANSACTION + 6; // 7
+    pub const CP_CLOSE: u32 = FIRST_CALL_TRANSACTION + 7; // 8
+}
+
 /// AIDL `Parcel` buffer: little-endian scalars, 4-byte
 /// alignment for int32/string-length and 8-byte for int64/
 /// binder objects, UTF-16 strings NUL-terminated, object
@@ -139,6 +192,30 @@ impl Parcel {
                     self.data.extend_from_slice(&u.to_le_bytes());
                 }
             }
+        }
+    }
+
+    /// `IInterface::writeInterfaceToken`: the interface
+    /// descriptor string at the head of every AIDL
+    /// transaction body (the 0015 `BpBinder` path writes
+    /// this before any arguments).
+    pub fn write_interface_token(&mut self, descriptor: &str) {
+        self.write_string16(Some(descriptor));
+    }
+
+    /// AIDL reply header: int32 exception code
+    /// (`aidl::STATUS_NONE` for success) before the return
+    /// values.
+    pub fn write_exception(&mut self, code: u32) {
+        self.write_int32(code as i32);
+    }
+
+    /// AIDL reply: `String[]` (`getCameraIdList`) - int32
+    /// length then each string.
+    pub fn write_string_list(&mut self, items: &[&str]) {
+        self.write_int32(items.len() as i32);
+        for s in items {
+            self.write_string16(Some(s));
         }
     }
 
@@ -201,6 +278,27 @@ impl<'a> ParcelReader<'a> {
         self.pos = end;
         Some(String::from_utf16(&units).ok())
     }
+    /// AIDL transaction body head: the interface descriptor
+    /// token (verify it matches the expected service).
+    pub fn read_interface_token(&mut self) -> Option<String> {
+        self.read_string16().flatten()
+    }
+    /// AIDL reply head: int32 exception code.
+    pub fn read_exception(&mut self) -> Option<u32> {
+        Some(self.read_int32()? as u32)
+    }
+    /// AIDL reply: `String[]`.
+    pub fn read_string_list(&mut self) -> Option<Vec<String>> {
+        let n = self.read_int32()?;
+        if n < 0 {
+            return Some(Vec::new());
+        }
+        let mut out = Vec::with_capacity(n as usize);
+        for _ in 0..n {
+            out.push(self.read_string16()??);
+        }
+        Some(out)
+    }
 }
 
 #[cfg(test)]
@@ -252,5 +350,31 @@ mod tests {
         assert_eq!(p.offsets(), &[8]);
         assert_eq!(&p.data()[8..12], &flat::TYPE_HANDLE.to_le_bytes());
         assert_eq!(&p.data()[16..20], &5u32.to_le_bytes());
+    }
+
+    #[test]
+    fn transaction_and_reply_framing() {
+        // request: interface token + args
+        let mut req = Parcel::new();
+        req.write_interface_token(aidl::CAMERA_PROVIDER_DESCRIPTOR);
+        req.write_int32(0); // example arg
+        let mut r = ParcelReader::new(req.data());
+        assert_eq!(
+            r.read_interface_token().as_deref(),
+            Some(aidl::CAMERA_PROVIDER_DESCRIPTOR)
+        );
+        assert_eq!(r.read_int32(), Some(0));
+
+        // reply: exception STATUS_NONE + String[]
+        let ids = ["device@1.0/internal/0", "device@1.0/internal/1"];
+        let mut rep = Parcel::new();
+        rep.write_exception(aidl::STATUS_NONE);
+        rep.write_string_list(&ids);
+        let mut r = ParcelReader::new(rep.data());
+        assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
+        assert_eq!(
+            r.read_string_list(),
+            Some(ids.iter().map(|s| s.to_string()).collect())
+        );
     }
 }
