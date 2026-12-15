@@ -19,6 +19,8 @@
 
 use std::io::Error;
 
+pub mod registry;
+
 fn main() -> Result<(), Error> {
     let dev = std::env::args()
         .nth(1)

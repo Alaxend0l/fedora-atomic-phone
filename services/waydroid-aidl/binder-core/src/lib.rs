@@ -121,6 +121,10 @@ pub mod aidl {
     pub const SM_UNREGISTER_FOR_NOTIFICATIONS: u32 = FIRST_CALL_TRANSACTION + 5; // 6
     pub const SM_IS_DECLARED: u32 = FIRST_CALL_TRANSACTION + 6; // 7
     pub const SM_GET_INTERFACE_DEBUG: u32 = FIRST_CALL_TRANSACTION + 7; // 8
+    pub const SM_CHECK_SERVICE: u32 = FIRST_CALL_TRANSACTION + 8; // 9 -
+                                                                  // NOT in the 0158 decoded list; the 0015 `queryHostService`
+                                                                  // path calls checkService, so its real code MUST be
+                                                                  // re-verified against the image's .aidl at 0210.
 
     pub const SERVICE_MANAGER_DESCRIPTOR: &str = "android.os.IServiceManager";
     pub const CAMERA_PROVIDER_DESCRIPTOR: &str = "android.hardware.camera.provider.ICameraProvider";
@@ -219,6 +223,14 @@ impl Parcel {
         }
     }
 
+    /// `byte[]` (AIDL `in parcelable`/raw blobs, e.g. the
+    /// `CameraMetadata` container): int32 length then raw
+    /// bytes, no extra alignment.
+    pub fn write_byte_array(&mut self, bytes: &[u8]) {
+        self.write_int32(bytes.len() as i32);
+        self.data.extend_from_slice(bytes);
+    }
+
     /// `flat_binder_object` (8-byte aligned): hdr(type|flags),
     /// binder/handle, cookie, ref count `len`.
     pub fn write_binder(&mut self, handle: u32) {
@@ -252,6 +264,15 @@ impl<'a> ParcelReader<'a> {
     fn align(&mut self, to: usize) {
         self.pos += (to - (self.pos % to)) % to;
     }
+    /// Advance `n` bytes (bounded).
+    pub fn skip(&mut self, n: usize) -> Option<()> {
+        let end = self.pos.checked_add(n)?;
+        if end > self.buf.len() {
+            return None;
+        }
+        self.pos = end;
+        Some(())
+    }
     pub fn read_int32(&mut self) -> Option<i32> {
         self.align(4);
         let v = self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?;
@@ -271,11 +292,18 @@ impl<'a> ParcelReader<'a> {
         }
         self.align(2);
         let end = self.pos + (len as usize) * 2;
+        // the write side stores len+1 units (NUL-terminated);
+        // consume len units for the value + the 2-byte NUL so
+        // the cursor lands on the next field.
+        let nul_end = end.checked_add(2)?;
+        if self.buf.get(end..nul_end) != Some([0, 0].as_slice()) {
+            return None; // missing/invalid NUL terminator
+        }
         let units: Vec<u16> = (self.pos..end)
             .step_by(2)
             .map(|i| u16::from_le_bytes([self.buf[i], self.buf[i + 1]]))
             .collect();
-        self.pos = end;
+        self.pos = nul_end;
         Some(String::from_utf16(&units).ok())
     }
     /// AIDL transaction body head: the interface descriptor
@@ -298,6 +326,131 @@ impl<'a> ParcelReader<'a> {
             out.push(self.read_string16()??);
         }
         Some(out)
+    }
+    /// `byte[]` reply value: int32 length then raw bytes.
+    pub fn read_byte_array(&mut self) -> Option<Vec<u8>> {
+        let n = self.read_int32()?;
+        if n < 0 {
+            return Some(Vec::new());
+        }
+        let end = self.pos.checked_add(n as usize)?;
+        let out = self.buf.get(self.pos..end)?.to_vec();
+        self.pos = end;
+        Some(out)
+    }
+    /// `flat_binder_object` (8-byte aligned) as a remote
+    /// handle: hdr type/flags, handle, pad, cookie,
+    /// ref_count. Rejects `TYPE_BINDER` (a local object the
+    /// driver would have translated) - the caller would need
+    /// to issue BC_ACQUIRE, out of scope for the MVP.
+    pub fn read_binder(&mut self) -> Option<u32> {
+        self.align(8);
+        let type_ = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
+        if type_ != flat::TYPE_HANDLE {
+            return None;
+        }
+        self.pos += 4; // type
+        self.pos += 4; // flags
+        let handle = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
+        self.pos += 4; // handle
+        self.pos += 4; // union pad
+        self.pos += 8; // cookie
+        self.pos += 4; // ref_count
+        self.pos += 4; // tail pad
+        Some(handle)
+    }
+}
+
+/// Parsed `binder_transaction_data` header (uapi layout on
+/// aarch64: `binder_uintptr_t` = u64, struct = 64 B) - the
+/// BR_TRANSACTION / BR_REPLY frame the driver writes around
+/// the Parcel buffer.
+#[derive(Debug)]
+pub struct IncomingTransaction {
+    pub target_handle: u32,
+    pub cookie: u64,
+    pub code: u32,
+    pub flags: u32,
+    pub sender_pid: i32,
+    pub sender_euid: i32,
+    pub data_size: usize,
+    pub offsets_size: usize,
+    pub data: Vec<u8>,
+    pub offsets: Vec<u64>,
+}
+
+impl IncomingTransaction {
+    /// Parse one `binder_transaction_data` from a BR_* payload.
+    pub fn parse(buf: &[u8]) -> Option<Self> {
+        let mut r = ParcelReader::new(buf);
+        let target_handle = r.read_int32()? as u32;
+        r.read_int32()?; // target_descendant (pad for the u64)
+        let cookie = r.read_int64()? as u64;
+        let code = r.read_int32()? as u32;
+        let flags = r.read_int32()? as u32;
+        let sender_pid = r.read_int32()?;
+        let sender_euid = r.read_int32()?;
+        let data_size = r.read_int64()? as usize;
+        let offsets_size = r.read_int64()? as usize;
+        let data_off = r.read_int64()? as usize;
+        let offsets_off = r.read_int64()? as usize;
+        let data = buf.get(data_off..data_off + data_size)?.to_vec();
+        let mut offsets = Vec::with_capacity(offsets_size / 8);
+        let mut or_ = ParcelReader::new(&buf[offsets_off..]);
+        for _ in 0..offsets_size / 8 {
+            offsets.push(or_.read_int64()? as u64);
+        }
+        Some(Self {
+            target_handle,
+            cookie,
+            code,
+            flags,
+            sender_pid,
+            sender_euid,
+            data_size,
+            offsets_size,
+            data,
+            offsets,
+        })
+    }
+
+    /// Serialize one `binder_transaction_data` (for
+    /// BC_TRANSACTION/BC_REPLY) referencing a written Parcel.
+    pub fn new(target_handle: u32, cookie: u64, code: u32, flags: u32, p: &Parcel) -> Self {
+        Self {
+            target_handle,
+            cookie,
+            code,
+            flags,
+            sender_pid: 0, // driver fills on incoming
+            sender_euid: 0,
+            data_size: p.data().len(),
+            offsets_size: p.offsets().len() * 8,
+            data: p.data().to_vec(),
+            offsets: p.offsets().to_vec(),
+        }
+    }
+
+    /// Write the 64-byte struct (data/offsets pointers are
+    /// `binder_uintptr_t` = the buffer's address; for our
+    /// ioctl payload the driver reads it back, so the
+    /// round-trip test uses a self-consistent dummy).
+    pub fn encode(&self, data_ptr: u64, offsets_ptr: u64) -> Vec<u8> {
+        let mut out = Vec::with_capacity(64);
+        let mut w = Parcel::new();
+        w.write_int32(self.target_handle as i32);
+        w.write_int32(0); // descendant pad
+        w.write_int64(self.cookie as i64);
+        w.write_int32(self.code as i32);
+        w.write_int32(self.flags as i32);
+        w.write_int32(self.sender_pid);
+        w.write_int32(self.sender_euid);
+        w.write_int64(self.data_size as i64);
+        w.write_int64(self.offsets_size as i64);
+        w.write_int64(data_ptr as i64);
+        w.write_int64(offsets_ptr as i64);
+        out.extend_from_slice(w.data());
+        out
     }
 }
 
@@ -376,5 +529,35 @@ mod tests {
             r.read_string_list(),
             Some(ids.iter().map(|s| s.to_string()).collect())
         );
+    }
+
+    #[test]
+    fn incoming_transaction_round_trip() {
+        let mut p = Parcel::new();
+        p.write_interface_token(aidl::SERVICE_MANAGER_DESCRIPTOR);
+        p.write_string16(Some("media.camera"));
+        p.write_binder(7); // offset recorded
+        let txn = IncomingTransaction::new(0, 0x1234, 2, 0, &p);
+        // dummy self-consistent pointers: struct(64) then
+        // data then offsets, as the driver lays them out
+        let buf = [
+            txn.encode(64, (64 + p.data().len()) as u64),
+            p.data().to_vec(),
+            p.offsets().iter().flat_map(|o| o.to_le_bytes()).collect(),
+        ]
+        .concat();
+        let got = IncomingTransaction::parse(&buf).unwrap();
+        assert_eq!(got.target_handle, 0);
+        assert_eq!(got.cookie, 0x1234);
+        assert_eq!(got.code, 2); // SM_ADD_SERVICE
+        assert_eq!(got.data_size, p.data().len());
+        assert_eq!(got.offsets, p.offsets());
+        let mut r = ParcelReader::new(&got.data);
+        assert_eq!(
+            r.read_interface_token().as_deref(),
+            Some(aidl::SERVICE_MANAGER_DESCRIPTOR)
+        );
+        assert_eq!(r.read_string16(), Some(Some("media.camera".into())));
+        assert_eq!(r.read_binder(), Some(7));
     }
 }
