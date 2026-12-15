@@ -3480,6 +3480,34 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0210 Rust daemon deploy (0158 agent-side path 1) - POSITIVE:
+  static aarch64-musl cross-builds of `services/waydroid-aidl/`
+  run on the phone's Fedora host via `/usr/local/bin` with no
+  image flash; `waydroid-host-sm` exits 3 exactly as 0209
+  predicted (2026-12-15, no flash/slot/boot-Image change):**
+  `cargo build --release --target aarch64-unknown-linux-musl`
+  (`.cargo/config.toml` `linker = "rust-lld"` - the host `cc`
+  otherwise fed x86_64 `ld.bfd` the aarch64-only
+  `--fix-cortex-a53-843419` flag) -> static stripped 390 KB
+  ELFs; `scp` to `/home/phone` (ssh user is `phone`, NOT
+  `alaxendol` - first `install` failed `cannot stat` on the
+  wrong home path), `sudo install -m 755` to `/usr/local/bin`.
+  md5 chain identical workstation->phone (`b0a56387`,
+  `126c0ca6`). Smoke: `waydroid-camera-provider` exit 0
+  printing the three `device@1.0/internal/0..2` rear ids;
+  `waydroid-host-sm` exit 3
+  `/dev/host_binderfs/binder: No such file or directory
+  (0209: host binderfs domain missing)` - the documented
+  owner-Image gate. `/usr/local` is a real writable directory
+  on this bootc image (no separate mount/overlay quirk). LXC
+  config still at the 0209 final `anbox-binder` line (the
+  cancelled background sed predated the committed state).
+  Runtime half still gated on the owner-side in-tree-binderfs
+  boot Image, then `serve()` (`50dd7ad`, unit-tested) plugs
+  into `/dev/host_binderfs/binder` and the pinned AIDL
+  method-code/tag assumptions get their on-device cross-check.
+  Evidence
+  `evidence/probes/20261215-0210-rust-daemon-deploy-findings.md`.
 - **0209 host-AIDL mount - POSITIVE (plumbing) + BLOCKED
   (domain separation): container `/dev/host_binder` exists and
   0015 `queryHostService` runs, but the host's Anbox `binder`
