@@ -3480,6 +3480,36 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0184 A/B - CONCLUSIVE NEG WITH CELL-LEVEL WRITE PROOF; 0179/0180 settle
+  closure REOPENED then RESTORED with proof (2026-12-15, run 186, boot 102,
+  series 128, ko `f29898bf`/`d02e5fed7258`):
+  the forensic re-read found 0179 (`1064856`)/0180 (`a7afc1e`) per-PHY
+  `settle_cnt` overrides at `csiphy_lanes_enable :1918` were DEAD ON ARRIVAL
+  for C-PHY - the `if (c->is_cphy)` re-derivation at :1931-1937 overwrites
+  settle_cnt with the bucket word (0x35/0x22/0x2e) AFTER the override and
+  BEFORE `0x020C` is written (val = settle_cnt :1775, call :2185); boot-101
+  `enabled: settle_cnt= 53/34/46` labels prove it on every healthy boot
+  (same confounder class as 0178 wrong-file). 0184 wrote the 0159 BW-walk
+  named words (data_rate_settings_2_3_0, cam_csiphy_2_3_0_hwreg.h: 350Msps
+  0x8A lyt808, 1p2Gsps 0x35 ov64b, 1p5Gsps 0x2e imx581) AT THE LIVE SITE
+  (`31944a2`, hunk `@@ -1928,13 +1928,24 @@` APPLY-OK). Readback gate PASSED:
+  `CSIPHY1 enabled: settle_cnt=138` + `enable cphy-rate: settle0c=0x8a`
+  (24 post-write samples) - the override reached the cell this time.
+  Result: lyt808/imx581 stay `+1`/0 B, control `+11`/201098240 B, reargate
+  `21a7d2265302f295b51654b268b1d991` byte-identical to the healthy family.
+  The named C-PHY settle axis is now closed WITH cell proof (0179/0180
+  conclusions stand, but their evidence was confounded). Build notes: first
+  launch `1797300643` VOID (rsync-mirror pitfall again, `applied: 0184` = 0,
+  exit 0 - always re-rsync before waffle-build); `1797300749` exit 0
+  `applied: 0184` = 1; ko from pinned `out-waffle-full` artifact; the
+  in-place swap's `modprobe` is a no-op on a loaded module (run-24 no-rmmod
+  rule), so the new ko required an agent-side reboot (boot 102) - the
+  pre-reboot label readback (`settle_cnt=34`, not 138) caught it.
+  `evidence/probes/20261215-0184-run186-cphy-settle-0x8a-findings.md`
+  + `-run186-cphy-settle-0x8a.out`. Next agent-side candidate unchanged:
+  fork rear `drivers/media/i2c` `pixel_rate` mode menus (0184-b lineage,
+  feed `camss_get_link_freq` :150) re-derived from 0159 named datarates,
+  else owner-gated 0111 DT mirror.**
 - **0183 A/B - CONCLUSIVE NEG, NAMED 3ph C-PHY CELL MAP NOW EXHAUSTED
   (2026-12-14, run 182, boot 101, series 127, ko `4bd005e7`/`2893bcc23dea`):
   the cell-by-cell diff named `0214` as the only C-PHY cell never written
