@@ -3480,6 +3480,30 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0186 A/B - NEG FOR FRAMES, RATE LAYER NOW FULLY MIRRORED AT THE EXACT
+  0159 WORD; RDI STORE PATH = SOLE REMAINING REAR BLOCKER (2026-12-15,
+  run 188, boot 103, series 130, camss `94904bc9`, lyt808 `224ae288`):**
+  `cda6cc6` lowered the silent C-PHY band-guard floor
+  (`csiphy_stream_on_legacy :455`, 0069 lineage) `700000000 -> 300000000`
+  (upper 1.5G + 1.8G-2.5G band untouched) and set lyt808 menu idx 1 back
+  to the exact 0159-named `685700000` (0185 v1's word, now guard-passing).
+  Build `1797302962` exit 0 `applied: 0186` = 1; both kos 4-hop md5
+  chained, camss swap + agent-side reboot (boot 103), post-boot md5
+  re-verified. Write-path proof `CSIPHY1 enable settle:
+  link_freq=685700000` (03:52:21) + reproducible lyt808 RX-live
+  (`0 -> 18980`, `18980 -> 38407`, 18981 ISRs `top=0x4 rx=0x1000`,
+  identical to 0185 v2). Controls: ov64b `11 -> 22`/201098240 B (1050e6
+  inside both bands - pre-registered control logic held), imx581/imx615
+  `1 -> 2`. The failing layer is now ISOLATED to the CSID RDI store
+  path: RX decodes (0x9C BIT12 inside rx-mask) but `buf_done=0`,
+  `rdi0-status=0`, CAMIF `520/524=0` - the 0163/0164 frame-end stall
+  with a streaming-but-0-byte CSID1 baseline.
+  `evidence/probes/20261215-0186-run188-guard-floor-685700000-rx-live-findings.md`
+  + `20261215-0186-run188-reargate.out`. Next single-variable candidates:
+  RDI store cells on a live RX (`0x508` cntr-arm neighbor, 0x514/0x518
+  subsample-style per custom_csid480 0x314/0x318), legacy `0x020C`
+  settle `0x3f` at the v1 word, or imx581 menu `2400000000` (already
+  inside the 1.8G-2.5G band, no camss change needed).**
 - **0185 A/B - FIRST POSITIVE MOVEMENT ON A REAR: lyt808 CSID1 goes RX-live
   (+22722 irqs) after mirroring the driver-menu rate past the fork's silent
   C-PHY guard band (2026-12-15, run 187, boot 102, series 129,
