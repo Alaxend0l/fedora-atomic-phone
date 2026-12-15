@@ -3480,6 +3480,30 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0194 A/B - THE `0159 datarate/2.28` TRANSFORM DOES NOT REVIVE
+  CSID2: imx581 menu `1290728070` written + proven on the wire
+  (`CSIPHY2 enable settle: link_freq=1290728070`) yet CSID2 stays
+  SILENT (`csid2 irq 1 -> 2`, total 2 ISRs) - imx581's blocker is
+  NOT the 0186-style rate guard (2942860000 was already in the old
+  band); the next CSIPHY differential is the `0x2e` settle word
+  (2026-12-15, run 196, boot 108, series 138, imx581 ko
+  `8283fc41`, camss `129c503c`, lyt808 `0f035c72`):**
+  `0194-*.patch` added `IMX581_LINK_FREQ_VENDOR 1290728070` for
+  the intmenu (`:116`) while `IMX581_LINK_FREQ 1422400000` keeps
+  the `:850` DT compare (lyt808 two-define pattern); APPLY-OK
+  after header-count fixes (`+58,4`/`+116,3`), series 138 rsynced
+  first, build `1797315276` `applied: 0194` = 1, imx581 43784 B
+  `8283fc41` 4-hop + `swap-imx581-0194.sh` HOT-SWAP (no reboot;
+  sed rename needed `imx581-0187.ko -> imx581-0194.ko` + `5-001a
+  -> 4-001a` fixes). Journal: probe `id 0x0581`, `CSID2 0131
+  RX_IRQ_MASK wrote 0x01bfb800`, `CSIPHY2 enable settle
+  link_freq=1290728070` + `enable cphy-rate ... settle0c=0x2e`,
+  CSID2 total 2 ISRs (no `rx=0x1000` stream at all). Controls
+  ov64b `11 -> 22`/201098240 B, lyt808 `40734 -> 81000`/0 B,
+  imx615 `1 -> 2`. 0197 queued: PHY2 settle `0x2e -> 0x35` (the
+  0191-proven/CSIPHY0 word) at the locked `1290728070`.
+  `evidence/probes/20261215-0194-run196-imx581-1290728070-csid2-silent-findings.md`
+  + `20261215-0196-run196-reargate.out`.
 - **0193 A/B - NAMED 780 PER-RDI CELLS NOW EXHAUSTED BOTH WAYS
   (WRITE + READ): `0x50C/0x518/0x51C=0`, `0x530/0x534=1` are
   IDENTICAL on healthy CSID0 (+11/201098240 B) and broken CSID1/2;
