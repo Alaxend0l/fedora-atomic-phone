@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0185 v2 A/B gate capture — lyt808 link_freq menu 705000000 (2026-12-15,
+# boot 102, lyt808.ko md5 87d2c62b327ffb96353a7fc030bfba54, camss f29898bf,
+# series 129, build 1797302298 exit 0, applied: 0185 = 1)
+
+V0=[/dev/video2] kernel=7.4.0-rc3-fap-waffle+
+== rear verification, ov64b 56a18a72cfb0 ==
+<<<<<<<<<<
+== ov64b 6-0010: csid0 irq 44 -> 55 (delta 11), raw 201098240 bytes ==
+== lyt808 5-001a: csid1 irq 4 -> 22726 (delta 22722), raw 0 bytes ==
+== imx581 4-001a: csid2 irq 4 -> 5 (delta 1), raw 0 bytes ==
+== front imx615 (expect the clock-lane signature: 0 frames) ==
+		VIDIOC_STREAMON returned -1 (Broken pipe)
+== imx615 3-0010: csid4 irq 4 -> 5 (delta 1), raw 0 bytes ==
+
+# Journal (journalctl -b 0, 03:39:39-03:39:40), write-path proof:
+Dec 15 03:39:39 waffle kernel: qcom-camss acb6000.isp: CSIPHY1 enable settle: link_freq=705000000 timer_clk=400000000 settle_cnt=0x3f cphy=1
+Dec 15 03:39:39 waffle kernel: qcom-camss acb6000.isp: CSID1 stream=1 rdi0 cfg0=0x882b2240 rx-mask=0x01bfb800 buf-mask=0x00004000 rdi-ctrl=0x00000001 top-mask=0x00002001
+
+# CSID1 ISR signature (21840 identical + first-frame variants; total delta 22722):
+Dec 15 03:39:40 waffle kernel: qcom-camss acb6000.isp: CSID1 ISR: top=0x00000004 rx=0x00029000 buf_done=0x00000000 en_vc=0x1
+Dec 15 03:39:40 waffle kernel: qcom-camss acb6000.isp: CSID1 ISR: top=0x00000004 rx=0x00001001 buf_done=0x00000000 en_vc=0x1
+Dec 15 03:39:40 waffle kernel: qcom-camss acb6000.isp: CSID1 ISR: top=0x00000004 rx=0x00001000 buf_done=0x00000000 en_vc=0x1
+Dec 15 03:39:40 waffle kernel: qcom-camss acb6000.isp: CSID1 0167 dbg isr: 520=0x000000 524=0x000000 538=0x48000008 53C=0x000000 568=0x000000
+Dec 15 03:39:40 waffle kernel: qcom-camss acb6000.isp: CSID1 0168 cntr isr: 520=0x000000 524=0x000000
+Dec 15 03:39:40 waffle kernel: qcom-camss acb6000.isp: CSID1 isr rdi0-status: 0x00000000
+
+# Control group CSID0 (untouched ov64b 1050 MHz, same boot, same swap flow):
+Dec 15 03:39:37 waffle kernel: qcom-camss acb6000.isp: CSID0 ISR: top=0x00002000 rx=0x00400077 buf_done=0x00004000 en_vc=0x1
+
+# ko chain: /work/out-waffle-full .../lyt808.ko 55360 B md5 87d2c62b327ffb96353a7fc030bfba54
+# -> /tmp/opencode -> /home/phone -> /lib/modules/7.4.0-rc3-fap-waffle+/kernel/drivers/media/i2c/lyt808.ko
+#    md5 87d2c62b327ffb96353a7fc030bfba54 (swap-lyt808-0185.sh cf1697f5, sha256 c7b1edc80549)
+# v4l2-ctl -d /dev/v4l-subdev29 --list-ctrls (v1 ko showed value=1
+# (685700000 0x28def3a0); v2 ko menu idx 1 = 705000000, confirmed live by
+# the CSIPHY1 enable settle label above):
+#   link_frequency 0x009f0901 (intmenu): min=0 max=1 default=1 read-only
+#   pixel_rate 0x009f0902 (int64): 2189761920 read-only

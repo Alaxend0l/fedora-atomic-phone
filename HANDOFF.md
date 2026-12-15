@@ -3480,6 +3480,38 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0185 A/B - FIRST POSITIVE MOVEMENT ON A REAR: lyt808 CSID1 goes RX-live
+  (+22722 irqs) after mirroring the driver-menu rate past the fork's silent
+  C-PHY guard band (2026-12-15, run 187, boot 102, series 129,
+  lyt808.ko `87d2c62b`, camss `f29898bf` untouched):**
+  Forensics corrected the 0111 premise: the `link_freq=` labels trace to the
+  sensor drivers' own `V4L2_CID_LINK_FREQ` int-menu constants (`lyt808.c :59`
+  `2412800000` etc., read via `camss.c :4561 v4l2_get_link_freq`) - NOT a DT
+  cell (the DT `link-frequencies` cell only gates probe, `check_hwcfg
+  :1508-1513`), so the mirror point is agent-side in the sensor ko.
+  v1 (`4b3843c`, menu idx1 = 0159-named `685700000`) returned a NEW
+  signature: `VIDIOC STREAMON -1 (Invalid argument)` with NO dev_err and NO
+  `enable settle:` label - root cause `csiphy_stream_on_legacy :454-457`
+  (0069 lineage) SILENTLY rejects C-PHY link_freq outside `(700M,1.5G]` or
+  `(1.8G,2.5G]`; the vendor's named 350Msps-row word sits BELOW that
+  fork-invented floor (`20261215-0185v1-…-guard-einval-findings.md`).
+  v2 (`a14e483`, rename to guard-passing `705000000`, both modes'
+  `link_freq_idx = 1`, `LYT808_LINK_FREQ` kept for the hwcfg DT compare):
+  build `1797302298` exit 0 `applied: 0185` = 1, 4-hop ko md5 chain,
+  sensor-ko hot-swap works without reboot (`swap-lyt808-0185.sh cf1697f5`,
+  unbind+rmmod+modprobe - unlike camss, sensor kos are rmmod-able).
+  Result: `CSIPHY1 enable settle: link_freq=705000000` write-path proof,
+  **lyt808 csid1 delta 22722** (vs `+1` on every run 0160-0184) with
+  `top=0x4 rx=0x1000` (0x9C BIT12, inside `rx-mask=0x01bfb800`; healthy
+  ov64b's `0x400077` never asserts an in-mask bit) - the C-PHY link now
+  trains and RX decodes, but `buf_done=0`, `rdi0-status=0`, CAMIF
+  `520/524=0` bytes: the RDI store layer remains the 0163/0164 stall,
+  now downstream of a live RX. Control `+11`/201098240 B, imx581/imx615
+  `+1` (drivers untouched).
+  `evidence/probes/20261215-0185v2-run187-lyt808-link-freq-705000000-rx-live-findings.md`
+  + `-rx-live.out`. **Next (0186): relax the `:455-457` guard floor in
+  qcom-camss.ko + mirror the exact 0159-named 685700000; then attack the
+  RDI store layer with a streaming-but-0-byte CSID1 as the new baseline.**
 - **0184 A/B - CONCLUSIVE NEG WITH CELL-LEVEL WRITE PROOF; 0179/0180 settle
   closure REOPENED then RESTORED with proof (2026-12-15, run 186, boot 102,
   series 128, ko `f29898bf`/`d02e5fed7258`):
