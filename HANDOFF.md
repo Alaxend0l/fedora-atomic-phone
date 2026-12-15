@@ -3480,6 +3480,23 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0202 A/B - per-RDI `0x53C` write `0x4000`: readback `0`
+  (W1C-like), `538` FROZEN `0x48000008` on CSID1 both
+  configures, but healthy CSID0 `538` EVOLVES `0x40000088 ->
+  0x000059` (CSID2 `0x48000008 -> 0x08000019`) - `debug_camif_1`
+  is a DYNAMIC readout and CSID1 is the only frozen CSID
+  (2026-12-15, run 202, boot 112, series 142, camss ko
+  `86891173`, lyt808 `0f035c72`, imx581 `8283fc41`):** one
+  writel + `0202 camif-cmd(0x53C)` echo; mechanical hunk build
+  (anchor drift 445 -> 446 after the 0200 build: always
+  re-grep the post-build tree; `-446,10/+446,25`); build
+  `1797317694` `applied: 0202` = 1; camss 1044536 B
+  `86891173` 4-hop + reboot 112 + re-pins; store `520/524=0
+  568=0`, lyt808 `+39257`/0 B; controls ov64b `+11`/201098240
+  B, imx581 `+1`, imx615 `+1`. 0203 = `writel(0x59, 0x538)`
+  testing whether the readout cell is writeable at all.
+  `evidence/probes/20261215-0202-run202-rdi-053c-0x4000-538-dynamic-findings.md`
+  + `20261215-0202-run202-reargate.out`.
 - **0200 A/B - global `CSID_CSI2_RX_IRQ_CLEAR 0xA4 = 0x1bfb800`
   (0131 own-mask word) at configure: write PROVEN (`read
   0x01bfb800`, `09C=0` at configure on all CSIDs) yet the
