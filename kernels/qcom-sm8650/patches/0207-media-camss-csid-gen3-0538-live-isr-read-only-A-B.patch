@@ -1,0 +1,50 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Date: Tue, 15 Dec 2026 11:00:00 +0100
+Subject: [PATCH 0207] media: camss csid-gen3 read-only 0538-live ISR echo around buf_done ISR body
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0206 CLOSED the global buf_done_irq_mask 0x90 enable axis
+(readback 0x0fffffff - writable, bits 31:28 reserved; 094=0
+at configure, store frozen) and 0205 closed the per-RDI
+0xF0 axis the same way. The sharpest open clue is the
+debug_camif_1 0x538 ASYMMETRY: CSID1 sits at the IDENTICAL
+0x48000008 across 0160-0206 while CSID2 MOVES within one
+stream (0x8000019 at one isr read, 0x48000a08 at the next,
+raw still 0 B) and CSID0(PASS) shows 0x59-class values.
+The 0167 echo fires only at configure + once inside the
+isr site, so nobody has seen 0x538 SAMPLED AROUND the
+buf_done ISR body's clear path (cam_ife_csid_hw_ver2.c
+:5205-:5218-style RDI clear): does CSID2's word CHANGE
+per ISR entry (live CAMIF counters, frame-end simply
+never commits) or is one frozen value re-read (the ISR
+never truly services RDI)? 0207 = read-only '0207 0538-
+live pre/post' pair at the top of the per-port buf_done
+isr branch and after its writel clears, NO writel, zero
+behavior change.
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -765,4 +765,9 @@
+ 	for (i = 0; i < MSM_CSID_MAX_SRC_STREAMS; i++)
+ 		if (csid->phy.en_vc & BIT(i)) {
+ 			val = readl(csid->base + CSID_CSI2_RDIN_IRQ_STATUS(i));
++			dev_info(csid->camss->dev,
++				 "CSID%d 0207 0538-live pre rdi%u: 538=0x%08x 0EC=0x%08x\n",
++				 csid->id, i,
++				 readl(csid->base + 0x538 + 0x100 * i),
++				 readl(csid->base + CSID_CSI2_RDIN_IRQ_STATUS(i)));
+ 			dev_info(csid->camss->dev,
+@@ -769,7 +774,12 @@
+ 				 "CSID%d isr rdi%u-status: 0x%08x\n",
+ 				 csid->id, i, val);
+ 			writel(val, csid->base + CSID_CSI2_RDIN_IRQ_CLEAR(i));
+ 
++			dev_info(csid->camss->dev,
++				 "CSID%d 0207 0538-live post rdi%u: 538=0x%08x 0EC=0x%08x\n",
++				 csid->id, i,
++				 readl(csid->base + 0x538 + 0x100 * i),
++				 readl(csid->base + CSID_CSI2_RDIN_IRQ_STATUS(i)));
+ 			if (val & RUP_DONE_IRQ_STATUS)
+ 				/* clear the reg update bit */
+ 				csid_subdev_reg_update(csid, i, true);

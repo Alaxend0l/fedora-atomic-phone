@@ -146,3 +146,4 @@
 0204-media-i2c-lyt808-streamon-framing-regs-read-only-A-B.patch
 0205-media-camss-csid-gen3-rdi-irq-mask-0xf0-0xffffffff-A-B.patch
 0206-media-camss-csid-gen3-buf-done-irq-mask-0x90-0x3fffffff-A-B.patch
+0207-media-camss-csid-gen3-0538-live-isr-read-only-A-B.patch

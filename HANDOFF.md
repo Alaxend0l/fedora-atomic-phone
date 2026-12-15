@@ -3480,6 +3480,41 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0207 readout - per-RDI `0xEC` sampled PRE/POST the
+  buf_done-ISR clear: CSID1 (lyt808) `0EC=0x00000000` at
+  EVERY one of ~35k ISRs while CSID2 (imx581) latches
+  `0x00000cc0` (BITS8-11) every ISR - the lyt808 break is
+  localized UPSTREAM of the RDI event generators, not
+  mask/commit/sensor (2026-12-15, run 207, boot 121,
+  series 147, camss ko `f1ebe4e0`, lyt808 `f0bf06de`,
+  imx581 `8283fc41`):** TWO read-only `0207 0538-live
+  pre/post rdi%u: 538=... 0EC=...` echoes inside the
+  per-port isr branch (hunks `-765,4/+765,9` +
+  `-769,7/+774,12`, zero offset, no writel). CSID1 `538`
+  re-read `0x48000008` pre AND post every ISR (0163's
+  `0xEC=0x00e11ff8` was a configure-time value: during
+  streaming the RDI0 bank raises ZERO events despite 34607
+  global ISRs); CSID2's bank is ALIVE (`0x20711dd0` ->
+  `0x00000cc0`, `538=0x08000019` with one `0x08000c19`
+  sample) yet raw 0 B. Verdict = LOCALIZATION: not mask
+  (0205/0206), not `0x094` commit-latch, not the sensor
+  write path (0204) - the RDI routing/mux or RDI clock on
+  CSID1 is the next axis. Hunk lessons (3 rejects, 1
+  patch): two addition runs separated by context ending
+  before a BLANK line rejected by git apply AND GNU patch
+  with md5-identical context; the OLD side must be
+  CONTIGUOUS (include the blank as a ` ` context line,
+  never skip it); two hunks need DISJOINT ordered old
+  ranges (hunk1 old 765-770 vs hunk2 start 768 OVERLAP ->
+  `patch failed :768`). Gate (boot 121): ov64b `0 -> 2933
+  -> 5891`/201098240 B PASS, lyt808 `0 -> 34724 ->
+  69331`/0 B, imx581 `0 -> 57688 -> 115124`, imx615 `0 ->
+  1 -> 2` + `STREAMON -1`. Evidence
+  `evidence/probes/20261215-0207-run207-0538-live-isr-ec-zero-csid1-findings.md`
+  + `20261215-0207-run207-reargate.out`. 0208 = read-only
+  side-by-side `RDI_CTRL 0x504`/`RDI_CFG0 0x500`/en_vc-DT
+  dump per port at configure (CSID1 vs CSID2 diff) before
+  the next write axis.
 - **0206 A/B - global `buf_done_irq_mask 0x90` write
   `0x3fffffff`: the WRITABLE cell lands (readback
   `0x0fffffff` = bits 31:28 reserved) yet `094=0` at
