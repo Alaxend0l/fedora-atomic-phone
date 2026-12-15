@@ -3480,6 +3480,30 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0199 A/B - `CSID_TOP_IRQ_MASK 0x80: 0x1 -> 0x2001` (healthy
+  CSID0's word) PROVEN x6 + pending `07C=BIT2` cleared at
+  configure, yet the store bank is UNMOVED (`520/524=0`,
+  `538=0x48000008`, `568=0`) - the top-bank IRQ state was NOT
+  the store blocker; CSID1 global status census = `rx=0x1000`
+  x38704 (never healthy `0x00400077`) (2026-12-15, run 199,
+  boot 110, series 140, camss ko `2f21c52d`, lyt808
+  `0f035c72`, imx581 `8283fc41`):** one writel + `0199
+  top-irq-mask(0x80)` readback at the 0174/0190 site; the
+  patch-BUILD workflow changed (6 failed attempts: missing
+  `diff --git/---/+++` header, context lines missing the
+  leading space before tabs, and default `-C3` fuzz rejecting
+  a hunk with ZERO trailing context while `-C1/-C2` masked it)
+  -> `build-0199-body.sh` in-container extracts context
+  mechanically from the post-series tree + 3 trailing lines
+  (`@@ -420,9 +420,21 @@`) = BODY-OK/APPLY-OK; build
+  `1797316538` `applied: 0199` = 1; camss 1043032 B
+  `2f21c52d` 4-hop + reboot 110 + ko re-pins. Mechanism
+  confirmed (ISR now writes `0A4=0x001000`) but 0 bytes.
+  0200 = global `CSID_CSI2_RX_IRQ_CLEAR 0xA4` (780.h :1181,
+  W1C, 0148 tried `0xFFFFFFF` at ENABLE) written the 0131
+  own-mask `0x1bfb800` at CONFIGURE.
+  `evidence/probes/20261215-0199-run199-top-irq-mask-0x2001-store-unmoved-findings.md`
+  + `20261215-0199-run199-reargate.out`.
 - **0197 A/B - CSIPHY2 `settle0c 0x2e -> 0x35` at the 0159 symbol
   word: readback PROVEN, CSID2 STILL SILENT (1 status ISR) -
   imx581's silence is upstream of CSID RX, not PHY timing; the
