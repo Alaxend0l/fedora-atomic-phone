@@ -1,0 +1,68 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH 0203] media: camss csid-gen3 RDI debug_camif_1 0x538 write 0x59 (healthy word)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+0202 (86891173) showed the `debug_camif_1` cell (780.h :667,
++0x100*rdi) is a DYNAMIC readout: healthy CSID0 evolves
+`538=0x40000088 -> 0x000059` and silent CSID2 `0x48000008 ->
+0x08000019` across configures, while broken lyt808 CSID1 is
+the ONLY CSID frozen at `0x48000008` on BOTH configures
+(bits 3/27/31 vs healthy bits 0/3/4/6); `0x53C` writes do not
+stick (readback 0, W1C-like) and `568` (debug_halt_status
+:679) stays 0 on all.
+
+0203 = ONE writel of the healthy second-configure word:
+`writel(0x59, csid->base + 0x538 + 0x100 * port)` + an
+`0203 camif1(0x538): wrote 0x59 read 0x... 53C=0x...` echo at
+the 0174/0190/0199/0200/0202 configure site. If the readback
+honors 0x59, the cell is writeable and a CAMIF state
+injection could unstick `520/524/568` + raw bytes; if the
+readback ignores it, `0x538` is status-only and the CSID
+readout-cell axis is CLOSED, leaving VFE-side and sensor
+stream-on axes.
+
+Hunk mechanically built from the post-0202 tree
+(build-0203-body.sh: context 463-469 + trailing 470-472,
+-463,10/+463,27 after the 460->463 drift + 17-addition
+count; 3 corrupt-at-:31 iterations) = BODY-OK.
+
+Gate: `CSID[012] 0203 camif1(0x538): wrote 0x59 read ...` x6;
+metric = CSID1 `538` readback + `520/524/568` + lyt808 raw
+bytes; controls ov64b +11/201098240 B (0x59), imx581 +1 (ko
+8283fc41), imx615 +1; camss-only + agent-side reboot.
+
+diff --git a/drivers/media/platform/qcom/camss/camss-csid-gen3.c b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+--- a/drivers/media/platform/qcom/camss/camss-csid-gen3.c
++++ b/drivers/media/platform/qcom/camss/camss-csid-gen3.c
+@@ -461,10 +461,27 @@
+ 	 */
+ 	writel(0x4000, csid->base + 0x53C + 0x100 * port);
+ 	dev_info(csid->camss->dev,
+ 		 "CSID%d 0202 camif-cmd(0x53C): read 0x%08x 538=0x%08x\n",
+ 		 csid->id,
+ 		 readl(csid->base + 0x53C + 0x100 * port),
+ 		 readl(csid->base + 0x538 + 0x100 * port));
++	/* 0203: 0202 proved 0x53C reads 0 after
++	 * writel (W1C-like) and 538 stays 0x48000008
++	 * (bits 3/27/31) on CSID1/2 while healthy
++	 * CSID0 latches 0x59 (bits 0/3/4/6) only on
++	 * its 2nd configure. Write the healthy word
++	 * to 0x538 (780.h :667) directly: if it is
++	 * actually writable, 520/524/568 + raw bytes
++	 * should follow; if readback ignores it, the
++	 * cell is status-only and the CAMIF readout
++	 * axis closes.
++	 */
++	writel(0x59, csid->base + 0x538 + 0x100 * port);
++	dev_info(csid->camss->dev,
++		 "CSID%d 0203 camif1(0x538): wrote 0x59 read 0x%08x 53C=0x%08x\n",
++		 csid->id,
++		 readl(csid->base + 0x538 + 0x100 * port),
++		 readl(csid->base + 0x53C + 0x100 * port));
+ 	/* 0193: the ONLY named 780 per-RDI cells never touched by
+ 	 * 0160-0192 (cam_ife_csid780.h :656 multi_vcdt_cfg0
+ 	 * 0x50C, :659-:660 err_recovery_cfg1/2 0x518/0x51C,
