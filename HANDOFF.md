@@ -3480,6 +3480,29 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0200 A/B - global `CSID_CSI2_RX_IRQ_CLEAR 0xA4 = 0x1bfb800`
+  (0131 own-mask word) at configure: write PROVEN (`read
+  0x01bfb800`, `09C=0` at configure on all CSIDs) yet the
+  store bank is STILL unmoved (`538=0x48000008` vs healthy
+  `0x000059`) - the stuck global error bits were a symptom,
+  not the gate (2026-12-15, run 201, boot 111, series 141,
+  camss ko `87f33075`, lyt808 `0f035c72`, imx581
+  `8283fc41`):** one writel + `0200 rx-irq-clear(0xA4)`
+  readback echoing 09C; hunk mechanically built
+  (build-0200-body.sh, `-431,10/+431,24` = 7+3 old/10+14
+  new after 3 corrupt-at-:28 count iterations); build
+  `1797317259` `applied: 0200` = 1 after a SIXTH rsync-lag
+  miss (`1797317210` applied 0 - the series append lived only
+  in the failed `cat`-aborted command, mirror 140; re-append
+  + amend + rsync 141); camss `87f33075` 4-hop + reboot 111.
+  CSID1 census unchanged (`rx=0x1000` x35436). 0x538 is
+  780.h :667 `debug_camif_1` (READ-ONLY, no named bitfields
+  anywhere in ver2; :679 `debug_halt_status 0x568 = 0` says
+  no halt) and `0x53C` = :1273-class cell never written by
+  any probe -> 0202 writes `0x4000` (the 0163 `090` buf_done
+  mask bit) to RDI0 `0x53C` and watches 538.
+  `evidence/probes/20261215-0200-run201-rx-irq-clear-0xa4-store-unmoved-findings.md`
+  + `20261215-0201-run201-reargate.out`.
 - **0199 A/B - `CSID_TOP_IRQ_MASK 0x80: 0x1 -> 0x2001` (healthy
   CSID0's word) PROVEN x6 + pending `07C=BIT2` cleared at
   configure, yet the store bank is UNMOVED (`520/524=0`,
