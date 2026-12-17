@@ -1,0 +1,30 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Subject: [PATCH] media: imx615: drop vendor-absent 0xE186,0x36 init extra (A/B 0056)
+
+Upstream-Status: Inappropriate [diagnostic A/B, not for submission]
+
+The count-verified init-block audit (20261212-imx615-init-block-audit.out)
+listed 0xE186 as the only ours-only pair in imx615_init_regs (DaDDevil
+:321): the register appears ZERO times in the whole vendor imx615-mtk.c.
+With 0xBCF1 (0054) and the fab2 delta (0055) both measured NEGATIVE,
+this is the LAST untested deviation from the diff - removing it completes
+the exhaustive grounding of the imx615 register surface. Single variable
+on top of 0055 (4-lane/455 MHz DT, normal_video row, 0xBCF1 init).
+
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -318,7 +318,11 @@
+ 	{ 0xC451, 0x00 },
+ 	{ 0xC452, 0x01 },
+ 	{ 0xC455, 0x00 },
+-	{ 0xE186, 0x36 },
++	/* FAP 0056: 0xE186,0x36 removed - register appears ZERO
++	 * times in the vendor imx615-mtk.c (audit
++	 * 20261212-imx615-init-block-audit.out, ours-only list);
++	 * last untested extra from the count-verified diff.
++	 */
+ 	{ 0xE206, 0x35 },
+ 	{ 0xE226, 0x33 },
+ 	{ 0xE266, 0x34 },
+
