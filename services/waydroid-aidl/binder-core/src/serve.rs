@@ -214,9 +214,28 @@ impl BinderDev for LinuxBinder {
 /// returns the reply `Parcel` (the MVP always answers).
 pub fn serve<D: BinderDev, F: FnMut(&IncomingTransaction) -> Parcel>(
     dev: &D,
-    mut on_txn: F,
+    on_txn: F,
 ) -> Result<()> {
     dev.set_context_mgr()?;
+    serve_loop(dev, on_txn)
+}
+
+/// Serve a NON-context-manager node (0158 step 3: the
+/// provider process must not `BINDER_SET_CONTEXT_MGR` -
+/// handle 0 of the domain belongs to `waydroid-host-sm`;
+/// the driver still delivers `BR_TRANSACTION`s for this
+/// process's local objects). Same loop body as `serve`.
+pub fn serve_node<D: BinderDev, F: FnMut(&IncomingTransaction) -> Parcel>(
+    dev: &D,
+    on_txn: F,
+) -> Result<()> {
+    serve_loop(dev, on_txn)
+}
+
+fn serve_loop<D: BinderDev, F: FnMut(&IncomingTransaction) -> Parcel>(
+    dev: &D,
+    mut on_txn: F,
+) -> Result<()> {
     let mut read = vec![0u8; READ_BUF];
     let mut write = Vec::new();
     loop {
@@ -254,10 +273,12 @@ mod tests {
     struct FakeDevM {
         streams: std::cell::RefCell<std::collections::VecDeque<Vec<u8>>>,
         writes: std::cell::RefCell<Vec<Vec<u8>>>,
+        claimed: std::cell::Cell<bool>,
     }
 
     impl BinderDev for FakeDevM {
         fn set_context_mgr(&self) -> Result<()> {
+            self.claimed.set(true);
             Ok(())
         }
         fn write_read(&self, write: &[u8], read: &mut [u8]) -> Result<usize> {
@@ -379,5 +400,23 @@ mod tests {
             rep.offsets()[0]
         );
         let _ = FakeDevM::default(); // trait stays exercised
+    }
+
+    #[test]
+    fn serve_claims_and_serve_node_does_not() {
+        // BR_DEAD_REPLY ends the loop immediately.
+        let dev = FakeDevM::default();
+        dev.streams
+            .borrow_mut()
+            .push_back(br::BR_DEAD_REPLY.to_le_bytes().to_vec());
+        serve_node(&dev, |_| Parcel::new()).unwrap();
+        assert!(!dev.claimed.get(), "provider must not own handle 0");
+
+        let dev = FakeDevM::default();
+        dev.streams
+            .borrow_mut()
+            .push_back(br::BR_DEAD_REPLY.to_le_bytes().to_vec());
+        serve(&dev, |_| Parcel::new()).unwrap();
+        assert!(dev.claimed.get(), "host-sm must claim handle 0");
     }
 }

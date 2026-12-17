@@ -3480,6 +3480,25 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0212 camera-provider serve wiring (0158 step 3) - POSITIVE:
+  the deployed `waydroid-camera-provider` now speaks binder -
+  `binder-core::serve_node` (same loop, NO
+  `BINDER_SET_CONTEXT_MGR`, handle 0 stays with host-sm per
+  0209) + `main()` router `target_handle` 0 ->
+  `BnCameraProvider`, 1..=3 -> `BnCameraDevice`, sessions
+  `100+N` -> empty stub until step 4; no-arg smoke contract
+  kept (2026-12-17, boot unchanged, no flash):** md5 chain
+  `c2a31852` (provider) / `cec47250` (sm, relinked), smoke
+  exit 0 + ids, `/dev/host_binderfs/binder` arg exit 3 =
+  the same owner-Image gate on the provider's production
+  open path; 29 offline tests (new `serve_claims_and_
+  serve_node_does_not` pins the handle-0 claim difference).
+  PINNED ASSUMPTION: server-side `target_handle` follows
+  creation order (libbinder routes by the
+  `flat_binder_object` cookie - the robust key); the 0213
+  on-device cross-check must confirm or re-key before
+  step 4. Evidence
+  `evidence/probes/20261217-0212-provider-serve-node-findings.md`.
 - **0211 Rust daemon refresh (0158 steps 2-3 wiring) - POSITIVE:
   `waydroid-host-sm` main() now runs the production `serve()`
   loop over `LinuxBinder::open`, `waydroid-camera-provider`
