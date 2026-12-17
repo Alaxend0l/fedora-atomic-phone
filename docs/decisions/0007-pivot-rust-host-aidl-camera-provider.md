@@ -77,3 +77,35 @@ patch series.
   active task list; the rear-camera "all three" goal remains,
   now pursued through the container-facing stack as much as the
   host-driver stack.
+
+## Amendment (owner ruling 2026-12-17): three explicit targets
+The owner restated the end goal: all three rear cameras
+(`lyt808` standard, `ov64b` telephoto, `imx581` ultrawide)
+must work on **all three targets** - native Linux (V4L2),
+**ATL/Andrun**, and **Waydroid** - not just Waydroid. The
+layering (and ADR 0007's ranking) is unchanged; this makes the
+scope explicit and rules two questions:
+
+1. **The C A/B kernel loop stays PAUSED** (0208 finish) until
+   0158 step 3 lands (`waydroid-camera-provider` registered on
+   `waydroid-host-sm`'s handle 0, container `dumpsys
+   media.camera` 0 -> 3). It then resumes for the two
+   sensors with no native stream yet: `lyt808` (CSID1 per-RDI
+   `0xEC` bank reads `0x00000000` under ~35k RX ISRs, 0 B -
+   0207 localization) and `imx581` (`0x00000cc0` per ISR,
+   0 B). `ov64b`'s C5 PASS (`201098240 B`) proves ONE native
+   path; the native-Linux target is NOT yet met for the other
+   two, only deferred.
+2. **ATL reuses the same Rust daemons per binder domain**:
+   0209 pinned that every `mount -t binder` gets its own
+   named context (own handle 0 via `BINDER_CTL_ADD`), so one
+   `waydroid-host-sm` + `waydroid-camera-provider` pair per
+   domain serves Waydroid AND ATL from one codebase - no
+   separate Camera2-over-V4L2 stack inside the ATL fork.
+   The naming (`waydroid-*`) predates this broadening; the
+   binaries are domain-agnostic (path argument).
+
+Consequences: after step 3, split the work again - C loop for
+the native gap, then the ATL binder-domain deployment
+(its own handle-0 node + LXC/ATL mount entry), then step 4
+`ICameraDeviceSession` streaming proven per target.
