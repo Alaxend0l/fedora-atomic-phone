@@ -108,6 +108,7 @@ pub mod flat {
     //! `flat_binder_object` header types/flags (uapi).
     pub const TYPE_BINDER: u32 = 0x01; // local: cookie = ptr
     pub const TYPE_HANDLE: u32 = 0x02; // remote: handle = index
+    pub const TYPE_FD: u32 = 0x05; // fd: handle field = fd index
     pub const FLAG_PRIV: u32 = 0;
     pub const FLAG_WEAK: u32 = 1 << 1;
 }
@@ -189,6 +190,42 @@ pub mod aidl {
     pub const CD_GET_TORCH_STRENGTH_LEVEL: u32 = FIRST_CALL_TRANSACTION + 8; // 9
 
     pub const CAMERA_DEVICE_DESCRIPTOR: &str = "android.hardware.camera.provider.ICameraDevice";
+
+    /// `android.hardware.camera.device.ICameraDeviceSession`
+    /// method codes in declaration order, read off the archived
+    /// 0158 surface (`ICameraDeviceSession.aidl`: close,
+    /// configureStreams, constructDefaultRequestSettings, flush,
+    /// getCaptureRequestMetadataQueue, getCaptureResultMetadata-
+    /// Queue, isReconfigurationRequired, processCaptureRequest,
+    /// signalStreamFlush, switchToOffline, repeatingRequestEnd -
+    /// 11 methods, no dumpState). PINNED AS ASSUMPTION like the
+    /// other code tables: re-verify on-device at 0213.
+    pub const CS_CLOSE: u32 = FIRST_CALL_TRANSACTION; // 1
+    pub const CS_CONFIGURE_STREAMS: u32 = FIRST_CALL_TRANSACTION + 1; // 2
+    pub const CS_CONSTRUCT_DEFAULT_REQUEST_SETTINGS: u32 = FIRST_CALL_TRANSACTION + 2; // 3
+    pub const CS_FLUSH: u32 = FIRST_CALL_TRANSACTION + 3; // 4
+    pub const CS_GET_CAPTURE_REQUEST_METADATA_QUEUE: u32 = FIRST_CALL_TRANSACTION + 4; // 5
+    pub const CS_GET_CAPTURE_RESULT_METADATA_QUEUE: u32 = FIRST_CALL_TRANSACTION + 5; // 6
+    pub const CS_IS_RECONFIGURATION_REQUIRED: u32 = FIRST_CALL_TRANSACTION + 6; // 7
+    pub const CS_PROCESS_CAPTURE_REQUEST: u32 = FIRST_CALL_TRANSACTION + 7; // 8
+    pub const CS_SIGNAL_STREAM_FLUSH: u32 = FIRST_CALL_TRANSACTION + 8; // 9 oneway
+    pub const CS_SWITCH_TO_OFFLINE: u32 = FIRST_CALL_TRANSACTION + 9; // 10
+    pub const CS_REPEATING_REQUEST_END: u32 = FIRST_CALL_TRANSACTION + 10; // 11
+
+    /// `android.hardware.camera.device.ICameraDeviceCallback`
+    /// method codes in declaration order (archived surface:
+    /// notify, processCaptureResult, requestStreamBuffers,
+    /// returnStreamBuffers - 4 methods). PINNED ASSUMPTION as
+    /// above.
+    pub const CC_NOTIFY: u32 = FIRST_CALL_TRANSACTION; // 1
+    pub const CC_PROCESS_CAPTURE_RESULT: u32 = FIRST_CALL_TRANSACTION + 1; // 2
+    pub const CC_REQUEST_STREAM_BUFFERS: u32 = FIRST_CALL_TRANSACTION + 2; // 3
+    pub const CC_RETURN_STREAM_BUFFERS: u32 = FIRST_CALL_TRANSACTION + 3; // 4
+
+    pub const CAMERA_DEVICE_SESSION_DESCRIPTOR: &str =
+        "android.hardware.camera.device.ICameraDeviceSession";
+    pub const CAMERA_DEVICE_CALLBACK_DESCRIPTOR: &str =
+        "android.hardware.camera.device.ICameraDeviceCallback";
 }
 
 /// AIDL `Parcel` buffer: little-endian scalars, 4-byte
@@ -285,24 +322,89 @@ impl Parcel {
         self.write_byte_array(buf);
     }
 
-    /// `flat_binder_object` (8-byte aligned): hdr(type|flags),
-    /// binder/handle, cookie, ref count `len`.
+    /// `flat_binder_object` (uapi, 24 B on 64-bit: `type`+
+    /// `flags`+`cookie` u64+`ref_count`+pad, 8-byte aligned):
+    /// for `TYPE_HANDLE` the remote index sits in the cookie's
+    /// low half. (Supersedes the 0210-era 32-byte draft that
+    /// split the union into 4+4 words - the aarch64 uapi struct
+    /// is 24 B; the 0213 on-device cross-check pins this like
+    /// every other wire constant here.)
     pub fn write_binder(&mut self, handle: u32) {
         self.align(8);
         self.offsets.push(self.data.len() as u64);
         self.data
             .extend_from_slice(&flat::TYPE_HANDLE.to_le_bytes());
         self.data.extend_from_slice(&flat::FLAG_PRIV.to_le_bytes());
-        self.data.extend_from_slice(&handle.to_le_bytes());
-        self.data.extend_from_slice(&0u32.to_le_bytes()); // union pad
-        self.data.extend_from_slice(&0u64.to_le_bytes()); // cookie
+        self.data.extend_from_slice(&(handle as u64).to_le_bytes()); // cookie low half
         self.data.extend_from_slice(&0u32.to_le_bytes()); // ref_count
         self.data.extend_from_slice(&0u32.to_le_bytes()); // tail pad
+    }
+
+    /// Local `flat_binder_object` (`TYPE_BINDER`, `cookie` =
+    /// the server-side pointer libbinder keys on): the driver
+    /// replaces it with a `TYPE_HANDLE` in the receiver's
+    /// namespace and sends the server `BR_ACQUIRE`/`BR_INCREFS`
+    /// with the same cookie - the robust identity when the
+    /// creation-order `target_handle` assumption (0212) fails.
+    /// `cookie` must stay valid for the object's lifetime;
+    /// ref-count bookkeeping (BR_*_DONE replies) is 0158 step-4
+    /// scope.
+    pub fn write_binder_local(&mut self, cookie: u64) {
+        self.align(8);
+        self.offsets.push(self.data.len() as u64);
+        self.data
+            .extend_from_slice(&flat::TYPE_BINDER.to_le_bytes());
+        self.data.extend_from_slice(&flat::FLAG_PRIV.to_le_bytes());
+        // `struct binder_object_header` (type+flags) is followed
+        // by ONE 8-byte `cookie` member for every type: for
+        // TYPE_BINDER it is the local pointer, for TYPE_HANDLE
+        // the 32-bit index sits in its low half (`write_binder`)
+        // and for TYPE_FD the fd number does (`write_fd`).
+        self.data.extend_from_slice(&cookie.to_le_bytes());
+        self.data.extend_from_slice(&0u32.to_le_bytes()); // ref_count
+        self.data.extend_from_slice(&0u32.to_le_bytes()); // tail pad
+    }
+
+    /// `BINDER_TYPE_FD` object: the `cookie` low half carries
+    /// THIS process's fd number; the driver installs a dup'd fd
+    /// in the receiver and rewrites the word (`ParcelFileDescriptor`
+    /// parcelable = one int32 fd index, which is this same value
+    /// post-translation). Needed for `MQDescriptor` (step 4's
+    /// capture request/result metadata queues) and
+    /// `StreamBuffer`.
+    pub fn write_fd(&mut self, fd: i32) {
+        self.align(8);
+        self.offsets.push(self.data.len() as u64);
+        self.data.extend_from_slice(&flat::TYPE_FD.to_le_bytes());
+        self.data.extend_from_slice(&flat::FLAG_PRIV.to_le_bytes());
+        self.data.extend_from_slice(&(fd as u64).to_le_bytes()); // cookie low half
+        self.data.extend_from_slice(&0u32.to_le_bytes()); // ref_count
+        self.data.extend_from_slice(&0u32.to_le_bytes()); // tail pad
+    }
+
+    /// Raw pre-encoded AIDL body bytes appended as-is (used to
+    /// splice already-grounded parcelable encodings, e.g. a
+    /// `NotifyMsg[]` array body, without re-deriving their
+    /// field lists - alignment is the caller's contract).
+    pub fn append_raw(&mut self, bytes: &[u8]) {
+        self.data.extend_from_slice(bytes);
     }
 
     // --- read side -------------------------------------------------
     // (see `ParcelReader`, a top-level type: items may not nest
     // inside `impl` blocks)
+}
+
+/// One decoded `flat_binder_object` (which union arm is live
+/// depends on `hdr.type`).
+#[derive(Debug, PartialEq, Eq)]
+pub enum BinderObject {
+    /// local object: `cookie` is the emitting server's key
+    Binder(u64),
+    /// remote handle index in the receiver's namespace
+    Handle(u32),
+    /// translated file descriptor
+    Fd(i32),
 }
 
 /// Sequential cursor over a written `Parcel` buffer.
@@ -392,11 +494,36 @@ impl<'a> ParcelReader<'a> {
         self.pos = end;
         Some(out)
     }
-    /// `flat_binder_object` (8-byte aligned) as a remote
-    /// handle: hdr type/flags, handle, pad, cookie,
-    /// ref_count. Rejects `TYPE_BINDER` (a local object the
-    /// driver would have translated) - the caller would need
-    /// to issue BC_ACQUIRE, out of scope for the MVP.
+    /// A `flat_binder_object` in one of the three wire forms the
+    /// driver emits/accepts (offset-table entry consumed by
+    /// `skip`-style traversal): the typed view step 4 needs -
+    /// session/callback objects arrive as `Handle`, MQDescriptor
+    /// and StreamBuffer fds as `Fd`, and a locally-created
+    /// object bouncing back (e.g. in `switchToOffline` replies)
+    /// as `Binder(cookie)`.
+    pub fn read_binder_object(&mut self) -> Option<BinderObject> {
+        self.align(8);
+        let type_ = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
+        self.pos += 4; // type
+        self.pos += 4; // flags
+        let union = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
+        let cookie = u64::from_le_bytes(self.buf.get(self.pos..self.pos + 8)?.try_into().ok()?);
+        self.pos += 8; // cookie (handle/fd/binder low half + high half)
+        self.pos += 4; // ref_count
+        self.pos += 4; // tail pad
+        match type_ {
+            flat::TYPE_BINDER => Some(BinderObject::Binder(cookie)),
+            flat::TYPE_HANDLE => Some(BinderObject::Handle(union)),
+            flat::TYPE_FD => Some(BinderObject::Fd(union as i32)),
+            _ => None,
+        }
+    }
+
+    /// `flat_binder_object` (uapi 24 B) as a remote handle:
+    /// type, flags, cookie low half, ref_count+pad. Rejects
+    /// `TYPE_BINDER` (a local object the driver would have
+    /// translated) - the caller would need to issue
+    /// BC_ACQUIRE, out of scope for the MVP.
     pub fn read_binder(&mut self) -> Option<u32> {
         self.align(8);
         let type_ = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
@@ -406,9 +533,7 @@ impl<'a> ParcelReader<'a> {
         self.pos += 4; // type
         self.pos += 4; // flags
         let handle = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
-        self.pos += 4; // handle
-        self.pos += 4; // union pad
-        self.pos += 8; // cookie
+        self.pos += 8; // cookie low half (handle) + high half
         self.pos += 4; // ref_count
         self.pos += 4; // tail pad
         Some(handle)
@@ -590,6 +715,36 @@ mod tests {
         assert_eq!(p.offsets(), &[8]);
         assert_eq!(&p.data()[8..12], &flat::TYPE_HANDLE.to_le_bytes());
         assert_eq!(&p.data()[16..20], &5u32.to_le_bytes());
+    }
+
+    #[test]
+    fn parcel_binder_local_and_fd_objects() {
+        let mut p = Parcel::new();
+        p.write_binder_local(0xdead_beef); // TYPE_BINDER, cookie
+        p.write_fd(42); // TYPE_FD, fd index in union arm
+        assert_eq!(p.offsets().len(), 2);
+        assert_eq!(
+            &p.data()[p.offsets()[0] as usize..][0..4],
+            &flat::TYPE_BINDER.to_le_bytes()
+        );
+        assert_eq!(&p.data()[8..16], &0xdead_beefu64.to_le_bytes()); // ptr arm
+        assert_eq!(
+            &p.data()[p.offsets()[1] as usize..][0..4],
+            &flat::TYPE_FD.to_le_bytes()
+        );
+        let mut r = ParcelReader::new(p.data());
+        assert_eq!(
+            r.read_binder_object(),
+            Some(BinderObject::Binder(0xdead_beef))
+        );
+        assert_eq!(r.read_binder_object(), Some(BinderObject::Fd(42)));
+        // legacy handle reader still accepts TYPE_HANDLE only
+        let mut q = Parcel::new();
+        q.write_binder(7);
+        assert_eq!(
+            ParcelReader::new(q.data()).read_binder_object(),
+            Some(BinderObject::Handle(7))
+        );
     }
 
     #[test]

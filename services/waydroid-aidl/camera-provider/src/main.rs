@@ -36,9 +36,11 @@ use std::io::Error;
 use binder_core::serve::{self, LinuxBinder};
 use binder_core::{IncomingTransaction, Parcel};
 
+pub mod callback;
 pub mod device;
 pub mod metadata;
 pub mod provider;
+pub mod session;
 
 /// Session handles `ICameraDevice::open` hands out start at
 /// this offset (device.rs), so the router can recognize them.
@@ -62,6 +64,7 @@ fn main() -> Result<(), Error> {
     };
     let provider = provider::CameraProvider::new();
     let device = device::CameraDevice::new();
+    let session = session::CameraDeviceSession::new();
     println!("{path}: serving ICameraProvider/internal/0 (node, no handle 0)");
     serve::serve_node(&binder, |txn: &IncomingTransaction| {
         // MVP error mapping as in host-sm: dispatch failures
@@ -70,7 +73,10 @@ fn main() -> Result<(), Error> {
         let r = match txn.target_handle {
             0 => provider.dispatch(txn.code, &txn.data).ok(),
             h if (1..=3).contains(&h) => device.dispatch_handle(h, txn.code, &txn.data).ok(),
-            _ => Some(Parcel::new()), // session stubs until step 4
+            h if (SESSION_HANDLE_BASE + 1..=SESSION_HANDLE_BASE + 3).contains(&h) => {
+                session.dispatch_handle(h, txn.code, &txn.data).ok()
+            }
+            _ => Some(Parcel::new()), // unknown handles until the cookie re-key (0213)
         };
         r.unwrap_or_else(Parcel::new)
     })

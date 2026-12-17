@@ -3480,6 +3480,60 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0214 session+callback codec (0158 step 4, offline) - CODE
+  LANDED (no deploy, no flash): first `ICameraDeviceSession`
+  slice + `BpCameraDeviceCallback` framing + uapi
+  `flat_binder_object` fix (2026-12-17):** `session.rs`
+  `CS_*` codes read off the archived surface (11 methods,
+  declaration order) answering the scalar/`CameraMetadata`
+  codes (`close`/`flush`/`signalStreamFlush` void,
+  `constructDefaultRequestSettings` -> the characteristics
+  table, `isReconfigurationRequired` -> `false` as a
+  commented D27 deviation) and `Error::Unsupported` for the
+  heavy-parcelable codes (`configureStreams`, MQDescriptor
+  getters, `processCaptureRequest`, `switchToOffline`);
+  `callback.rs` builds the 4 `CC_*` request frames incl. one
+  `StreamBuffer` with a `BINDER_TYPE_FD` word; `main()`
+  router now maps `101..=103` -> `BnCameraDeviceSession`
+  (was the 0212 empty stub). **Wire fix:** uapi
+  `flat_binder_object` on 64-bit is 24 B
+  (`type`+`flags`+`cookie` u64+`ref_count`+pad) - the
+  0210-era draft split the union into `handle` u32 + pad +
+  separate `cookie` u64 (32 B); `write_binder`/`read_binder`
+  re-keyed to the 24 B form and `write_binder_local`
+  (TYPE_BINDER cookie, the robust identity if the 0212
+  creation-order assumption fails at 0213) + `write_fd` +
+  typed `read_binder_object` added with hermetic tests;
+  `append_raw` splices pre-encoded parcelable bodies. 38
+  offline tests (11 binder-core + 22 camera-provider + 5
+  host-sm), `cargo fmt`/`clippy --workspace --all-targets`
+  clean.
+- **0213pre Rust-binder boot Image BUILT - POSITIVE (prep): the
+  owner-flashed gate image exists on the mini-vm, awaiting
+  `just flash` (2026-12-17, no flash by the agent):** `896c536`'s
+  `CONFIG_ANDROID`/`ANDROID_BINDERFS` guess was falsified by the
+  build's own config-check (`want y, got n` - the waffle-voice
+  v7.4-rc3 `drivers/android/Kconfig` has ONLY
+  `ANDROID_BINDER_IPC_RUST`; C symbols gone in 7.4-rc), reverted
+  as `a579c66` because `build-env/waffle.config:108-110` already
+  commits the right symbols (`fap.config` is shared with the
+  Fedora tree lacking them); on-device counter-evidence pinned
+  (`/proc/filesystems` = `nodev binder` only, `modinfo binder` =
+  builtin Anbox, `mount -t binderfs` -> `unknown filesystem`):
+  the installed Image predates those lines, so 0209's
+  owner-Image blocker stands. Clean worktree `fap-0213` @
+  `a579c66` (mini-vm has NO GitHub key - `git bundle` + scp
+  pinned; `series:35` referenced an untracked `0056` patch,
+  committed `fda672b`); `atlh waffle-build --detach` stages
+  `kernel` (`fragment check: ok`) + `dtb` + `initramfs` +
+  `images` all exit 0 -> `boot_b/fap-boot_b.img` (sha256
+  `90e97bad...`) with `parts/kernel.config` showing
+  `CONFIG_ANDROID_BINDER_IPC_RUST=y`; gotchas pinned: unquoted
+  `--repo ~/...` expands to the LOCAL home (status=1, no log),
+  multi-word `--target` poisons the unquoted log path, `kernel`
+  alone is not flashable. Next: owner fastboot + `just flash`
+  (boot slot, no erase) -> 0213 probe (`details`:
+  `evidence/probes/20261217-0213pre-rust-binder-image-prep-findings.md`).
 - **0212 camera-provider serve wiring (0158 step 3) - POSITIVE:
   the deployed `waydroid-camera-provider` now speaks binder -
   `binder-core::serve_node` (same loop, NO
