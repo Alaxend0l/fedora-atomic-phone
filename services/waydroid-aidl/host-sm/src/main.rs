@@ -12,12 +12,15 @@
 //! second `mount -t binder` returns EINVAL for every name.
 //! A second host handle-0 domain (`/dev/host_binderfs/binder`)
 //! needs an owner-side boot-Image with in-tree binderfs
-//! (droidland-style `host_binder`/`host_ns`). Until then this
-//! binary only parses its arguments and reports the missing
-//! domain; the wire codec (`binder-core`) is exercised by
-//! hermetic unit tests.
+//! (droidland-style `host_binder`/`host_ns`) - until then the
+//! binary exits 3 (0210 smoke, pinned in
+//! `evidence/probes/20261215-0210-rust-daemon-deploy-findings.md`).
+//! The `serve()` loop and dispatch are unit-tested offline.
 
 use std::io::Error;
+
+use binder_core::serve::{self, LinuxBinder};
+use binder_core::IncomingTransaction;
 
 pub mod registry;
 
@@ -25,14 +28,21 @@ fn main() -> Result<(), Error> {
     let dev = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "/dev/host_binderfs/binder".into());
-    match std::fs::File::open(&dev) {
-        Ok(_) => {
-            println!("{dev}: open OK - context-manager claim pending");
-        }
+    let binder = match LinuxBinder::open(&dev) {
+        Ok(b) => b,
         Err(e) => {
             eprintln!("{dev}: {e} (0209: host binderfs domain missing)");
             std::process::exit(3);
         }
-    }
-    Ok(())
+    };
+    let mut reg = registry::ServiceRegistry::new();
+    println!("{dev}: claiming handle 0 (BINDER_SET_CONTEXT_MGR)");
+    serve::serve(&binder, |txn: &IncomingTransaction| {
+        // MVP: dispatch errors answer STATUS_NONE + empty as
+        // the simplest failure the 0015 BpServiceManager
+        // tolerates; fine-grained EX_* mapping is a 0211
+        // on-device refinement.
+        reg.dispatch(txn.code, &txn.data)
+            .unwrap_or_else(|_| binder_core::Parcel::new())
+    })
 }

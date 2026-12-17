@@ -167,6 +167,28 @@ pub mod aidl {
     pub const CP_GET_CONCURRENT_CAMERA_IDS: u32 = FIRST_CALL_TRANSACTION + 5; // 6
     pub const CP_DUMP_STATE: u32 = FIRST_CALL_TRANSACTION + 6; // 7
     pub const CP_CLOSE: u32 = FIRST_CALL_TRANSACTION + 7; // 8
+
+    /// `ICameraDevice` method codes in declaration order,
+    /// read off the archived 0158 surface
+    /// (`20261214-0158-host-aidl-surface/ICameraDevice.aidl`):
+    /// getCameraCharacteristics, getPhysicalCameraCharacteristics,
+    /// getResourceCost, isStreamCombinationSupported, open,
+    /// openInjectionSession, setTorchMode,
+    /// turnOnTorchWithStrengthLevel, getTorchStrengthLevel
+    /// (interface ends after #9 - no close/dumpState on the
+    /// AIDL ICameraDevice; `close` lives on
+    /// `ICameraDeviceSession`).
+    pub const CD_GET_CAMERA_CHARACTERISTICS: u32 = FIRST_CALL_TRANSACTION; // 1
+    pub const CD_GET_PHYSICAL_CAMERA_CHARACTERISTICS: u32 = FIRST_CALL_TRANSACTION + 1; // 2
+    pub const CD_GET_RESOURCE_COST: u32 = FIRST_CALL_TRANSACTION + 2; // 3
+    pub const CD_IS_STREAM_COMBINATION_SUPPORTED: u32 = FIRST_CALL_TRANSACTION + 3; // 4
+    pub const CD_OPEN: u32 = FIRST_CALL_TRANSACTION + 4; // 5
+    pub const CD_OPEN_INJECTION_SESSION: u32 = FIRST_CALL_TRANSACTION + 5; // 6
+    pub const CD_SET_TORCH_MODE: u32 = FIRST_CALL_TRANSACTION + 6; // 7
+    pub const CD_TURN_ON_TORCH_WITH_STRENGTH_LEVEL: u32 = FIRST_CALL_TRANSACTION + 7; // 8
+    pub const CD_GET_TORCH_STRENGTH_LEVEL: u32 = FIRST_CALL_TRANSACTION + 8; // 9
+
+    pub const CAMERA_DEVICE_DESCRIPTOR: &str = "android.hardware.camera.provider.ICameraDevice";
 }
 
 /// AIDL `Parcel` buffer: little-endian scalars, 4-byte
@@ -253,6 +275,14 @@ impl Parcel {
     pub fn write_byte_array(&mut self, bytes: &[u8]) {
         self.write_int32(bytes.len() as i32);
         self.data.extend_from_slice(bytes);
+    }
+
+    /// `CameraMetadata` AIDL parcelable: its generated
+    /// `writeToParcel` body is exactly one `byte[]` (the flat
+    /// `camera_metadata_t` buffer), so this is `write_byte_array`
+    /// under a domain name.
+    pub fn write_camera_metadata(&mut self, buf: &[u8]) {
+        self.write_byte_array(buf);
     }
 
     /// `flat_binder_object` (8-byte aligned): hdr(type|flags),

@@ -21,6 +21,7 @@
 
 use std::io::Error;
 
+pub mod device;
 pub mod metadata;
 pub mod provider;
 

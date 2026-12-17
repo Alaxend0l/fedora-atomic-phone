@@ -3480,6 +3480,26 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0211 Rust daemon refresh (0158 steps 2-3 wiring) - POSITIVE:
+  `waydroid-host-sm` main() now runs the production `serve()`
+  loop over `LinuxBinder::open`, `waydroid-camera-provider`
+  gains `BnCameraDevice` (`getCameraCharacteristics` reply
+  half); re-deployed via the 0210 path 1, exit 3 gate
+  unchanged (2026-12-17, boot unchanged, no flash):** md5
+  chain `66c198d8` (new sm) / `126c0ca6` (provider smoke
+  path unchanged); 27 offline tests (5 new `BnCameraDevice`:
+  characteristics blob reply, `open` -> session handle
+  100+N, handle->`CAMERAS[N-1]` routing, torch unsupported/
+  -1 per D27). Ops pins: ssh alias is `atl-oneplus12` (bare
+  `oneplus12` does not resolve - `HostKeyAlias` is not a
+  name); secrets var is `PHONE_SUDO_PASS` (an empty
+  `$PHONE_PASS` burned a sudo "Sorry, try again");
+  `cargo build --manifest-path` from the repo root ignores
+  the workspace `.cargo/config.toml` (config discovery is
+  CWD-based) -> build inside the workspace or set
+  `RUSTFLAGS="-C linker=rust-lld"`; `/tmp/opencode` gets
+  swept - copy+deploy in one step. Evidence
+  `evidence/probes/20261217-0211-rust-daemon-refresh-findings.md`.
 - **0210 Rust daemon deploy (0158 agent-side path 1) - POSITIVE:
   static aarch64-musl cross-builds of `services/waydroid-aidl/`
   run on the phone's Fedora host via `/usr/local/bin` with no
