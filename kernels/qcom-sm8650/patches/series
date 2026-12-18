@@ -149,3 +149,4 @@
 0207-media-camss-csid-gen3-0538-live-isr-read-only-A-B.patch
 0208-media-camss-csid-gen3-rdi-setup-read-only-dump-A-B.patch
 0213-android-binder-keep-handle-on-zero-decref.patch
+0215-android-binder-readonly-br-reply-size-trace.patch

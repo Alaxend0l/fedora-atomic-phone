@@ -1,0 +1,67 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Date: Fri, 18 Dec 2026 11:30:00 +0100
+Subject: [PATCH 0215] android: binder: read-only BR_REPLY/BR_TRANSACTION
+ size trace at the write site
+
+Upstream-Status: Inappropriate [fork-local debug trace, not for
+submission]
+
+0213 post-v2-flash residual (kernel #4): checkService -> handle=1 +
+serve _NTF -> ok reach A13 but associateClass '' persists;
+host_probe PROBE_RAW hex-dumped the exact 76 B frame the kernel
+writes on the probe's fd (BR_NOOP+BR_NOOP+BR_REPLY, tr.data_size=102,
+data_ptr=vm+0, offsets_ptr=0, flags=0) - identical under
+PROBE_READ_BUF=256 (A13 mIn.setDataCapacity(256)) and
+PROBE_ACCEPT_FDS=1 (A13 TF_ACCEPT_FDS) - and ms-correlated logs show
+A13 consumed the reply the daemon logged valid. A13
+getInterfaceDescriptor disassembly returns the cached '' WITHOUT an
+E Parcel log when transact != OK (cbnz w0), so the observed OK +
+readString16 nullptr combo requires mDataSize < 4 on the BR_REPLY
+A13 actually parsed (A13 Parcel.cpp guard chain). The 7.4-rc3 tree
+has no success-path log of the written BR_REPLY header (only
+FailedTransaction/DeadTransaction/UserError sites) and CONFIG_TRACING
+is off in the slim config (no /sys/kernel/tracing, so ftrace
+trace_return is unavailable), making this printk the only on-device
+discriminator. It sits at the single write site in do_work()
+(write_code + write_payload) and prints pid/code/data_size/
+offsets_size/cookie/flags for BR_REPLY and BR_TRANSACTION alike.
+Read-only: silent until `echo 0x3ff >
+/sys/module/binder/parameters/debug_mask` (ReadWrite|Transaction|
+FreeBuffer; the 0644 knob already exists via rust_binderfs.c:56,
+UserError bit is on by default and dmesg is clean).
+
+diff --git a/drivers/android/binder/transaction.rs b/drivers/android/binder/transaction.rs
+index 48ac942bb..16b76af35 100644
+--- a/drivers/android/binder/transaction.rs
++++ b/drivers/android/binder/transaction.rs
+@@ -703,6 +703,29 @@ fn do_work(
+             BR_TRANSACTION
+         };
+ 
++        // 0215: read-only discriminator for the 0158 step-3
++        // associateClass '' residual (post-0213-v2): prints the
++        // exact BR_REPLY/BR_TRANSACTION header the kernel writes
++        // to this thread (pid/code/data_size/offsets_size/
++        // cookie/flags) at the single write site. host_probe
++        // PROBE_RAW proved the bytes on the probe's fd
++        // (data_size=102, 76 B frame) while A13's
++        // readString16Inplace hit nullptr in the served
++        // millisecond - per A13 Parcel.cpp guards that needs
++        // mDataSize < 4 on A13's own fd, which only an
++        // on-thread log can show. Silent until
++        // `echo 0x3ff > /sys/module/binder/parameters/debug_mask`
++        // (0644 knob, debug.rs rust_binder_debug_mask).
++        binder_debug!(
++            ReadWrite,
++            "write to pid {} code {:#x} data_size {} offsets_size {} cookie {:#x} flags {:#x}",
++            self.to.task.pid(),
++            code,
++            tr.data_size,
++            tr.offsets_size,
++            tr.cookie,
++            tr.flags,
++        );
+         // Write the transaction code and data to the user buffer.
+         writer.write_code(code)?;
+         if let Some(off) = self.txn_security_ctx_off {
