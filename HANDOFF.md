@@ -3480,8 +3480,10 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
-- **0215 read-only `BR_REPLY` size trace Image BUILT+STAGED -
-  awaiting OWNER flash (2026-12-18):** the post-v2 residual pin
+- **0215 `BR_REPLY` size trace Image BUILT+STAGED, `#5`
+  FLASHED, first capture = `BR_REPLY(0)` shadow; 0215 v2
+  (`ctx` tag) BUILT+STAGED - awaiting OWNER flash
+  (2026-12-18):** the post-v2 residual pin
   left one open discriminator - the probe fd shows the kernel
   writing `BR_NOOP+BR_NOOP+BR_REPLY(data_size=102)` (76 B frame,
   byte-identical under `PROBE_READ_BUF=256`/`PROBE_ACCEPT_FDS=1`)
@@ -3510,11 +3512,47 @@ snapshot + reboot.**
   base, 34-line diff + preamble); gotcha pinned: the replay's
   `-v $P:/patches:ro` bind hit `can't open patch ... Permission
   denied` under SELinux - label ro binds explicitly (`:ro,z`).
-  Post-flash: `echo 0x3ff > /sys/module/binder/parameters/
-  debug_mask`, `pkill -9 cameraserver`, capture the `write to pid
-  … code 0x80407203 data_size …` lines around the `associateClass`
-  millisecond, then close or chase the `mDataSize < 4` layer;
-  C A/B loop stays paused per ADR 0007 until 0→3.
+  **Owner flashed `#5`; first `debug_mask=0x3ff` capture (host
+  pid 4801 = container `cameraserver` - dmesg logs HOST pids,
+  not the container-namespace 108/1844 from `lxc-attach`): FIVE
+  `BR_REPLY` records on thread 4801:4801 within 2 ms -
+  `data_size 0` at 1912.174432, then `32/8` at .175159 (the
+  real `checkService`), 4, 4, 8 - no `Thread return work is
+  already in use` pr_warn (single-slot `return_work` collision
+  ruled out) and the daemons logged exactly ONE `checkService ->
+  TYPE_HANDLE 1` + ONE `serve _NTF -> ok` per attempt (no
+  double `BC_REPLY`; `serve.rs:446` also guards
+  `write_consumed != write_size`).** The empty `BR_REPLY`
+  immediately before the real `32/8` is exactly the
+  `mDataSize < 4` condition, BUT the task opens BOTH
+  `/dev/binder` (container domain - its own servicemanager
+  null-reply is an EMPTY parcel, `data_size 0`) and
+  `/dev/host_binder`, and v1 tags writes only `pid:tid`, so
+  cross-domain interleaving vs a same-fd kernel shadow stays
+  ambiguous. **0215 v2 appends `ctx {:?}` = `to.ctx.name`
+  (`Context::name`, context.rs:50 = the binderfs device name
+  `binder`/`host_binder`)** - build gotchas pinned: `to.debug_id`
+  missed (E0609: `debug_id` is on `NodeRefInfo` process.rs:351,
+  not `Process`; `Process::ctx` process.rs:447 is the domain)
+  and `ctx {}` on a `CString` missed (E0277: no `Display`, use
+  `{:?}`). v2 snapshot `20261218-0215v2-ctx-trace/fap-boot_b.img`
+  sha256 `7e8184ff...` BUILT (`kernel`+`images` exit 0,
+  BUILDINFO `9359fc74 + 150 patches`) + `sha256sum -c` OK on
+  BOTH hosts, awaiting the owner flash; then one capture pins
+  kernel-double-reply (same ctx) vs 0015-client-state
+  (different ctx) before fixing the layer. **Auto-freeze fix
+  (recurring `lxc-attach` stalls):** Android's `system_suspend`
+  is broken on this image (init: `createProcessGroup(1000,39)
+  failed ... Read-only file system`) - when Android sleeps it
+  D-Bus-calls the host `id.waydro.ContainerManager.Freeze`
+  (`container_manager.py:47` -> `lxc.py`) and nothing wakes a
+  headless container; the `waydroid shell/logcat` helpers even
+  RE-freeze on exit (`lxc.py:453`->`:507`), so raw `lxc-attach`
+  batches stall. Applied `lxc-attach ... svc power stayon true`
+  (verified RUNNING >90 s; `waydroid autofreeze` absent in
+  1.6.3); stuck batch protocol: `lxc-info` FROZEN ->
+  `lxc-unfreeze` -> the pending ssh completes. C A/B loop stays
+  paused per ADR 0007 until 0→3.
 - **0213 raw-code + `BC_FREE_BUFFER` root cause (0158 step 3) -
   CODE LANDED, 0→3 gate BLOCKED on a kernel bug (2026-12-18):**
   the A13 container-side `Number of camera devices: 0` +

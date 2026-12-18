@@ -688,3 +688,64 @@ Read-only, silent until `echo 0x3ff >
 /sys/module/binder/parameters/debug_mask`. Slim Image
 `20261218-0215-br-reply-trace` (BUILDINFO `9359fc74 + 150
 patches`) staged on both hosts, awaiting the owner flash.
+
+## 0215 LIVE ON #5: BR_REPLY(0) shadow on A13's thread + auto-freeze root cause (2026-12-18)
+
+Owner flashed the 0215 Image (`#5`); with `debug_mask=0x3ff`
+(live 0644 knob) the kernel printed the write-site headers.
+Host pid of the container `cameraserver` (`pgrep -f
+^/system/bin/cameraserver` ON THE HOST - dmesg logs HOST pids,
+not the container-namespace `108/1844` from `lxc-attach`):
+
+```
+[1912.174432] binder: 4801:4801 write BR_REPLY data_size 0  offsets 0
+[1912.175159] binder: 4801:4801 write BR_REPLY data_size 32 offsets 8
+[1912.175414] binder: 4801:4801 write BR_REPLY data_size 4  offsets 0
+[1912.175828] binder: 4801:4801 write BR_REPLY data_size 4  offsets 0
+[1912.176602] binder: 4801:4801 write BR_REPLY data_size 8  offsets 0
+```
+
+**An empty `BR_REPLY(data_size=0)` precedes the real
+`checkService` `32/8` on the SAME thread by 0.7 ms** - exactly
+the `mDataSize < 4` condition deduced from A13 `Parcel.cpp`. No
+`Thread return work is already in use` pr_warn anywhere (the
+single-slot `return_work` collision hypothesis is ruled out);
+the daemon journal shows ONE `checkService -> TYPE_HANDLE 1` +
+ONE `serve _NTF -> ok` per attempt (no daemon-side double
+BC_REPLY). `call()`/`serve_loop` guard `write_consumed !=
+write_size` (serve.rs:446), so a split BC_REPLY is excluded
+too.
+
+**Residual ambiguity (fixed in 0215 v2):** the task opens BOTH
+`/dev/binder` (container domain - its own servicemanager answers
+`checkService` null with an EMPTY parcel, `data_size 0`) and
+`/dev/host_binder` (host domain - sm answers `32/8`), and the
+module tags every write only with `pid:tid`. Cross-domain
+interleaving on one task vs a true same-fd shadow cannot be
+told apart from v1's line. 0215 v2 appends `ctx {:?}` printing
+`to.ctx.name` (`Context::name`, context.rs:50 = the binderfs
+device name `binder`/`host_binder`; `CString` has no `Display`,
+hence `{:?}`) - one capture then pins kernel-double-reply
+(same ctx) vs 0015-client-state (different ctx), before chasing
+the layer. Build gotchas pinned: v1's `to.debug_id` failed
+(E0609 - `debug_id` lives on `NodeRefInfo`, process.rs:351, not
+`Process`; `Process::ctx`, process.rs:447, is the domain), and
+`ctx {}` on a `CString` failed (E0277). `Number of camera
+devices: 0` persists meanwhile.
+
+**Auto-freeze root cause (recurring `lxc-attach` hangs):**
+Android's `system_suspend` service inside the container is
+broken on this image - init logs `createProcessGroup(1000, 39)
+failed for service 'system_suspend': Read-only file system` -
+and when Android sleeps it calls the host D-Bus
+`id.waydro.ContainerManager.Freeze` (container_manager.py:47
+-> lxc.py `lxc-freeze`); nothing wakes a headless container.
+Footgun: the `waydroid shell/logcat` helpers UNFREEZE a FROZEN
+container to run, then RE-FREEZE on exit (`lxc.py:453` ->
+`:507`), which is why the helper-based flows kept re-freezing
+while raw `lxc-attach` calls just stalled. **Fix applied:
+`lxc-attach ... svc power stayon true`** (screen stays on ->
+Android never suspends -> no Freeze; verified RUNNING for
+>90 s). `waydroid autofreeze` does not exist in 1.6.3.
+Protocol for stuck batches: check `lxc-info` `State: FROZEN`
+-> `lxc-unfreeze` -> the pending ssh completes (no re-run).
