@@ -3518,8 +3518,13 @@ snapshot + reboot.**
   0213-android-binder-keep-handle-on-zero-decref.patch`**
   (`update_ref` keeps the mapping on a zero-count decref —
   node internal refcount drop kept, entry lives until
-  process exit; later `BC_INCREFS` revives 0→1) + `fap.config`
-  binder block reapplied (revert of a579c66); binder is `=y`,
+  process exit; later `BC_INCREFS` revives 0→1) + stale
+  `fap.config` `CONFIG_ANDROID`/`ANDROID_BINDERFS` block
+  dropped (`470797b`: this tree's Kconfig only has
+  `ANDROID_BINDER_IPC_RUST` — the real knobs are
+  `waffle.config`'s `RUST=y` + `ANDROID_BINDER_IPC_RUST=y`,
+  and the dead symbols failed the full-mode config-check);
+  binder is `=y`,
   so the 0→3 sub-gate waits on the owner-side Image flash;
   the 0015 libbinder patch is exonerated. Also landed: A13
   raw `IBinder` codes corrected to `B_PACK_CHARS`
