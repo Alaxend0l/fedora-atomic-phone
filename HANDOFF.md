@@ -3503,10 +3503,25 @@ snapshot + reboot.**
   `PROBE_NO_FREE`/`PROBE_NO_REFS`/`PROBE_FREE_LATE`):
   free-after-checkService → FailedReply; no-free → OK;
   no-refs+free → FailedReply (free alone decides);
-  free-after-next-read (late) → OK. Fix = kernel patch in
-  `kernels/qcom-sm8650/patches/` (binder is `=y`, so the
-  0→3 sub-gate waits on the owner-side Image flash); the
-  0015 libbinder patch is exonerated. Also landed: A13
+  free-after-next-read (late) → OK. **Exact mechanism (dmesg
+  triple per failing run): the free's `cleanup_object` →
+  `Process::update_ref(inc=false)` drives `NodeRef`
+  strong_count 1→0 (A13 frees the reply buffer BEFORE its
+  `BC_INCREFS/BC_ACQUIRE`), `update()` returns
+  `other_count == 0` → `update_ref` retires
+  `by_handle[1]`/`by_node[1]` → queued refs log `no such ref
+  1` ×2 → next `BC_TRANSACTION` → `got transaction to invalid
+  handle 1` (ENOENT) → EINVAL → `push_return_work
+  (BR_FAILED_REPLY)` (trace: `Noop + FailedReply`, no
+  `TransactionComplete`).** **Kernel patch LANDED:
+  `kernels/qcom-sm8650/patches/
+  0213-android-binder-keep-handle-on-zero-decref.patch`**
+  (`update_ref` keeps the mapping on a zero-count decref —
+  node internal refcount drop kept, entry lives until
+  process exit; later `BC_INCREFS` revives 0→1) + `fap.config`
+  binder block reapplied (revert of a579c66); binder is `=y`,
+  so the 0→3 sub-gate waits on the owner-side Image flash;
+  the 0015 libbinder patch is exonerated. Also landed: A13
   raw `IBinder` codes corrected to `B_PACK_CHARS`
   (`_NTF=0x5F4E5446` - NOT `_INT` - seen live from
   cameraserver, `_PNG/_SPR/_DMP/_CMD` in
@@ -3526,8 +3541,9 @@ snapshot + reboot.**
   findings.md` (sm20 `BC_REPLY`-on-requester-fd artifact,
   field-zeroing matrix, final verdict + kernel code path).
   **Runner use: `oneplus12` (kos hot-swap + `/usr/local/bin`
-  overlays only, no flash).** Next: kernel patch for the
-  `looper_need_return`/deferred-`return_work` interaction →
+  overlays only, no flash).** Next: `fap-waffle-build.sh
+  kernel` compile of the series incl.
+  `0213-android-binder-keep-handle-on-zero-decref.patch` →
   owner flash → re-run the 0→3 gate; C A/B loop stays
   paused per ADR 0007 until step 3 lands.
 - **0214 session+callback codec (0158 step 4, offline) - CODE
