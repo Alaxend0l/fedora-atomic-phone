@@ -108,7 +108,9 @@ reference copy in this directory is byte-identical to
 follow-up is pinned as an apply-ready file:
 `0016-libbinder-set-reply-SetIsHost-before-transact-for-host-AIDL.patch`
 (this directory; hunks computed from 0015's post-patch
-`+317,13`/`+905,9` line numbering, counts verified).
+`+317,13`/`+905,9` line numbering, counts verified, and
+`git apply --check` validated against synthetic post-0015 line
+regions - `bfbf8d0`).
 
 1. `libs/binder/BpBinder.cpp` - set the flag BEFORE the call
    consumes the reply:
