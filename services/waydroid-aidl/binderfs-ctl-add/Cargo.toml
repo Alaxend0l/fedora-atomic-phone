@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[package]
+name = "binderfs-ctl-add"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "0213: allocate a binder node on a binderfs mount's binder-control (BINDER_CTL_ADD) - the host-AIDL domain bootstrap"
+
+[dependencies]
+binder-core = { path = "../binder-core" }
+libc = "0.2"

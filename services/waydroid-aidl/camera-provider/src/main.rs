@@ -9,23 +9,20 @@
 //! back-facing camera"; the framework reads `LENS_FACING` from
 //! static characteristics so the id order is ours).
 //!
-//! Two modes (0211 wiring):
+//! Two modes (0211 wiring, 0213 re-key):
 //! - no arguments: SMOKE - print the id table and exit 0
 //!   (the 0210 deployment contract, no binder node needed);
 //! - `waydroid-camera-provider /dev/host_binderfs/binder`:
-//!   serve the domain's objects via `serve_node` (NOT
-//!   `BINDER_SET_CONTEXT_MGR` - handle 0 belongs to
-//!   `waydroid-host-sm`, 0209): `target_handle` 0 ->
-//!   `BnCameraProvider`, 1..=3 -> `BnCameraDevice`,
-//!   100+N (handed out by `ICameraDevice::open`) -> MVP
-//!   empty reply until the `ICameraDeviceSession` surface
-//!   (step 4) lands.
-//!   PINNED AS ASSUMPTION: the driver's server-side
-//!   `target_handle` values for locally-created objects
-//!   follow creation order (provider=0, devices=1..3);
-//!   the on-device 0213 cross-check confirms or fixes this
-//!   (libbinder itself routes by the flat_binder_object
-//!   `cookie`, which would be the robust key).
+//!   `addService` on the domain's handle 0 (`waydroid-host-sm`,
+//!   0158 step 2 join), then serve the domain's objects via
+//!   `serve_node` (NOT `BINDER_SET_CONTEXT_MGR` - handle 0
+//!   belongs to host-sm): incoming `cookie` 1 ->
+//!   `BnCameraProvider`, 10+N -> `BnCameraDevice`, 100+N ->
+//!   `BnCameraDeviceSession` (step-4 slice). The 0212
+//!   `target_handle` creation-order assumption is falsified
+//!   (driver numbers nodes per process from 1, 0 = context
+//!   manager), so routing is keyed by the echoed local
+//!   `cookie`.
 //!
 //! Depends on `waydroid-host-sm` owning a host handle 0, which
 //! 0209 showed needs an owner-side in-tree-binderfs boot Image;
@@ -65,19 +62,87 @@ fn main() -> Result<(), Error> {
     let provider = provider::CameraProvider::new();
     let device = device::CameraDevice::new();
     let session = session::CameraDeviceSession::new();
+    // 0158 step 2+3 join: register this process's provider
+    // object with host-sm (handle 0 of this domain) so the
+    // container's 0015 `queryHostService`/`checkService` finds
+    // it. `write_binder_local` sends BINDER_TYPE_BINDER with a
+    // stable cookie; the driver hands the receiver (host-sm)
+    // the per-process handle it stores in the registry.
+    // PINNED ASSUMPTION: `SM_ADD_SERVICE` body order
+    // (name, service, two int32 flags) as parsed by
+    // `host-sm::registry` - confirmed at 0213 by the
+    // container-side `service check` gate.
+    let mut reg = Parcel::new();
+    reg.write_interface_token(binder_core::aidl::SERVICE_MANAGER_DESCRIPTOR);
+    reg.write_string16(Some(provider::SERVICE_NAME));
+    reg.write_binder_local(provider::PROVIDER_COOKIE);
+    reg.write_int32(1); // allowOverride (restart-tolerant re-registration)
+    reg.write_int32(0); // dumpPriority
+    let rep = serve::call(&binder, 0, binder_core::aidl::SM_ADD_SERVICE, &reg)?;
+    let mut rr = binder_core::ParcelReader::new(&rep);
+    if rr.read_exception() != Some(binder_core::aidl::STATUS_NONE) {
+        eprintln!("{path}: addService {rep:?} rejected");
+        std::process::exit(4);
+    }
+    println!(
+        "{path}: registered {} with handle 0",
+        provider::SERVICE_NAME
+    );
     println!("{path}: serving ICameraProvider/internal/0 (node, no handle 0)");
     serve::serve_node(&binder, |txn: &IncomingTransaction| {
+        // 0213 re-key: route by the echoed local `cookie`
+        // (which this process stamped on `write_binder_local`),
+        // NOT `target_handle` - the driver numbers nodes per
+        // process with 0 reserved for the context manager, so
+        // the 0212 "creation order provider=0, devices=1..3"
+        // assumption was falsified offline by the driver's
+        // `insert_or_update_handle` (handles start at 1).
         // MVP error mapping as in host-sm: dispatch failures
         // answer the simplest reply the 0015 client tolerates;
         // fine-grained EX_* is a 0213 on-device refinement.
-        let r = match txn.target_handle {
-            0 => provider.dispatch(txn.code, &txn.data).ok(),
-            h if (1..=3).contains(&h) => device.dispatch_handle(h, txn.code, &txn.data).ok(),
-            h if (SESSION_HANDLE_BASE + 1..=SESSION_HANDLE_BASE + 3).contains(&h) => {
-                session.dispatch_handle(h, txn.code, &txn.data).ok()
+        let r = match txn.cookie {
+            provider::PROVIDER_COOKIE => provider.dispatch(txn.code, &txn.data).ok(),
+            c if (provider::DEVICE_COOKIE_BASE..provider::DEVICE_COOKIE_BASE + 3).contains(&c) => {
+                device
+                    .dispatch_handle(
+                        (c - provider::DEVICE_COOKIE_BASE + 1) as u32,
+                        txn.code,
+                        &txn.data,
+                    )
+                    .ok()
             }
-            _ => Some(Parcel::new()), // unknown handles until the cookie re-key (0213)
+            c if (provider::SESSION_COOKIE_BASE..provider::SESSION_COOKIE_BASE + 3)
+                .contains(&c) =>
+            {
+                session
+                    .dispatch_handle(
+                        (c - provider::SESSION_COOKIE_BASE + 1) as u32,
+                        txn.code,
+                        &txn.data,
+                    )
+                    .ok()
+            }
+            // 0213: the 7.4-rc3 in-tree Rust driver's
+            // `transfer_binder_object` does NOT preserve
+            // `node->cookie` on cross-context delivery (the
+            // A14 C driver does) - a transaction from the
+            // container's `host_binder` fd arrives with
+            // cookie=0, which previously fell into an empty
+            // parcel and BpBinder::getInterfaceDescriptor()
+            // logged "Reading a NULL string" -> associateClass
+            // saw descriptor '' (0158 step 3, 0 devices).
+            // The served node IS the provider object, so the
+            // unmatched-cookie default routes to it; revisit
+            // when the next image flash carries the fixed
+            // kernel.
+            _ => provider.dispatch(txn.code, &txn.data).ok(),
         };
+        eprintln!(
+            "serve cookie={} code={} -> {}",
+            txn.cookie,
+            txn.code,
+            if r.is_some() { "ok" } else { "err(empty)" }
+        );
         r.unwrap_or_else(Parcel::new)
     })
 }

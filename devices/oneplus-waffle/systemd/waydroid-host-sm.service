@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0158 step 2 (ADR 0007): `waydroid-host-sm` owns handle 0 of the
+# host-AIDL binderfs domain (/dev/host_binderfs/binder, created by
+# host-binderfs-node.service). The container sees the same node as
+# /dev/host_binder (lxc.mount.entry, 0209 retargeted at 0213) and
+# libbinder 0015 `queryHostService` resolves services through this
+# handle 0. Exited 3 until the owner-flashed in-tree-binderfs
+# Image (0210); the 0213 boot carries it and the ioctl-word fix
+# (BINDER_SET_CONTEXT_MGR = _IOW('b', 7, __s32)) lets the claim
+# succeed on the Rust driver.
+[Unit]
+Description=Waydroid host-AIDL servicemanager (0158 step 2)
+Requires=host-binderfs-node.service
+After=host-binderfs-node.service
+Before=waydroid-container.service
+
+[Service]
+ExecStart=/usr/local/bin/waydroid-host-sm /dev/host_binderfs/binder
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

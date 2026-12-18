@@ -7,6 +7,21 @@
 # works (downloads crash, Files hangs). waydroid/waydroid#2453. Put a copy of
 # the manifest without that HAL into Waydroid's vendor overlay before the
 # container starts (overlay lower dirs can't change while mounted).
+#
+# 0213 (0158 step 3): while rewriting, also declare the HOST-side AIDL
+# camera provider in the container's VENDOR manifest so the container
+# servicemanager's getDeclaredInstances (frameworks/native
+# cmds/servicemanager/ServiceManager.cpp:173 getVintfInstances: splits
+# "package.Iface" and matches <name> as the PACKAGE) returns
+# "internal/0" to CameraProviderManager::tryToAddAidlProvidersLocked
+# (frameworks/av A13 common/CameraProviderManager.cpp:137) - without it
+# cameraserver never issues checkService/setCallback to the host node and
+# `dumpsys media.camera` stays `Number of camera devices: 0`. <name> must
+# be the package (android.hardware.camera.provider), NOT the full
+# interface; <fqname> carries Interface/instance; AIDL <hal> takes NO
+# <transport> (A13 parser rejects it) and must precede <sepolicy>. An
+# AIDL <hal> in the FRAMEWORK manifest is fatal on this A13 GSI
+# (first_api_level=28) - vendor layer only.
 set -eu
 cfg=/var/lib/waydroid/waydroid.cfg
 [ -r "$cfg" ] || exit 0
@@ -23,7 +38,23 @@ if grep -q 'android\.hardware\.media\.omx' "$src" && ! ls "$m/bin/hw" 2>/dev/nul
 import re, sys
 s = open(sys.argv[1]).read()
 t = re.sub(r"\s*<hal[^>]*>\s*<name>android\.hardware\.media\.omx</name>.*?</hal>", "", s, flags=re.S)
-open(sys.argv[2], "w").write("<!-- fedora-atomic-phone: OMX HAL removed, waydroid#2453 -->\n" + t)
+block = ("    <hal format=\"aidl\">\n"
+         "        <name>android.hardware.camera.provider</name>\n"
+         "        <version>1</version>\n"
+         "        <fqname>ICameraProvider/internal/0</fqname>\n"
+         "    </hal>\n")
+if "<hal format=\"aidl\">" not in t:
+    if "<sepolicy>" in t:
+        t = t.replace("<sepolicy>", block + "    <sepolicy>", 1)
+    else:
+        t = t.replace("</manifest>", block + "</manifest>", 1)
+open(sys.argv[2], "w").write("<!-- fedora-atomic-phone: OMX HAL removed, waydroid#2453; host-AIDL camera provider declared, 0158 -->\n" + t)
 ' "$src" "$out.tmp"
     mv "$out.tmp" "$out"
+    # A stale hand-edit upper file shadows the lower overlay dir for the
+    # container (0213: it kept the old interface-level <name> and the
+    # container SM returned an empty getDeclaredInstances). Rewrite the
+    # upper in place (cat >, inode-preserving; mv would whiteout it).
+    u=/var/lib/waydroid/overlay_rw/vendor/etc/vintf/manifest.xml
+    if [ -f "$u" ]; then cat "$out" > "$u"; fi
 fi

@@ -8,6 +8,7 @@
 resolver = "2"
 members = [
     "binder-core",
+    "binderfs-ctl-add",
     "host-sm",
     "camera-provider",
 ]

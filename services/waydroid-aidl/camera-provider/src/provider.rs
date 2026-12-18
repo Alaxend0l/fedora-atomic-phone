@@ -21,6 +21,29 @@ use binder_core::{Parcel, ParcelReader};
 
 use crate::metadata::{self, MetadataTable};
 
+/// Full instance name the 0015 `hostaidls.conf` whitelist
+/// matches and `queryHostService` looks up on the host
+/// domain's handle 0 (0213 registration).
+pub const SERVICE_NAME: &str = "android.hardware.camera.provider.ICameraProvider/internal/0";
+
+/// Local-object identities this process stamps on
+/// `BINDER_TYPE_BINDER` cookies (0213 re-key): the driver
+/// echoes the OWNING process's cookie in every incoming
+/// `BR_TRANSACTION`, while `target_handle` is per-process
+/// node numbering (0 = context manager = `waydroid-host-sm`,
+/// so the 0212 "creation order provider=0" assumption is
+/// falsified). These constants are the robust routing key;
+/// the on-device gate confirms the echo. MUST match
+/// `binder_core::aidl::HOST_PROVIDER_COOKIE`, which
+/// `waydroid-host-sm`'s registry consults when handing this
+/// node to querying domains (0213 side-channel).
+pub const PROVIDER_COOKIE: u64 = 1;
+/// Device `N` (0-based id order) -> `DEVICE_COOKIE_BASE + N`.
+pub const DEVICE_COOKIE_BASE: u64 = 10;
+/// Session of device `N` -> `SESSION_COOKIE_BASE + N`
+/// (mirrors the 0212 `SESSION_HANDLE_BASE` layout).
+pub const SESSION_COOKIE_BASE: u64 = 100;
+
 /// One rear sensor: id, human label, and the static
 /// characteristics inputs.
 pub struct Camera {
@@ -84,6 +107,34 @@ impl CameraProvider {
 
     /// Decode one request and produce the reply Parcel.
     pub fn dispatch(&self, code: u32, req: &[u8]) -> Result<Parcel, Error> {
+        // Raw `IBinder` codes carry no interface token - they
+        // must bypass the AIDL token check or the serve loop
+        // answers with an error/empty reply and libbinder
+        // caches an empty `getInterfaceDescriptor()` (0213,
+        // 0158 step 3: `Number of camera devices: 0`).
+        match code {
+            aidl::PING_TRANSACTION | aidl::SYSPROPS_TRANSACTION => {
+                return Ok(empty_success());
+            }
+            aidl::INTERFACE_TRANSACTION => {
+                // BpBinder::getInterfaceDescriptor() reads a
+                // BARE string16 - no EX_NONE header (A14
+                // BpBinder.cpp:267-289). A13's code is
+                // B_PACK_CHARS('_','N','T','F') (0213).
+                let mut rep = Parcel::new();
+                rep.write_string16(Some(aidl::CAMERA_PROVIDER_DESCRIPTOR));
+                return Ok(rep);
+            }
+            aidl::DUMP_TRANSACTION | aidl::SHELL_COMMAND_TRANSACTION => {
+                // AOSP `BBinder::dump` replies with an fd;
+                // -1 means "no stream to copy" and the
+                // client skips it.
+                let mut rep = Parcel::new();
+                rep.write_int32(-1); // fd
+                return Ok(rep);
+            }
+            _ => {}
+        }
         let mut r = ParcelReader::new(req);
         let token = r.read_interface_token();
         if token.as_deref() != Some(aidl::CAMERA_PROVIDER_DESCRIPTOR) {
@@ -120,14 +171,17 @@ impl CameraProvider {
                     .read_string16()
                     .ok_or(Error::BadArg)?
                     .ok_or(Error::BadArg)?;
-                let handle = CAMERAS
+                let idx = CAMERAS
                     .iter()
                     .position(|c| c.id == id)
-                    .ok_or(Error::BadArg)? as u32
-                    + 1; // handle 0 = null binder
+                    .ok_or(Error::BadArg)?;
                 let mut rep = Parcel::new();
                 rep.write_exception(aidl::STATUS_NONE);
-                rep.write_binder(handle);
+                // local object, not a received handle: the
+                // driver creates the container-side node and
+                // echoes our cookie back on later calls
+                // (0213 re-key).
+                rep.write_binder_local(DEVICE_COOKIE_BASE + idx as u64);
                 Ok(rep)
             }
             // VendorTagDescriptor[] getVendorTags() - none for
@@ -204,7 +258,14 @@ mod tests {
                 .unwrap();
             let mut r = ParcelReader::new(rep.data());
             r.read_exception().unwrap();
-            assert_eq!(r.read_binder(), Some(i as u32 + 1));
+            // 0213 cookie re-key: local device object,
+            // cookie = DEVICE_COOKIE_BASE + idx.
+            assert_eq!(
+                r.read_binder_object(),
+                Some(binder_core::BinderObject::Binder(
+                    crate::provider::DEVICE_COOKIE_BASE + i as u64
+                ))
+            );
         }
     }
 
@@ -225,6 +286,26 @@ mod tests {
         let rep = p.dispatch(aidl::CP_SET_CALLBACK, &req).unwrap();
         let mut r = ParcelReader::new(rep.data());
         assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
+    }
+
+    #[test]
+    fn raw_ibinder_codes_bypass_token() {
+        // 0213: BpBinder::getInterfaceDescriptor() sends
+        // `_INT` without an interface token and reads a bare
+        // string16; an error reply makes the framework cache
+        // an empty descriptor (0158 step 3, 0 devices).
+        let p = CameraProvider::new();
+        let rep = p.dispatch(aidl::PING_TRANSACTION, &[]).unwrap();
+        assert!(ParcelReader::new(rep.data()).read_exception().is_some());
+
+        let rep = p.dispatch(aidl::INTERFACE_TRANSACTION, &[]).unwrap();
+        assert_eq!(
+            ParcelReader::new(rep.data()).read_string16(),
+            Some(Some(aidl::CAMERA_PROVIDER_DESCRIPTOR.into()))
+        );
+
+        let rep = p.dispatch(aidl::DUMP_TRANSACTION, &[]).unwrap();
+        assert_eq!(ParcelReader::new(rep.data()).read_int32(), Some(-1));
     }
 
     #[test]

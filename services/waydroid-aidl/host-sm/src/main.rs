@@ -38,11 +38,23 @@ fn main() -> Result<(), Error> {
     let mut reg = registry::ServiceRegistry::new();
     println!("{dev}: claiming handle 0 (BINDER_SET_CONTEXT_MGR)");
     serve::serve(&binder, |txn: &IncomingTransaction| {
-        // MVP: dispatch errors answer STATUS_NONE + empty as
-        // the simplest failure the 0015 BpServiceManager
-        // tolerates; fine-grained EX_* mapping is a 0211
-        // on-device refinement.
-        reg.dispatch(txn.code, &txn.data)
-            .unwrap_or_else(|_| binder_core::Parcel::new())
+        // MVP: dispatch errors answer an EX_* exception header
+        // (a bare empty Parcel is NOT a valid AIDL reply -
+        // `readException` would fail the client call, 0213);
+        // fine-grained code mapping is a later refinement.
+        match reg.dispatch(txn.code, &txn.data) {
+            Ok(rep) => {
+                if std::env::var_os("ATLH_BINDER_TRACE").is_some() {
+                    eprintln!("dispatch code={} -> ok", txn.code);
+                }
+                rep
+            }
+            Err(e) => {
+                eprintln!("dispatch code={} -> {e:?}", txn.code);
+                let mut rep = binder_core::Parcel::new();
+                rep.write_exception(binder_core::aidl::EX_TRANSACTION_FAILED);
+                rep
+            }
+        }
     })
 }

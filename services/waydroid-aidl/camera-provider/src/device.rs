@@ -90,7 +90,10 @@ impl CameraDevice {
                 let _callback = r.read_binder().ok_or(Error::BadArg)?;
                 let mut rep = Parcel::new();
                 rep.write_exception(aidl::STATUS_NONE);
-                rep.write_binder(100 + handle);
+                // local session object (0213 cookie re-key):
+                // `write_binder_local`, keyed to this device's
+                // index, not a symbolic handle number.
+                rep.write_binder_local(crate::provider::SESSION_COOKIE_BASE + (handle - 1) as u64);
                 Ok(rep)
             }
             // void setTorchMode(boolean)
@@ -160,7 +163,14 @@ mod tests {
         let rep = dev.dispatch_handle(2, aidl::CD_OPEN, &req).unwrap();
         let mut r = ParcelReader::new(rep.data());
         assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
-        assert_eq!(r.read_binder(), Some(102));
+        // 0213 cookie re-key: local session object for device
+        // idx 1 (handle 2) -> SESSION_COOKIE_BASE + 1.
+        assert_eq!(
+            r.read_binder_object(),
+            Some(binder_core::BinderObject::Binder(
+                crate::provider::SESSION_COOKIE_BASE + 1
+            ))
+        );
     }
 
     #[test]

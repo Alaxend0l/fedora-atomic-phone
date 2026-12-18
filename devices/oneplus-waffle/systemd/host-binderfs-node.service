@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0213: allocate `/dev/host_binderfs/binder` in the host-AIDL
+# domain (handle-0 namespace for `waydroid-host-sm`, 0158
+# step 2). Uses the Rust tool (services/waydroid-aidl/
+# binderfs-ctl-add, deployed to /usr/local/bin) - NOT the 0209
+# fcntl one-liner, whose miscomputed ioctl size yields a false
+# EINVAL (pinned in the tool header +
+# evidence/probes/20261217-0213-...). Idempotent: re-running
+# with an existing name returns EEXIST; the node persists
+# while the mount lives.
+[Unit]
+Description=Create /dev/host_binderfs/binder (0158 host-AIDL domain)
+Requires=dev-host_binderfs.mount
+After=dev-host_binderfs.mount
+Before=waydroid-container.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/binderfs-ctl-add /dev/host_binderfs/binder-control binder
+# 0213: binderfs creates the node 0600; the container bind-mount
+# (lxc.mount.entry ... dev/host_binder) shows the SOURCE inode's
+# mode, and LXC `mode=0666` on a bind entry does not change it.
+# cameraserver then fails access("/dev/host_binder", R_OK) inside
+# ProcessState::init's call_once and disables host-AIDL
+# passthrough for the process lifetime (logcat "host binder driver
+# /dev/host_binder unavailable"). Match the primary /dev/binderfs
+# nodes: world rw.
+ExecStartPost=/usr/bin/chmod 0666 /dev/host_binderfs/binder
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

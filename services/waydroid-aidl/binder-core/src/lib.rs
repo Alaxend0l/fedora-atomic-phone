@@ -39,10 +39,36 @@ pub mod driver {
     //! binder driver ioctls + `binder_write_read` layout.
     //! `sizeof(binder_write_read)` = 6 x u64 = 48 on aarch64.
     pub const BINDER_WRITE_READ: u32 = super::iowr(b'b' as u32, 1, 48);
-    pub const BINDER_SET_CONTEXT_MGR_EXT: u32 = super::iowr(b'b' as u32, 13, 16); // flat_binder_object
-    pub const BINDER_SET_CONTEXT_MGR: u32 = super::io(b'b' as u32, 7);
-    pub const BINDER_THREAD_EXIT: u32 = super::io(b'b' as u32, 8);
-    pub const BINDER_VERSION: u32 = super::ior(b'b' as u32, 9, 4);
+    // uapi 7.4-rc (include/uapi/linux/android/binder.h:265,266,270):
+    // these are _IOW(..., __s32/flat_binder_object), NOT the legacy
+    // pre-2019 _IO words - the Rust driver matches cmd exactly, so a
+    // stale `_IO('b', 7)` = 0x6207 falls through to `Err(EINVAL)`
+    // (0213: `BINDER_SET_CONTEXT_MGR` on the new kernel). Sizes are
+    // 64-bit: __s32 = 4, struct flat_binder_object = 24.
+    pub const BINDER_SET_CONTEXT_MGR: u32 = super::iow(b'b' as u32, 7, 4);
+    pub const BINDER_SET_CONTEXT_MGR_EXT: u32 = super::iow(b'b' as u32, 13, 24);
+    pub const BINDER_THREAD_EXIT: u32 = super::iow(b'b' as u32, 8, 4);
+    pub const BINDER_VERSION: u32 = super::iowr(b'b' as u32, 9, 4);
+    /// binderfs node allocation (`_IOWR('b', 1, struct
+    /// binderfs_device)`; `sizeof` = 256 name + 2 x u32 = 264,
+    /// uapi `linux/android/binderfs.h` = `0xc1086201`). 0213
+    /// pinned the size word matters: CPython `fcntl.ioctl`
+    /// passes `_IOC(..., 0x40)` (size 64 -> `0xc0406201`) and
+    /// the kernel's size-exact match answers a false `EINVAL` -
+    /// call through Rust/libc (or C), never the 0209 fcntl
+    /// one-liner.
+    pub const BINDER_CTL_ADD: u32 = super::iowr(b'b' as u32, 1, 264);
+
+    /// `struct binderfs_device` (uapi): in/out argument of
+    /// `BINDER_CTL_ADD` - the requested name, then the
+    /// allocated major/minor on success.
+    #[repr(C)]
+    #[derive(Debug)]
+    pub struct BinderfsDevice {
+        pub name: [u8; 256], // BINDERFS_MAX_NAME + 1
+        pub major: u32,
+        pub minor: u32,
+    }
 
     /// `struct binder_write_read` (uapi): the `BINDER_WRITE_READ`
     /// ioctl argument. 6 x u64 = 48 B on aarch64/x86_64, which
@@ -60,56 +86,108 @@ pub mod driver {
 }
 
 pub mod bc {
-    //! Outgoing command words (uapi enum, `_IO('c', n)` family;
-    //! `sizeof(binder_transaction_data)` = 64 on aarch64,
-    //! `sizeof(binder_uintptr_t)` = 8).
-    pub const BC_TRANSACTION: u32 = super::iowr(b'c' as u32, 0, 64);
-    pub const BC_REPLY: u32 = super::iowr(b'c' as u32, 1, 64);
-    pub const BC_FREE_BUFFER: u32 = super::io(b'c' as u32, 3);
-    pub const BC_INCREFS: u32 = super::io(b'c' as u32, 4);
-    pub const BC_ACQUIRE: u32 = super::io(b'c' as u32, 5);
-    pub const BC_RELEASE: u32 = super::io(b'c' as u32, 6);
-    pub const BC_DECREFS: u32 = super::io(b'c' as u32, 7);
-    pub const BC_INCREFS_DONE: u32 = super::io(b'c' as u32, 8);
-    pub const BC_ACQUIRE_DONE: u32 = super::io(b'c' as u32, 9);
-    pub const BC_REGISTER: u32 = super::iowr(b'c' as u32, 11, 8);
-    pub const BC_REQUEST_DEATH_NOTIFICATION: u32 = super::iowr(b'c' as u32, 14, 16);
-    pub const BC_CLEAR_DEATH_NOTIFICATION: u32 = super::iowr(b'c' as u32, 15, 16);
-    pub const BC_DEAD_BINDER_DONE: u32 = super::io(b'c' as u32, 16);
+    //! Outgoing command words (uapi 7.4-rc3 enum: every `BC_*`
+    //! is `_IOW(type, nr, struct)` except the three `_IO`
+    //! LOOPER words; `sizeof(binder_transaction_data)` = 64,
+    //! `binder_uintptr_t`/`BC_FREE_BUFFER` = 8,
+    //! `binder_ptr_cookie` = 16, `binder_pri_desc` = 8,
+    //! `binder_transaction_data_sg` = 72). 0213 pinned the
+    //! `_IOWR`/`_IO` lookalikes in the 0210 draft failed the
+    //! driver's dir/size-exact `_IOC_DIR(cmd)` match with
+    //! EINVAL on the first `BC_TRANSACTION`.
+    pub const BC_TRANSACTION: u32 = super::iow(b'c' as u32, 0, 64);
+    pub const BC_REPLY: u32 = super::iow(b'c' as u32, 1, 64);
+    pub const BC_ACQUIRE_RESULT: u32 = super::iow(b'c' as u32, 2, 4); // legacy
+    pub const BC_FREE_BUFFER: u32 = super::iow(b'c' as u32, 3, 8);
+    pub const BC_INCREFS: u32 = super::iow(b'c' as u32, 4, 4);
+    pub const BC_ACQUIRE: u32 = super::iow(b'c' as u32, 5, 4);
+    pub const BC_RELEASE: u32 = super::iow(b'c' as u32, 6, 4);
+    pub const BC_DECREFS: u32 = super::iow(b'c' as u32, 7, 4);
+    pub const BC_INCREFS_DONE: u32 = super::iow(b'c' as u32, 8, 16);
+    pub const BC_ACQUIRE_DONE: u32 = super::iow(b'c' as u32, 9, 16);
+    pub const BC_ATTEMPT_ACQUIRE: u32 = super::iow(b'c' as u32, 10, 8); // legacy
+    pub const BC_REGISTER_LOOPER: u32 = super::io(b'c' as u32, 11);
+    pub const BC_ENTER_LOOPER: u32 = super::io(b'c' as u32, 12);
+    pub const BC_EXIT_LOOPER: u32 = super::io(b'c' as u32, 13);
+    pub const BC_REQUEST_DEATH_NOTIFICATION: u32 = super::iow(b'c' as u32, 14, 16);
+    pub const BC_CLEAR_DEATH_NOTIFICATION: u32 = super::iow(b'c' as u32, 15, 16);
+    pub const BC_DEAD_BINDER_DONE: u32 = super::iow(b'c' as u32, 16, 8);
+    pub const BC_TRANSACTION_SG: u32 = super::iow(b'c' as u32, 17, 72);
+    pub const BC_REPLY_SG: u32 = super::iow(b'c' as u32, 18, 72);
 }
 
 pub mod br {
-    //! Incoming command words (`_IO('r', n)` family, modern
-    //! uapi ordering). PINNED AS ASSUMPTIONS alongside the
-    //! BC_/SM/ICameraProvider codes - re-verify against the
-    //! host kernel's `linux/binder.h` at 0210 (no copy of the
-    //! header is in any offline tree; an earlier draft of
-    //! this table used a stale Android-5-era numbering).
-    pub const BR_UNDEFINED_BR_COMMAND: u32 = super::io(b'r' as u32, 0);
-    pub const BR_NOOP: u32 = super::io(b'r' as u32, 1);
-    pub const BR_TRANSACTION_COMPLETE: u32 = super::io(b'r' as u32, 2);
-    pub const BR_INCREFS: u32 = super::io(b'r' as u32, 3);
-    pub const BR_ACQUIRE: u32 = super::io(b'r' as u32, 4);
-    pub const BR_RELEASE: u32 = super::io(b'r' as u32, 5);
-    pub const BR_DECREFS: u32 = super::io(b'r' as u32, 6);
-    pub const BR_ATTEMPT_ACQUIRE: u32 = super::io(b'r' as u32, 7); // legacy
-    pub const BR_FINISHED: u32 = super::io(b'r' as u32, 8); // legacy
-    pub const BR_DEAD_REPLY: u32 = super::io(b'r' as u32, 9);
-    pub const BR_TRANSACTION: u32 = super::io(b'r' as u32, 10);
-    pub const BR_REPLY: u32 = super::io(b'r' as u32, 11);
-    pub const BR_ACQUIRE_RESULT: u32 = super::io(b'r' as u32, 12); // legacy
-    pub const BR_FAILED_REPLY: u32 = super::io(b'r' as u32, 13);
-    pub const BR_DEAD_BINDER: u32 = super::io(b'r' as u32, 14);
-    pub const BR_CLEAR_DEATH_NOTIFICATION_DONE: u32 = super::io(b'r' as u32, 15);
-    pub const BR_GET_DEBUG_INFO: u32 = super::io(b'r' as u32, 16);
+    //! Incoming reply words (uapi 7.4-rc3: `_IO` for
+    //! BR_OK/BR_DEAD_REPLY/BR_TRANSACTION_COMPLETE/BR_NOOP/
+    //! BR_SPAWN_LOOPER/BR_FINISHED/BR_FAILED_REPLY/
+    //! BR_FROZEN_REPLY/BR_ONEWAY_SPAM_SUSPECT/
+    //! BR_TRANSACTION_PENDING_FROZEN, `_IOR(size)` for the
+    //! rest: `__s32` = 4, `binder_transaction_data` = 64,
+    //! `binder_ptr_cookie` = 16, `binder_uintptr_t` = 8).
+    //! 0213 re-pinned the numbers against the pinned tree's
+    //! header (`include/uapi/linux/android/binder.h:369-484`);
+    //! the 0210 draft used a stale Android-5-era ordering
+    //! (BR_NOOP 1 vs 12, BR_DEAD_REPLY 9 vs 5,
+    //! BR_TRANSACTION 10 vs 2, BR_REPLY 11 vs 3). The driver
+    //! emits BR_NOOP padding, BR_TRANSACTION_COMPLETE and
+    //! BR_REPLY words the decoder must recognize.
+    pub const BR_ERROR: u32 = super::ior(b'r' as u32, 0, 4);
+    pub const BR_OK: u32 = super::io(b'r' as u32, 1);
+    // uapi `_IOR('r', 2, binder_transaction_data_secctx)`:
+    // 64 B binder_transaction_data + binder_uintptr_t secctx
+    // = 72 B -> 0x80487202. The 7.4-rc3 Rust driver's
+    // `do_work` (transaction.rs:701) only emits this word
+    // when `txn_security_ctx_off.is_some()`; for our domains
+    // it emits the plain BR_TRANSACTION (`_IOR('r',2,64)` =
+    // 0x80407202 = 2151707138, confirmed on-device 0213).
+    pub const BR_TRANSACTION_SEC_CTX: u32 = super::ior(b'r' as u32, 2, 72);
+    pub const BR_TRANSACTION: u32 = super::ior(b'r' as u32, 2, 64);
+    pub const BR_REPLY: u32 = super::ior(b'r' as u32, 3, 64);
+    pub const BR_ACQUIRE_RESULT: u32 = super::ior(b'r' as u32, 4, 4); // legacy
+    pub const BR_DEAD_REPLY: u32 = super::io(b'r' as u32, 5);
+    pub const BR_TRANSACTION_COMPLETE: u32 = super::io(b'r' as u32, 6);
+    pub const BR_INCREFS: u32 = super::ior(b'r' as u32, 7, 16);
+    pub const BR_ACQUIRE: u32 = super::ior(b'r' as u32, 8, 16);
+    pub const BR_RELEASE: u32 = super::ior(b'r' as u32, 9, 16);
+    pub const BR_DECREFS: u32 = super::ior(b'r' as u32, 10, 16);
+    pub const BR_ATTEMPT_ACQUIRE: u32 = super::ior(b'r' as u32, 11, 24); // legacy
+    pub const BR_NOOP: u32 = super::io(b'r' as u32, 12);
+    pub const BR_SPAWN_LOOPER: u32 = super::io(b'r' as u32, 13);
+    pub const BR_FINISHED: u32 = super::io(b'r' as u32, 14); // legacy
+    pub const BR_DEAD_BINDER: u32 = super::ior(b'r' as u32, 15, 8);
+    pub const BR_CLEAR_DEATH_NOTIFICATION_DONE: u32 = super::ior(b'r' as u32, 16, 8);
+    pub const BR_FAILED_REPLY: u32 = super::io(b'r' as u32, 17);
+    pub const BR_FROZEN_REPLY: u32 = super::io(b'r' as u32, 18);
+    pub const BR_ONEWAY_SPAM_SUSPECT: u32 = super::io(b'r' as u32, 19);
+    pub const BR_TRANSACTION_PENDING_FROZEN: u32 = super::io(b'r' as u32, 20);
+    pub const BR_FROZEN_BINDER: u32 = super::ior(b'r' as u32, 21, 8);
+    pub const BR_CLEAR_FREEZE_NOTIFICATION_DONE: u32 = super::ior(b'r' as u32, 22, 8);
 }
 
 pub mod flat {
-    //! `flat_binder_object` header types/flags (uapi).
-    pub const TYPE_BINDER: u32 = 0x01; // local: cookie = ptr
-    pub const TYPE_HANDLE: u32 = 0x02; // remote: handle = index
-    pub const TYPE_FD: u32 = 0x05; // fd: handle field = fd index
+    //! `flat_binder_object` header types/flags (uapi
+    //! `BINDER_TYPE_* = B_PACK_CHARS(c1,c2,c3,0x85)`, e.g.
+    //! `0x73622a85` for 's','b','*'). The 0214 "24 B" read was
+    //! a mis-correction. The 7.4-rc3 uapi `flat_binder_object`
+    //! is hdr (type u32 + implicit pad), flags u32 + pad,
+    //! union `binder` u64, `cookie` u64, ref_count u32 +
+    //! pad u32 = 32 B, matching the Rust driver's
+    //! `size_of::<flat_binder_object>()` offset table in
+    //! `drivers/android/binder/allocation.rs:563`.
+    pub const TYPE_BINDER: u32 = 0x7362_2a85; // 's','b','*'
+    pub const TYPE_WEAK_BINDER: u32 = 0x7762_2a85; // 'w','b','*'
+    pub const TYPE_HANDLE: u32 = 0x7368_2a85; // 's','h','*'
+    pub const TYPE_WEAK_HANDLE: u32 = 0x7768_2a85; // 'w','h','*'
+    pub const TYPE_FD: u32 = 0x6664_2a85; // 'f','d','*'
     pub const FLAG_PRIV: u32 = 0;
+
+    /// A14 `Stability::Level::VINTF` (`0b111111`): the
+    /// stability repr `finishFlattenBinder` appends after a
+    /// binder object; `setRepr` rejects 0/UNDECLARED on the
+    /// receive side ("Can only set known stability, not 0",
+    /// 0213). `tryMarkCompilationUnit` maps
+    /// `android.hardware.*` descriptors to VINTF.
+    pub const STABILITY_VINTF: i32 = 0b111111;
     pub const FLAG_WEAK: u32 = 1 << 1;
 }
 
@@ -120,6 +198,39 @@ pub mod aidl {
     //! starts with an int32 exception code.
     pub const FIRST_CALL_TRANSACTION: u32 = 1;
     pub const STATUS_NONE: u32 = 0; // reply: no exception
+
+    /// Raw (non-AIDL) `IBinder` transaction codes, A14
+    /// `libs/binder/include/binder/IBinder.h` - four-char
+    /// mnemonics that carry NO interface token. 0213 gate:
+    /// `BpBinder::getInterfaceDescriptor()` sends
+    /// `INTERFACE_TRANSACTION` and reads a BARE string16
+    /// reply (no `EX_NONE` header, `BpBinder.cpp:267-289`);
+    /// `pingBinder()` sends `PING_TRANSACTION` (`'_PNG'` =
+    /// `1599098439`, observed on the wire answering our sm
+    /// node). A `BR_FAILED_REPLY` (what our token check
+    /// returned for these codes) makes libbinder treat the
+    /// node as dead and `CameraProviderManager` keeps
+    /// `Number of camera devices: 0`.
+    pub const PING_TRANSACTION: u32 = 0x5F50_4E47; // B_PACK_CHARS('_','P','N','G')
+    /// A13 `IBinder.h:61` - `B_PACK_CHARS('_','N','T','F')`
+    /// = `0x5F4E_5446`, NOT the ASCII string "_INT" (0213
+    /// on-device: cameraserver sent `code=1598968902` and the
+    /// mnemonic-derived constant missed the match, leaving
+    /// associateClass with descriptor '' - 0158 step 3).
+    pub const INTERFACE_TRANSACTION: u32 = 0x5F4E_5446; // ('_','N','T','F')
+    pub const DUMP_TRANSACTION: u32 = 0x5F44_4D50; // ('_','D','M','P')
+    pub const SHELL_COMMAND_TRANSACTION: u32 = 0x5F43_4D44; // ('_','C','M','D')
+    /// A13 `IBinder.h:62` - `B_PACK_CHARS('_','S','P','R')`
+    /// = `0x5F53_5052` (same `B_PACK_CHARS` trap as
+    /// `INTERFACE_TRANSACTION` above, 0213).
+    pub const SYSPROPS_TRANSACTION: u32 = 0x5F53_5052; // ('_','S','P','R')
+    /// `'SYST'` int32 in the strict-mode token prefix -
+    /// pinned from the wire: A14 `Parcel::writeInterfaceToken`
+    /// stamps `0x5359_5354` (`0213-a13-IBinder.h` shows
+    /// `String16 kSystransaction = String16("'SYST',")`; the
+    /// prefix value was decoded from the container's
+    /// `checkService` frame, 0213).
+    pub const STRICT_MODE_SYSPROPS_PREFIX: u32 = 0x5359_5354; // 'SYST'
     pub const EX_TRANSACTION_FAILED: u32 = 1;
     pub const EX_SECURITY: u32 = 2;
     pub const EX_BAD_PARCELABLE: u32 = 3;
@@ -132,42 +243,62 @@ pub mod aidl {
     pub const EX_PARCELABLE: u32 = 10;
 
     /// `android.os.IServiceManager` (framework AIDL) method
-    /// codes in declaration order (0158 grounding names
-    /// addService/getService/checkService/
-    /// registerForNotifications/isDeclared; the numeric
-    /// order MUST be re-verified against the image's
-    /// `IServiceManager.aidl` at 0210 integration - pinned
-    /// as an assumption here).
+    /// codes in declaration order, VERIFIED 0213 against the
+    /// A14 `libs/binder/aidl/android/os/IServiceManager.aidl`
+    /// (getService, checkService, addService, listServices,
+    /// registerForNotifications, unregisterForNotifications,
+    /// isDeclared, getDeclaredInstances, registerClientCallback,
+    /// tryUnregisterService). The earlier assumed order
+    /// (addService=2, checkService=9) was WRONG and is exactly
+    /// why the container's `checkService`(2) hit our
+    /// `addService` handler -> "not found" (0213 gate).
     pub const SM_GET_SERVICE: u32 = FIRST_CALL_TRANSACTION; // 1
-    pub const SM_ADD_SERVICE: u32 = FIRST_CALL_TRANSACTION + 1; // 2
-    pub const SM_GET_DECLARED_INSTANCES: u32 = FIRST_CALL_TRANSACTION + 2; // 3
-    pub const SM_CAN_SKIP_INTERNAL_SERVICE_CHECK: u32 = FIRST_CALL_TRANSACTION + 3; // 4
+    pub const SM_CHECK_SERVICE: u32 = FIRST_CALL_TRANSACTION + 1; // 2
+    pub const SM_ADD_SERVICE: u32 = FIRST_CALL_TRANSACTION + 2; // 3
+    pub const SM_LIST_SERVICES: u32 = FIRST_CALL_TRANSACTION + 3; // 4
     pub const SM_REGISTER_FOR_NOTIFICATIONS: u32 = FIRST_CALL_TRANSACTION + 4; // 5
     pub const SM_UNREGISTER_FOR_NOTIFICATIONS: u32 = FIRST_CALL_TRANSACTION + 5; // 6
     pub const SM_IS_DECLARED: u32 = FIRST_CALL_TRANSACTION + 6; // 7
-    pub const SM_GET_INTERFACE_DEBUG: u32 = FIRST_CALL_TRANSACTION + 7; // 8
-    pub const SM_CHECK_SERVICE: u32 = FIRST_CALL_TRANSACTION + 8; // 9 -
-                                                                  // NOT in the 0158 decoded list; the 0015 `queryHostService`
-                                                                  // path calls checkService, so its real code MUST be
-                                                                  // re-verified against the image's .aidl at 0210.
+    pub const SM_GET_DECLARED_INSTANCES: u32 = FIRST_CALL_TRANSACTION + 7; // 8
+    pub const SM_REGISTER_CLIENT_CALLBACK: u32 = FIRST_CALL_TRANSACTION + 8; // 9
+    pub const SM_TRY_UNREGISTER_SERVICE: u32 = FIRST_CALL_TRANSACTION + 9; // 10
+
+    /// Cookie the `waydroid-camera-provider` daemon stamps on
+    /// its `ICameraProvider` node (`write_binder_local`, which
+    /// also uses it as the object `ptr`).
+    ///
+    /// 0213 side-channel: the 7.4-rc3 Rust fap driver's
+    /// `transfer_binder_object` handle arm (allocation.rs:413)
+    /// leaves `newobj.cookie = 0` where the A14 C driver sets
+    /// `fp->cookie = node->cookie` (binder.c
+    /// `binder_translate_handle`), so `addService`'s wire
+    /// `TYPE_HANDLE` carries no cookie and `checkService`
+    /// cannot re-key the node (`get_existing_node` -> cookie
+    /// mismatch -> `EINVAL`, rendered by libbinder as
+    /// `EX_TRANSACTION_FAILED: 'BAD_TYPE'`). Binder is `=y` in
+    /// the waffle config, so the kernel fix waits for the next
+    /// image flash; until then the registry knows its own
+    /// daemons' cookie table out-of-band.
+    pub const HOST_PROVIDER_COOKIE: u64 = 1;
 
     pub const SERVICE_MANAGER_DESCRIPTOR: &str = "android.os.IServiceManager";
     pub const CAMERA_PROVIDER_DESCRIPTOR: &str = "android.hardware.camera.provider.ICameraProvider";
 
-    /// `ICameraProvider` method codes in declaration order
-    /// (0158 decoded surface: setCallback, getCameraIdList,
-    /// getCameraDeviceInterface, getVendorTags,
+    /// `ICameraProvider` method codes in declaration order,
+    /// VERIFIED 0213 against the archived 0158 surface
+    /// (`20261214-0158-host-aidl-surface/ICameraProvider.aidl`
+    /// = upstream A14: setCallback, getVendorTags,
+    /// getCameraIdList, getCameraDeviceInterface,
     /// notifyDeviceStateChange, getConcurrentCameraIds,
-    /// dumpState, close; verification-pinned at 0210 like
-    /// the SM codes).
+    /// isConcurrentStreamCombinationSupported - no
+    /// dumpState/close transactions on the AIDL interface).
     pub const CP_SET_CALLBACK: u32 = FIRST_CALL_TRANSACTION; // 1
-    pub const CP_GET_CAMERA_ID_LIST: u32 = FIRST_CALL_TRANSACTION + 1; // 2
-    pub const CP_GET_CAMERA_DEVICE_INTERFACE: u32 = FIRST_CALL_TRANSACTION + 2; // 3
-    pub const CP_GET_VENDOR_TAGS: u32 = FIRST_CALL_TRANSACTION + 3; // 4
+    pub const CP_GET_VENDOR_TAGS: u32 = FIRST_CALL_TRANSACTION + 1; // 2
+    pub const CP_GET_CAMERA_ID_LIST: u32 = FIRST_CALL_TRANSACTION + 2; // 3
+    pub const CP_GET_CAMERA_DEVICE_INTERFACE: u32 = FIRST_CALL_TRANSACTION + 3; // 4
     pub const CP_NOTIFY_DEVICE_STATE_CHANGE: u32 = FIRST_CALL_TRANSACTION + 4; // 5
     pub const CP_GET_CONCURRENT_CAMERA_IDS: u32 = FIRST_CALL_TRANSACTION + 5; // 6
-    pub const CP_DUMP_STATE: u32 = FIRST_CALL_TRANSACTION + 6; // 7
-    pub const CP_CLOSE: u32 = FIRST_CALL_TRANSACTION + 7; // 8
+    pub const CP_IS_CONCURRENT_STREAM_COMBINATION_SUPPORTED: u32 = FIRST_CALL_TRANSACTION + 6; // 7
 
     /// `ICameraDevice` method codes in declaration order,
     /// read off the archived 0158 surface
@@ -267,7 +398,12 @@ impl Parcel {
     }
 
     /// AIDL Java/Kotlin String: int32 length (in UTF-16 code
-    /// units, -1 for null) then UTF-16LE units + NUL.
+    /// units, -1 for null) then UTF-16LE units + NUL. A13
+    /// `Parcel::writeString16` = `writeInt32(len)` (4-align)
+    /// then `writeInplace(2*(len+1))`, which pads only at the
+    /// END (`pad_size` rounds the size to 8, never the
+    /// position - 0213: an `align(8)` before the chars put
+    /// them at @16 while the container reads at @len+4).
     pub fn write_string16(&mut self, s: Option<&str>) {
         match s {
             None => self.write_int32(-1),
@@ -282,11 +418,17 @@ impl Parcel {
         }
     }
 
-    /// `IInterface::writeInterfaceToken`: the interface
-    /// descriptor string at the head of every AIDL
-    /// transaction body (the 0015 `BpBinder` path writes
-    /// this before any arguments).
+    /// `IInterface::writeInterfaceToken`: A14 libbinder
+    /// (0213, decoded from the container's `checkService`
+    /// frame) writes a strict-mode RPC prefix before the
+    /// descriptor string16: int32 RQ_STRICT_MODE
+    /// (`0x8000_0000`), int32 RQ_VERSION (`-1`), int32
+    /// SYSPROPS prefix `'SYST'`
+    /// (`aidl::STRICT_MODE_SYSPROPS_PREFIX`).
     pub fn write_interface_token(&mut self, descriptor: &str) {
+        self.write_int32(0x8000_0000_u32 as i32); // RQ_STRICT_MODE
+        self.write_int32(-1); // RQ_VERSION
+        self.write_int32(aidl::STRICT_MODE_SYSPROPS_PREFIX as i32); // 'SYST'
         self.write_string16(Some(descriptor));
     }
 
@@ -330,14 +472,46 @@ impl Parcel {
     /// is 24 B; the 0213 on-device cross-check pins this like
     /// every other wire constant here.)
     pub fn write_binder(&mut self, handle: u32) {
-        self.align(8);
+        // A14 `Parcel::writeObject` does NOT align to 8: it
+        // writes at the current cursor, and
+        // `readExceptionCode()` = `Status::readFromParcel`
+        // consumes ONLY `[EX_NONE int32]` = 4 bytes for a
+        // success reply (`Status::writeToParcel` writes no
+        // message/stack-trace fields when EX_NONE -
+        // Status.cpp). So the canonical AIDL binder reply is
+        // `[EX_NONE@0][obj@4]`, `offsets=[4]`,
+        // `data_size=36`; an `align(8)` puts the object at 8
+        // while the client's `readObject` looks for DPOS=4 in
+        // the offsets table -> miss ->
+        // `ALOGW("Attempt to read object ... at offset 4
+        // that is not in the object list")` ->
+        // `Status(-129 'BAD_TYPE')` (0213: that ALOGW is
+        // present exactly for the `offsets=[8]` builds and
+        // gone for the `offsets=[4]` build).
         self.offsets.push(self.data.len() as u64);
         self.data
             .extend_from_slice(&flat::TYPE_HANDLE.to_le_bytes());
         self.data.extend_from_slice(&flat::FLAG_PRIV.to_le_bytes());
-        self.data.extend_from_slice(&(handle as u64).to_le_bytes()); // cookie low half
-        self.data.extend_from_slice(&0u32.to_le_bytes()); // ref_count
-        self.data.extend_from_slice(&0u32.to_le_bytes()); // tail pad
+        // uapi `flat_binder_object` on 64-bit = type u32 +
+        // flags u32 + union `binder`/`handle` u64 (@8) +
+        // `cookie` u64 (@16) = 24 B (binder.h:77; the Rust
+        // driver's `newobj = FlatBinderObject::default()`
+        // write-back, allocation.rs:382, zeroes only those
+        // 24 bytes). TYPE_HANDLE puts the index in the
+        // union half. The container's `Parcel::readObject`
+        // (stripped `libbinder.so` BuildID a6cea683,
+        // `+0x10: adds x8, x4, #0x18`) advances **24** bytes
+        // and `finishUnflattenBinder` `readInt32`s the
+        // stability repr at `obj+24`. Writing 0 there
+        // produced `Stability: Can only set known stability,
+        // not 0` -> `Status(-129, EX_TRANSACTION_FAILED):
+        // 'BAD_TYPE'` (0213); VINTF (0b111111) is what
+        // `tryMarkCompilationUnit` assigns to
+        // `android.hardware.*` descriptors.
+        self.data.extend_from_slice(&(handle as u64).to_le_bytes()); // union handle @8
+        self.data.extend_from_slice(&0u64.to_le_bytes()); // cookie @16 (unused for handles)
+        self.data
+            .extend_from_slice(&flat::STABILITY_VINTF.to_le_bytes()); // stability @24
     }
 
     /// Local `flat_binder_object` (`TYPE_BINDER`, `cookie` =
@@ -350,36 +524,52 @@ impl Parcel {
     /// ref-count bookkeeping (BR_*_DONE replies) is 0158 step-4
     /// scope.
     pub fn write_binder_local(&mut self, cookie: u64) {
-        self.align(8);
+        // No 8-byte align: see `write_binder` (the
+        // container's `Parcel::writeObject` writes at the
+        // raw cursor).
         self.offsets.push(self.data.len() as u64);
         self.data
             .extend_from_slice(&flat::TYPE_BINDER.to_le_bytes());
         self.data.extend_from_slice(&flat::FLAG_PRIV.to_le_bytes());
-        // `struct binder_object_header` (type+flags) is followed
-        // by ONE 8-byte `cookie` member for every type: for
-        // TYPE_BINDER it is the local pointer, for TYPE_HANDLE
-        // the 32-bit index sits in its low half (`write_binder`)
-        // and for TYPE_FD the fd number does (`write_fd`).
-        self.data.extend_from_slice(&cookie.to_le_bytes());
-        self.data.extend_from_slice(&0u32.to_le_bytes()); // ref_count
-        self.data.extend_from_slice(&0u32.to_le_bytes()); // tail pad
+        // uapi offsets: union `binder` @8, `cookie` @16. The
+        // container's `Parcel::readObject` (stripped
+        // `libbinder.so` BuildID a6cea683, `+0x10: adds x8,
+        // x4, #0x18`) advances the cursor **24** bytes and
+        // `finishUnflattenBinder` then `readInt32`s the
+        // stability repr at `obj+24`. 0 there ->
+        // `Stability: Can only set known stability, not 0`
+        // -> `Status(-129, EX_TRANSACTION_FAILED):
+        // 'BAD_TYPE'` (0213). Write VINTF at obj+24:
+        // `transfer_binder_object`'s `newobj`
+        // (allocation.rs:382) is the 24-byte uapi
+        // `flat_binder_object` (binder.h:77), so the re-key
+        // write-back zeroes only bytes 0..24 and leaves the
+        // stability word intact.
+        self.data.extend_from_slice(&cookie.to_le_bytes()); // union binder @8
+        self.data.extend_from_slice(&cookie.to_le_bytes()); // cookie @16
+        self.data
+            .extend_from_slice(&flat::STABILITY_VINTF.to_le_bytes()); // stability @24
     }
 
-    /// `BINDER_TYPE_FD` object: the `cookie` low half carries
-    /// THIS process's fd number; the driver installs a dup'd fd
+    /// `BINDER_TYPE_FD` object: the union `handle` half (@8)
+    /// carries THIS process's fd number; the driver installs a dup'd fd
     /// in the receiver and rewrites the word (`ParcelFileDescriptor`
     /// parcelable = one int32 fd index, which is this same value
     /// post-translation). Needed for `MQDescriptor` (step 4's
     /// capture request/result metadata queues) and
     /// `StreamBuffer`.
     pub fn write_fd(&mut self, fd: i32) {
-        self.align(8);
+        // No 8-byte align: `Parcel::writeObject` (same path
+        // for `BINDER_TYPE_FD`) writes at the raw cursor
+        // (0213: `offsets=[4]` matches the container's
+        // `readObject` offsets-table check).
         self.offsets.push(self.data.len() as u64);
         self.data.extend_from_slice(&flat::TYPE_FD.to_le_bytes());
         self.data.extend_from_slice(&flat::FLAG_PRIV.to_le_bytes());
-        self.data.extend_from_slice(&(fd as u64).to_le_bytes()); // cookie low half
-        self.data.extend_from_slice(&0u32.to_le_bytes()); // ref_count
-        self.data.extend_from_slice(&0u32.to_le_bytes()); // tail pad
+        self.data.extend_from_slice(&(fd as u64).to_le_bytes()); // union handle @8
+        self.data.extend_from_slice(&0u64.to_le_bytes()); // cookie @16 (takeOwnership 0: borrowed)
+                                                          // `writeFileDescriptor` ends at `writeObject`: 24-byte
+                                                          // A13 object, no stability word (0213).
     }
 
     /// Raw pre-encoded AIDL body bytes appended as-is (used to
@@ -446,6 +636,9 @@ impl<'a> ParcelReader<'a> {
         if len < 0 {
             return Some(None);
         }
+        // A13 `readString16Inplace`: chars follow the int32
+        // length immediately (`readInplace` pads only at the
+        // end, never aligns the start - 0213).
         self.align(2);
         let end = self.pos + (len as usize) * 2;
         // the write side stores len+1 units (NUL-terminated);
@@ -464,7 +657,16 @@ impl<'a> ParcelReader<'a> {
     }
     /// AIDL transaction body head: the interface descriptor
     /// token (verify it matches the expected service).
+    /// Skips the strict-mode RPC prefix when present (see
+    /// `write_interface_token`, 0213): the high bit is never
+    /// a valid string16 length, so peeking disambiguates.
     pub fn read_interface_token(&mut self) -> Option<String> {
+        let w = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
+        if w & 0x8000_0000 != 0 {
+            self.pos += 4; // RQ_STRICT_MODE
+            self.read_int32()?; // RQ_VERSION (-1)
+            self.read_int32()?; // SYSPROPS_TRANSACTION
+        }
         self.read_string16().flatten()
     }
     /// AIDL reply head: int32 exception code.
@@ -502,40 +704,54 @@ impl<'a> ParcelReader<'a> {
     /// object bouncing back (e.g. in `switchToOffline` replies)
     /// as `Binder(cookie)`.
     pub fn read_binder_object(&mut self) -> Option<BinderObject> {
-        self.align(8);
+        // No 8-byte align: the container's `Parcel::readObject`
+        // reads at the raw cursor (matches `writeObject`).
         let type_ = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
-        self.pos += 4; // type
-        self.pos += 4; // flags
-        let union = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
+        self.pos += 4; // type @0
+        self.pos += 4; // flags @4
+        let union = u64::from_le_bytes(self.buf.get(self.pos..self.pos + 8)?.try_into().ok()?);
+        self.pos += 8; // union binder/handle @8
         let cookie = u64::from_le_bytes(self.buf.get(self.pos..self.pos + 8)?.try_into().ok()?);
-        self.pos += 8; // cookie (handle/fd/binder low half + high half)
-        self.pos += 4; // ref_count
-        self.pos += 4; // tail pad
-        match type_ {
+        self.pos += 8; // cookie @16 (object total 24:
+                       // binder.h:77; the container's
+                       // `Parcel::readObject` advances
+                       // `#0x18`, 0213 disassembly)
+        let out = match type_ {
             flat::TYPE_BINDER => Some(BinderObject::Binder(cookie)),
-            flat::TYPE_HANDLE => Some(BinderObject::Handle(union)),
+            flat::TYPE_WEAK_BINDER => Some(BinderObject::Binder(cookie)),
+            flat::TYPE_HANDLE => Some(BinderObject::Handle(union as u32)),
+            flat::TYPE_WEAK_HANDLE => Some(BinderObject::Handle(union as u32)),
             flat::TYPE_FD => Some(BinderObject::Fd(union as i32)),
             _ => None,
+        };
+        // `finishFlattenBinder` appends the stability int32
+        // right after the 24-byte object (`writeFileDescriptor`
+        // for TYPE_FD does not).
+        if type_ != flat::TYPE_FD {
+            self.pos += 4; // stability @24
         }
+        out
     }
 
-    /// `flat_binder_object` (uapi 24 B) as a remote handle:
-    /// type, flags, cookie low half, ref_count+pad. Rejects
+    /// `flat_binder_object` (uapi 32 B) as a remote handle:
+    /// type, flags, union handle @8, cookie @16, ref_count,
+    /// pad. Rejects
     /// `TYPE_BINDER` (a local object the driver would have
     /// translated) - the caller would need to issue
     /// BC_ACQUIRE, out of scope for the MVP.
     pub fn read_binder(&mut self) -> Option<u32> {
-        self.align(8);
+        // No 8-byte align: see `read_binder_object` (container
+        // `readObject` reads at the raw cursor, 0213).
         let type_ = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
         if type_ != flat::TYPE_HANDLE {
             return None;
         }
-        self.pos += 4; // type
-        self.pos += 4; // flags
+        self.pos += 4; // type @0
+        self.pos += 4; // flags @4
         let handle = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
-        self.pos += 8; // cookie low half (handle) + high half
-        self.pos += 4; // ref_count
-        self.pos += 4; // tail pad
+        self.pos += 8; // union handle @8 (low half read) + high half
+        self.pos += 8; // cookie @16 (object total 24)
+        self.pos += 4; // stability repr @24 (see read_binder_object)
         Some(handle)
     }
 }
@@ -618,12 +834,22 @@ impl IncomingTransaction {
 
     /// Serialize one `binder_transaction_data` (for
     /// BC_TRANSACTION/BC_REPLY) referencing a written Parcel.
-    pub fn new(target_handle: u32, cookie: u64, code: u32, flags: u32, p: &Parcel) -> Self {
+    /// uapi offsets: `target` union @0 (u32 handle + 4 pad),
+    /// `cookie` @8, `code` @16, `flags` @20 (must be 0 on
+    /// outgoing - the Rust driver validates it, 0213 EINVAL),
+    /// `sender_pid` @24 and `sender_euid` @28 (driver-cleared
+    /// on BC_*, 0 on outgoing), `data_size` @32,
+    /// `offsets_size` @40, `data.ptr.buffer` @48,
+    /// `data.ptr.offsets` @56 = 64 B.
+    pub fn new(target_handle: u32, cookie: u64, code: u32, _flags: u32, p: &Parcel) -> Self {
         Self {
             target_handle,
             cookie,
             code,
-            flags,
+            // BC_TRANSACTION/BC_REPLY must carry flags 0 (the
+            // 7.4-rc3 Rust driver rejects nonzero with
+            // EINVAL; TF_* bits arrive only on BR_*).
+            flags: 0,
             sender_pid: 0, // driver fills on incoming
             sender_euid: 0,
             data_size: p.data().len(),
@@ -635,30 +861,112 @@ impl IncomingTransaction {
         }
     }
 
-    /// Encode the header for a `BC_REPLY`: echoes the
-    /// incoming frame's `cookie`/`target_handle` (the driver
-    /// routes the reply back to the caller) with pointers
-    /// into the caller's live write buffer.
-    pub fn encode_for_reply(&self, data_ptr: u64, offsets_ptr: u64) -> Vec<u8> {
-        self.encode(data_ptr, offsets_ptr)
+    /// Write the 64-byte struct with this transaction's own
+    /// `data_size`/`offsets_size` (used by round-trip tests).
+    pub fn encode(&self, data_ptr: u64, offsets_ptr: u64) -> Vec<u8> {
+        self.encode_with_sizes(self.data_size, self.offsets_size, data_ptr, offsets_ptr)
     }
 
-    /// Write the 64-byte struct (data/offsets pointers are
-    /// `binder_uintptr_t` = the buffer's address; for our
-    /// ioctl payload the driver reads it back, so the
-    /// round-trip test uses a self-consistent dummy).
-    pub fn encode(&self, data_ptr: u64, offsets_ptr: u64) -> Vec<u8> {
+    /// Like `encode`, but with explicit `data_size`/
+    /// `offsets_size` (0213: a `BC_REPLY` must declare the
+    /// REPLY's sizes - echoing the request's 224-8 made the
+    /// driver parse 4 valid reply bytes + garbage as an
+    /// offsets table, `EINVAL line thread.rs:1124`).
+    pub fn encode_with_sizes(
+        &self,
+        data_size: usize,
+        offsets_size: usize,
+        data_ptr: u64,
+        offsets_ptr: u64,
+    ) -> Vec<u8> {
+        self.encode_frame(
+            self.target_handle,
+            self.code,
+            self.flags,
+            self.cookie,
+            data_size,
+            offsets_size,
+            data_ptr,
+            offsets_ptr,
+        )
+    }
+
+    /// `encode_with_sizes` with the REPLY frame's own
+    /// `code = 0`/`flags = 0` declaration: the 0213 C probe
+    /// (`sm13`) passed the 7.4-rc3 driver with `code=0
+    /// flags=0` while echoing `code=2`+`TF_ACCEPT_FDS`
+    /// correlated with the container's silent `Status(-129,
+    /// EX_TRANSACTION_FAILED): 'BAD_TYPE'` (EINVAL; the
+    /// kernel's `binder_debug!` lines carry a `PID:TID`
+    /// prefix without a `binder:` string, so an earlier
+    /// `dmesg | grep binder` filtered them out).
+    pub fn encode_reply_with_sizes(
+        &self,
+        data_size: usize,
+        offsets_size: usize,
+        data_ptr: u64,
+        offsets_ptr: u64,
+    ) -> Vec<u8> {
+        // 0213 on-device: the 7.4-rc3 Rust driver's pending
+        // transaction record carries cookie = the incoming
+        // BR_TRANSACTION's `tr.cookie` - which it stamps with
+        // the target NODE's LOCAL handle (host-sm's accepted
+        // checkService reply shows offsets[0]=4 used as the
+        // record key; the provider's BR_TRANSACTION shows
+        // cookie=1). Echoing 0 yields BR_FAILED_REPLY
+        // (0x7211) on the node side; A13 C servers echo the
+        // incoming tr->cookie (sm19: BR_REPLY size=102).
+        // target/code/flags/sender stay zeroed (accepted
+        // host-sm frames).
+        self.encode_frame(
+            0,
+            0,
+            0,
+            self.cookie,
+            data_size,
+            offsets_size,
+            data_ptr,
+            offsets_ptr,
+        )
+    }
+
+    // Private field-by-field frame encoder; every uapi
+    // `binder_transaction_data` member is an argument.
+    #[allow(clippy::too_many_arguments)]
+    fn encode_frame(
+        &self,
+        target_handle: u32,
+        code: u32,
+        flags: u32,
+        cookie: u64,
+        data_size: usize,
+        offsets_size: usize,
+        data_ptr: u64,
+        offsets_ptr: u64,
+    ) -> Vec<u8> {
         let mut out = Vec::with_capacity(64);
         let mut w = Parcel::new();
-        w.write_int32(self.target_handle as i32);
+        // 0213: i64 (not i32 sign-extension) for the 64-bit
+        // fields - on 48-bit VA the high words are
+        // 0x0000ff31/0x0000ff66, and i32 casts truncate them.
+        w.write_int32(target_handle as i32);
         w.write_int32(0); // descendant pad
-        w.write_int64(self.cookie as i64);
-        w.write_int32(self.code as i32);
-        w.write_int32(self.flags as i32);
-        w.write_int32(self.sender_pid);
-        w.write_int32(self.sender_euid);
-        w.write_int64(self.data_size as i64);
-        w.write_int64(self.offsets_size as i64);
+        w.write_int64(cookie as i64);
+        w.write_int32(code as i32);
+        // Outgoing flags on a BC_REPLY/BC_TRANSACTION are our
+        // own declaration, never the peer's: BC_REPLY must not
+        // echo the request's TF_ACCEPT_FDS (0x10) (0213).
+        w.write_int32((flags & !0x10) as i32);
+        // 0213: A13 `IPCThreadState::writeTransactionData`
+        // zeroes `sender_pid`/`sender_euid` on outgoing
+        // BC_TRANSACTION/BC_REPLY (the kernel fills its own
+        // from the fd); echoing the INCOMING sender in a
+        // BC_REPLY correlated with the container reading an
+        // empty string16 (descriptor '', 0158 step 3).
+        w.write_int32(0);
+        w.write_int32(0);
+        w.write_int64(data_size as i64);
+        w.write_int64(offsets_size as i64);
         w.write_int64(data_ptr as i64);
         w.write_int64(offsets_ptr as i64);
         out.extend_from_slice(w.data());
@@ -672,14 +980,37 @@ mod tests {
 
     #[test]
     fn ioctl_words_match_uapi_formula() {
-        // _IO('c', 3) = 'c'<<8 | 3
-        assert_eq!(bc::BC_FREE_BUFFER, 0x0000_6303);
-        // _IOWR('c', 0, 64) = 3<<30 | 64<<16 | 'c'<<8
-        assert_eq!(bc::BC_TRANSACTION, 0xc040_6300);
+        // _IOW('c', 3, 8) = 1<<30 | 8<<16 | 'c'<<8 | 3
+        assert_eq!(bc::BC_FREE_BUFFER, 0x4008_6303);
+        // _IOW('c', 0, 64) = 1<<30 | 64<<16 | 'c'<<8
+        // (uapi 7.4-rc3: BC_* are _IOW, NOT _IOWR - the
+        // 0210 lookalike 0xc0406300 EINVAL'd at the
+        // driver's dir-exact match, 0213)
+        assert_eq!(bc::BC_TRANSACTION, 0x4040_6300);
         // _IOWR('b', 1, 48) = 3<<30 | 48<<16 | 'b'<<8 | 1
         assert_eq!(driver::BINDER_WRITE_READ, 0xc030_6201);
-        // _IO('r', 9)
-        assert_eq!(br::BR_DEAD_REPLY, 0x0000_7209);
+        // _IOWR('b', 1, 264) = 3<<30 | 264<<16 | 'b'<<8 | 1
+        // (uapi binderfs.h; the 0213 C probe confirmed this
+        // exact word succeeds - strace caught fcntl's
+        // size-64 `0xc0406201` lookalike failing)
+        assert_eq!(driver::BINDER_CTL_ADD, 0xc108_6201);
+        // uapi binder.h (7.4-rc): _IOW('b', 7, __s32) =
+        // 1<<29 | 4<<16 | 'b'<<8 | 7. The pre-2019 _IO('b', 7)
+        // = 0x6207 lookalike is what kept 0213's host-sm at
+        // EINVAL on the new Rust driver (size-exact match).
+        assert_eq!(driver::BINDER_SET_CONTEXT_MGR, 0x4004_6207);
+        // _IOW('b', 13, struct flat_binder_object); 24 B on
+        // 64-bit (type+flags+cookie u64+ref_count+pad)
+        assert_eq!(driver::BINDER_SET_CONTEXT_MGR_EXT, 0x4018_620d);
+        // _IOW('b', 8, __s32) = 1<<30 | 4<<16 | 'b'<<8 | 8
+        assert_eq!(driver::BINDER_THREAD_EXIT, 0x4004_6208);
+        // _IOWR('b', 9, struct binder_version) = 4 B
+        assert_eq!(driver::BINDER_VERSION, 0xc004_6209);
+        // _IO('r', 5) (uapi 7.4-rc3 - the 0210 draft said 9)
+        assert_eq!(br::BR_DEAD_REPLY, 0x0000_7205);
+        // _IO('r', 12) / _IOR('r', 3, 64)
+        assert_eq!(br::BR_NOOP, 0x0000_720c);
+        assert_eq!(br::BR_REPLY, 0x8040_7203);
     }
 
     #[test]
@@ -711,10 +1042,16 @@ mod tests {
     fn parcel_binder_object_records_offset() {
         let mut p = Parcel::new();
         p.write_int32(1); // 0..4
-        p.write_binder(5); // aligned to 8
-        assert_eq!(p.offsets(), &[8]);
-        assert_eq!(&p.data()[8..12], &flat::TYPE_HANDLE.to_le_bytes());
-        assert_eq!(&p.data()[16..20], &5u32.to_le_bytes());
+        p.write_binder(5); // writeObject: no align -> @4
+        assert_eq!(p.offsets(), &[4]);
+        assert_eq!(&p.data()[4..8], &flat::TYPE_HANDLE.to_le_bytes());
+        assert_eq!(&p.data()[12..16], &5u32.to_le_bytes());
+        // 0213: A13 `readObject` advances 24 (disassembly
+        // `adds x8, x4, #0x18`), so `finishUnflattenBinder`
+        // reads the stability repr at obj+24 - no ref_count
+        // or pad words exist in the 24-byte uapi struct.
+        assert_eq!(p.data().len(), 32);
+        assert_eq!(&p.data()[28..32], &flat::STABILITY_VINTF.to_le_bytes());
     }
 
     #[test]
@@ -779,7 +1116,7 @@ mod tests {
         p.write_interface_token(aidl::SERVICE_MANAGER_DESCRIPTOR);
         p.write_string16(Some("media.camera"));
         p.write_binder(7); // offset recorded
-        let txn = IncomingTransaction::new(0, 0x1234, 2, 0, &p);
+        let txn = IncomingTransaction::new(0, 0x1234, aidl::SM_ADD_SERVICE, 0, &p);
         // dummy self-consistent pointers: struct(64) then
         // data then offsets, as the driver lays them out
         let buf = [
@@ -791,7 +1128,7 @@ mod tests {
         let got = IncomingTransaction::parse(&buf).unwrap();
         assert_eq!(got.target_handle, 0);
         assert_eq!(got.cookie, 0x1234);
-        assert_eq!(got.code, 2); // SM_ADD_SERVICE
+        assert_eq!(got.code, aidl::SM_ADD_SERVICE); // 3 (0213-verified AIDL order)
         assert_eq!(got.data_size, p.data().len());
         assert_eq!(got.offsets, p.offsets());
         let mut r = ParcelReader::new(&got.data);

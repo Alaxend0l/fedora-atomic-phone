@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0213 host-AIDL (ADR 0007 step 2): a SECOND in-tree binderfs
+# domain for `waydroid-host-sm` to own handle 0. The booted
+# 7.4.0-rc3-fap-waffle+ kernel's Rust binder registers fstype
+# `binder` (drivers/android/binder/rust_binderfs.c:784 - the
+# waffle-voice name for binderfs; `binderfs` is NOT a valid
+# fstype here), and 0213 pinned that BINDER_CTL_ADD works on
+# EVERY mount (the 0209 Anbox single-domain blocker is
+# retired). Install (agent-writable /etc overlay):
+#   sudo install -m 644 dev-host_binderfs.mount /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl start dev-host_binderfs.mount
+[Unit]
+Description=Host-AIDL binderfs domain for waydroid-host-sm (0158)
+Before=waydroid-container.service
+
+[Mount]
+What=binder
+Where=/dev/host_binderfs
+Type=binder
+# `dev` is REQUIRED (0213 pinned): systemd .mount units default to
+# nodev,nosuid even when Options= omits them, and the VFS `may_open`
+# then answers EACCES for the `binder-control` char node (root
+# included) - `mount -t binder` by hand works, the unit does not,
+# until `dev` is set explicitly. `suid` just undoes the other
+# default; `max` mirrors the primary /dev/binderfs mount.
+Options=dev,suid,max=1048576
+
+[Install]
+WantedBy=multi-user.target

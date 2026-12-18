@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# 0158 step 3 (ADR 0007): `waydroid-camera-provider` serves
+# `android.hardware.camera.provider.ICameraProvider/internal/0`
+# on the host-AIDL binderfs domain, registering itself with
+# `waydroid-host-sm` (handle 0) at start so the container's
+# 0015 `queryHostService` finds it (0213).
+[Unit]
+Description=Waydroid host-AIDL camera provider (0158 step 3)
+Requires=waydroid-host-sm.service
+After=waydroid-host-sm.service
+Before=waydroid-container.service
+
+[Service]
+ExecStart=/usr/local/bin/waydroid-camera-provider /dev/host_binderfs/binder
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

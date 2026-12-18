@@ -3480,6 +3480,56 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0213 raw-code + `BC_FREE_BUFFER` root cause (0158 step 3) -
+  CODE LANDED, 0→3 gate BLOCKED on a kernel bug (2026-12-18):**
+  the A13 container-side `Number of camera devices: 0` +
+  `descriptor is actually ''` is now fully explained: the
+  7.4-rc3 fap **Rust binder drops the requester's pending
+  state when `BC_FREE_BUFFER` arrives while the driver's
+  *deferred* `BR_INCREFS`/`BR_ACQUIRE` words for a just-
+  delivered `BR_REPLY`'s handle are still queued on that
+  thread** - the server's next `BC_REPLY` then fails
+  `pop_transaction_to_reply` (`current_transaction.take()
+  .ok_or(EINVAL)`, thread.rs:373) and the requester gets
+  `BR_NOOP + BR_FAILED_REPLY` → `reply->setError(-129)` →
+  `E Parcel: Reading a NULL string` → `associateClass
+  ''`. Every stock A13 libbinder client frees after every
+  reply (`IPCThreadState::freeBuffer`), so this blocks ALL
+  host-AIDL use from the container; our daemons/C probes
+  never sent `BC_FREE_BUFFER`, which is why they always
+  worked. Minimized matrix (`binder-core/examples/
+  host_probe.rs`, static musl, run inside the container
+  via `lxc-attach ... cat > /tmp/host_probe`, env
+  `PROBE_NO_FREE`/`PROBE_NO_REFS`/`PROBE_FREE_LATE`):
+  free-after-checkService → FailedReply; no-free → OK;
+  no-refs+free → FailedReply (free alone decides);
+  free-after-next-read (late) → OK. Fix = kernel patch in
+  `kernels/qcom-sm8650/patches/` (binder is `=y`, so the
+  0→3 sub-gate waits on the owner-side Image flash); the
+  0015 libbinder patch is exonerated. Also landed: A13
+  raw `IBinder` codes corrected to `B_PACK_CHARS`
+  (`_NTF=0x5F4E5446` - NOT `_INT` - seen live from
+  cameraserver, `_PNG/_SPR/_DMP/_CMD` in
+  `binder-core/src/lib.rs::aidl` + handled pre-AIDL-token
+  in both daemons' dispatch, `serve cookie=… code=… -> ok`
+  visibility in `camera-provider/src/main.rs`; A13
+  `Parcel::markForBinder` proved a no-op for non-Rpc
+  binders - the `_NTF` request is an empty parcel,
+  `data_size=0`, verified as a request shape on-device).
+  Offline gates green (`cargo fmt/clippy/test`, 44 tests +
+  `host_probe` example); deployed `0772e9ad`/`566be98d`
+  md5s with both `ATLH_BINDER_TRACE` drop-ins REMOVED
+  (`/etc/systemd/system/waydroid-{host-sm,camera-provider}
+  .service.d/trace.conf`), cold-boot session-start flow
+  and `/dev/video0..18` re-verified. Evidence:
+  `evidence/probes/20261217-0213-rust-binder-ondevice-
+  findings.md` (sm20 `BC_REPLY`-on-requester-fd artifact,
+  field-zeroing matrix, final verdict + kernel code path).
+  **Runner use: `oneplus12` (kos hot-swap + `/usr/local/bin`
+  overlays only, no flash).** Next: kernel patch for the
+  `looper_need_return`/deferred-`return_work` interaction →
+  owner flash → re-run the 0→3 gate; C A/B loop stays
+  paused per ADR 0007 until step 3 lands.
 - **0214 session+callback codec (0158 step 4, offline) - CODE
   LANDED (no deploy, no flash): first `ICameraDeviceSession`
   slice + `BpCameraDeviceCallback` framing + uapi
