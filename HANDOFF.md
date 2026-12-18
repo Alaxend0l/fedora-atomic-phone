@@ -3503,14 +3503,25 @@ snapshot + reboot.**
   `associateClass ''` -> `Number of camera devices: 0`.
   Full trace + proposed 0015 v2 hunks (`reply->SetIsHost`
   BEFORE `transact`, `mIn/mOut.SetIsHost(mIsHost)` in the
-  `IPCThreadState` ctor) + verification plan (rebuild libbinder
-  into the Waydroid image, no kernel flash, expect `3` under
-  the already-flashed 0215 v2 trace) in
+  `IPCThreadState` ctor) pinned as an apply-ready git-format
+  follow-up `0016-libbinder-set-reply-SetIsHost-before-transact-
+  for-host-AIDL.patch` (hunk offsets computed from 0015's
+  post-patch numbering, counts verified) + verification plan
+  (rebuild libbinder into the Waydroid image, no kernel flash,
+  expect `3` under the already-flashed 0215 v2 trace) in
   `evidence/research/20261214-0158-host-aidl-surface/
   20261218-0015-static-review-associateClass-empty-descriptor.md`
-  (`1dc2cb9`). Applying needs the absent `base-patches-33`
-  tree - the only remaining blocker for 0158 step 3's 0->3
-  gate; C A/B loop stays paused per ADR 0007 until then.
+  (`1dc2cb9`, `04d4be6`). Lineage verified: the stack lives at
+  `waydroid/android_vendor_waydroid:waydroid-patches/
+  base-patches-33/frameworks/native/` and our 0015 reference
+  copy is byte-identical to upstream. 0015+0016 validated by
+  `git apply` on the real base tree
+  `LineageOS/android_frameworks_native@lineage-20.0` (shallow
+  clone `366f0d22`, 0015 lands at -1/-6 offsets, 0016 applies
+  cleanly) - apply step fully de-risked; the only remaining
+  owner-side work for 0158 step 3 (0->3) is building patched
+  libbinder into the Waydroid system image (no kernel flash),
+  then the ADR 0007 C-loop resume.
 - **0215 v2 FLASHED: host `ctx` = `"binder"`, `PROBE_STALE`
   pins `bad transaction stack` EINVAL - A13 suspect narrows to
   0015 `mIn` ordering (2026-12-18):** the v2 snapshot

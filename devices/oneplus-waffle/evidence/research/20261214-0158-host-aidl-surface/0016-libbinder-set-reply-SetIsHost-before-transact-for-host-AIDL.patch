@@ -73,7 +73,7 @@ diff --git a/libs/binder/BpBinder.cpp b/libs/binder/BpBinder.cpp
 diff --git a/libs/binder/IPCThreadState.cpp b/libs/binder/IPCThreadState.cpp
 --- a/libs/binder/IPCThreadState.cpp
 +++ b/libs/binder/IPCThreadState.cpp
-@@ -912,3 +912,5 @@
+@@ -906,3 +906,5 @@
      mIn.setDataCapacity(256);
      mOut.setDataCapacity(256);
 +    mIn.SetIsHost(mIsHost);
