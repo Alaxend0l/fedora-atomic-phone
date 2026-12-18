@@ -1,31 +1,66 @@
 SPDX-License-Identifier: AGPL-3.0-or-later
 From: fap agent <agent@fedora-atomic-phone>
-Date: Fri, 18 Dec 2026 07:30:00 +0100
-Subject: [PATCH 0213] android: binder: keep handle entry on zero-count decref
+Date: Fri, 18 Dec 2026 09:10:00 +0100
+Subject: [PATCH 0213] android: binder: keep handle entry across zero-count
+ decref + allow strong clone of the kept ref
 
 Upstream-Status: Inappropriate [fork-local Rust binder fix, not for
 submission]
 
-0213 pinned the 0158 step-3 0->3 blocker on-device: an A13 client
-sends BC_FREE_BUFFER for the checkService reply BEFORE its
-BC_INCREFS/BC_ACQUIRE; the free's cleanup_object -> update_ref
-(inc=false) drives NodeRef strong_count 1->0, update() returns
-other_count == 0, and update_ref retires by_handle[1]/by_node[1].
-The queued BC_INCREFS/BC_ACQUIRE then log 'no such ref 1' (x2) and
-the next BC_TRANSACTION fails 'got transaction to invalid handle
-1' (ENOENT) -> EINVAL -> push_return_work(BR_FAILED_REPLY) ->
-cameraserver 'Reading a NULL string' -> descriptor '' -> 'Number
-of camera devices: 0' (dmesg triple per failing run, gate81-84).
-Keep the by_handle/by_node mapping on a zero-count decrement (the
-node's internal refcount drop inside update() is preserved); the
-entry lives until process exit (deferred_release), a later
-BC_INCREFS revives the count 0->1, honoring node.rs's
-active_inc_refs postponement invariant.
+0213 pinned the 0158 step-3 0->3 blocker on-device in two layers.
+Layer 1 (pre-flash dmesg triple): an A13 client sends BC_FREE_BUFFER
+for the checkService reply BEFORE its BC_INCREFS/BC_ACQUIRE; the
+free's cleanup_object -> update_ref(inc=false) drove strong_count
+1->0 and update_ref retired by_handle[1]/by_node[1], so the queued
+refs logged 'no such ref 1' (x2) and the next BC_TRANSACTION failed
+'got transaction to invalid handle 1' -> BR_FAILED_REPLY.
+Keep the by_handle/by_node mapping until process exit (the node's
+internal refcount drop inside update() is preserved), honoring the
+node.rs active_inc_refs postponement invariant.
+Layer 2 (post-flash EXDEV pin with layer 1 live): the kept entry has
+strong_count=0 but weak_count=1; NodeRef::clone(strong=true) from
+get_transaction_node hit 'tried to use weak ref as strong ref'
+(EINVAL) -> 'got transaction to invalid handle 1' -> BR_FAILED_REPLY
+-> associateClass 'descriptor is actually \'\'' -> 'Number of camera
+devices: 0'. The C binder has no such guard: a strong clone of a
+live zero-strong NodeRef is a plain 0->1 increment and
+incr_refcount_allow_zero2one does the BR_INCREFS/BR_ACQUIRE
+critical-increment bookkeeping. host_probe matrix (container
+/dev/host_binder): NO_FREE/FREE_LATE read the _NTF descriptor; refs
+after free -> EXDEV (errno 18).
+diff --git a/drivers/android/binder/node.rs b/drivers/android/binder/node.rs
+index efdafc202..85e80a3f3 100644
+--- a/drivers/android/binder/node.rs
++++ b/drivers/android/binder/node.rs
+@@ -834,10 +834,19 @@ pub(crate) fn get_count(&self) -> (usize, usize) {
+     }
+ 
+     pub(crate) fn clone(&self, strong: bool) -> Result<NodeRef> {
+-        if strong && self.strong_count == 0 {
+-            binder_debug!(UserError, "tried to use weak ref as strong ref");
+-            return Err(EINVAL);
+-        }
++        // 0213: do NOT reject a strong clone of a NodeRef whose
++        // strong_count hit 0 while the entry survives (weak_count
++        // > 0 keeps it via the update_ref fix above): the clone is a
++        // legitimate 0->1 strong increment (new_node_ref ->
++        // incr_refcount_allow_zero2one handles the transition and
++        // the BR_INCREFS/BR_ACQUIRE critical-increment bookkeeping).
++        // The C binder has no such guard; without it, an A13 client
++        // that BC_FREE_BUFFERs a checkService reply before sending
++        // BC_INCREFS/BC_ACQUIRE got `tried to use weak ref as strong
++        // ref` -> EINVAL -> `got transaction to invalid handle 1` ->
++        // BR_FAILED_REPLY -> associateClass `descriptor is actually
++        // ''` -> `Number of camera devices: 0` (0158 step 3, 0->3
++        // gate, post-flash EXDEV pin).
+         Ok(self
+             .node
+             .owner
 diff --git a/drivers/android/binder/process.rs b/drivers/android/binder/process.rs
-index 1f4cb43f1..5f85b1f03 100644
+index 1f4cb43f1..841c21370 100644
 --- a/drivers/android/binder/process.rs
 +++ b/drivers/android/binder/process.rs
-@@ -989,7 +989,26 @@ pub(crate) fn update_ref(
+@@ -989,7 +989,27 @@ pub(crate) fn update_ref(
          let _to_free_freeze_listener_cleanup;
          let mut refs = self.node_refs.lock();
          if let Some(info) = refs.by_handle.get_mut(&handle) {
@@ -45,8 +80,9 @@ index 1f4cb43f1..5f85b1f03 100644
 +            // devices: 0` (0158 step 3). Keep the mapping until
 +            // process exit (deferred_release); a later BC_INCREFS
 +            // revives the count 0->1 and get_transaction_node keeps
-+            // resolving; a later free on a 0-count ref hits
-+            // update()'s early return, matching the free-late pass.
++            // resolving; a later BC_FREE_BUFFER on a 0-count ref takes
++            // update()'s early return (no double-put), matching the
++            // free-late pass.
 +            let last_ref = info.node_ref().update(inc, strong);
 +            let _ = last_ref;
 +            if false {
