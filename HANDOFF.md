@@ -3480,6 +3480,42 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0216 no-soong libbinder A/B: 0015/0016 EXONERATED for the
+  early-boot `vold-failed`; two distinct step-3 blockers pinned
+  (2026-12-18):** Runner use: phone. The minimal no-soong recipe
+  (`evidence/research/20261214-0158-host-aidl-surface/
+  no-soong-build/` - README + `build-libbinder.sh` + `shims/`,
+  now committed) rebuilt byte-identical after a workspace wipe:
+  0016 `c9deacd1...`, vanilla A13 `62ea3d82...`, +150 ms
+  constructor shim `fcf30a37...`. Deployed via the overlay
+  upperdir + `systemctl restart waydroid-container` +
+  `waydroid session start`. The `/dev/block` tmpfs
+  `create=dir` fix (`config_nodes`, backup `config_nodes.0216.bak`)
+  is verified: base-whiteout boots reach `Android with user 0 is
+  ready` 3/3 (16:19:34/16:22:51/16:29:52). **A/B verdict:** the
+  vanilla (no 0015/0016) build fails `reboot,vold-failed` exactly
+  like the 0016 build (4/4 sessions) while the base lib never
+  logs `Failed to get security ctx for id 0: EOPNOTSUPP`
+  (`journalctl -b -k` count 0 vs 9+) - so the patches are
+  innocent; the kernel (`thread.rs:1048`, code 2 = `addService`
+  to the context manager) rejects OUR build's registration at
+  boot, and the +150 ms shim rules out a registration-timing
+  race - filed as a kernel follow-up. **Live bind-mount probe**
+  (`mount --bind /data/local/keep.so /system/lib64/libbinder.so`
+  in the running base session + `kill -9` host pid, since
+  `ctl.restart cameraserver` sticks in `stopping` under A13
+  graceful-SIGTERM): the 0015 empty-descriptor symptom is GONE -
+  `host checkService(ICameraProvider/internal/0)` now gets a real
+  host-sm exception `Status(-129, EX_TRANSACTION_FAILED):
+  'BAD_TYPE'` (trace: reply `data_size 196 offsets_size 0`, and a
+  temporary `unflattenBinder` ALOGD build `ddd05a6d...` printed
+  no `unexpected flat type` -> `readObject` null), while
+  `waydroid-camera-provider` logged `serve ... -> ok` for every
+  BASE-lib session but none of our-lib attempts - the host sm
+  does not resolve our request encoding to the registered node.
+  New sub-blocker + full matrices in
+  `evidence/probes/20261218-0216-no-soong-libbinder-ab-findings.md`.
+  The ADR 0007 C A/B kernel loop stays PAUSED until 0->3.
 - **0158 step 3 `associateClass ''` ROOT CAUSE pinned by 0015
   static review - fix identified, build blocked on
   `base-patches-33` tree (2026-12-18):** reviewing the 0015
