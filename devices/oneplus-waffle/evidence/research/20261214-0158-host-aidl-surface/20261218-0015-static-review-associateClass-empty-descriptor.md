@@ -112,6 +112,18 @@ follow-up is pinned as an apply-ready file:
 `git apply --check` validated against synthetic post-0015 line
 regions - `bfbf8d0`).
 
+**Validated against the real tree 2026-12-18:** the A13 stack is
+LineageOS 20-based, so the base is
+`github.com/LineageOS/android_frameworks_native` branch
+`lineage-20.0` (shallow-cloned `366f0d22`). `git apply` of 0015
+succeeds on the live files (hunks land with -1/-6 line offsets -
+the reference copy's offsets lag current `lineage-20.0`
+slightly; `patch(1)`/`git apply` tolerate the drift), then
+0016 `git apply --check` + `git apply` both succeed on the
+resulting real post-0015 files (0016 hunk 2 lands at 906,
+offset -6). The apply step is fully de-risked; only the
+libbinder rebuild into the Waydroid image remains.
+
 1. `libs/binder/BpBinder.cpp` - set the flag BEFORE the call
    consumes the reply:
 
