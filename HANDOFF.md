@@ -3480,6 +3480,37 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0158 step 3 `associateClass ''` ROOT CAUSE pinned by 0015
+  static review - fix identified, build blocked on
+  `base-patches-33` tree (2026-12-18):** reviewing the 0015
+  reference patch against the 0215 v2 captures explains the
+  whole signature without the A13 tree: `BpBinder::transact`
+  calls `reply->SetIsHost(isHostBinderHandle())` AFTER
+  `IPCThreadState::transact()` returns, but A13's `transact()`
+  moves the host fd's `BR_REPLY` into the caller's reply Parcel
+  via `setReplyData()` DURING the call, and the AIDL stub's
+  `_reply` defaults `mIsHost=false` - so
+  `queryHostService`'s `hostSm->checkService(name, &out)`
+  (kernel path proven good: journal `-> TYPE_HANDLE 1`,
+  `BR_REPLY 32/8` `ctx "binder"`) unflattens `out` through
+  `ProcessState::self(false)` = the CONTAINER ProcessState ->
+  cameraserver gets a **container-domain BpBinder carrying host
+  handle 1**, and its `getInterfaceDescriptor` `_NTF` hits
+  container-fd handle 1: the `BR_REPLY(0)` at dmesg 128.336640
+  carries `ctx "anbox-binder"`, `readString16` logs
+  `Reading a NULL string`, BpBinder caches `mDescriptor=''`
+  (fast path = the absent fresh `_NTF` in #6),
+  `associateClass ''` -> `Number of camera devices: 0`.
+  Full trace + proposed 0015 v2 hunks (`reply->SetIsHost`
+  BEFORE `transact`, `mIn/mOut.SetIsHost(mIsHost)` in the
+  `IPCThreadState` ctor) + verification plan (rebuild libbinder
+  into the Waydroid image, no kernel flash, expect `3` under
+  the already-flashed 0215 v2 trace) in
+  `evidence/research/20261214-0158-host-aidl-surface/
+  20261218-0015-static-review-associateClass-empty-descriptor.md`
+  (`1dc2cb9`). Applying needs the absent `base-patches-33`
+  tree - the only remaining blocker for 0158 step 3's 0->3
+  gate; C A/B loop stays paused per ADR 0007 until then.
 - **0215 v2 FLASHED: host `ctx` = `"binder"`, `PROBE_STALE`
   pins `bad transaction stack` EINVAL - A13 suspect narrows to
   0015 `mIn` ordering (2026-12-18):** the v2 snapshot
