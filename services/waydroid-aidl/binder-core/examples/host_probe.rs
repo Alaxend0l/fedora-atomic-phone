@@ -14,6 +14,7 @@ use std::io::Error;
 
 use binder_core::aidl;
 use binder_core::bc;
+use binder_core::br;
 use binder_core::serve::{call, decode_br, BinderDev, BrEvent, LinuxBinder};
 use binder_core::{IncomingTransaction, Parcel};
 
@@ -35,10 +36,38 @@ fn call_raw(
     data: &Parcel,
 ) -> Result<IncomingTransaction, Error> {
     let mut write = Vec::new();
-    let mut rlen =
-        binder_core::serve::encode_bc_transaction_into(&mut write, target_handle, 0, code, 0, data);
+    // 0213: A13 IPCThreadState::transact always ORs
+    // TF_ACCEPT_FDS (uapi 0x10) into the BC_TRANSACTION
+    // flags; the probe otherwise sends flags=0. If the
+    // 7.4-rc3 Rust driver treats TF_ACCEPT_FDS requests
+    // differently when placing the BR_REPLY's out-of-line
+    // buffer, this single-variable flip reproduces A13's
+    // `Reading a NULL string` on the same daemon.
+    let flags = if std::env::var_os("PROBE_ACCEPT_FDS").is_some() {
+        0x10u32 // TF_ACCEPT_FDS
+    } else {
+        0
+    };
+    let mut rlen = binder_core::serve::encode_bc_transaction_into(
+        &mut write,
+        target_handle,
+        0,
+        code,
+        flags,
+        data,
+    );
     dev.enter_looper()?;
-    let mut read = vec![0u8; 65536];
+    // 0213: A13 IPCThreadState allocates mIn with
+    // setDataCapacity(256); PROBE_READ_BUF=256 mirrors that
+    // exact read_size to test whether the 7.4-rc3 Rust
+    // driver sizes the BR_REPLY (or its out-of-line buffer
+    // copy) differently for a small read buffer - the only
+    // remaining client-side delta vs the probe's 64 KiB.
+    let rbuf = std::env::var("PROBE_READ_BUF")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(65536);
+    let mut read = vec![0u8; rbuf.max(64)];
     loop {
         let n = dev.write_read(&write[..rlen], &mut read)?;
         write.clear();
@@ -48,6 +77,100 @@ fn call_raw(
             .map_err(|e| Error::other(format!("BR decode: {e:?}")))?
         {
             if let BrEvent::Transaction(txn) = ev {
+                // 0213: pin whether the kernel's read_consumed
+                // (n) covers data_ptr_hint + data_size - A13
+                // Parcel::readString16Inplace returns NULL
+                // (logs `Reading a NULL string`) when its
+                // mIn.setDataSize(n) cuts the payload short.
+                if std::env::var_os("PROBE_RAW").is_some() {
+                    eprintln!(
+                        "BR frame: read_consumed={n} data_size={} \
+                         data_ptr_hint={} (rel={}) offsets_size={} \
+                         flags=0x{:08x} offsets_ptr_hint={}",
+                        txn.data_size,
+                        txn.data_ptr_hint,
+                        txn.data_ptr_hint as i64 - map_base as i64,
+                        txn.offsets_size,
+                        txn.flags,
+                        txn.offsets_ptr_hint,
+                    );
+                    // 0213: hex-dump the exact bytes A13's
+                    // `mIn.read(&tr, sizeof(tr))` consumes
+                    // (4 B BR_REPLY + 64 B header) - pins
+                    // the record order (BR_NO_FREE_BUFFER
+                    // position) and every header word the
+                    // A13 reply Parcel is built from.
+                    let hex: String = read[..n]
+                        .iter()
+                        .map(|b| format!("{b:02x}"))
+                        .collect::<Vec<_>>()
+                        .join("");
+                    eprintln!("BR bytes[{n}]: {hex}");
+                    // Decode the 4-byte BR_REPLY code and any
+                    // records after the 68-byte header so the
+                    // exact kernel record order (where
+                    // BR_NO_FREE_BUFFER / BR_TRANSACTION_
+                    // COMPLETE sit) is on the record.
+                    let u32_at = |p: usize| -> u32 {
+                        read.get(p..p + 4)
+                            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+                            .unwrap_or(0)
+                    };
+                    let name = |c: u32| match c {
+                        br::BR_REPLY => "BR_REPLY",
+                        br::BR_NOOP => "BR_NOOP",
+                        br::BR_TRANSACTION_COMPLETE => "BR_TRANSACTION_COMPLETE",
+                        br::BR_FINISHED => "BR_FINISHED",
+                        br::BR_DEAD_REPLY => "BR_DEAD_REPLY",
+                        _ => "?",
+                    };
+                    eprintln!(
+                        "BR records: [0]=0x{:08x} {} \
+                         [68]=0x{:08x} {} [{}]=0x{:08x} {}",
+                        u32_at(0),
+                        name(u32_at(0)),
+                        u32_at(68),
+                        name(u32_at(68)),
+                        n - 4,
+                        u32_at(n.saturating_sub(4)),
+                        name(u32_at(n.saturating_sub(4))),
+                    );
+                    // 0213: replay A13 Parcel::
+                    // readString16Inplace's guard chain on
+                    // the raw reply body (readInt32, size
+                    // range, (size+1)*2 in-place read,
+                    // str[size]==u'\0') and name the exact
+                    // guard that yields nullptr - A13 logs
+                    // `Reading a NULL string` then returns
+                    // '' from getInterfaceDescriptor.
+                    let body = &txn.data;
+                    let int32_at = |p: usize| -> i32 {
+                        body.get(p..p + 4)
+                            .map(|b| i32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+                            .unwrap_or(0)
+                    };
+                    let size = int32_at(0);
+                    let avail = body.len().saturating_sub(4);
+                    let need = (size as usize + 1) * 2;
+                    let nul = if size >= 0 && (size as usize) < i32::MAX as usize {
+                        if avail >= need {
+                            let c = int32_at(4 + size as usize * 2);
+                            if c & 0xFFFF == 0 {
+                                "OK"
+                            } else {
+                                "str[size]!=0 (BAD_VALUE)"
+                            }
+                        } else {
+                            "readInplace overrun (NO_MEMORY)"
+                        }
+                    } else {
+                        "size<0||>=INT32_MAX (null string)"
+                    };
+                    eprintln!(
+                        "readString16Inplace emulation: size={size} \
+                         avail={avail} need={need} -> {nul}"
+                    );
+                }
                 return Ok(txn);
             }
         }
@@ -113,8 +236,11 @@ fn main() -> Result<(), Error> {
     // `data.ptr.buffer = data.ipcData() = nullptr` (never
     // written). Send the identical shape (no object).
 
-    let dreply = call(&dev, handle, aidl::INTERFACE_TRANSACTION, &dreq)?;
-    let mut dr = binder_core::ParcelReader::new(&dreply);
+    // 0213: use `call_raw` (not `call`) so `PROBE_READ_BUF`
+    // (A13's `mIn.setDataCapacity(256)`) also applies to the
+    // `_NTF` step and the readString16Inplace emulation.
+    let dtxn = call_raw(&dev, handle, aidl::INTERFACE_TRANSACTION, &dreq)?;
+    let mut dr = binder_core::ParcelReader::new(&dtxn.data);
     let desc = dr.read_string16().expect("no string16");
     println!("_NTF -> descriptor={desc:?}");
     if std::env::var_os("PROBE_FREE_LATE").is_some() {

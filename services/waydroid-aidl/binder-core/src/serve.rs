@@ -516,6 +516,19 @@ pub fn call<D: BinderDev>(
             .map_err(|e| Error::other(format!("BR decode: {e:?}")))?
         {
             if std::env::var_os("ATLH_BINDER_TRACE").is_some() {
+                if let BrEvent::Transaction(txn) = &ev {
+                    // 0213: read_consumed (n) vs the BR_REPLY
+                    // payload span - A13 readString16Inplace
+                    // NULLs when mIn.setDataSize(n) <
+                    // data_ptr_hint - map_base + data_size.
+                    eprintln!(
+                        "call: BR frame read_consumed={n} data_size={} \
+                         data_rel={} offsets_size={}",
+                        txn.data_size,
+                        txn.data_ptr_hint as i64 - map_base as i64,
+                        txn.offsets_size,
+                    );
+                }
                 eprintln!("call: {ev:?}");
             }
             match ev {

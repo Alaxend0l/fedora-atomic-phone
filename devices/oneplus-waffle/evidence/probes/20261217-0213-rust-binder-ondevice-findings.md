@@ -607,3 +607,71 @@ until the pending operations complete") — a zeroing decref from
 binder block re-enabled (revert of a579c66) so the next
 owner-side Image carries binder `=y` + this patch; the 0->3
 sub-gate re-runs after the flash.
+
+## 0213 POST-V2-FLASH: associateClass '' residual - kernel BR_REPLY exonerated (2026-12-18)
+
+With `#4` (v2 patch) flashed, the cold-boot flow reaches
+`checkService -> handle=1` + daemon `serve _NTF -> ok`, but the
+container still logs `associateClass ... descriptor is actually
+''`. `host_probe` `PROBE_RAW` now hex-dumps the exact bytes A13's
+`mIn.read(&tr, 64)` parses - the kernel reply framing is
+exonerated on-device across every client-side delta:
+
+```
+BR bytes[76]: 0c720000 06720000 03724080 <tr:64B>
+  BR_NOOP(4) + BR_NOOP(4) + BR_REPLY(_IOR('r',3,64)=0x80407203)
+  + 4 B pad (8-aligns the tr) - read_consumed=76 exactly.
+_NTF tr words: target=0 cookie=0 code=0 flags=0 sender=0/0
+  data_size=102 offsets_size=0 data_ptr=vm+0 offsets_ptr=0
+checkService tr:  data_size=32 offsets_size=8
+  data_ptr=vm+0 offsets_ptr=vm+32
+readString16Inplace emulation on the real body:
+  size=48 avail=98 need=98 str[48]==0 -> OK
+```
+
+Single-variable probes, all IDENTICAL frames (container, `/dev/host_binder`):
+
+| variant | why A13-relevant | result |
+| --- | --- | --- |
+| `PROBE_READ_BUF=256` | A13 `mIn.setDataCapacity(256)` | same 76 B frame, `rel=0` |
+| `PROBE_ACCEPT_FDS=1` | A13 `transact` ORs `TF_ACCEPT_FDS` (0x10) | same 76 B frame |
+| default 64 KiB | earlier runs | same 76 B frame |
+
+Millisecond correlation (host journal is UTC via `-o short-precise --utc`,
+logcat epoch UTC - the +0100 offset trap no longer applies):
+
+```
+1797584761.872  ServiceManager: queryHostService(...) found host binder
+1797584761.873  E Parcel: Reading a NULL string not supported here.
+1797584761.873  E cameraserver: associateClass: ... descriptor is actually ''
+09:06:01.872948 waydroid-host-sm: checkService ... -> TYPE_HANDLE 1
+09:06:01.873428 waydroid-camera-provider: serve cookie=1 code=1598968902 -> ok
+```
+
+A13 consumed the reply the daemon logged `ok` for - the same
+`data_size=102` the probe reads fine microseconds later.
+
+**Narrowed contradiction.** A13 `BpBinder::getInterfaceDescriptor`
+disassembly: `cbnz w0` skips `setTo` on nonzero transact status and
+returns the cached empty `String16` WITHOUT any `E Parcel` log; the
+observed log therefore proves `transact -> OK` AND
+`readString16Inplace -> nullptr`. Against A13 `Parcel.cpp` guards
+(`size<0||>=INT32_MAX` / `readInplace((size+1)*2)` / `str[size]==0`)
+the only way to get `OK`+nullptr with a valid body is
+`mDataSize < 4` (readInt32 fails, `size` stays 0, `readInplace(2)`
+-> NO_MEMORY): A13's Parcel saw `tr.data_size < 4`, while the probe's
+`read()` on the same driver/daemon/call reports 102. The 0015 patch
+was re-audited hunk-by-hunk (`self(isHost)`, `SetIsHost`,
+`isHostMappedAddress` freeBuffer routing, `queryHostService`) - no
+`mIn`/`ipcSetDataReference` modification. Driver `UserError` bit is
+ON by default (`rust_binderfs.c:56` `debug_mask` 0644, `debug.rs:38`)
+and post-flash dmesg is clean, so no `got reply transaction with no
+transaction stack`-class user error fired on A13's fd.
+
+**Next discriminators** (both need a build, userspace is exhausted):
+(1) kernel `debug_mask=0x3FF` (`ReadWrite|Transaction|FreeBuffer`)
+in the next kos/Image to print every `BR_REPLY` size written to A13's
+thread; (2) A13 libbinder `getInterfaceDescriptor` logging of
+`transact` status + `reply->dataSize()` (`base-patches-33` tree +
+image flash). Until then the `0 -> 3` sub-gate stays open with the
+kernel and daemon sides each proven correct in isolation.

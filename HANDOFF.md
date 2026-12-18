@@ -3568,7 +3568,27 @@ snapshot + reboot.**
   `images` exit 0 in `--mode ''` (slim; `atlh` defaults to
   `--full`), BUILDINFO `9359fc74 + 149 patches` → **second
   owner flash needed** → re-run the 0→3 gate; C A/B loop stays
-  paused per ADR 0007 until step 3 lands.
+  paused per ADR 0007 until step 3 lands. **Post-v2-flash
+  residual pin (2026-12-18, kernel `#4` live):** `checkService
+  -> handle=1` + `serve _NTF -> ok` reach A13 but
+  `associateClass ''` persists; `host_probe` `PROBE_RAW`
+  hex-dumped the exact `BR_NOOP+BR_NOOP+BR_REPLY(4+pad4+tr64)
+  =76 B` frame A13's `mIn.read(&tr,64)` parses - `data_size=102`,
+  `data_ptr=vm+0`, `offsets_ptr=0`, `readString16Inplace`
+  emulation `size=48 avail=98 -> OK` - identical under
+  `PROBE_READ_BUF=256` (A13's `mIn` capacity) and
+  `PROBE_ACCEPT_FDS=1` (A13's `TF_ACCEPT_FDS`), so the kernel
+  reply framing is exonerated on-device; ms-correlated logs
+  (`61.872` found ↔ journal `.872948`, `61.873` NULL ↔
+  `.873428` served) show A13 got the logged-valid reply. A13's
+  `OK`+`readString16 nullptr` combo requires `mDataSize < 4`
+  per A13 `Parcel.cpp` guards - the remaining discriminator
+  needs libbinder `getInterfaceDescriptor` logging
+  (base-patches-33 tree + flash) or kernel `debug_mask=0x3FF`
+  (`/sys/module/binder/parameters/debug_mask` is 0644;
+  `UserError` bit already on by default, dmesg clean).
+  Evidence appended: `evidence/probes/20261217-0213-rust-binder-
+  ondevice-findings.md` (final section).
 - **0214 session+callback codec (0158 step 4, offline) - CODE
   LANDED (no deploy, no flash): first `ICameraDeviceSession`
   slice + `BpCameraDeviceCallback` framing + uapi
