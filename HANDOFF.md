@@ -3480,6 +3480,42 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0215 v2 FLASHED: host `ctx` = `"binder"`, `PROBE_STALE`
+  pins `bad transaction stack` EINVAL - A13 suspect narrows to
+  0015 `mIn` ordering (2026-12-18):** the v2 snapshot
+  `20261218-0215v2-ctx-trace/fap-boot_b.img` (sha256 `7e8184ff...`,
+  `9359fc74` + 150 patches) is FLASHED + cold-boot re-verified
+  (container `STOPPED` -> `waydroid session start` as `phone` ->
+  `systemctl restart waydroid-host-sm waydroid-camera-provider`,
+  MainPID 3890/3891). Two open questions closed in one
+  unfiltered-dmesg capture (`debug_mask=0x3ff`): (1) the host
+  binderfs instance's `Context::name` is the literal `"binder"`
+  (`host-binderfs-node.service` runs `binderfs-ctl-add
+  /dev/host_binderfs/binder-control binder`), so the
+  `ctx "binder"` write lines ARE the host-AIDL domain - the
+  "host ctx never observed" note was a naming assumption; (2)
+  the new `host_probe PROBE_STALE=1` knob (second sync
+  `checkService stale.probe/0` whose `BR_REPLY(0)` stays queued
+  behind `read()`'s 68-byte dequeue gate - `ATLH_BINDER_TRACE=1`
+  shows `bc_write_read: n=4 words=["0x0000720c"]` BR_NOOP-only)
+  makes the NEXT `_NTF` fail `got new transaction with bad
+  transaction stack` -> `transaction call to 3891:0 failed
+  EINVAL, code 1598968902 line thread.rs:1394`, and host-sm's
+  `BC_REPLY` for the stale call fails `ENOENT ...
+  thread.rs:756` - caller hangs `exit=124`. So the 7.4-rc3 Rust
+  driver turns a stale empty `BR_REPLY` into EINVAL+hang, NOT
+  A13's `Reading a NULL string`: A13's `mIn` 256 B capacity
+  always clears the gate, and the #5 `BR_REPLY(0)` at dmesg
+  128.336640 (`ctx "anbox-binder"` = container sm null, 0.53 s
+  before `associateClass ''`) points at the 0015 dual-domain
+  client state feeding the empty parcel into the shared `mIn`
+  - kernel reply framing stays exonerated, next discriminator
+  is A13-side per-domain `mIn` ordering. Probe gotchas pinned:
+  `bc_write_read` needs its own `enter_looper()`; a 64 B read
+  NEVER dequeues work; `PROBE_READ_BUF=256` cannot retroactively
+  drain the stale record. Evidence appended to
+  `20261217-0213-rust-binder-ondevice-findings.md` (`1a0db15`).
+  C A/B loop stays paused per ADR 0007 until 0→3.
 - **0215 `BR_REPLY` size trace Image BUILT+STAGED, `#5`
   FLASHED, first capture = `BR_REPLY(0)` shadow; 0215 v2
   (`ctx` tag) BUILT+STAGED - awaiting OWNER flash
