@@ -3546,10 +3546,21 @@ snapshot + reboot.**
   findings.md` (sm20 `BC_REPLY`-on-requester-fd artifact,
   field-zeroing matrix, final verdict + kernel code path).
   **Runner use: `oneplus12` (kos hot-swap + `/usr/local/bin`
-  overlays only, no flash).** Next: `fap-waffle-build.sh
-  kernel` compile of the series incl.
-  `0213-android-binder-keep-handle-on-zero-decref.patch` →
-  owner flash → re-run the 0→3 gate; C A/B loop stays
+  overlays only, no flash).** **Kernel patch BUILT + STAGED
+  (2026-12-18): `atlh waffle-build --detach` +
+  `atlh waffle-wait` (sanctioned watcher; the ad-hoc
+  `nohup … &` retries died on container DNS flakes with
+  `pgrep` self-match - the AGENTS.md anti-pattern);
+  `config-check` ok in both modes (after dropping the stale
+  `CONFIG_ANDROID`/`ANDROID_BINDERFS` block - this tree's
+  Kconfig only has `ANDROID_BINDER_IPC_RUST`, real knobs in
+  `waffle.config`); `kernel` + `images` exit 0 in `--mode ''`
+  (slim; note `atlh`'s default is `--full`), BUILDINFO
+  `9359fc74 + 149 patches` incl.
+  `0213-android-binder-keep-handle-on-zero-decref.patch`,
+  `Image file 33 MiB, image_size 34 MiB` staged under
+  `~/Develop/fap-build/waffle/` → owner flash → re-run the
+  0→3 gate; C A/B loop stays
   paused per ADR 0007 until step 3 lands.
 - **0214 session+callback codec (0158 step 4, offline) - CODE
   LANDED (no deploy, no flash): first `ICameraDeviceSession`
