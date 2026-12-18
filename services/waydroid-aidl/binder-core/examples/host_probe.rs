@@ -21,8 +21,25 @@ use binder_core::{IncomingTransaction, Parcel};
 /// One `BINDER_WRITE_READ` with a raw BC_* stream (4-byte
 /// words + args), returning the read size.
 fn bc_write_read(dev: &LinuxBinder, stream: &[u8], rbuf: usize) -> Result<(), Error> {
+    // 0215: same enter_looper() precondition as call_raw -
+    // without `is_looper`, `should_use_process_work_queue()`
+    // defers the context manager's BR_TRANSACTION delivery
+    // (it lands on the process queue for a ready thread that
+    // never exists here: BR_TRANSACTION(196) missing,
+    // (104) only at delivery time 1862.467089, BR_REPLY(0)
+    // never written, timeout 124).
+    dev.enter_looper()?;
     let mut read = vec![0u8; rbuf];
-    dev.write_read(stream, &mut read)?;
+    let n = dev.write_read(stream, &mut read)?;
+    if std::env::var_os("ATLH_BINDER_TRACE").is_some() {
+        let words: Vec<String> = read[..n]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|w| format!("{:#010x}", u32::from_le_bytes(*w)))
+            .collect();
+        eprintln!("bc_write_read: n={n} words={words:?}");
+    }
     Ok(())
 }
 
@@ -67,11 +84,21 @@ fn call_raw(
     // driver sizes the BR_REPLY (or its out-of-line buffer
     // copy) differently for a small read buffer - the only
     // remaining client-side delta vs the probe's 64 KiB.
+    // 7.4-rc3 thread.rs:1617 only dequeues work while the
+    // remaining read buffer is >=
+    // sizeof(binder_transaction_data_secctx)+4 = 68 B; a
+    // 64 B read_size NEVER enters the loop, so BR_REPLY
+    // stays queued AND the thread never joins ready_threads
+    // (get_work_or_register) - a later BC_TRANSACTION's
+    // BR_REPLY then blocks forever (probe hang on #6,
+    // 1862.467089 BR_TRANSACTION(104) with no BR_REPLY(0)).
+    // A13's mIn.setDataCapacity(256) clears the 68 B gate;
+    // mirror the floor here.
     let rbuf = std::env::var("PROBE_READ_BUF")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(65536);
-    let mut read = vec![0u8; rbuf.max(64)];
+    let mut read = vec![0u8; rbuf.max(68)];
     loop {
         let n = dev.write_read(&write[..rlen], &mut read)?;
         write.clear();

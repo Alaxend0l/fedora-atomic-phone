@@ -749,3 +749,83 @@ Android never suspends -> no Freeze; verified RUNNING for
 >90 s). `waydroid autofreeze` does not exist in 1.6.3.
 Protocol for stuck batches: check `lxc-info` `State: FROZEN`
 -> `lxc-unfreeze` -> the pending ssh completes (no re-run).
+
+## 0215 v2 post-flash `ctx` census + `PROBE_STALE` (2026-12-18, image `7e8184ff…`)
+
+**Host-domain `ctx` resolved:** `/dev/host_binderfs` is mounted by
+`systemd/dev-host_binderfs.mount` and its node created by
+`host-binderfs-node.service` ExecStart
+`/usr/local/bin/binderfs-ctl-add /dev/host_binderfs/binder-control binder`
+- the `Context::name` is the literal string `binder`. So the 0215 v2
+`ctx "binder"` lines ARE the host-AIDL domain (there is no separate
+`host_binder` name to grep); the container instances are
+`anbox-binder`/`anbox-hwbinder`. The earlier "host-domain ctx never
+observed" reading was a naming assumption, not a driver gap: every
+`3890:3890 write ... ctx "binder"` line is host-sm on
+`/dev/host_binderfs/binder`.
+
+**`PROBE_STALE` reproduction (userspace, no flash):**
+`host_probe PROBE_STALE=1` (aarch64-musl, pushed to container
+`/tmp/host_probe`) sends `checkService ICameraProvider/internal/0`
+(drained, `BR_REPLY 32/8 -> handle=1`), then a SECOND sync
+`checkService stale.probe/0` via `bc_write_read` whose 64 B read
+buffer returns only `BR_NOOP` (`ATLH_BINDER_TRACE=1` line
+`bc_write_read: n=4 words=["0x0000720c"]`), leaving the daemon's
+`BR_REPLY(0)` queued (host-sm journal: `checkService stale.probe/0
+-> null` - an EMPTY parcel, AOSP null semantics), then calls
+`_NTF` (`code 1598968902`) on handle 1. Full unfiltered dmesg
+(`debug_mask=0x3ff`, 7.4-rc3 Rust driver):
+
+```
+binder: 3890:3890 write to pid 3890 code 0x80407202 data_size 196 ... ctx "binder"
+binder: 5465:5465 write to pid 5465 code 0x80407203 data_size 32 offsets_size 8 ... ctx "binder"
+binder: got new transaction with bad transaction stack
+binder: 5465:5465 transaction call to 3891:0 failed EINVAL, code 1598968902 size 0-0 line thread.rs:1394
+binder: 3890:3890 write to pid 3890 code 0x80407202 data_size 104 ... ctx "binder"
+binder: 3890:3890 error while translating object: ENOENT
+binder: 3890:3890 transaction reply to 5465:5465 failed ENOENT, code 0 size 32-8 line thread.rs:756
+```
+
+Mechanism pinned on-device:
+- `Thread::read()` (thread.rs:1589 `read_len = read_size -
+  read_consumed`) never dequeues while the remaining buffer is
+  below the `binder_transaction_data_secctx`+4 = 68 B gate, so a
+  64 B `read_size` returns just the `BR_NOOP` placeholder (4 B)
+  and the sync transaction's `BR_REPLY` stays on the thread's
+  work list with `inner.current_transaction` still set
+  (`transaction_inner` only clears it when `BR_REPLY` is
+  delivered to userspace).
+- The next `BC_TRANSACTION` from the same thread then fails
+  `top_of_transaction_stack`/`is_stacked_on` ->
+  `UserError "got new transaction with bad transaction stack"` +
+  `EINVAL` at thread.rs:1394 (the `_NTF` never reaches the
+  provider: no 4th `BR_TRANSACTION` to 3890, no provider
+  `serve` journal line), the target's `BC_REPLY` for the FIRST
+  call fails `ENOENT` at thread.rs:756 (`pop_transaction_to_reply`
+  stack mismatch), and the caller hangs in `rust_binder_wait`
+  until `timeout` kills it (`exit=124`, then
+  `flushing process`/`releasing process`).
+- `PROBE_STALE_READ=8` and `PROBE_READ_BUF=256` variants hang
+  identically (the gate is about the *stale* call's own 64 B
+  read, and `call_raw`'s `max(68, ...)` floor cannot retroactively
+  drain it). `bc_write_read` needed its own `enter_looper()` (a
+  non-looper thread's deliveries route through
+  `should_use_process_work_queue()`).
+
+**Consequence for the A13 `associateClass ''` chase:** on THIS
+7.4-rc3 Rust driver a left-queued `BR_REPLY(0)` turns the NEXT
+sync call into `EINVAL` + hang - it does NOT reproduce A13's
+`Reading a NULL string`/`''`, which requires the empty
+`BR_REPLY(0)` to be *delivered* into a later read (A13's
+`mIn.setDataCapacity(256)` always clears the 68 B gate). Combined
+with the #5/#6 capture (`write to pid 3954 code 0x80407203
+data_size 0` at dmesg 128.336640, `ctx "anbox-binder"` = the
+CONTAINER servicemanager's null `checkService` reply, 0.53 s
+before `associateClass ... ''`), the leading explanation narrows
+to the 0015 dual-domain client state: cameraserver's own
+container-fd null reply lands in the thread's shared `mIn`, and
+the following `getInterfaceDescriptor` read consumes that empty
+parcel instead of a fresh host-fd `_NTF` reply. Next discriminator
+is therefore A13-side `mIn` ordering per domain (0015), not the
+kernel reply framing - the 0215 v2 kernel trace has exonerated
+the write site.
