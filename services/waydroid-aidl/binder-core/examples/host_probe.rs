@@ -20,10 +20,14 @@ use binder_core::{IncomingTransaction, Parcel};
 
 /// One `BINDER_WRITE_READ` with a raw BC_* stream (4-byte
 /// words + args), returning the read size.
-fn bc_write(dev: &LinuxBinder, stream: &[u8]) -> Result<(), Error> {
-    let mut read = [0u8; 64];
+fn bc_write_read(dev: &LinuxBinder, stream: &[u8], rbuf: usize) -> Result<(), Error> {
+    let mut read = vec![0u8; rbuf];
     dev.write_read(stream, &mut read)?;
     Ok(())
+}
+
+fn bc_write(dev: &LinuxBinder, stream: &[u8]) -> Result<(), Error> {
+    bc_write_read(dev, stream, 64)
 }
 
 /// `call()` without the `Vec<u8>` projection: keeps the
@@ -222,6 +226,52 @@ fn main() -> Result<(), Error> {
     }
     println!("checkService -> handle={handle}");
 
+    // 0215 v2 #6 capture: the ONLY write to cameraserver in
+    // the associateClass window is a stale empty BR_REPLY(0)
+    // from BEFORE `ctl.restart` (container sm null), while
+    // `debug_mask=0x3ff` shows ZERO host-domain writes -
+    // A13 getInterfaceDescriptor's documented fast path
+    // (0015 header: setDescriptor/getInterfaceDescriptor
+    // return mDescriptor with no transaction) never issues a
+    // fresh _NTF, so the next read consumes the queued
+    // BR_REPLY(0) -> mDataSize < 4 -> `Reading a NULL
+    // string`. PROBE_STALE reproduces the ordering: send a
+    // SECOND checkService (host-sm answers an unknown name
+    // with an EMPTY BR_REPLY, mirroring A13's null return)
+    // WITHOUT draining its BR_REPLY, then _NTF - if the
+    // stale empty reply is read first, the signature
+    // reproduces in userspace with no kernel change.
+    if std::env::var_os("PROBE_STALE").is_some() {
+        let mut sreq = Parcel::new();
+        sreq.write_interface_token(aidl::SERVICE_MANAGER_DESCRIPTOR);
+        sreq.write_string16(Some("stale.probe/0"));
+        let mut swrite = Vec::new();
+        let slen = binder_core::serve::encode_bc_transaction_into(
+            &mut swrite,
+            0,
+            0,
+            aidl::SM_CHECK_SERVICE,
+            0,
+            &sreq,
+        );
+        // bc_write's default 64 B read buffer consumes the
+        // BR_NOOP+BR_TRANSACTION_COMPLETE (16 B) and drops
+        // the trailing BR_REPLY; PROBE_STALE_READ=8 keeps
+        // even the BR_NOOP queued (read_size < first record),
+        // leaving the FULL empty BR_REPLY on the todo list
+        // for the _NTF read to consume first - A13's exact
+        // stale mIn ordering.
+        bc_write_read(
+            &dev,
+            &swrite[..slen],
+            std::env::var("PROBE_STALE_READ")
+                .ok()
+                .and_then(|v| v.parse::<usize>().ok())
+                .unwrap_or(64),
+        )?;
+        println!("stale: second checkService sent, BR_REPLY left queued");
+    }
+
     // getInterfaceDescriptor(): data = markForBinder (bare
     // TYPE_BINDER, offsets [0]), reply = bare string16.
     // `read_string16` distinguishes the A13 NULL string
@@ -241,7 +291,10 @@ fn main() -> Result<(), Error> {
     // `_NTF` step and the readString16Inplace emulation.
     let dtxn = call_raw(&dev, handle, aidl::INTERFACE_TRANSACTION, &dreq)?;
     let mut dr = binder_core::ParcelReader::new(&dtxn.data);
-    let desc = dr.read_string16().expect("no string16");
+    // None = readInt32 failed on an empty parcel = A13
+    // `Reading a NULL string not supported here` -> nullptr
+    // (Some(None) would be an explicit -1 length).
+    let desc = dr.read_string16();
     println!("_NTF -> descriptor={desc:?}");
     if std::env::var_os("PROBE_FREE_LATE").is_some() {
         // Free only after the deferred BR_INCREFS/BR_ACQUIRE
