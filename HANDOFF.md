@@ -3546,21 +3546,28 @@ snapshot + reboot.**
   findings.md` (sm20 `BC_REPLY`-on-requester-fd artifact,
   field-zeroing matrix, final verdict + kernel code path).
   **Runner use: `oneplus12` (kos hot-swap + `/usr/local/bin`
-  overlays only, no flash).** **Kernel patch BUILT + STAGED
-  (2026-12-18): `atlh waffle-build --detach` +
-  `atlh waffle-wait` (sanctioned watcher; the ad-hoc
-  `nohup … &` retries died on container DNS flakes with
-  `pgrep` self-match - the AGENTS.md anti-pattern);
-  `config-check` ok in both modes (after dropping the stale
-  `CONFIG_ANDROID`/`ANDROID_BINDERFS` block - this tree's
-  Kconfig only has `ANDROID_BINDER_IPC_RUST`, real knobs in
-  `waffle.config`); `kernel` + `images` exit 0 in `--mode ''`
-  (slim; note `atlh`'s default is `--full`), BUILDINFO
-  `9359fc74 + 149 patches` incl.
-  `0213-android-binder-keep-handle-on-zero-decref.patch`,
-  `Image file 33 MiB, image_size 34 MiB` staged under
-  `~/Develop/fap-build/waffle/` → owner flash → re-run the
-  0→3 gate; C A/B loop stays
+  overlays only, no flash).** **Kernel patch v2 REQUIRED after
+  the first flash (2026-12-18):** v1 (`update_ref` keeps the
+  entry) booted (kernel `#3`, `checkService -> TYPE_HANDLE 1`,
+  provider `serve _NTF -> ok`) but `associateClass` still saw
+  `descriptor ''` — post-flash minimization pinned layer 2:
+  the kept entry has `strong_count=0, weak_count=1` and the
+  0015 client never sends the reviving `BC_INCREFS`, so
+  `NodeRef::clone(strong)` hit `tried to use weak ref as strong
+  ref` -> `got transaction to invalid handle 1` (`transaction
+  call to 0:0 failed EINVAL, code 1598968902 line
+  process.rs:944`); `host_probe` matrix: `PROBE_NO_FREE`/
+  `PROBE_FREE_LATE` read the `_NTF` descriptor, free-then-refs
+  -> **`EXDEV` (errno 18)**. v2 = one patch (keep + drop the
+  `strong_count == 0` clone guard; C binder has no such check).
+  `atlh waffle-build --detach` + `atlh waffle-wait`
+  (sanctioned watcher; ad-hoc `nohup … &` retries died on
+  container DNS flakes with `pgrep` self-match): `config-check`
+  ok both modes (after 470797b dropped the stale
+  `CONFIG_ANDROID`/`ANDROID_BINDERFS` block), `kernel` +
+  `images` exit 0 in `--mode ''` (slim; `atlh` defaults to
+  `--full`), BUILDINFO `9359fc74 + 149 patches` → **second
+  owner flash needed** → re-run the 0→3 gate; C A/B loop stays
   paused per ADR 0007 until step 3 lands.
 - **0214 session+callback codec (0158 step 4, offline) - CODE
   LANDED (no deploy, no flash): first `ICameraDeviceSession`
