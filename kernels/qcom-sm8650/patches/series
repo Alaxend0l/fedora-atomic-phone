@@ -148,3 +148,4 @@
 0206-media-camss-csid-gen3-buf-done-irq-mask-0x90-0x3fffffff-A-B.patch
 0207-media-camss-csid-gen3-0538-live-isr-read-only-A-B.patch
 0208-media-camss-csid-gen3-rdi-setup-read-only-dump-A-B.patch
+0213-android-binder-keep-handle-on-zero-decref.patch

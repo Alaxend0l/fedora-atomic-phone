@@ -1,0 +1,55 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Date: Fri, 18 Dec 2026 07:30:00 +0100
+Subject: [PATCH 0213] android: binder: keep handle entry on zero-count decref
+
+Upstream-Status: Inappropriate [fork-local Rust binder fix, not for
+submission]
+
+0213 pinned the 0158 step-3 0->3 blocker on-device: an A13 client
+sends BC_FREE_BUFFER for the checkService reply BEFORE its
+BC_INCREFS/BC_ACQUIRE; the free's cleanup_object -> update_ref
+(inc=false) drives NodeRef strong_count 1->0, update() returns
+other_count == 0, and update_ref retires by_handle[1]/by_node[1].
+The queued BC_INCREFS/BC_ACQUIRE then log 'no such ref 1' (x2) and
+the next BC_TRANSACTION fails 'got transaction to invalid handle
+1' (ENOENT) -> EINVAL -> push_return_work(BR_FAILED_REPLY) ->
+cameraserver 'Reading a NULL string' -> descriptor '' -> 'Number
+of camera devices: 0' (dmesg triple per failing run, gate81-84).
+Keep the by_handle/by_node mapping on a zero-count decrement (the
+node's internal refcount drop inside update() is preserved); the
+entry lives until process exit (deferred_release), a later
+BC_INCREFS revives the count 0->1, honoring node.rs's
+active_inc_refs postponement invariant.
+diff --git a/drivers/android/binder/process.rs b/drivers/android/binder/process.rs
+index 1f4cb43f1..5f85b1f03 100644
+--- a/drivers/android/binder/process.rs
++++ b/drivers/android/binder/process.rs
+@@ -989,7 +989,26 @@ pub(crate) fn update_ref(
+         let _to_free_freeze_listener_cleanup;
+         let mut refs = self.node_refs.lock();
+         if let Some(info) = refs.by_handle.get_mut(&handle) {
+-            if info.node_ref().update(inc, strong) {
++            // 0213: a decrement that reaches zero (BC_FREE_BUFFER's
++            // object cleanup, or BC_RELEASE/BC_DECREFS) drops the
++            // node's internal refcount inside `update()` (kept), but
++            // must NOT retire the by_handle/by_node entry: the
++            // driver's own deferred BR_INCREFS/BR_ACQUIRE words for
++            // this very handle can still be queued on the requester
++            // thread (node.rs active_inc_refs postponement
++            // invariant), and A13 clients free the reply buffer
++            // before sending BC_INCREFS/BC_ACQUIRE. Early retirement
++            // made the next BC_TRANSACTION fail with "got
++            // transaction to invalid handle 1" -> EINVAL ->
++            // BR_FAILED_REPLY -> cameraserver `Number of camera
++            // devices: 0` (0158 step 3). Keep the mapping until
++            // process exit (deferred_release); a later BC_INCREFS
++            // revives the count 0->1 and get_transaction_node keeps
++            // resolving; a later free on a 0-count ref hits
++            // update()'s early return, matching the free-late pass.
++            let last_ref = info.node_ref().update(inc, strong);
++            let _ = last_ref;
++            if false {
+                 // Clean up death if there is one attached to this node reference.
+                 //
+                 // We remove the entire `info` below, so no need to remove `death` from `info`.
