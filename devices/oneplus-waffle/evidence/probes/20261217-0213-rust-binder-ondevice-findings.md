@@ -675,3 +675,16 @@ thread; (2) A13 libbinder `getInterfaceDescriptor` logging of
 `transact` status + `reply->dataSize()` (`base-patches-33` tree +
 image flash). Until then the `0 -> 3` sub-gate stays open with the
 kernel and daemon sides each proven correct in isolation.
+
+**Discriminator (1) built (2026-12-18):** patch
+`0215-android-binder-readonly-br-reply-size-trace.patch`
+(series 150) adds `binder_debug!(ReadWrite, "write to pid {}
+code {:#x} data_size {} offsets_size {} cookie {:#x} flags
+{:#x}")` at the single `do_work` write site
+(`transaction.rs`, before `write_code(code)` +
+`write_payload(&*tr)`) - it prints exactly what the kernel
+puts into the read buffer for BR_REPLY/BR_TRANSACTION.
+Read-only, silent until `echo 0x3ff >
+/sys/module/binder/parameters/debug_mask`. Slim Image
+`20261218-0215-br-reply-trace` (BUILDINFO `9359fc74 + 150
+patches`) staged on both hosts, awaiting the owner flash.
