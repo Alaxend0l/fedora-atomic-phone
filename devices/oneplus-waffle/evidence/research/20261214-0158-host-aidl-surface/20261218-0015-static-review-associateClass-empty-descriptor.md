@@ -98,6 +98,18 @@ class association calls `getInterfaceDescriptor()` ->
 
 ## Proposed 0015 v2 hunks (uncompiled - apply when `base-patches-33` returns)
 
+**Lineage verified 2026-12-18:** the upstream stack lives at
+`waydroid/android_vendor_waydroid` ->
+`waydroid-patches/base-patches-33/frameworks/native/` (the old
+standalone `waydroid/waydroid-patches` repo path 404s). The
+reference copy in this directory is byte-identical to
+`raw.githubusercontent.com/.../0015-libbinder-Support-host-AIDL-services-via-dev-host-binder.patch`
+(diff: only our `# SPDX-License-Identifier:` header line). The
+follow-up is pinned as an apply-ready file:
+`0016-libbinder-set-reply-SetIsHost-before-transact-for-host-AIDL.patch`
+(this directory; hunks computed from 0015's post-patch
+`+317,13`/`+905,9` line numbering, counts verified).
+
 1. `libs/binder/BpBinder.cpp` - set the flag BEFORE the call
    consumes the reply:
 

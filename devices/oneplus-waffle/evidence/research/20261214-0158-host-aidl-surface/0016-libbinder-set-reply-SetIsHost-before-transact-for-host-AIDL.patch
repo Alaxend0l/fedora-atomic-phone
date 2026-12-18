@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: Apache-2.0
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: atl-harness <agent@localhost>
+Date: Fri, 18 Dec 2026 13:30:00 +0100
+Subject: [PATCH 16] libbinder: set reply SetIsHost BEFORE transact for
+ host-AIDL replies
+
+Follow-up to 0015 (host AIDL services via /dev/host_binder).
+0015's BpBinder::transact calls reply->SetIsHost() only AFTER
+IPCThreadState::transact() returns, but A13's transact() moves
+the BR_REPLY's data+objects references into the caller's reply
+Parcel via Parcel::setReplyData() DURING the call, and the
+AIDL-generated stub's `_reply` Parcel defaults mIsHost=false
+(initState). So queryHostService's
+`hostSm->checkService(name, &out)` unflattens the returned
+BINDER_TYPE_HANDLE through ProcessState::self(false) - the
+CONTAINER driver - handing the client a container-domain
+BpBinder that carries a HOST handle number. Its
+getInterfaceDescriptor() `_NTF` then goes to container-fd
+handle N, whose empty BR_REPLY(0) makes readString16 log
+"Reading a NULL string not supported here", BpBinder caches
+mDescriptor='' (fast path returns the cache on retries with no
+fresh transaction), and CameraProviderManager's
+associateClass fails -> `Number of camera devices: 0`
+(0158 step 3, pinned in
+20261218-0015-static-review-associateClass-empty-descriptor.md
+against 0213/0215 v2 on-device captures: zero host-domain
+(ctx "binder") writes to cameraserver in the associateClass
+window while the host-sm journal logs
+`checkService -> TYPE_HANDLE 1`).
+
+Also stamp the host IPCThreadState instance's own mIn/mOut in
+the constructor so direct consumers (and any setReplyData
+source path) carry the domain too.
+
+Uncompiled: proposed hunks pinned while the base-patches-33
+tree is absent from all reachable hosts; apply after 0015 and
+build into the Waydroid system image (no kernel flash needed -
+the flashed 0215 v2 BR_REPLY trace image verifies the fresh
+host-domain `BR_REPLY data_size 102` in the associateClass
+window).
+
+Upstream-Status: Inappropriate [Waydroid fork feature]
+---
+ libs/binder/BpBinder.cpp       | 13 +++++++++---
+ libs/binder/IPCThreadState.cpp |  2 ++
+ 2 files changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/libs/binder/BpBinder.cpp b/libs/binder/BpBinder.cpp
+--- a/libs/binder/BpBinder.cpp
++++ b/libs/binder/BpBinder.cpp
+@@ -320,10 +320,17 @@
+             // Waydroid dual-driver
+             data.SetIsHost(isHostBinderHandle());
++            // 0015 v2: IPCThreadState::transact() moves the
++            // BR_REPLY data+objects into `reply` via
++            // setReplyData() during the call, and AIDL stubs
++            // read strong binders from `reply` there; setting
++            // the flag only after transact() returned made
++            // unflattenBinder() use the container ProcessState
++            // (associateClass '' -> 0 devices, 0158 step 3).
++            if (reply != nullptr) {
++                reply->SetIsHost(isHostBinderHandle());
++            }
+             status = IPCThreadState::self(isHostBinderHandle())
+                              ->transact(binderHandle(), code, data, reply, flags);
+-            if (reply != nullptr) {
+-                reply->SetIsHost(isHostBinderHandle());
+-            }
+         }
+         if (data.dataSize() > LOG_TRANSACTIONS_OVER_SIZE) {
+             Mutex::Autolock _l(mLock);
+diff --git a/libs/binder/IPCThreadState.cpp b/libs/binder/IPCThreadState.cpp
+--- a/libs/binder/IPCThreadState.cpp
++++ b/libs/binder/IPCThreadState.cpp
+@@ -912,2 +912,4 @@
+     mIn.setDataCapacity(256);
+     mOut.setDataCapacity(256);
++    mIn.SetIsHost(mIsHost);
++    mOut.SetIsHost(mIsHost);
