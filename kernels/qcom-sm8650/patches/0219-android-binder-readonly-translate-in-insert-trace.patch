@@ -20,21 +20,25 @@ handle in (per-open-fd Process node_refs: the container has one
 Process on the Android fd and another on /dev/host_binderfs/
 binder). Trace both sites read-only at UserError level (visible
 with debug_mask 0, like `no such ref`): sender->receiver pids
-and the inserted handle + node debug_id + owner pid.
+and the inserted handle + node debug_id + owner pid. v2: qualify
+the macro as crate::binder_debug! - mod allocation precedes mod
+debug in rust_binder_main.rs, so the bare name was out of
+textual scope and the first build failed with E0432.
 
 ---
- drivers/android/binder/allocation.rs | 7 +++++++
- drivers/android/binder/thread.rs     | 6 ++++++
- 2 files changed, 13 insertions(+)
+ drivers/android/binder/allocation.rs | 8 ++++++++
+ drivers/android/binder/thread.rs     | 11 +++++++++++
+ 2 files changed, 19 insertions(+)
 
 diff --git a/drivers/android/binder/allocation.rs b/drivers/android/binder/allocation.rs
 --- a/drivers/android/binder/allocation.rs	2026-12-23 11:45:15.788270357 +0100
-+++ b/drivers/android/binder/allocation.rs	2026-12-23 11:47:19.187145535 +0100
-@@ -405,6 +405,13 @@
++++ b/drivers/android/binder/allocation.rs	2026-12-23 15:26:13.442422317 +0100
+@@ -405,6 +405,14 @@
                  .process
                  .as_arc_borrow()
                  .insert_or_update_handle(node_ref, false)?;
-+            binder_debug!(
++            // 0219: crate:: qualification (see thread.rs hunk).
++            crate::binder_debug!(
 +                UserError,
 +                "0219 inserted handle {handle} node {} owner {} into proc {}",
 +                node.debug_id,
@@ -46,12 +50,16 @@ diff --git a/drivers/android/binder/allocation.rs b/drivers/android/binder/alloc
              } else {
 diff --git a/drivers/android/binder/thread.rs b/drivers/android/binder/thread.rs
 --- a/drivers/android/binder/thread.rs	2026-12-23 11:47:05.539278567 +0100
-+++ b/drivers/android/binder/thread.rs	2026-12-23 11:47:19.187099709 +0100
-@@ -753,6 +753,12 @@
++++ b/drivers/android/binder/thread.rs	2026-12-23 15:26:13.441349634 +0100
+@@ -753,6 +753,16 @@
                  let strong = obj.hdr.type_ == BINDER_TYPE_HANDLE;
                  // SAFETY: `handle` is a `u32`; any bit pattern is a valid representation.
                  let handle = unsafe { obj.__bindgen_anon_1.handle };
-+                binder_debug!(
++                // 0219: crate:: qualification - `mod allocation;` precedes
++                // `mod debug;` in rust_binder_main.rs, so the bare macro
++                // name is out of textual scope here (E0432-style build
++                // failure on the first 0219 attempt).
++                crate::binder_debug!(
 +                    UserError,
 +                    "0219 translate-in HANDLE {handle} strong {strong} from {} to {}",
 +                    self.process.pid_in_current_ns(),
