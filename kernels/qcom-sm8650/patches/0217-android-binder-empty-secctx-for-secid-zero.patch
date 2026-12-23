@@ -1,0 +1,42 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Date: Wed, 23 Dec 2026 07:50:00 +0100
+Subject: [PATCH 0217] android: binder: empty secctx for secid 0 (no LSM)
+
+Upstream-Status: Inappropriate [fork-local Rust binder fix, not for
+submission]
+
+The waffle kernel has no SELinux (CONFIG_LSM has no selinux), so every
+cred reports secid 0 and security_secid_to_secctx(0) returns
+-EOPNOTSUPP (no secid_to_secctx hook). copy_transaction_data() then
+failed every transaction to the context-manager node, which
+becomeContextManager() marks FLAT_BINDER_FLAG_TXN_SECURITY_CTX:
+dmesg "Failed to get security ctx for id 0: EOPNOTSUPP" at
+thread.rs:1048, code 2 (addService) and code _NTF (descriptor query)
+failing, container dying at boot. Vanilla A13 libbinder failed the
+same way (0216), so this is a kernel-side gap, not the 0015/0016
+patches. Treat secid 0 as an empty security context, preserving the
+BR_TRANSACTION_SEC_CTX path (secctx_off still written).
+
+---
+ rust/kernel/security.rs | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/rust/kernel/security.rs b/rust/kernel/security.rs
+--- a/rust/kernel/security.rs
++++ b/rust/kernel/security.rs
+@@ -62,6 +62,14 @@ impl SecurityCtx {
+     /// Get the security context given its id.
+     #[inline]
+     pub fn from_secid(secid: u32) -> Result<Self> {
++        // No LSM (e.g. no SELinux in the waffle config) gives every
++        // cred secid 0 and security_secid_to_secctx(0) returns
++        // -EOPNOTSUPP; that means "no security context", not an
++        // error. Return an empty ctx so context-manager-node
++        // transactions still take the BR_TRANSACTION_SEC_CTX path.
++        if secid == 0 {
++            return Ok(Self { ctx: pin_init::zeroed() });
++        }
+         let mut ctx: bindings::lsm_context = pin_init::zeroed();
+ 
+         // SAFETY: Just a C FFI call. The pointer is valid for writes.

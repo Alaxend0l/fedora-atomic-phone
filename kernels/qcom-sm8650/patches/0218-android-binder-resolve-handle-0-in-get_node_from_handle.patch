@@ -1,0 +1,59 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Date: Wed, 23 Dec 2026 10:35:00 +0100
+Subject: [PATCH 0218] android: binder: resolve handle 0 in get_node_from_handle
+
+Upstream-Status: Inappropriate [fork-local Rust binder fix, not for
+submission]
+
+handle 0 is the context manager in every process (the C driver
+resolves it via binder_get_node_refs_for_txn); the 7.4-rc3 in-tree
+Rust driver special-cased 0 only in get_transaction_node. When the
+context manager itself (0158 waydroid-host-sm) answers an AIDL
+checkService miss with the null flat object (BINDER_TYPE_HANDLE
+handle=0), BC_REPLY translation calls get_node_from_handle(0) ->
+by_handle.get_mut(0) - a manager never inserts id 0 for itself
+(insert_or_update_handle allocates from 1, and update_ref's
+handle==0 branch returns EINVAL for the owner) - -> ENOENT ->
+"error while translating object: ENOENT" + "transaction reply to
+X failed ENOENT, code 0 size 32-8 line thread.rs:756" ->
+BR_FAILED_REPLY -> the container's 0015 libbinder logs "Waydroid:
+host checkService(android.hardware.graphics.allocator.IAllocator/
+default) failed: Status(-129, EX_TRANSACTION_FAILED)" (observed on
+the 0217 boot, 2026-12-23, 0158 step 3). Mirror get_transaction_node's
+handle-0 branch in get_node_from_handle.
+
+---
+ drivers/android/binder/process.rs | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/drivers/android/binder/process.rs b/drivers/android/binder/process.rs
+--- a/drivers/android/binder/process.rs	2026-12-23 10:33:47.523491001 +0100
++++ b/drivers/android/binder/process.rs	2026-12-23 10:34:03.792615646 +0100
+@@ -948,6 +948,26 @@
+     }
+ 
+     pub(crate) fn get_node_from_handle(&self, handle: u32, strong: bool) -> Result<NodeRef> {
++        // 0218: handle 0 is the context manager in EVERY process
++        // (the C driver resolves it via binder_get_node_refs_for_txn);
++        // this driver only special-cased 0 in get_transaction_node
++        // (process.rs:931). When the context manager itself
++        // (0158 `waydroid-host-sm`) answers an AIDL `checkService`
++        // miss with the null flat object (`BINDER_TYPE_HANDLE`
++        // handle=0), BC_REPLY translation calls
++        // get_node_from_handle(0) -> by_handle.get_mut(0) - the
++        // manager never inserts id 0 for itself
++        // (insert_or_update_handle start=1) -> ENOENT ->
++        // `error while translating object: ENOENT` +
++        // `transaction reply to X failed ENOENT, code 0 size 32-8
++        // line thread.rs:756` -> BR_FAILED_REPLY -> the container's
++        // 0015 libbinder logs `Waydroid: host checkService(...)
++        // failed: Status(-129, EX_TRANSACTION_FAILED)` (0158 step 3
++        // on-device gate, 2026-12-23). Mirror get_transaction_node's
++        // handle-0 branch.
++        if handle == 0 {
++            return self.ctx.get_manager_node(strong).map_err(|_| ENOENT.into());
++        }
+         self.node_refs
+             .lock()
+             .by_handle

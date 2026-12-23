@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: Apache-2.0
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: atl-harness <agent@localhost>
+Date: Wed, 23 Dec 2026 09:55:00 +0100
+Subject: [PATCH 0017] libbinder: getDeclaredInstances host-SM fallback
+
+Follow-up to 0015/0016 (host AIDL services via /dev/host_binder).
+A13 `CameraProviderManager::tryToAddAidlProvidersLocked`
+(frameworks/av `services/camera/libcameraservice/common/CameraProviderManager.cpp:137`)
+enumerates AIDL HAL instances with
+`IServiceManager::getDeclaredInstances(iface)`, which 0015 only
+routed `checkService`/`getService` for. The container VINTF has no
+`ICameraProvider` declarations, so `tryToAddAidlProvidersLocked`
+added zero providers and `dumpsys media.camera` stayed
+`Number of camera devices: 0` even after 0217 closed the kernel
+secid-0 `EOPNOTSUPP` and `checkService(.../internal/0)` returned
+`TYPE_HANDLE 1`. Factor out `getHostServiceManager()` from
+`queryHostService` and merge the host SM's declared instances for
+whitelisted interfaces.
+
+---
+ libs/binder/IServiceManager.cpp | 49 ++++++++++++++++++++++++++++++---
+ 1 file changed, 46 insertions(+), 3 deletions(-)
+
+diff --git a/libs/binder/IServiceManager.cpp b/libs/binder/IServiceManager.cpp
+--- a/libs/binder/IServiceManager.cpp
++++ b/libs/binder/IServiceManager.cpp
+@@ -95,12 +95,11 @@
+     return false;
+ }
+ 
+-// Query the host binder servicemanager for a service. Returns nullptr if
+-// the host driver is unavailable or the service isn't found there.
+-static sp<IBinder> queryHostService(const std::string& name) {
++// Cast the host binder context object to the AIDL service manager,
++// or nullptr if /dev/host_binder is unavailable.
++static sp<AidlServiceManager> getHostServiceManager() {
+     sp<ProcessState> host = ProcessState::self(/*isHost=*/true);
+     if (host == nullptr) {
+-        ALOGW("Waydroid: host ProcessState unavailable for %s", name.c_str());
+         return nullptr;
+     }
+     // Ensure a thread pool exists for /dev/host_binder so async callbacks
+@@ -108,12 +107,17 @@
+     host->startThreadPool();
+     sp<IBinder> ctx = host->getContextObject(nullptr);
+     if (ctx == nullptr) {
+-        ALOGW("Waydroid: no host servicemanager context for %s", name.c_str());
+         return nullptr;
+     }
+-    sp<AidlServiceManager> hostSm = interface_cast<AidlServiceManager>(ctx);
++    return interface_cast<AidlServiceManager>(ctx);
++}
++
++// Query the host binder servicemanager for a service. Returns nullptr if
++// the host driver is unavailable or the service isn't found there.
++static sp<IBinder> queryHostService(const std::string& name) {
++    sp<AidlServiceManager> hostSm = getHostServiceManager();
+     if (hostSm == nullptr) {
+-        ALOGW("Waydroid: host context not an AidlServiceManager for %s", name.c_str());
++        ALOGW("Waydroid: host servicemanager unavailable for %s", name.c_str());
+         return nullptr;
+     }
+     ALOGV("Waydroid: queryHostService(%s) querying host SM...", name.c_str());
+@@ -543,7 +547,40 @@
+         !status.isOk()) {
+         ALOGW("Failed to getDeclaredInstances for %s: %s", String8(interface).c_str(),
+               status.toString8().c_str());
+-        return {};
++        out.clear();
++    }
++
++    // Waydroid dual-driver (0017): A13 CameraProviderManager::
++    // tryToAddAidlProvidersLocked enumerates host HAL instances
++    // through getDeclaredInstances, which 0015 did not route to
++    // the host SM (only checkService/getService were). Without
++    // this the container VINTF's empty list means 0 providers
++    // even though checkService(.../internal/0) returns
++    // TYPE_HANDLE 1 (0217 + 0216 gate). Merge the host SM's
++    // declared instances for whitelisted interfaces.
++    const std::string ifaceStr = String8(interface).c_str();
++    if (isHostAidlService(ifaceStr)) {
++        ALOGV("Waydroid: getDeclaredInstances(%s) querying host SM...", ifaceStr.c_str());
++        sp<AidlServiceManager> hostSm = getHostServiceManager();
++        if (hostSm != nullptr) {
++            std::vector<std::string> hostOut;
++            Status status = hostSm->getDeclaredInstances(ifaceStr, &hostOut);
++            if (!status.isOk()) {
++                ALOGW("Waydroid: host getDeclaredInstances(%s) failed: %s", ifaceStr.c_str(),
++                      status.toString8().c_str());
++            } else {
++                for (const std::string& instance : hostOut) {
++                    bool seen = false;
++                    for (const std::string& local : out) {
++                        if (local == instance) {
++                            seen = true;
++                            break;
++                        }
++                    }
++                    if (!seen) out.push_back(instance);
++                }
++            }
++        }
+     }
+ 
+     Vector<String16> res;

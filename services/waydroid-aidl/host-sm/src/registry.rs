@@ -9,10 +9,12 @@
 //! assumptions in `binder-core::aidl` until 0210): the 0015
 //! container `queryHostService` path only exercises
 //! `checkService`; `addService` is needed for our own daemons
-//! to register. Replies carry the service's binder handle;
-//! `getService`'s blocking wait is the MVP's one deliberate
-//! simplification (return the null handle 0 instead - the
-//! container retries in its own loop).
+//! to register and `listServices` for A13
+//! `CameraProviderManager::init()` to enumerate the
+//! `ICameraProvider` instances (0->3). Replies carry the
+//! service's binder handle; `getService`'s blocking wait is
+//! the MVP's one deliberate simplification (return the null
+//! handle 0 instead - the container retries in its own loop).
 
 use std::collections::HashMap;
 
@@ -145,6 +147,55 @@ impl ServiceRegistry {
                 }
                 Ok(rep)
             }
+            aidl::SM_LIST_SERVICES => {
+                // A13 CameraProviderManager::init() enumerates
+                // the `ICameraProvider` instances through
+                // listServices(dumpPriority); answering
+                // Unsupported here was the next 0->3 blocker
+                // after 0217 closed the secid-0 EOPNOTSUPP
+                // (checkService already returns TYPE_HANDLE 1).
+                // The dumpPriority argument is ignored: the
+                // host SM has no priority-scoped views.
+                r.read_int32().ok_or(Error::BadArg)?;
+                let mut names: Vec<&str> = self.services.keys().map(String::as_str).collect();
+                names.sort();
+                eprintln!("listServices -> {names:?}");
+                let mut rep = Parcel::new();
+                rep.write_exception(aidl::STATUS_NONE);
+                rep.write_string_list(&names);
+                Ok(rep)
+            }
+            aidl::SM_GET_DECLARED_INSTANCES => {
+                // A13 CameraProviderManager::init enumerates
+                // provider instances with
+                // getDeclaredInstances(iface)
+                // (libcameraservice
+                // CameraProviderManager.cpp:137), NOT
+                // listServices - answering Unsupported here
+                // was the silent 0->3 blocker after 0217 +
+                // checkService TYPE_HANDLE 1. Reply with the
+                // registered suffixes: stored names are full
+                // `iface/instance`, so strip the interface
+                // prefix and return the `instance` parts
+                // (internal/0 -> "0" style is AIDL's
+                // `getDeclaredInstances` contract).
+                let iface = r
+                    .read_string16()
+                    .ok_or(Error::BadArg)?
+                    .ok_or(Error::BadArg)?;
+                let prefix = format!("{iface}/");
+                let mut instances: Vec<&str> = self
+                    .services
+                    .keys()
+                    .filter_map(|n| n.strip_prefix(&prefix))
+                    .collect();
+                instances.sort();
+                eprintln!("getDeclaredInstances {iface} -> {instances:?}");
+                let mut rep = Parcel::new();
+                rep.write_exception(aidl::STATUS_NONE);
+                rep.write_string_list(&instances);
+                Ok(rep)
+            }
             aidl::SM_IS_DECLARED => {
                 let name = r
                     .read_string16()
@@ -221,6 +272,29 @@ mod tests {
     }
 
     #[test]
+    fn list_services_returns_registered_names() {
+        // A13 CameraProviderManager::init() needs the
+        // `ICameraProvider/internal/0` instance name back from
+        // listServices (SM_LIST_SERVICES=4), not Unsupported.
+        let mut reg = ServiceRegistry::new();
+        let (code, req) = add_req(aidl::CAMERA_PROVIDER_DESCRIPTOR, 1);
+        reg.dispatch(code, &req).expect("add ok");
+        let mut p = Parcel::new();
+        p.write_interface_token(aidl::SERVICE_MANAGER_DESCRIPTOR);
+        p.write_int32(0); // dumpPriority
+        let rep = reg
+            .dispatch(aidl::SM_LIST_SERVICES, p.data())
+            .expect("list ok");
+        let mut r = ParcelReader::new(rep.data());
+        assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
+        assert_eq!(r.read_int32(), Some(1));
+        assert_eq!(
+            r.read_string16(),
+            Some(Some(aidl::CAMERA_PROVIDER_DESCRIPTOR.to_string()))
+        );
+    }
+
+    #[test]
     fn check_unknown_returns_null_handle() {
         let mut reg = ServiceRegistry::new();
         let (code, req) = check_req("nope");
@@ -284,12 +358,33 @@ mod tests {
     }
 
     #[test]
+    fn get_declared_instances_returns_suffixes() {
+        // The 0->3 enumeration call: A13 asks
+        // getDeclaredInstances("...ICameraProvider") and
+        // expects the registered instance suffix back.
+        let mut reg = ServiceRegistry::new();
+        let (code, req) = add_req(&format!("{}/internal/0", aidl::CAMERA_PROVIDER_DESCRIPTOR), 1);
+        reg.dispatch(code, &req).expect("add ok");
+        let mut p = Parcel::new();
+        p.write_interface_token(aidl::SERVICE_MANAGER_DESCRIPTOR);
+        p.write_string16(Some(aidl::CAMERA_PROVIDER_DESCRIPTOR));
+        let rep = reg
+            .dispatch(aidl::SM_GET_DECLARED_INSTANCES, p.data())
+            .expect("getDeclaredInstances ok");
+        let mut r = ParcelReader::new(rep.data());
+        assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
+        assert_eq!(r.read_int32(), Some(1));
+        assert_eq!(r.read_string16(), Some(Some("internal/0".into())));
+    }
+
+    #[test]
     fn unsupported_code() {
         let mut reg = ServiceRegistry::new();
         let (_, req) = check_req("x");
         assert_eq!(
-            reg.dispatch(aidl::SM_LIST_SERVICES, &req).err(),
-            Some(Error::Unsupported(aidl::SM_LIST_SERVICES))
+            reg.dispatch(aidl::SM_REGISTER_FOR_NOTIFICATIONS, &req)
+                .err(),
+            Some(Error::Unsupported(aidl::SM_REGISTER_FOR_NOTIFICATIONS))
         );
     }
 }

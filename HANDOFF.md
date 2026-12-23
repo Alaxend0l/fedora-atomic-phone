@@ -3480,6 +3480,70 @@ snapshot + reboot.**
   (`5e0be0ee` video2 runs 98-101/103-104/106-108/110-112/114-115,
   `16f5b5cc` video0 runs 102/105-106/109/113) - both
   gate identically.
+- **0217+0218 kernel: `secid 0` EOPNOTSUPP fixed, handle-0 reply
+  ROOT CAUSE pinned for `EX_TRANSACTION_FAILED` (2026-12-23):**
+  Runner use: phone + `atl-mini-vm` (waffle build). Two kernel
+  gaps in the 7.4-rc3 in-tree Rust binder driver, both on the
+  0158 step-3 critical path:
+  (a) **0217** `rust/kernel/security.rs`: the waffle kernel has
+  no SELinux (`CONFIG_LSM` has no `selinux`), so every cred
+  reports `secid 0` and `security_secid_to_secctx(0)` returns
+  `-EOPNOTSUPP` (no `secid_to_secctx` hook). `copy_transaction_data()`
+  failed EVERY transaction to the context-manager node, which
+  `becomeContextManager()` marks `FLAT_BINDER_FLAG_TXN_SECURITY_CTX`:
+  dmesg `Failed to get security ctx for id 0: EOPNOTSUPP` at
+  `thread.rs:1048`, code 2 (`addService`) + code `_NTF` failing,
+  container dying at early boot (`reboot,vold-failed`). This is
+  why BOTH the 0016 and the vanilla 0216 builds died at boot while
+  the base (anbox-binder kernel) never logged it - the 0015/0016
+  exoneration was right, the blocker was kernel-side. Fix: treat
+  `secid 0` as an empty `lsm_context` (len 0, NULL ctx), keeping
+  the `BR_TRANSACTION_SEC_CTX` path (`secctx_off` still written).
+  Built 151-patch image `9359fc74...`, flashed `boot_b`
+  `c3d3ccd9...`: 0 `EOPNOTSUPP` lines post-boot, container reaches
+  `Android with user 0 is ready`, `waydroid-host-sm` `addService`
+  registrations succeed (journal `registered
+  android.hardware.camera.provider.ICameraProvider/internal/0
+  handle 1`). Module tree repaired after flash from
+  `parts/modules-7.4.0-rc3-fap-waffle+.tar.gz` + `depmod -a`
+  (cold-boot `loop`/`bridge` `Exec format error` recurrence).
+  (b) **0218** `drivers/android/binder/process.rs`: with the
+  container booting, enumeration advanced to
+  `getDeclaredInstances ...ICameraProvider -> ["internal/0"]`
+  (new host-sm `SM_GET_DECLARED_INSTANCES` AIDL code 8 + new
+  0017 libbinder `getDeclaredInstances` host fallback, saved as
+  `0017-libbinder-getDeclaredInstances-host-fallback.patch`,
+  APPLY-OK on the 0015 baseline, built `e0a76d6d...` into the
+  overlay) and `checkService .../internal/0 -> TYPE_HANDLE 1` -
+  but the reply died with `error while translating object:
+  ENOENT` + `transaction reply to X failed ENOENT, code 0
+  size 32-8 line thread.rs:756` -> `BR_FAILED_REPLY` ->
+  container `associateClass: ... descriptor is actually ''` ->
+  `Number of camera devices: 0`. Root cause: **handle 0 is the
+  context manager in EVERY process** (the C driver resolves it
+  via `binder_get_node_refs_for_txn`), but the Rust driver
+  special-cases 0 only in `get_transaction_node`
+  (`process.rs:931`); `get_node_from_handle(0)` looks up
+  `by_handle.get_mut(0)` - a manager never inserts id 0 for
+  itself (`insert_or_update_handle` allocates from 1, and
+  `update_ref`'s `handle == 0` branch returns `EINVAL` for the
+  owner) - so when the context manager ITSELF replies with the
+  AIDL null flat object (`BINDER_TYPE_HANDLE` handle=0, `code 0
+  size 32-8`), `BC_REPLY` translation ENOENTs. The `binder: PID
+  no such ref 1` + `got transaction to invalid handle 1` lines
+  are the FOLLOW-UP failure (container then transacts on handle
+  1 which the failed reply never inserted), not the cause -
+  pinned by the dmesg ordering (translation ENOENT at
+  `thread.rs:756` precedes `no such ref`). Fix: mirror
+  `get_transaction_node`'s handle-0 branch
+  (`self.ctx.get_manager_node(strong)`) in `get_node_from_handle`.
+  `host_probe` on `/dev/host_binderfs/binder` proved the host
+  side good (`checkService -> handle=1`, `_NTF ->
+  descriptor=Some(Some("android.hardware.camera.provider.
+  ICameraProvider"))`), isolating the bug to the driver reply
+  path. 0218 built + flashed pending; gate stays
+  `Number of camera devices: 3`. The ADR 0007 C A/B loop stays
+  PAUSED until 0->3.
 - **0216 no-soong libbinder A/B: 0015/0016 EXONERATED for the
   early-boot `vold-failed`; two distinct step-3 blockers pinned
   (2026-12-18):** Runner use: phone. The minimal no-soong recipe
