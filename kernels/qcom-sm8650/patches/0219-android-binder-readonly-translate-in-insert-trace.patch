@@ -1,0 +1,62 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Date: Wed, 23 Dec 2026 12:05:00 +0100
+Subject: [PATCH 0219] android: binder: read-only translate-in/insert trace
+
+Upstream-Status: Inappropriate [fork-local Rust binder debug trace,
+not for submission]
+
+0158 step 3 (2026-12-23, 0218 boot): host-sm logs `checkService
+android.hardware.camera.provider.ICameraProvider/internal/0 ->
+TYPE_HANDLE 1`, the container logs `queryHostService(...) found
+host binder`, but the later `_NTF` (code 1598968902) dies with
+`no such ref 1` + `got transaction to invalid handle 1`
+(process.rs:944) in the container-side process - `associateClass
+''` -> `Number of camera devices: 0`. The two open questions are
+(a) whether BC_REPLY translation reaches the Handle branch of
+translate_in_binder_object at all (offsets table honoured), and
+(b) which process/domain insert_or_update_handle lands the
+handle in (per-open-fd Process node_refs: the container has one
+Process on the Android fd and another on /dev/host_binderfs/
+binder). Trace both sites read-only at UserError level (visible
+with debug_mask 0, like `no such ref`): sender->receiver pids
+and the inserted handle + node debug_id + owner pid.
+
+---
+ drivers/android/binder/allocation.rs | 7 +++++++
+ drivers/android/binder/thread.rs     | 6 ++++++
+ 2 files changed, 13 insertions(+)
+
+diff --git a/drivers/android/binder/allocation.rs b/drivers/android/binder/allocation.rs
+--- a/drivers/android/binder/allocation.rs	2026-12-23 11:45:15.788270357 +0100
++++ b/drivers/android/binder/allocation.rs	2026-12-23 11:47:19.187145535 +0100
+@@ -405,6 +405,13 @@
+                 .process
+                 .as_arc_borrow()
+                 .insert_or_update_handle(node_ref, false)?;
++            binder_debug!(
++                UserError,
++                "0219 inserted handle {handle} node {} owner {} into proc {}",
++                node.debug_id,
++                node.owner.pid_in_current_ns(),
++                self.alloc.process.pid_in_current_ns()
++            );
+             newobj.hdr.type_ = if strong {
+                 BINDER_TYPE_HANDLE
+             } else {
+diff --git a/drivers/android/binder/thread.rs b/drivers/android/binder/thread.rs
+--- a/drivers/android/binder/thread.rs	2026-12-23 11:47:05.539278567 +0100
++++ b/drivers/android/binder/thread.rs	2026-12-23 11:47:19.187099709 +0100
+@@ -753,6 +753,12 @@
+                 let strong = obj.hdr.type_ == BINDER_TYPE_HANDLE;
+                 // SAFETY: `handle` is a `u32`; any bit pattern is a valid representation.
+                 let handle = unsafe { obj.__bindgen_anon_1.handle };
++                binder_debug!(
++                    UserError,
++                    "0219 translate-in HANDLE {handle} strong {strong} from {} to {}",
++                    self.process.pid_in_current_ns(),
++                    view.alloc.process.pid_in_current_ns()
++                );
+                 let node = self.process.get_node_from_handle(handle, strong)?;
+                 security::binder_transfer_binder(&self.process.cred, &view.alloc.process.cred)?;
+                 view.transfer_binder_object(offset, obj, strong, node)?;

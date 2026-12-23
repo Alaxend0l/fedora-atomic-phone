@@ -152,3 +152,4 @@
 0215-android-binder-readonly-br-reply-size-trace.patch
 0217-android-binder-empty-secctx-for-secid-zero.patch
 0218-android-binder-resolve-handle-0-in-get_node_from_handle.patch
+0219-android-binder-readonly-translate-in-insert-trace.patch
