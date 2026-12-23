@@ -3541,9 +3541,43 @@ snapshot + reboot.**
   side good (`checkService -> handle=1`, `_NTF ->
   descriptor=Some(Some("android.hardware.camera.provider.
   ICameraProvider"))`), isolating the bug to the driver reply
-  path. 0218 built + flashed pending; gate stays
-  `Number of camera devices: 3`. The ADR 0007 C A/B loop stays
-  PAUSED until 0->3.
+  path. **0218 built + flashed (2026-12-23, `boot_b`
+  `ea594c79...`, kernel `#184` 10:06:54 UTC, 152 patches):**
+  signature changed as predicted - ZERO `error while translating
+  object: ENOENT`/`transaction reply ... thread.rs:756` lines
+  post-boot, `loop`/`bridge`/`qcom-camss` modprobe clean (no
+  module-tree repair needed), container reaches `Android with
+  user 0 is ready`, `getDeclaredInstances -> ["internal/0"]` +
+  `checkService ... -> TYPE_HANDLE 1` + `queryHostService ...
+  found host binder` - but the gate is STILL
+  `Number of camera devices: 0`: the later `_NTF` (code
+  1598968902) dies `no such ref 1` + `got transaction to
+  invalid handle 1` (`process.rs:944`) in the container-side
+  process -> `associateClass ''`. Two open questions the dmesg
+  prefix (host pid only) cannot answer: (a) whether BC_REPLY
+  translation reaches `translate_in_binder_object`'s Handle
+  branch at all (offsets table honoured - `write_binder` pushes
+  `offsets=[4]` and `encode()` writes `offsets_size=8`, so the
+  encoder looks correct), (b) WHICH per-open-fd `Process`
+  received `insert_or_update_handle` - the container has one
+  Process on the Android fd and ANOTHER on
+  `/dev/host_binderfs/binder`, and `no such ref 1` could be
+  either domain (Android-domain handle 1 may legitimately not
+  exist yet at that boot stage). 0219 read-only UserError trace
+  (`translate_in_binder_object` Handle branch sender->receiver
+  pids + `transfer_binder_object` insert handle/node-debug_id/
+  owner pids, visible at `debug_mask 0`) prepared (`7219114`);
+  first build failed E0432 (`mod allocation` precedes `mod
+  debug` in rust_binder_main.rs, so the bare macro name was out
+  of textual scope) - v2 `e2a0e19` qualifies the call sites as
+  `crate::binder_debug!`, patch verified by replaying git apply
+  on the pre-0219 tree state byte-for-byte. Building now. `waydroid session start` pitfall pinned:
+  under `sudo` it dies `Unable to autolaunch a dbus-daemon` -
+  run as the uid-1000 user with
+  `XDG_RUNTIME_DIR=/run/user/1000
+  DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+  WAYLAND_DISPLAY=wayland-1` + `setsid nohup` (survives ssh
+  disconnect). The ADR 0007 C A/B loop stays PAUSED until 0->3.
 - **0216 no-soong libbinder A/B: 0015/0016 EXONERATED for the
   early-boot `vold-failed`; two distinct step-3 blockers pinned
   (2026-12-18):** Runner use: phone. The minimal no-soong recipe
