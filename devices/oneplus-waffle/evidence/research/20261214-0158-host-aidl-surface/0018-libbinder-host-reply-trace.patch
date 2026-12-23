@@ -1,0 +1,124 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+From: fap agent <agent@fedora-atomic-phone>
+Date: Wed, 23 Dec 2026 15:50:00 +0100
+Subject: [PATCH 0018] libbinder: temporary WaydroidDBG host-reply trace
+
+Upstream-Status: Inappropriate [fork-local debug instrumentation,
+MUST be reverted for the final 0->3 fix build]
+
+0158 step 3 evidence so far (2026-12-23, kernel #185 = 0217+0218+0219):
+- host-sm answers getDeclaredInstances and checkService correctly in
+  BOTH the boot run and the cameraserver-restart run (journal).
+- 0219 proves the kernel translates the host checkService reply:
+  'translate-in HANDLE 1 from 1684 to 4566' then
+  'inserted handle 1 node 8 owner 1685 into proc 4566' - the provider
+  node IS in the restarted cameraserver's host-domain Process.
+- 0215 write-site trace (debug_mask 0x43 = UserError|FailedTransaction|
+  ReadWrite, captured post-boot so printk ratelimit cannot eat it)
+  shows the restarted cameraserver receiving, on ctx "binder",
+  BR_REPLY data_size 4/offsets 0 (a ping) then data_size 32/offsets 8
+  (the real reply), and on ctx "anbox-binder" its own local replies.
+- Yet logcat reports 'host getDeclaredInstances failed UNEXPECTED_NULL'
+  and 'host checkService failed BAD_TYPE' only in the restart run; the
+  boot run got as far as queryHostService finding a binder and then
+  died in _NTF with 'no such ref 1' + associateClass ''.
+
+So the remaining bug is inside the container's patched libbinder
+(0015+0016+0017), not the kernel and not the host daemons. This patch
+adds six ALOGW('WaydroidDBG ...') statements at the three choke points:
+  1. IPCThreadState::waitForResponse BR_REPLY - domain, data/offsets
+     sizes, buffer pointers, and the flat object the kernel wrote.
+  2. Parcel::unflattenBinder HANDLE - mIsHost, which ProcessState
+     resolves the handle in, and whether the proxy lookup succeeded
+     (the explicit 'if (proc == nullptr) return BAD_TYPE' path).
+  3. BpBinder::transact - host calls and every _NTF on BOTH domains,
+     with handle, isHost flag, err and reply dataSize.
+
+Deploy as an overlay-only libbinder.so (no kernel flash), restart the
+container, and read logcat WaydroidDBG during one cameraserver
+re-enumeration. Revert with 'git apply -R' before the final build; the
+reverted tree must contain zero WaydroidDBG lines.
+
+---
+ libs/binder/IPCThreadState.cpp | 30 ++++++++++++++++++++++++++++++
+ libs/binder/Parcel.cpp         |  8 ++++++++
+ libs/binder/BpBinder.cpp       |  8 ++++++++
+ 3 files changed, 46 insertions(+)
+
+diff --git a/libs/binder/IPCThreadState.cpp b/libs/binder/IPCThreadState.cpp
+--- a/libs/binder/IPCThreadState.cpp
++++ b/libs/binder/IPCThreadState.cpp
+@@ -979,6 +979,36 @@
+                 ALOG_ASSERT(err == NO_ERROR, "Not enough command data for brREPLY");
+                 if (err != NO_ERROR) goto finish;
+ 
++                // 0018 DEBUG (temporary): dump every host-domain reply and
++                // every reply that carries binder objects, with the exact
++                // buffer the kernel handed us. Boot run consumed this reply
++                // and then died in _NTF; restart run rejects it here with
++                // UNEXPECTED_NULL/BAD_TYPE. Same host-sm, same kernel - so
++                // the difference must be visible in these bytes.
++                if (mIsHost || tr.offsets_size > 0) {
++                    ALOGW("WaydroidDBG: BR_REPLY host=%d data_size=%zu offsets_size=%zu flags=%x buf=%p offs=%p",
++                          (int)mIsHost, (size_t)tr.data_size, (size_t)tr.offsets_size,
++                          tr.flags, (void*)tr.data.ptr.buffer, (void*)tr.data.ptr.offsets);
++                    if (tr.offsets_size >= sizeof(binder_size_t)
++                            && tr.data.ptr.buffer != 0 && tr.data.ptr.offsets != 0) {
++                        const uint8_t* base =
++                            reinterpret_cast<const uint8_t*>(tr.data.ptr.buffer);
++                        binder_size_t off =
++                            *reinterpret_cast<const binder_size_t*>(tr.data.ptr.offsets);
++                        if (off < tr.data_size) {
++                            const flat_binder_object* fo =
++                                reinterpret_cast<const flat_binder_object*>(base + off);
++                            ALOGW("WaydroidDBG:   obj@%zu type=%x handle=%u binder=%llx cookie=%llx",
++                                  (size_t)off, fo->hdr.type, fo->handle,
++                                  (unsigned long long)fo->binder,
++                                  (unsigned long long)fo->cookie);
++                        } else {
++                            ALOGW("WaydroidDBG:   obj offset %zu OUTSIDE data_size %zu",
++                                  (size_t)off, (size_t)tr.data_size);
++                        }
++                    }
++                }
++
+                 if (reply) {
+                     if ((tr.flags & TF_STATUS_CODE) == 0) {
+                         reply->ipcSetDataReference(
+diff --git a/libs/binder/Parcel.cpp b/libs/binder/Parcel.cpp
+--- a/libs/binder/Parcel.cpp
++++ b/libs/binder/Parcel.cpp
+@@ -294,9 +294,15 @@
+                 return finishUnflattenBinder(binder, out);
+             }
+             case BINDER_TYPE_HANDLE: {
++                // 0018 DEBUG (temporary): which ProcessState namespace is
++                // this handle being resolved in, and did the lookup succeed?
+                 sp<ProcessState> proc = ProcessState::self(mIsHost);
++                ALOGW("WaydroidDBG: unflatten HANDLE handle=%u mIsHost=%d proc=%p dataSize=%zu objects=%zu",
++                      flat->handle, (int)mIsHost, (void*)proc.get(),
++                      dataSize(), mObjectsSize);
+                 if (proc == nullptr) return BAD_TYPE;
+                 sp<IBinder> binder = proc->getStrongProxyForHandle(flat->handle);
++                ALOGW("WaydroidDBG:   handle %u -> binder %p", flat->handle, binder.get());
+                 return finishUnflattenBinder(binder, out);
+             }
+         }
+diff --git a/libs/binder/BpBinder.cpp b/libs/binder/BpBinder.cpp
+--- a/libs/binder/BpBinder.cpp
++++ b/libs/binder/BpBinder.cpp
+@@ -331,6 +331,14 @@
+             }
+             status = IPCThreadState::self(isHostBinderHandle())
+                              ->transact(binderHandle(), code, data, reply, flags);
++            // 0018 DEBUG (temporary): trace host-domain calls and every
++            // getInterfaceDescriptor (_NTF) on BOTH domains - the boot run
++            // sent _NTF to the wrong domain and cached descriptor ''.
++            if (isHostBinderHandle() || code == 0x5F4E5446) {
++                ALOGW("WaydroidDBG: BpBinder::transact code=%x handle=%d isHost=%d err=%d reply=%p rdata=%zu",
++                      code, binderHandle(), (int)isHostBinderHandle(), status,
++                      (void*)reply, reply ? reply->dataSize() : 0);
++            }
+         }
+         if (data.dataSize() > LOG_TRANSACTIONS_OVER_SIZE) {
+             Mutex::Autolock _l(mLock);

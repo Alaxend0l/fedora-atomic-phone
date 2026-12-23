@@ -3578,6 +3578,60 @@ snapshot + reboot.**
   DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
   WAYLAND_DISPLAY=wayland-1` + `setsid nohup` (survives ssh
   disconnect). The ADR 0007 C A/B loop stays PAUSED until 0->3.
+- **0158 step 3 ROOT CAUSE MOVED INTO CONTAINER libbinder
+  (2026-12-23, 0219 + 0018):** the kernel and both host daemons are
+  now EXONERATED by on-device traces; the remaining bug is in the
+  0015+0016+0017 libbinder reply path. Evidence chain:
+  (1) 0219 flashed (`boot_b d5dd7d4a...`, kernel `#185`) - but its
+  UserError trace is `pr_info_ratelimited!`, so during Android's
+  early boot the camera lines are SUPPRESSED and their absence proves
+  nothing. (2) The reliable probe is therefore **restart cameraserver
+  after boot**, not reflash: `waydroid shell stop cameraserver`,
+  `waydroid shell kill -9 <pid>`, `waydroid shell start cameraserver`
+  (all argv words SEPARATE - `waydroid shell "stop cameraserver"` as
+  one quoted string makes lxc-attach exec a file named 'stop
+  cameraserver' and silently do nothing; this cost one full fake
+  'restart' cycle). New cameraserver pid re-runs
+  CameraProviderManager::init in ~3 s with a cold printk ratelimit
+  window. (3) That run's 0219 trace shows the kernel doing the right
+  thing: `translate-in HANDLE 1 from 1684 to 4566` then
+  `inserted handle 1 node 8 owner 1685 into proc 4566` - the provider
+  node lands in the restarted cameraserver's HOST-domain Process.
+  (4) The 0215 write-site trace, captured with
+  `echo 0x43 > /sys/module/binder/parameters/debug_mask`
+  (UserError|FailedTransaction|ReadWrite ONLY - 0x3ff floods and
+  ratelimits itself) while `stdbuf -oL dmesg -wT` follows the ring,
+  shows host-sm's reply arriving on **ctx "binder"** as BR_REPLY
+  data_size 32/offsets_size 8, and the local SM's replies on
+  **ctx "anbox-binder"** - i.e. correct per-domain delivery. (5)
+  host-sm journal logs successful getDeclaredInstances +
+  `checkService -> TYPE_HANDLE 1` in BOTH runs. (6) Nevertheless the
+  restart run dies EARLIER in libbinder: `host getDeclaredInstances
+  failed UNEXPECTED_NULL` + `host checkService failed BAD_TYPE`, then
+  AOSP falls back to `Waiting for service ... on '/dev/binder'`; the
+  boot run got further (`queryHostService ... found host binder`) and
+  died in `_NTF` (`no such ref 1` -> `associateClass ''`).
+  => the fault is the container libbinder's consumption of an
+  already-correct reply: reply-Parcel state (mIsHost), the
+  zero-copy `ipcSetDataReference` view, `unflattenBinder`'s
+  `ProcessState::self(mIsHost)` handle lookup (its explicit
+  `if (proc == nullptr) return BAD_TYPE`), and which domain
+  `_NTF` is issued on. 0018 instruments exactly those three choke
+  points (IPCThreadState::waitForResponse BR_REPLY dump incl. the
+  flat object; Parcel::unflattenBinder HANDLE resolution; BpBinder::
+  transact host+_NTF routing) as ALOGW('WaydroidDBG ...'). Built
+  with the no-soong recipe into a SEPARATE outdir and deployed to
+  the overlay as `b36c47460d2a`; previous good build preserved as
+  `/var/lib/waydroid/overlay_rw/system/system/lib64/
+  libbinder.so.e0a76d6d.bak`. Patch saved as
+  `.../20261214-0158-host-aidl-surface/0018-libbinder-host-reply-
+  trace.patch`, ROUNDTRIP-VERIFIED (apply to reconstructed
+  pre-0018 sources reproduces the deployed sources exactly;
+  `git apply -R` gives the clean final-fix tree - zero WaydroidDBG
+  lines must remain). Next: read WaydroidDBG from the current
+  debug-libbinder boot, then write the actual 0->3 fix and rebuild
+  libbinder WITHOUT 0018. ADR 0007 C A/B loop stays PAUSED until
+  the gate reads 3.
 - **0216 no-soong libbinder A/B: 0015/0016 EXONERATED for the
   early-boot `vold-failed`; two distinct step-3 blockers pinned
   (2026-12-18):** Runner use: phone. The minimal no-soong recipe
