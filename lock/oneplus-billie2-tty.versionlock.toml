@@ -17,7 +17,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.58.1-3.fc45"
+value = "1:1.58.1-4.fc45"
 
 [[packages]]
 name = "NetworkManager-wifi"
@@ -25,7 +25,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.58.1-3.fc45"
+value = "1:1.58.1-4.fc45"
 
 [[packages]]
 name = "NetworkManager-wwan"
@@ -33,7 +33,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1:1.58.1-3.fc45"
+value = "1:1.58.1-4.fc45"
 
 [[packages]]
 name = "atheros-firmware"
@@ -41,7 +41,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "bluez"
@@ -65,7 +65,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.93-2.fc45"
+value = "2.93-4.fc45"
 
 [[packages]]
 name = "dtc"
@@ -89,7 +89,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "2.44-2.fc45"
+value = "2.44-3.fc45"
 
 [[packages]]
 name = "i2c-tools"
@@ -121,7 +121,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "10.5p1-1.fc45"
+value = "10.6p1-1.fc45"
 
 [[packages]]
 name = "pciutils"
@@ -137,7 +137,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "pipewire-pulseaudio"
@@ -145,7 +145,15 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.6.11-1.fc45"
+value = "1.6.12-1.fc45"
+
+[[packages]]
+name = "pipewire-utils"
+comment = "oneplus-billie2-tty"
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "1.6.12-1.fc45"
 
 [[packages]]
 name = "qcom-firmware"
@@ -153,7 +161,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "20261019-1.fc45"
+value = "20261124-1.fc45"
 
 [[packages]]
 name = "qrtr"
@@ -177,7 +185,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.9.17-18.p2.fc45"
+value = "1.9.17-19.p2.fc45"
 
 [[packages]]
 name = "systemd-pam"
@@ -185,7 +193,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "262.1-1.fc45"
+value = "262.2-1.fc45"
 
 [[packages]]
 name = "tqftpserv"
@@ -201,7 +209,7 @@ comment = "oneplus-billie2-tty"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "1.91.5-1.fc45"
+value = "1.91.6-1.fc45"
 
 [[packages]]
 name = "usbutils"
