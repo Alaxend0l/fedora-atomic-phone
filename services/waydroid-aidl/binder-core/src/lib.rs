@@ -167,13 +167,12 @@ pub mod br {
 pub mod flat {
     //! `flat_binder_object` header types/flags (uapi
     //! `BINDER_TYPE_* = B_PACK_CHARS(c1,c2,c3,0x85)`, e.g.
-    //! `0x73622a85` for 's','b','*'). The 0214 "24 B" read was
-    //! a mis-correction. The 7.4-rc3 uapi `flat_binder_object`
-    //! is hdr (type u32 + implicit pad), flags u32 + pad,
-    //! union `binder` u64, `cookie` u64, ref_count u32 +
-    //! pad u32 = 32 B, matching the Rust driver's
-    //! `size_of::<flat_binder_object>()` offset table in
-    //! `drivers/android/binder/allocation.rs:563`.
+    //! `0x73622a85` for 's','b','*'). On aarch64 the uapi
+    //! object is 24 B: type u32, flags u32, union binder/handle
+    //! u64, cookie u64. The Rust driver's offset-table walker
+    //! advances by that same 24 B size. A13's strong-binder
+    //! stability int32 follows the object in the Parcel; it is
+    //! not a ref_count field in the uapi object.
     pub const TYPE_BINDER: u32 = 0x7362_2a85; // 's','b','*'
     pub const TYPE_WEAK_BINDER: u32 = 0x7762_2a85; // 'w','b','*'
     pub const TYPE_HANDLE: u32 = 0x7368_2a85; // 's','h','*'
@@ -181,7 +180,7 @@ pub mod flat {
     pub const TYPE_FD: u32 = 0x6664_2a85; // 'f','d','*'
     pub const FLAG_PRIV: u32 = 0;
 
-    /// A14 `Stability::Level::VINTF` (`0b111111`): the
+    /// A13 `Stability::Level::VINTF` (`0b111111`): the
     /// stability repr `finishFlattenBinder` appends after a
     /// binder object; `setRepr` rejects 0/UNDECLARED on the
     /// receive side ("Can only set known stability, not 0",
@@ -198,6 +197,10 @@ pub mod aidl {
     //! starts with an int32 exception code.
     pub const FIRST_CALL_TRANSACTION: u32 = 1;
     pub const STATUS_NONE: u32 = 0; // reply: no exception
+    /// `Parcel::writeData(Parcelable)` / `readData(Parcelable)`
+    /// presence marker. This is separate from the generated
+    /// parcelable's own leading byte-size word.
+    pub const NON_NULL_PARCELABLE: i32 = 1;
 
     /// Raw (non-AIDL) `IBinder` transaction codes, A14
     /// `libs/binder/include/binder/IBinder.h` - four-char
@@ -320,7 +323,9 @@ pub mod aidl {
     pub const CD_TURN_ON_TORCH_WITH_STRENGTH_LEVEL: u32 = FIRST_CALL_TRANSACTION + 7; // 8
     pub const CD_GET_TORCH_STRENGTH_LEVEL: u32 = FIRST_CALL_TRANSACTION + 8; // 9
 
-    pub const CAMERA_DEVICE_DESCRIPTOR: &str = "android.hardware.camera.provider.ICameraDevice";
+    // The archived AIDL declares `package android.hardware.camera.device`;
+    // `provider` is only the ICameraProvider service's package.
+    pub const CAMERA_DEVICE_DESCRIPTOR: &str = "android.hardware.camera.device.ICameraDevice";
 
     /// `android.hardware.camera.device.ICameraDeviceSession`
     /// method codes in declaration order, read off the archived
@@ -359,10 +364,13 @@ pub mod aidl {
         "android.hardware.camera.device.ICameraDeviceCallback";
 }
 
-/// AIDL `Parcel` buffer: little-endian scalars, 4-byte
-/// alignment for int32/string-length and 8-byte for int64/
-/// binder objects, UTF-16 strings NUL-terminated, object
-/// offsets appended after the data section.
+/// AIDL `Parcel` buffer: little-endian scalars written at the
+/// current cursor (A13 `writeAligned`/`readAligned` do *not*
+/// insert alignment), UTF-16 strings NUL-terminated, and each
+/// `writeInplace` payload padded to a four-byte boundary. Binder
+/// objects are the 24-byte uapi `flat_binder_object`; strong
+/// binder stability is a separate trailing int32. Object offsets
+/// are appended after the data section.
 #[derive(Default, Debug)]
 pub struct Parcel {
     data: Vec<u8>,
@@ -382,38 +390,45 @@ impl Parcel {
         &self.offsets
     }
 
-    fn align(&mut self, to: usize) {
-        let pad = (to - (self.data.len() % to)) % to;
-        self.data.resize(self.data.len() + pad, 0);
+    /// A13 `Parcel::writeInplace`: append the payload and reserve
+    /// its four-byte tail padding. The padding is part of the
+    /// parcel, not alignment before the next field.
+    fn write_inplace(&mut self, bytes: &[u8]) {
+        let start = self.data.len();
+        self.data.extend_from_slice(bytes);
+        let padded = (bytes.len() + 3) & !3;
+        self.data.resize(start + padded, 0);
     }
 
     pub fn write_int32(&mut self, v: i32) {
-        self.align(4);
+        // A13 writeAligned() memcpy's at mDataPos; it does not
+        // align the cursor first.
         self.data.extend_from_slice(&v.to_le_bytes());
     }
 
     pub fn write_int64(&mut self, v: i64) {
-        self.align(8);
         self.data.extend_from_slice(&v.to_le_bytes());
     }
 
     /// AIDL Java/Kotlin String: int32 length (in UTF-16 code
-    /// units, -1 for null) then UTF-16LE units + NUL. A13
-    /// `Parcel::writeString16` = `writeInt32(len)` (4-align)
-    /// then `writeInplace(2*(len+1))`, which pads only at the
-    /// END (`pad_size` rounds the size to 8, never the
-    /// position - 0213: an `align(8)` before the chars put
-    /// them at @16 while the container reads at @len+4).
+    /// units, -1 for null) followed by UTF-16LE units + NUL.
+    /// A13 `writeString16` calls `writeInplace(2*(len+1))`;
+    /// `pad_size` rounds that payload length up to four bytes.
+    /// Thus `internal/0` occupies 24 payload bytes (22 bytes of
+    /// UTF-16+NUL plus two zero pad bytes), not 22. Omitting the
+    /// tail makes A13 `readInplace` reject the last string even
+    /// though a same-crate round-trip test still passes.
     pub fn write_string16(&mut self, s: Option<&str>) {
         match s {
             None => self.write_int32(-1),
             Some(s) => {
                 let units: Vec<u16> = s.encode_utf16().chain(std::iter::once(0)).collect();
                 self.write_int32(units.len() as i32 - 1);
-                self.align(2);
+                let mut payload = Vec::with_capacity(units.len() * 2);
                 for u in units {
-                    self.data.extend_from_slice(&u.to_le_bytes());
+                    payload.extend_from_slice(&u.to_le_bytes());
                 }
+                self.write_inplace(&payload);
             }
         }
     }
@@ -449,45 +464,45 @@ impl Parcel {
     }
 
     /// `byte[]` (AIDL `in parcelable`/raw blobs, e.g. the
-    /// `CameraMetadata` container): int32 length then raw
-    /// bytes, no extra alignment.
+    /// `CameraMetadata` container): int32 length followed by
+    /// `Parcel::write()`'s four-byte-padded payload. The length
+    /// excludes the pad bytes; the reader consumes them too.
     pub fn write_byte_array(&mut self, bytes: &[u8]) {
         self.write_int32(bytes.len() as i32);
-        self.data.extend_from_slice(bytes);
+        self.write_inplace(bytes);
     }
 
-    /// `CameraMetadata` AIDL parcelable: its generated
-    /// `writeToParcel` body is exactly one `byte[]` (the flat
-    /// `camera_metadata_t` buffer), so this is `write_byte_array`
-    /// under a domain name.
+    /// Write the `kNonNullParcelableFlag` inserted by A13's
+    /// `Parcel::writeData(Parcelable)`, followed by one generated
+    /// AIDL parcelable body. The body has its own leading int32
+    /// byte size, which includes that size word but not the
+    /// presence marker or any following field.
+    pub fn write_parcelable(&mut self, body: impl FnOnce(&mut Parcel)) {
+        self.write_int32(aidl::NON_NULL_PARCELABLE);
+        let start = self.data.len();
+        self.write_int32(0);
+        body(self);
+        let size = self.data.len() - start;
+        self.data[start..start + 4].copy_from_slice(&(size as i32).to_le_bytes());
+    }
+
+    /// `CameraMetadata` AIDL parcelable: generated `writeToParcel`
+    /// writes an outer size followed by one `byte[]` containing the
+    /// flat `camera_metadata_t` buffer.
     pub fn write_camera_metadata(&mut self, buf: &[u8]) {
-        self.write_byte_array(buf);
+        self.write_parcelable(|p| p.write_byte_array(buf));
     }
 
-    /// `flat_binder_object` (uapi, 24 B on 64-bit: `type`+
-    /// `flags`+`cookie` u64+`ref_count`+pad, 8-byte aligned):
-    /// for `TYPE_HANDLE` the remote index sits in the cookie's
-    /// low half. (Supersedes the 0210-era 32-byte draft that
-    /// split the union into 4+4 words - the aarch64 uapi struct
-    /// is 24 B; the 0213 on-device cross-check pins this like
-    /// every other wire constant here.)
+    /// Non-null remote `flat_binder_object` (uapi, 24 B on
+    /// aarch64): type, flags, union handle, cookie. For
+    /// `TYPE_HANDLE` the remote index is the union's low half.
+    /// A13 `Parcel::writeObject` writes at the current cursor;
+    /// it does not align the object to eight bytes.
     pub fn write_binder(&mut self, handle: u32) {
-        // A14 `Parcel::writeObject` does NOT align to 8: it
-        // writes at the current cursor, and
-        // `readExceptionCode()` = `Status::readFromParcel`
-        // consumes ONLY `[EX_NONE int32]` = 4 bytes for a
-        // success reply (`Status::writeToParcel` writes no
-        // message/stack-trace fields when EX_NONE -
-        // Status.cpp). So the canonical AIDL binder reply is
-        // `[EX_NONE@0][obj@4]`, `offsets=[4]`,
-        // `data_size=36`; an `align(8)` puts the object at 8
-        // while the client's `readObject` looks for DPOS=4 in
-        // the offsets table -> miss ->
-        // `ALOGW("Attempt to read object ... at offset 4
-        // that is not in the object list")` ->
-        // `Status(-129 'BAD_TYPE')` (0213: that ALOGW is
-        // present exactly for the `offsets=[8]` builds and
-        // gone for the `offsets=[4]` build).
+        // A successful AIDL reply starts with EX_NONE (4 B), so
+        // the object is at offset 4 and the object-offset table
+        // contains [4]. The 24 B object is followed by one VINTF
+        // stability int32, making the complete reply 32 B.
         self.offsets.push(self.data.len() as u64);
         self.data
             .extend_from_slice(&flat::TYPE_HANDLE.to_le_bytes());
@@ -512,6 +527,22 @@ impl Parcel {
         self.data.extend_from_slice(&0u64.to_le_bytes()); // cookie @16 (unused for handles)
         self.data
             .extend_from_slice(&flat::STABILITY_VINTF.to_le_bytes()); // stability @24
+    }
+
+    /// A13 `Parcel::flattenBinder(nullptr)`: write a zeroed
+    /// `TYPE_BINDER` object and `Stability::UNDECLARED` (0).
+    /// `writeObject(obj, false)` deliberately does not add a
+    /// null object to the offset table because binder/cookie
+    /// are both zero. In particular, do not encode null as a
+    /// `TYPE_HANDLE(0)`: handle zero is the domain context
+    /// manager, not a null binder.
+    pub fn write_null_binder(&mut self) {
+        self.data
+            .extend_from_slice(&flat::TYPE_BINDER.to_le_bytes());
+        self.data.extend_from_slice(&0u32.to_le_bytes()); // flags
+        self.data.extend_from_slice(&0u64.to_le_bytes()); // binder
+        self.data.extend_from_slice(&0u64.to_le_bytes()); // cookie
+        self.data.extend_from_slice(&0i32.to_le_bytes()); // UNDECLARED
     }
 
     /// Local `flat_binder_object` (`TYPE_BINDER`, `cookie` =
@@ -585,6 +616,30 @@ impl Parcel {
     // inside `impl` blocks)
 }
 
+/// Answer the raw `IBinder` transactions which `BBinder::transact`
+/// handles before an AIDL stub sees them. These requests have no
+/// interface token and, for `_NTF`, the reply is a bare String16
+/// (not an AIDL exception-prefixed reply).
+pub fn raw_ibinder_reply(code: u32, descriptor: &str) -> Option<Parcel> {
+    let mut rep = Parcel::new();
+    match code {
+        aidl::PING_TRANSACTION | aidl::SYSPROPS_TRANSACTION => {
+            rep.write_exception(aidl::STATUS_NONE);
+        }
+        aidl::INTERFACE_TRANSACTION => {
+            rep.write_string16(Some(descriptor));
+        }
+        aidl::DUMP_TRANSACTION | aidl::SHELL_COMMAND_TRANSACTION => {
+            // BBinder's default dump/shell implementation has no
+            // reply payload. Keep the historical host-sm/provider
+            // MVP value for compatibility with its existing probe.
+            rep.write_int32(-1);
+        }
+        _ => return None,
+    }
+    Some(rep)
+}
+
 /// One decoded `flat_binder_object` (which union arm is live
 /// depends on `hdr.type`).
 #[derive(Debug, PartialEq, Eq)]
@@ -607,9 +662,6 @@ impl<'a> ParcelReader<'a> {
     pub fn new(buf: &'a [u8]) -> Self {
         Self { buf, pos: 0 }
     }
-    fn align(&mut self, to: usize) {
-        self.pos += (to - (self.pos % to)) % to;
-    }
     /// Advance `n` bytes (bounded).
     pub fn skip(&mut self, n: usize) -> Option<()> {
         let end = self.pos.checked_add(n)?;
@@ -620,39 +672,96 @@ impl<'a> ParcelReader<'a> {
         Some(())
     }
     pub fn read_int32(&mut self) -> Option<i32> {
-        self.align(4);
-        let v = self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?;
+        // A13 readAligned() reads at mDataPos without inserting
+        // alignment. Any required padding was already consumed by
+        // read_string16/read_byte_array's readInplace equivalent.
+        let v = self
+            .buf
+            .get(self.pos..self.pos.checked_add(4)?)?
+            .try_into()
+            .ok()?;
         self.pos += 4;
         Some(i32::from_le_bytes(v))
     }
     pub fn read_int64(&mut self) -> Option<i64> {
-        self.align(8);
-        let v = self.buf.get(self.pos..self.pos + 8)?.try_into().ok()?;
+        let v = self
+            .buf
+            .get(self.pos..self.pos.checked_add(8)?)?
+            .try_into()
+            .ok()?;
         self.pos += 8;
         Some(i64::from_le_bytes(v))
     }
+
+    /// Read `Parcel::readData(Parcelable)`'s non-null marker and
+    /// the generated AIDL parcelable size prefix, returning the
+    /// absolute end cursor. Every field parser must finish with
+    /// `finish_parcelable(end)`, including parsers which do not use
+    /// all the fields present in a newer AIDL version.
+    pub fn begin_parcelable(&mut self) -> Option<usize> {
+        if self.read_int32()? != aidl::NON_NULL_PARCELABLE {
+            return None;
+        }
+        let start = self.pos;
+        let size = self.read_int32()?;
+        if size < 4 {
+            return None;
+        }
+        let end = start.checked_add(size as usize)?;
+        if end > self.buf.len() {
+            return None;
+        }
+        Some(end)
+    }
+
+    pub fn finish_parcelable(&mut self, end: usize) -> Option<()> {
+        if self.pos > end {
+            return None;
+        }
+        self.pos = end;
+        Some(())
+    }
+
+    /// Generated `CameraMetadata::readFromParcel`: outer size,
+    /// then the padded byte vector, then the mandatory cursor
+    /// rewind to the declared parcelable end.
+    pub fn read_camera_metadata(&mut self) -> Option<Vec<u8>> {
+        let end = self.begin_parcelable()?;
+        let metadata = self.read_byte_array()?;
+        self.finish_parcelable(end)?;
+        Some(metadata)
+    }
+
     pub fn read_string16(&mut self) -> Option<Option<String>> {
         let len = self.read_int32()?;
         if len < 0 {
             return Some(None);
         }
-        // A13 `readString16Inplace`: chars follow the int32
-        // length immediately (`readInplace` pads only at the
-        // end, never aligns the start - 0213).
-        self.align(2);
-        let end = self.pos + (len as usize) * 2;
-        // the write side stores len+1 units (NUL-terminated);
-        // consume len units for the value + the 2-byte NUL so
-        // the cursor lands on the next field.
-        let nul_end = end.checked_add(2)?;
-        if self.buf.get(end..nul_end) != Some([0, 0].as_slice()) {
+        if len == i32::MAX {
+            return None; // A13 rejects size + 1 overflow.
+        }
+        // readString16Inplace() calls readInplace((len+1)*2).
+        // readInplace requires the *padded* allocation to be in
+        // the parcel and advances by pad_size(len), including
+        // the zero tail bytes. Stopping at the NUL leaves the
+        // cursor two bytes early for even-length UTF-16 strings.
+        let start = self.pos;
+        let value_bytes = (len as usize).checked_mul(2)?;
+        let payload_bytes = value_bytes.checked_add(2)?; // UTF-16 NUL
+        let padded_bytes = payload_bytes.checked_add(3)? & !3;
+        let payload_end = start.checked_add(payload_bytes)?;
+        let next = start.checked_add(padded_bytes)?;
+        if next > self.buf.len() {
+            return None; // missing A13 tail padding
+        }
+        if self.buf.get(payload_end - 2..payload_end)? != [0, 0] {
             return None; // missing/invalid NUL terminator
         }
-        let units: Vec<u16> = (self.pos..end)
+        let units: Vec<u16> = (start..payload_end - 2)
             .step_by(2)
             .map(|i| u16::from_le_bytes([self.buf[i], self.buf[i + 1]]))
             .collect();
-        self.pos = nul_end;
+        self.pos = next;
         Some(String::from_utf16(&units).ok())
     }
     /// AIDL transaction body head: the interface descriptor
@@ -685,15 +794,21 @@ impl<'a> ParcelReader<'a> {
         }
         Some(out)
     }
-    /// `byte[]` reply value: int32 length then raw bytes.
+    /// `byte[]` reply value: int32 length then the raw bytes
+    /// plus A13 `readInplace()`'s four-byte tail padding.
     pub fn read_byte_array(&mut self) -> Option<Vec<u8>> {
         let n = self.read_int32()?;
         if n < 0 {
             return Some(Vec::new());
         }
-        let end = self.pos.checked_add(n as usize)?;
-        let out = self.buf.get(self.pos..end)?.to_vec();
-        self.pos = end;
+        let start = self.pos;
+        let end = start.checked_add(n as usize)?;
+        let next = start.checked_add((n as usize).checked_add(3)? & !3)?;
+        if next > self.buf.len() {
+            return None;
+        }
+        let out = self.buf.get(start..end)?.to_vec();
+        self.pos = next;
         Some(out)
     }
     /// A `flat_binder_object` in one of the three wire forms the
@@ -726,14 +841,16 @@ impl<'a> ParcelReader<'a> {
         };
         // `finishFlattenBinder` appends the stability int32
         // right after the 24-byte object (`writeFileDescriptor`
-        // for TYPE_FD does not).
+        // for TYPE_FD does not). A null TYPE_BINDER still has
+        // this word, with UNDECLARED (0), but no offset entry.
         if type_ != flat::TYPE_FD {
+            self.buf.get(self.pos..self.pos.checked_add(4)?)?;
             self.pos += 4; // stability @24
         }
         out
     }
 
-    /// `flat_binder_object` (uapi 32 B) as a remote handle:
+    /// Remote `flat_binder_object` (uapi 24 B) as a handle:
     /// type, flags, union handle @8, cookie @16, ref_count,
     /// pad. Rejects
     /// `TYPE_BINDER` (a local object the driver would have
@@ -751,6 +868,7 @@ impl<'a> ParcelReader<'a> {
         let handle = u32::from_le_bytes(self.buf.get(self.pos..self.pos + 4)?.try_into().ok()?);
         self.pos += 8; // union handle @8 (low half read) + high half
         self.pos += 8; // cookie @16 (object total 24)
+        self.buf.get(self.pos..self.pos.checked_add(4)?)?;
         self.pos += 4; // stability repr @24 (see read_binder_object)
         Some(handle)
     }
@@ -1000,7 +1118,7 @@ mod tests {
         // EINVAL on the new Rust driver (size-exact match).
         assert_eq!(driver::BINDER_SET_CONTEXT_MGR, 0x4004_6207);
         // _IOW('b', 13, struct flat_binder_object); 24 B on
-        // 64-bit (type+flags+cookie u64+ref_count+pad)
+        // 64-bit (type+flags+union u64+cookie u64)
         assert_eq!(driver::BINDER_SET_CONTEXT_MGR_EXT, 0x4018_620d);
         // _IOW('b', 8, __s32) = 1<<30 | 4<<16 | 'b'<<8 | 8
         assert_eq!(driver::BINDER_THREAD_EXIT, 0x4004_6208);
@@ -1014,20 +1132,72 @@ mod tests {
     }
 
     #[test]
-    fn parcel_alignment_and_framing() {
+    fn parcel_a13_padding_and_framing() {
         let mut p = Parcel::new();
         p.write_int32(7); // 0..4
-        p.write_string16(Some("ab")); // len=2 (excl NUL): 4..8, units 8..14
-        p.write_int64(-1); // aligned to 16: 16..24
+        p.write_string16(Some("ab")); // len=2: length 4..8, UTF-16+NUL 8..14
+        p.write_int64(-1); // A13 does not align this to 16; the string pad puts it at 16 here
         assert_eq!(&p.data()[0..4], &7i32.to_le_bytes());
         assert_eq!(&p.data()[4..8], &2i32.to_le_bytes());
         assert_eq!(&p.data()[8..14], b"a\0b\0\0\0");
+        assert_eq!(&p.data()[14..16], &[0, 0]); // writeInplace tail pad
         assert_eq!(&p.data()[16..24], &(-1i64).to_le_bytes());
+        assert_eq!(p.data().len(), 24);
 
         let mut r = ParcelReader::new(p.data());
         assert_eq!(r.read_int32(), Some(7));
         assert_eq!(r.read_string16(), Some(Some("ab".into())));
         assert_eq!(r.read_int64(), Some(-1));
+    }
+
+    #[test]
+    fn parcel_scalars_do_not_realign_after_string_pad() {
+        let mut p = Parcel::new();
+        p.write_string16(Some("ab")); // 4 + 8 = 12, cursor is 4 mod 8
+        p.write_int64(-1); // A13 writes at 12, not at 16
+        assert_eq!(p.data().len(), 20);
+        assert_eq!(&p.data()[12..20], &(-1i64).to_le_bytes());
+        let mut r = ParcelReader::new(p.data());
+        assert_eq!(r.read_string16(), Some(Some("ab".into())));
+        assert_eq!(r.read_int64(), Some(-1));
+    }
+
+    #[test]
+    fn parcel_byte_array_consumes_a13_tail_pad() {
+        let mut p = Parcel::new();
+        p.write_byte_array(&[1, 2, 3]);
+        p.write_byte_array(&[4, 5]);
+        assert_eq!(p.data().len(), 16);
+        assert_eq!(&p.data()[4..7], &[1, 2, 3]);
+        assert_eq!(p.data()[7], 0);
+        assert_eq!(&p.data()[12..14], &[4, 5]);
+        assert_eq!(&p.data()[14..16], &[0, 0]);
+        let mut r = ParcelReader::new(p.data());
+        assert_eq!(r.read_byte_array(), Some(vec![1, 2, 3]));
+        assert_eq!(r.read_byte_array(), Some(vec![4, 5]));
+    }
+
+    #[test]
+    fn parcel_camera_metadata_has_generated_size_prefix() {
+        let mut p = Parcel::new();
+        p.write_exception(aidl::STATUS_NONE);
+        p.write_camera_metadata(&[1, 2, 3]);
+        p.write_int32(77);
+        // EX_NONE + non-null marker + outer size (4) +
+        // byte-array length (4) + three payload bytes + one pad
+        // + following int32.
+        assert_eq!(p.data().len(), 24);
+        assert_eq!(&p.data()[4..8], &1i32.to_le_bytes());
+        assert_eq!(&p.data()[8..12], &12i32.to_le_bytes());
+        assert_eq!(&p.data()[12..16], &3i32.to_le_bytes());
+        assert_eq!(&p.data()[16..19], &[1, 2, 3]);
+        assert_eq!(p.data()[19], 0);
+        assert_eq!(&p.data()[20..24], &77i32.to_le_bytes());
+
+        let mut r = ParcelReader::new(p.data());
+        assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
+        assert_eq!(r.read_camera_metadata(), Some(vec![1, 2, 3]));
+        assert_eq!(r.read_int32(), Some(77));
     }
 
     #[test]

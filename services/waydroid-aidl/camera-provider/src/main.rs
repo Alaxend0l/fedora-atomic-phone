@@ -43,6 +43,35 @@ pub mod session;
 /// this offset (device.rs), so the router can recognize them.
 pub const SESSION_HANDLE_BASE: u32 = 100;
 
+#[derive(Debug, PartialEq, Eq)]
+enum Route {
+    Provider,
+    Device(u32),
+    Session(u32),
+}
+
+/// Translate the provider's stable local-object cookies into the
+/// one-based dispatcher handles used by `device.rs` and `session.rs`.
+/// The fallback is the provider because the 7.4-rc3 driver can drop
+/// the cookie on cross-context delivery; it must not silently route a
+/// device or session transaction to a different sensor.
+fn route_cookie(cookie: u64) -> Route {
+    for (base, route) in [
+        (
+            provider::DEVICE_COOKIE_BASE,
+            Route::Device as fn(u32) -> Route,
+        ),
+        (provider::SESSION_COOKIE_BASE, Route::Session),
+    ] {
+        if let Some(n) = cookie.checked_sub(base) {
+            if n < 3 {
+                return route((n + 1) as u32);
+            }
+        }
+    }
+    Route::Provider
+}
+
 fn main() -> Result<(), Error> {
     let dev = std::env::args().nth(1);
     let Some(path) = dev else {
@@ -100,42 +129,10 @@ fn main() -> Result<(), Error> {
         // MVP error mapping as in host-sm: dispatch failures
         // answer the simplest reply the 0015 client tolerates;
         // fine-grained EX_* is a 0213 on-device refinement.
-        let r = match txn.cookie {
-            provider::PROVIDER_COOKIE => provider.dispatch(txn.code, &txn.data).ok(),
-            c if (provider::DEVICE_COOKIE_BASE..provider::DEVICE_COOKIE_BASE + 3).contains(&c) => {
-                device
-                    .dispatch_handle(
-                        (c - provider::DEVICE_COOKIE_BASE + 1) as u32,
-                        txn.code,
-                        &txn.data,
-                    )
-                    .ok()
-            }
-            c if (provider::SESSION_COOKIE_BASE..provider::SESSION_COOKIE_BASE + 3)
-                .contains(&c) =>
-            {
-                session
-                    .dispatch_handle(
-                        (c - provider::SESSION_COOKIE_BASE + 1) as u32,
-                        txn.code,
-                        &txn.data,
-                    )
-                    .ok()
-            }
-            // 0213: the 7.4-rc3 in-tree Rust driver's
-            // `transfer_binder_object` does NOT preserve
-            // `node->cookie` on cross-context delivery (the
-            // A14 C driver does) - a transaction from the
-            // container's `host_binder` fd arrives with
-            // cookie=0, which previously fell into an empty
-            // parcel and BpBinder::getInterfaceDescriptor()
-            // logged "Reading a NULL string" -> associateClass
-            // saw descriptor '' (0158 step 3, 0 devices).
-            // The served node IS the provider object, so the
-            // unmatched-cookie default routes to it; revisit
-            // when the next image flash carries the fixed
-            // kernel.
-            _ => provider.dispatch(txn.code, &txn.data).ok(),
+        let r = match route_cookie(txn.cookie) {
+            Route::Provider => provider.dispatch(txn.code, &txn.data).ok(),
+            Route::Device(handle) => device.dispatch_handle(handle, txn.code, &txn.data).ok(),
+            Route::Session(handle) => session.dispatch_handle(handle, txn.code, &txn.data).ok(),
         };
         eprintln!(
             "serve cookie={} code={} -> {}",
@@ -151,6 +148,24 @@ fn main() -> Result<(), Error> {
 mod tests {
     use super::*;
     use binder_core::aidl;
+
+    #[test]
+    fn cookies_route_to_the_matching_one_based_device_and_session() {
+        assert_eq!(route_cookie(1), Route::Provider);
+        for n in 0..3u64 {
+            assert_eq!(
+                route_cookie(provider::DEVICE_COOKIE_BASE + n),
+                Route::Device(n as u32 + 1)
+            );
+            assert_eq!(
+                route_cookie(provider::SESSION_COOKIE_BASE + n),
+                Route::Session(n as u32 + 1)
+            );
+        }
+        assert_eq!(route_cookie(13), Route::Provider);
+        assert_eq!(route_cookie(103), Route::Provider);
+        assert_eq!(route_cookie(0), Route::Provider);
+    }
 
     #[test]
     fn router_sends_handle_0_to_provider_and_1_3_to_device() {
@@ -174,6 +189,6 @@ mod tests {
             .unwrap();
         let mut rr = binder_core::ParcelReader::new(r.data());
         assert_eq!(rr.read_exception(), Some(aidl::STATUS_NONE));
-        assert!(!rr.read_byte_array().unwrap().is_empty());
+        assert!(!rr.read_camera_metadata().unwrap().is_empty());
     }
 }

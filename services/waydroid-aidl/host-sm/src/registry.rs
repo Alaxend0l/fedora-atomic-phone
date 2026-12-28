@@ -124,25 +124,16 @@ impl ServiceRegistry {
                         rep.write_binder(*handle as u32);
                     }
                     None => {
-                        // getService blocking-wait is the MVP
-                        // simplification: answer the null
-                        // object and let the caller retry.
-                        // AIDL null = `TYPE_HANDLE` with
-                        // handle 0 - exactly what A14
-                        // `Parcel::flattenBinder(nullptr)`
-                        // writes (`handle=0, binder=0,
-                        // cookie=0`, 0213-Pinned from
-                        // Parcel.cpp:209); the receiver's
-                        // `unflattenBinder` maps handle 0 to
-                        // a null `sp<IBinder>`. A
-                        // `TYPE_BINDER(0, 0)` instead names
-                        // this domain's context-manager node
-                        // (ptr=cookie=0 from
-                        // `BINDER_SET_CONTEXT_MGR`) and the
-                        // driver hands back a non-null
-                        // handle-0 reference (0213).
+                        // A13 flattenBinder(nullptr) writes a
+                        // zeroed TYPE_BINDER object, not a
+                        // TYPE_HANDLE(0). writeObject(..., false)
+                        // omits that null object from the offset
+                        // table, and finishFlattenBinder writes
+                        // UNDECLARED (0) immediately after it.
+                        // Handle 0 would instead resurrect this
+                        // domain's context-manager node.
                         eprintln!("checkService {name} -> null");
-                        rep.write_binder(0);
+                        rep.write_null_binder();
                     }
                 }
                 Ok(rep)
@@ -177,8 +168,9 @@ impl ServiceRegistry {
                 // registered suffixes: stored names are full
                 // `iface/instance`, so strip the interface
                 // prefix and return the `instance` parts
-                // (internal/0 -> "0" style is AIDL's
-                // `getDeclaredInstances` contract).
+                // The registered suffix is returned verbatim
+                // (`internal/0`), as A13's generated proxy
+                // expects for this service.
                 let iface = r
                     .read_string16()
                     .ok_or(Error::BadArg)?
@@ -234,7 +226,7 @@ pub enum Error {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use binder_core::BinderObject;
+    use binder_core::{flat, BinderObject};
 
     fn add_req(name: &str, handle: u32) -> (u32, Vec<u8>) {
         let mut p = Parcel::new();
@@ -260,14 +252,15 @@ mod tests {
         reg.dispatch(code, &req).expect("add ok");
         let (code, req) = check_req(aidl::CAMERA_PROVIDER_DESCRIPTOR);
         let rep = reg.dispatch(code, &req).expect("check ok");
+        // EX_NONE @0, 24-byte object @4, VINTF @28. The
+        // object offset is mandatory for a non-null handle.
+        assert_eq!(rep.data().len(), 32);
+        assert_eq!(rep.offsets(), &[4]);
+        assert_eq!(&rep.data()[4..8], &flat::TYPE_HANDLE.to_le_bytes());
+        assert_eq!(&rep.data()[12..16], &4u32.to_le_bytes());
+        assert_eq!(&rep.data()[28..32], &flat::STABILITY_VINTF.to_le_bytes());
         let mut r = ParcelReader::new(rep.data());
         assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
-        // The node comes back as the same `TYPE_HANDLE` index
-        // the driver gave the registering daemon in this
-        // domain (0213: the `sm13` C probe showed a plain
-        // `TYPE_HANDLE` reply passes the 7.4-rc3 driver,
-        // while a `TYPE_BINDER` re-key guess hits the silent
-        // `get_existing_node` cookie-mismatch `EINVAL`).
         assert_eq!(r.read_binder_object(), Some(BinderObject::Handle(4)));
     }
 
@@ -295,18 +288,22 @@ mod tests {
     }
 
     #[test]
-    fn check_unknown_returns_null_handle() {
+    fn check_unknown_returns_canonical_null_binder() {
         let mut reg = ServiceRegistry::new();
         let (code, req) = check_req("nope");
         let rep = reg.dispatch(code, &req).unwrap();
+        // Same 32-byte reply size as a found handle, but the
+        // object is not in the offset table: A13's null form
+        // is TYPE_BINDER with zero flags/binder/cookie and
+        // UNDECLARED stability, not TYPE_HANDLE(0).
+        assert_eq!(rep.data().len(), 32);
+        assert!(rep.offsets().is_empty());
+        assert_eq!(&rep.data()[4..8], &flat::TYPE_BINDER.to_le_bytes());
+        assert_eq!(&rep.data()[8..28], &[0u8; 20]);
+        assert_eq!(&rep.data()[28..32], &0i32.to_le_bytes());
         let mut r = ParcelReader::new(rep.data());
         assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
-        // AIDL null = `TYPE_HANDLE` with handle 0 - exactly
-        // what A14 `Parcel::flattenBinder(nullptr)` writes
-        // (`handle=0, binder=0, cookie=0`, 0213-Pinned from
-        // Parcel.cpp:209); the receiver maps handle 0 to a
-        // null `sp<IBinder>`.
-        assert_eq!(r.read_binder_object(), Some(BinderObject::Handle(0)));
+        assert_eq!(r.read_binder_object(), Some(BinderObject::Binder(0)));
     }
 
     #[test]
@@ -337,6 +334,11 @@ mod tests {
         assert!(ParcelReader::new(rep.data()).read_exception().is_some());
 
         let rep = reg.dispatch(aidl::INTERFACE_TRANSACTION, &[]).unwrap();
+        // Bare String16 (no AIDL exception header). The
+        // 26-unit descriptor has a 54-byte UTF-16+NUL payload,
+        // which A13 pads to 56 bytes: 4 + 56 = 60, not 58.
+        assert_eq!(rep.data().len(), 60);
+        assert_eq!(&rep.data()[58..60], &[0, 0]);
         assert_eq!(
             ParcelReader::new(rep.data()).read_string16(),
             Some(Some(aidl::SERVICE_MANAGER_DESCRIPTOR.into()))
@@ -363,7 +365,10 @@ mod tests {
         // getDeclaredInstances("...ICameraProvider") and
         // expects the registered instance suffix back.
         let mut reg = ServiceRegistry::new();
-        let (code, req) = add_req(&format!("{}/internal/0", aidl::CAMERA_PROVIDER_DESCRIPTOR), 1);
+        let (code, req) = add_req(
+            &format!("{}/internal/0", aidl::CAMERA_PROVIDER_DESCRIPTOR),
+            1,
+        );
         reg.dispatch(code, &req).expect("add ok");
         let mut p = Parcel::new();
         p.write_interface_token(aidl::SERVICE_MANAGER_DESCRIPTOR);
@@ -371,6 +376,10 @@ mod tests {
         let rep = reg
             .dispatch(aidl::SM_GET_DECLARED_INSTANCES, p.data())
             .expect("getDeclaredInstances ok");
+        // EX_NONE + vector count + length + 22-byte string
+        // payload + 2-byte A13 tail pad = 36 bytes.
+        assert_eq!(rep.data().len(), 36);
+        assert_eq!(&rep.data()[34..36], &[0, 0]);
         let mut r = ParcelReader::new(rep.data());
         assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
         assert_eq!(r.read_int32(), Some(1));

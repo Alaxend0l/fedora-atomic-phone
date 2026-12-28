@@ -46,11 +46,6 @@ impl CameraDevice {
     }
 
     pub fn dispatch(&self, code: u32, req: &[u8]) -> Result<Parcel, Error> {
-        let mut r = ParcelReader::new(req);
-        let token = r.read_interface_token();
-        if token.as_deref() != Some(aidl::CAMERA_DEVICE_DESCRIPTOR) {
-            return Err(Error::BadToken(token.unwrap_or_default()));
-        }
         // The binder routes by handle, so the MVP resolves
         // the device from the BC_TRANSACTION's
         // target_handle (IncomingTransaction) - passed to
@@ -61,6 +56,13 @@ impl CameraDevice {
 
     /// Full dispatch with the driver's `target_handle`.
     pub fn dispatch_handle(&self, handle: u32, code: u32, req: &[u8]) -> Result<Parcel, Error> {
+        // BBinder handles _NTF/ping/dump before the generated
+        // AIDL stub's checkInterface. In particular, returning
+        // an empty parcel here makes BpBinder cache `""` and
+        // CameraProviderManager reject every device with EINVAL.
+        if let Some(rep) = binder_core::raw_ibinder_reply(code, aidl::CAMERA_DEVICE_DESCRIPTOR) {
+            return Ok(rep);
+        }
         let idx = (handle.checked_sub(1)).ok_or(Error::UnknownHandle(handle))?;
         let cam = CAMERAS
             .get(idx as usize)
@@ -79,6 +81,23 @@ impl CameraDevice {
                 let mut rep = Parcel::new();
                 rep.write_exception(aidl::STATUS_NONE);
                 rep.write_camera_metadata(&table.build());
+                Ok(rep)
+            }
+            // CameraResourceCost getResourceCost()
+            // Each session drives a complete sensor -> CSIPHY ->
+            // CSID -> VFE RDI pipeline. Until the provider has a
+            // measured concurrent pipeline, advertise each camera
+            // as consuming the whole shared camera resource (100).
+            // This makes cameraserver serialize opens instead of
+            // promising three simultaneous streams it has not
+            // implemented yet.
+            aidl::CD_GET_RESOURCE_COST => {
+                let mut rep = Parcel::new();
+                rep.write_exception(aidl::STATUS_NONE);
+                rep.write_parcelable(|p| {
+                    p.write_int32(100);
+                    p.write_int32(0); // String[] conflictingDevices
+                });
                 Ok(rep)
             }
             // ICameraDeviceSession open(ICameraDeviceCallback)
@@ -117,7 +136,6 @@ impl CameraDevice {
                 Ok(rep)
             }
             aidl::CD_GET_PHYSICAL_CAMERA_CHARACTERISTICS
-            | aidl::CD_GET_RESOURCE_COST
             | aidl::CD_IS_STREAM_COMBINATION_SUPPORTED
             | aidl::CD_OPEN_INJECTION_SESSION
             | aidl::CD_TURN_ON_TORCH_WITH_STRENGTH_LEVEL => Err(Error::Unsupported(code)),
@@ -139,6 +157,24 @@ mod tests {
     }
 
     #[test]
+    fn raw_interface_reply_names_each_device_class() {
+        let dev = CameraDevice::new();
+        for handle in 1..=3u32 {
+            let rep = dev
+                .dispatch_handle(handle, aidl::INTERFACE_TRANSACTION, &[])
+                .unwrap();
+            // 44 UTF-16 units + NUL = 90 payload bytes; A13
+            // requires the 92-byte padded allocation.
+            assert_eq!(rep.data().len(), 96);
+            assert_eq!(&rep.data()[94..96], &[0, 0]);
+            assert_eq!(
+                ParcelReader::new(rep.data()).read_string16(),
+                Some(Some(aidl::CAMERA_DEVICE_DESCRIPTOR.into()))
+            );
+        }
+    }
+
+    #[test]
     fn characteristics_reply_carries_metadata_blob() {
         let dev = CameraDevice::new();
         for handle in 1..=3u32 {
@@ -148,12 +184,31 @@ mod tests {
                 .unwrap();
             let mut r = ParcelReader::new(rep.data());
             assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
-            let blob = r.read_byte_array().unwrap();
-            // 4 entries (LENS_FACING, PIXEL_ARRAY,
-            // ACTIVE_ARRAY, ORIENTATION) per metadata.rs
+            let blob = r.read_camera_metadata().unwrap();
+            // Four native A13 entries (lens, orientation, active array,
+            // pixel array). The first word is total packet size; version
+            // is the second word at offset 4.
             assert_eq!(metadata::entry_count(&blob), Some(4));
-            assert_eq!(&blob[0..4], &1u32.to_le_bytes()); // version
+            assert_eq!(u32::from_le_bytes(blob[0..4].try_into().unwrap()), 128);
+            assert_eq!(u32::from_le_bytes(blob[4..8].try_into().unwrap()), 1);
         }
+    }
+
+    #[test]
+    fn resource_cost_is_a_sized_parcelable() {
+        let dev = CameraDevice::new();
+        let rep = dev
+            .dispatch_handle(2, aidl::CD_GET_RESOURCE_COST, &req(|_| {}))
+            .unwrap();
+        assert_eq!(rep.data().len(), 20);
+        assert_eq!(&rep.data()[4..8], &1i32.to_le_bytes()); // non-null
+        assert_eq!(&rep.data()[8..12], &12i32.to_le_bytes()); // body size
+        let mut r = ParcelReader::new(rep.data());
+        assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
+        let end = r.begin_parcelable().unwrap();
+        assert_eq!(r.read_int32(), Some(100));
+        assert_eq!(r.read_string_list(), Some(Vec::new()));
+        r.finish_parcelable(end).unwrap();
     }
 
     #[test]

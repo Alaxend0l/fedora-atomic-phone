@@ -112,28 +112,8 @@ impl CameraProvider {
         // answers with an error/empty reply and libbinder
         // caches an empty `getInterfaceDescriptor()` (0213,
         // 0158 step 3: `Number of camera devices: 0`).
-        match code {
-            aidl::PING_TRANSACTION | aidl::SYSPROPS_TRANSACTION => {
-                return Ok(empty_success());
-            }
-            aidl::INTERFACE_TRANSACTION => {
-                // BpBinder::getInterfaceDescriptor() reads a
-                // BARE string16 - no EX_NONE header (A14
-                // BpBinder.cpp:267-289). A13's code is
-                // B_PACK_CHARS('_','N','T','F') (0213).
-                let mut rep = Parcel::new();
-                rep.write_string16(Some(aidl::CAMERA_PROVIDER_DESCRIPTOR));
-                return Ok(rep);
-            }
-            aidl::DUMP_TRANSACTION | aidl::SHELL_COMMAND_TRANSACTION => {
-                // AOSP `BBinder::dump` replies with an fd;
-                // -1 means "no stream to copy" and the
-                // client skips it.
-                let mut rep = Parcel::new();
-                rep.write_int32(-1); // fd
-                return Ok(rep);
-            }
-            _ => {}
+        if let Some(rep) = binder_core::raw_ibinder_reply(code, aidl::CAMERA_PROVIDER_DESCRIPTOR) {
+            return Ok(rep);
         }
         let mut r = ParcelReader::new(req);
         let token = r.read_interface_token();
@@ -190,6 +170,34 @@ impl CameraProvider {
                 let mut rep = Parcel::new();
                 rep.write_exception(aidl::STATUS_NONE);
                 rep.write_int32(0); // empty list
+                Ok(rep)
+            }
+            aidl::CP_NOTIFY_DEVICE_STATE_CHANGE => {
+                // void notifyDeviceStateChange(long deviceState).
+                // Accept the framework's state notification; this
+                // MVP does not publish availability callbacks.
+                let _state = r.read_int64().ok_or(Error::BadArg)?;
+                Ok(empty_success())
+            }
+            // This provider advertises three independent rear
+            // devices, but does not claim a concurrent-camera
+            // combination. CameraProviderManager calls this
+            // during init; an empty parcelable array is the
+            // valid AIDL answer, not an empty BC_REPLY (which
+            // Android reports as a transaction error and then
+            // drops the otherwise valid camera ID list).
+            aidl::CP_GET_CONCURRENT_CAMERA_IDS => {
+                let mut rep = Parcel::new();
+                rep.write_exception(aidl::STATUS_NONE);
+                rep.write_int32(0); // ConcurrentCameraIdCombination[] length
+                Ok(rep)
+            }
+            aidl::CP_IS_CONCURRENT_STREAM_COMBINATION_SUPPORTED => {
+                // No combination was advertised above, so no
+                // requested combination can be supported.
+                let mut rep = Parcel::new();
+                rep.write_exception(aidl::STATUS_NONE);
+                rep.write_int32(0); // false
                 Ok(rep)
             }
             _ => Err(Error::Unsupported(code)),
@@ -289,6 +297,27 @@ mod tests {
     }
 
     #[test]
+    fn concurrent_queries_return_valid_empty_answers() {
+        let p = CameraProvider::new();
+        let req = req(|_| {});
+        let rep = p
+            .dispatch(aidl::CP_GET_CONCURRENT_CAMERA_IDS, &req)
+            .unwrap();
+        let mut r = ParcelReader::new(rep.data());
+        assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
+        assert_eq!(r.read_int32(), Some(0));
+        assert_eq!(rep.data().len(), 8);
+
+        let rep = p
+            .dispatch(aidl::CP_IS_CONCURRENT_STREAM_COMBINATION_SUPPORTED, &req)
+            .unwrap();
+        let mut r = ParcelReader::new(rep.data());
+        assert_eq!(r.read_exception(), Some(aidl::STATUS_NONE));
+        assert_eq!(r.read_int32(), Some(0));
+        assert_eq!(rep.data().len(), 8);
+    }
+
+    #[test]
     fn raw_ibinder_codes_bypass_token() {
         // 0213: BpBinder::getInterfaceDescriptor() sends
         // `_INT` without an interface token and reads a bare
@@ -299,6 +328,10 @@ mod tests {
         assert!(ParcelReader::new(rep.data()).read_exception().is_some());
 
         let rep = p.dispatch(aidl::INTERFACE_TRANSACTION, &[]).unwrap();
+        // 48 UTF-16 units + NUL = 98 payload bytes; A13
+        // readInplace requires the 100-byte padded allocation.
+        assert_eq!(rep.data().len(), 104);
+        assert_eq!(&rep.data()[102..104], &[0, 0]);
         assert_eq!(
             ParcelReader::new(rep.data()).read_string16(),
             Some(Some(aidl::CAMERA_PROVIDER_DESCRIPTOR.into()))
