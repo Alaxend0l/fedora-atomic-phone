@@ -1,0 +1,254 @@
+SPDX-License-Identifier: GPL-2.0-only
+Subject: [PATCH] media: i2c: imx615: use a 19.2 MHz clock and a 358 MHz 4-lane link
+
+The board feeds the sensor 19.2 MHz, and the stock software runs the full
+field of view at 3280x2464, 30 fps, over four D-PHY lanes at 716.3 Mbit/s
+per lane. The driver assumed 24 MHz and 910 Mbit/s. Use the values the
+hardware is run with (measured on the stock software, 2027-01-01) and
+replace the two 24 MHz modes with the 3280x2464 one.
+
+Upstream-Status: Pending [the imx615 driver itself is not upstream yet]
+
+---
+--- a/drivers/media/i2c/imx615.c
++++ b/drivers/media/i2c/imx615.c
+@@ -64,10 +64,11 @@
+ #define IMX615_REG_TEST_PATTERN		0x0601
+ 
+ /* Input clock rate */
+-#define IMX615_INCLK_RATE		24000000
++#define IMX615_INCLK_RATE		19200000
+ 
+ /* CSI2 HW configuration */
+-#define IMX615_LINK_FREQ		455000000LL
++/* 19.2 MHz / 13 * 970 = 1432.6 MHz, / 2 = 716.3 Mbit/s per lane (DDR) */
++#define IMX615_LINK_FREQ		358153846LL
+ #define IMX615_NUM_DATA_LANES		4
+ 
+ #define IMX615_PIXEL_ARRAY_WIDTH		6560
+@@ -137,8 +138,8 @@
+ 
+ /* 238 tuning registers from OnePlus 12 downstream kernel */
+ static const struct imx615_reg imx615_init_regs[] = {
+-	{ 0x0136, 0x18 },
+-	{ 0x0137, 0x00 },
++	{ 0x0136, 0x13 },
++	{ 0x0137, 0x33 },
+ 	{ 0x3C7E, 0x01 },
+ 	{ 0x3C7F, 0x01 },
+ 	{ 0x0111, 0x02 },
+@@ -384,25 +385,19 @@
+ };
+ 
+ /*
+- * OnePlusOSS android_kernel_oneplus_mt6893, oneplus/MT6893_R_11.0,
+- * imx615_mipi_raw/imx615mipiraw_Sensor.c: normal_video_setting.
+- * 24 MHz XCLK, 3264x1856 RAW10, four D-PHY lanes, approximately 30 fps.
+- * VT pixel rate: 24 MHz / 4 * 292 / 4 / 5 * 4 = 350.4 MHz.
+- * CSI link frequency: 24 MHz / 6 * 455 / 2 / 2 = 455 MHz.
+- * Retain the Waffle global tuning above; only its XCLK setting is changed.
++ * Full array, 6560x4928 -> 3280x2464 (2x2 binning), RAW10, four D-PHY lanes.
++ * VT pixel rate:  19.2 MHz / 2 * 148 / 5 = 284.16 MHz, 30 fps.
++ * Link frequency: 19.2 MHz / 13 * 970 / 2 / 2 = 358.15 MHz.
+  */
+-/*
+- * Full-array variant of the mode below: 6560x4928 -> 3280x2464 binning,
+- * followed by an 8-pixel crop on every edge. PLL and timing are unchanged.
+- */
+-static const struct imx615_reg mode_3264x2448_regs[] = {
++static const struct imx615_reg mode_3280x2464_regs[] = {
++	{ 0x0106, 0x01 },
+ 	{ 0x0112, 0x0a },
+ 	{ 0x0113, 0x0a },
+ 	{ 0x0114, 0x03 },
+ 	{ 0x0342, 0x0e },
+ 	{ 0x0343, 0xb8 },
+-	{ 0x0340, 0x0c },
+-	{ 0x0341, 0x1a },
++	{ 0x0340, 0x09 },
++	{ 0x0341, 0xd0 },
+ 	{ 0x0344, 0x00 },
+ 	{ 0x0345, 0x00 },
+ 	{ 0x0346, 0x00 },
+@@ -420,101 +415,26 @@
+ 	{ 0x0404, 0x00 },
+ 	{ 0x0405, 0x10 },
+ 	{ 0x0408, 0x00 },
+-	{ 0x0409, 0x08 },
++	{ 0x0409, 0x00 },
+ 	{ 0x040a, 0x00 },
+-	{ 0x040b, 0x08 },
++	{ 0x040b, 0x00 },
+ 	{ 0x040c, 0x0c },
+-	{ 0x040d, 0xc0 },
++	{ 0x040d, 0xd0 },
+ 	{ 0x040e, 0x09 },
+-	{ 0x040f, 0x90 },
++	{ 0x040f, 0xa0 },
+ 	{ 0x034c, 0x0c },
+-	{ 0x034d, 0xc0 },
++	{ 0x034d, 0xd0 },
+ 	{ 0x034e, 0x09 },
+-	{ 0x034f, 0x90 },
+-	{ 0x0301, 0x05 },
+-	{ 0x0303, 0x04 },
+-	{ 0x0305, 0x04 },
+-	{ 0x0306, 0x01 },
+-	{ 0x0307, 0x24 },
+-	{ 0x030b, 0x02 },
+-	{ 0x030d, 0x06 },
+-	{ 0x030e, 0x01 },
+-	{ 0x030f, 0xc7 },
+-	{ 0x0310, 0x01 },
+-	{ 0x3620, 0x00 },
+-	{ 0x3621, 0x00 },
+-	{ 0x3c12, 0x56 },
+-	{ 0x3c13, 0x52 },
+-	{ 0x3c14, 0x3e },
+-	{ 0x3f0c, 0x00 },
+-	{ 0x3f14, 0x01 },
+-	{ 0x3f80, 0x00 },
+-	{ 0x3f81, 0xa0 },
+-	{ 0x3f8c, 0x00 },
+-	{ 0x3f8d, 0x00 },
+-	{ 0x3ffc, 0x00 },
+-	{ 0x3ffd, 0x1e },
+-	{ 0x3ffe, 0x00 },
+-	{ 0x3fff, 0xdc },
+-	{ 0x0202, 0x0b },
+-	{ 0x0203, 0xea },
+-	{ 0x0204, 0x00 },
+-	{ 0x0205, 0x70 },
+-	{ 0x020e, 0x01 },
+-	{ 0x020f, 0x00 },
+-	{ 0x0210, 0x01 },
+-	{ 0x0211, 0x00 },
+-	{ 0x0212, 0x01 },
+-	{ 0x0213, 0x00 },
+-	{ 0x0214, 0x01 },
+-	{ 0x0215, 0x00 },
+-};
+-
+-static const struct imx615_reg mode_3264x1856_regs[] = {
+-	{ 0x0112, 0x0a },
+-	{ 0x0113, 0x0a },
+-	{ 0x0114, 0x03 },
+-	{ 0x0342, 0x0e },
+-	{ 0x0343, 0xb8 },
+-	{ 0x0340, 0x0c },
+-	{ 0x0341, 0x1a },
+-	{ 0x0344, 0x00 },
+-	{ 0x0345, 0x00 },
+-	{ 0x0346, 0x02 },
+-	{ 0x0347, 0x60 },
+-	{ 0x0348, 0x19 },
+-	{ 0x0349, 0x9f },
+-	{ 0x034a, 0x10 },
+-	{ 0x034b, 0xdf },
+-	{ 0x0900, 0x01 },
+-	{ 0x0901, 0x22 },
+-	{ 0x0902, 0x08 },
+-	{ 0x3246, 0x81 },
+-	{ 0x3247, 0x81 },
+-	{ 0x0401, 0x00 },
+-	{ 0x0404, 0x00 },
+-	{ 0x0405, 0x10 },
+-	{ 0x0408, 0x00 },
+-	{ 0x0409, 0x08 },
+-	{ 0x040a, 0x00 },
+-	{ 0x040b, 0x00 },
+-	{ 0x040c, 0x0c },
+-	{ 0x040d, 0xc0 },
+-	{ 0x040e, 0x07 },
+-	{ 0x040f, 0x40 },
+-	{ 0x034c, 0x0c },
+-	{ 0x034d, 0xc0 },
+-	{ 0x034e, 0x07 },
+-	{ 0x034f, 0x40 },
++	{ 0x034f, 0xa0 },
+ 	{ 0x0301, 0x05 },
+ 	{ 0x0303, 0x04 },
+-	{ 0x0305, 0x04 },
+-	{ 0x0306, 0x01 },
+-	{ 0x0307, 0x24 },
++	{ 0x0305, 0x02 },
++	{ 0x0306, 0x00 },
++	{ 0x0307, 0x94 },
+ 	{ 0x030b, 0x02 },
+-	{ 0x030d, 0x06 },
+-	{ 0x030e, 0x01 },
+-	{ 0x030f, 0xc7 },
++	{ 0x030d, 0x0d },
++	{ 0x030e, 0x03 },
++	{ 0x030f, 0xca },
+ 	{ 0x0310, 0x01 },
+ 	{ 0x3620, 0x00 },
+ 	{ 0x3621, 0x00 },
+@@ -531,8 +451,8 @@
+ 	{ 0x3ffd, 0x1e },
+ 	{ 0x3ffe, 0x00 },
+ 	{ 0x3fff, 0xdc },
+-	{ 0x0202, 0x0b },
+-	{ 0x0203, 0xea },
++	{ 0x0202, 0x09 },
++	{ 0x0203, 0xa0 },
+ 	{ 0x0204, 0x00 },
+ 	{ 0x0205, 0x70 },
+ 	{ 0x020e, 0x01 },
+@@ -543,37 +463,23 @@
+ 	{ 0x0213, 0x00 },
+ 	{ 0x0214, 0x01 },
+ 	{ 0x0215, 0x00 },
++	{ 0x0b06, 0x01 },
+ };
+ 
+ static const struct imx615_mode supported_modes[] = {
+ 	{
+-		.width = 3264,
+-		.height = 2448,
+-		.code = MEDIA_BUS_FMT_SRGGB10_1X10,
+-		.hblank = 3768 - 3264,
+-		.vblank = 3098 - 2448,
+-		.vblank_min = 3098 - 2448,
+-		.vblank_max = 0xffff - 5 - 2448,
+-		.pclk = 350400000,
+-		.link_freq_idx = 0,
+-		.reg_list = {
+-			.num_of_regs = ARRAY_SIZE(mode_3264x2448_regs),
+-			.regs = mode_3264x2448_regs,
+-		},
+-	},
+-	{
+-		.width = 3264,
+-		.height = 1856,
++		.width = 3280,
++		.height = 2464,
+ 		.code = MEDIA_BUS_FMT_SRGGB10_1X10,
+-		.hblank = 3768 - 3264,
+-		.vblank = 3098 - 1856,
+-		.vblank_min = 3098 - 1856,
+-		.vblank_max = 0xffff - 5 - 1856,
+-		.pclk = 350400000,
++		.hblank = 3768 - 3280,
++		.vblank = 2512 - 2464,
++		.vblank_min = 2512 - 2464,
++		.vblank_max = 0xffff - 5 - 2464,
++		.pclk = 284160000,
+ 		.link_freq_idx = 0,
+ 		.reg_list = {
+-			.num_of_regs = ARRAY_SIZE(mode_3264x1856_regs),
+-			.regs = mode_3264x1856_regs,
++			.num_of_regs = ARRAY_SIZE(mode_3280x2464_regs),
++			.regs = mode_3280x2464_regs,
+ 		},
+ 	},
+ };
+@@ -893,7 +799,7 @@
+ 		} else {
+ 			mode = imx615->cur_mode;
+ 		}
+-		/* Both modes use a centred crop and 2x2 binning. */
++		/* Centred crop with 2x2 binning. */
+ 		sel->r.width = mode->width * 2;
+ 		sel->r.height = mode->height * 2;
+ 		sel->r.left = (IMX615_PIXEL_ARRAY_WIDTH - sel->r.width) / 2;

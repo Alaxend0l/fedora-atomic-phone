@@ -1,29 +1,10 @@
 // SPDX-License-Identifier: (GPL-2.0+ OR BSD-3-Clause)
 /*
- * OnePlus 12 (waffle) cameras, stage 2 (2026-12-11): front IMX615 +
- * rear IMX581/LYT808/OV64B enabled.
- * DaDDevil's board DT describes all four sensors (sm8650-oneplus-waffle.dts
- * :1540-1700): rear endpoints bus-type = <1> (CSI2 D-PHY - grounded
- * correction of the earlier "rear C-PHY" assumption; data-lanes <0 1 2>,
- * rates 1422400000/2412800000/1050000000) on csiphy2 (imx581), csiphy1
- * (lyt808), csiphy0 (ov64b) via CCI0/CCI1. Stage 1 kept cci0/cci1 and
- * csiphy0/1/2_ep off so no rear driver could block the front camera's
- * graph; stage 2 flips those five statuses to okay and builds
- * imx581/lyt808/ov64b .ko from the same pinned tree (waffle.config).
- * The front IMX615 path (D-PHY on i2c9, csiphy4) is untouched.
- * Calibration EEPROM (24c32 @0x54) stays read-only.
- * Research: OnePlus12/log/2026-11-21-research-cameras.md.
- *
- * &camss has to be re-enabled here: sm8650-oneplus-waffle-fap.dtsi turns the
- * whole camera subsystem off (`&camss { status = "disabled"; }`) for the
- * non-camera builds, and nothing re-enabled it, so the flashed install DTB
- * (2026-12-02, sha fcf86bd2...) carried `isp@acb6000 status = "disabled"`
- * with an otherwise complete graph: the sony,imx615 node (i2c9, 4 lanes,
- * 455 MHz, avdd/dvdd/dovdd, reset GPIO) and its endpoint <->
- * isp@acb6000/port@4 (csiphy4) pair are both there, eeprom@54 binds to at24,
- * yet CAMSS never probes and /dev/media0 does not exist
- * (evidence/20261202-camera-baseline-installed.txt). cci0/cci1 and
- * csiphy0/1/2 stay off: the front sensor uses plain GENI i2c + D-PHY.
+ * OnePlus 12 (waffle) cameras on mainline CAMSS. The board DT describes the
+ * sensors; this file enables them and corrects the front camera (IMX615) to
+ * what the stock software uses, measured on the phone 2027-01-01:
+ * 19.2 MHz clock, CSIPHY4, four D-PHY lanes at 716.3 Mbit/s, 1.1 V core.
+ * sm8650-oneplus-waffle-fap.dtsi disables &camss, so it is enabled here.
  */
 
 &camss {
@@ -50,221 +31,25 @@
 	status = "okay";
 };
 
+/* Stock pins this rail at exactly 1.1 V; the board DT let it sit at 1.056 V. */
+&vreg_l2n_1p056 {
+	regulator-min-microvolt = <1100000>;
+	regulator-max-microvolt = <1100000>;
+};
+
+&imx615_ep {
+	link-frequencies = /bits/ 64 <358153846>;
+};
+
 &i2c9 {
 	status = "okay";
 
-	eeprom@54 {
-		read-only;
-	};
-};
-
-/*
- * C3 flash A/B 2026-12-11 (patch 0025 pairs the sensor side): the only
- * vendor clock row never tested is MTK imx615_preview_setting
- * (imx615mipiraw_Sensor.c:1085-1170): 2 data lanes (0x0303=0x02) at
- * pclk 298.8 MHz -> link 373500000 bit/s/lane. The driver's probe-time
- * check (imx615.c:1117/:1132) requires the endpoint to agree with
- * IMX615_NUM_DATA_LANES/IMX615_LINK_FREQ, so the base-DT cells
- * (data-lanes <0 1 2 3>, link-frequencies 455000000,
- * evidence/sources base dts :1704-1708) move here.
- * Run 1 (<1 2>, probes/20261211-c3a1-2lane-preview-stream.out):
- * NEGATIVE, with the source-verified chain sensor -> camss.c:4693/:4699
- * -> camss.c:5208 csiphy->cfg.csi2 -> camss-csid.c:1286-1289
- * csid->phy.lane_cnt=2 proving the lane COUNT reached every stage.
- * This batch moves one variable: the lane POSITIONS <1 2> -> <0 1>
- * (the 2-lane subset on the other physical pins; count 2 and the
- * 373500000 rate stay, so patch 0025 + imx615.ko 820cc756... are
- * unchanged - DT-only flash).
- * 0053 flash batch (2026-12-12): all sensor-side axes are now
- * closed (tables 0024/0025/0026/0049/0050, post-0x0100 settle
- * 0023/0051, power_on 0052; CSIPHY registers 0035-0048) and the
- * 0049 negative was confounded by a cross-artifact lane mismatch
- * (vendor row 0x0303=0x04 vs live data-lanes=<0 1>, audit
- * probes/20261212-imx615-dt-endpoint-audit.out). This batch
- * tests the one coherent vendor-NATIVE 4-lane configuration:
- * data-lanes <0 1 2 3> + link-frequencies 455000000 (the base
- * dts :1704-1708 cells, 0020-grounded Sony 0x0303=0x04 mapping)
- * with driver constants (patch 0053) and the mode row's 0x0303
- * following the same lane count - the probe (:1119/:1134)
- * forces constants == DT, and 0020 grounds 0x0303 == lanes,
- * so all three move as ONE config, not three variables.
- *
- * 0060 flash A/B (2026-12-12): the ONLY remaining un-varied
- * mapping after 0059 measured ctrl5=0x85 NEGATIVE with the
- * sensor's 0x0303=0x02 read-back (probes/
- * 20261212-0059-csiphy4-2-lane-mask-ab.out, run 32): the
- * hypothesis list (b) "CSIPHY4 FEEDCFG/lane-pin mapping vs
- * this module's physical lane pairing on the FPC"
- * (probes/20261212-0058-mode-0303-0x02-ab.out). Factory DT
- * said <0 1> (audit 20261212-imx615-dt-endpoint-audit.out),
- * 0053 tested <0 1 2 3>; <1 2> probes a one-position FPC
- * offset against the current 0058+0059 stack. link-
- * frequencies 455000000 and camss ko 432602b7 stay byte-
- * identical: data-lanes is the single variable (patch 0060
- * bumps IMX615_NUM_DATA_LANES 4 -> 2, the mechanical probe
- * :1119 equality mirror, as 0053 mirrored <0 1 2 3>).
- * Predicted observables: ctrl5 = 0x80|BIT(2)|BIT(4) = 0x94
- * under the 0059 clamp, status1 echo Ln0=0x0 Ln1=0x5
- * Ln2=0x5 Ln3=0x0 (mask-echo decode re-check), and the
- * real probe: ANY non-zero status0 Ln1/Ln2 LP bit would
- * confirm (b); all-zero again falsifies the data-lane
- * offset story and leaves (a) Tx ordering / (c) C-PHY.
- * 0061 v1 (bus-type = <2>) was a VOID decode error: this
- * tree's enum v4l2_fwnode_bus_type (v4l2-fwnode.h :171-181)
- * numbers GUESS=0, CSI2_CPHY=1, CSI1=2, CCP2=3, CSI2_DPHY=4
- * - the MIPI DT binding doc's 1=DPHY/2=CPHY numbering does
- * NOT apply. <2> parsed as CSI-1 -> camss.c :4705-4707
- * 'Unsupported bus type 3' -> probe -22, no graph at all
- * (probes/20261212-0061-cphy-bus-type-ab.out).
- * 0061 v2: bus-type = <1> (V4L2_FWNODE_BUS_TYPE_CSI2_CPHY)
- * + data-lanes <0 1 2> on BOTH endpoints - byte-for-byte
- * the rear C5-accepted ov64b pattern (base dts :1489-1493
- * csiphy0_ep, :1667-1671 ov64b_ep). camss.c :4716 hard-
- * requires num_data == 3 under is_cphy, so the ko mirror
- * (patch 0061 v2) bumps IMX615_NUM_DATA_LANES 2 -> 3
- * alongside the :1106 CPHY default (same :1154 equality
- * pattern as 0053/0060). Pinned coupling (0049-confounder
- * class): the mode row keeps 0x0303=0x02 (0058 live value)
- * while the DT/ko COUNT moves to 3 - 0020 grounded 0x0303
- * as the D-PHY lane count; under C-PHY the count cells
- * serve camss :4716, they are not a re-grounded 0x0303
- * claim. 0061 v2 kept link-frequencies 455000000 and run
- * 36 hit a NEW silent host gate: camss-csiphy.c :421-424
- * returns -EINVAL for is_cphy unless the parsed link_freq
- * is in (1.0,1.5] or (1.8,2.5] GHz - 455 MHz is outside
- * both, so STREAMON -1 EINVAL fired BEFORE any CSIPHY4
- * enable (ladder stops at hwver-post, no settle/cphy-
- * lane-status words, probes/20261212-0061v2-cphy-bus-
- * type-ab.out). 0061 v3 therefore changes the sensor-side
- * cell to the rear's in-window 1050000000 (ko
- * IMX615_LINK_FREQ mirrored for the probe :1168-1174
- * membership equality (the ko link_freq[] menu :130 is
- * the value camss reads via V4L2_CID_LINK_FREQ), the single
- * new variable; bus-type <1>, data-lanes <0 1 2> and the
- * camss ko stay byte-identical.
- *
- * 0069 (2026-12-13, run 47 candidate, FLASH batch): the
- * consistent (19.2, 840) re-grounding pinned by runs 45/46
- * (probes/20261213-0068-inclk19p2-ab.out): with the probe gate
- * cleared (0068) the 'enable settle: link_freq=1050000000
- * timer_clk=400000000' word shows every host-side spelling is
- * still the vendor 24 MHz-grounded row while the sensor runs on
- * 19.2 MHz XCLK - the real lane rate is 1050*19.2/24 = 840 MHz,
- * and a PHY timed for 1050 settles (rate-tolerant) yet fires no
- * CSID packet word. ONE hypothesis across three mechanically-
- * coupled cells (patch 0069 ko IMX615_LINK_FREQ 840000000 + the
- * :421-424 window floor 700000000 + THIS endpoint cell; partial
- * application self-rejects at probe :1168-1174 -22 or STREAMON
- * :421-424 -EINVAL). Sensor register tables unchanged - the
- * hypothesis is the HW PLL re-scales the 24 MHz rows by
- * 19.2/24, only the HOST is told the truth. fdtget-decode the
- * rebuilt install.dtb before staging (0053 stale-DTB slip).
- */
-&imx615_ep {
-	bus-type = <1>;
-	data-lanes = <0 1 2>;
-	link-frequencies = /bits/ 64 <840000000>;
-};
-
-/*
- * 0060 v2 flash A/B (2026-12-12): the same-day addendum to
- * probes/20261212-0060-dt-lanes-12-ab.out showed v1 was a
- * FULL VOID on hypothesis (b): &imx615_ep is the SENSOR
- * side only (phandle 0x10e); camss_parse_data_lanes reads
- * the CSIPHY-side endpoint - isp@acb6000 port@4, labeled
- * csiphy4_ep in the base board DT (:1519), phandle 0x5e -
- * which the v1 flash left at <0 1 2 3>. That is why run 33
- * measured ctrl5=0x85 (pos 0,1 under the 0059 clamp,
- * lane_base=0): the intended one-position FPC offset was
- * never on the wire. v2 moves THAT endpoint's data-lanes
- * to <1 2>: pos 1,2 -> predicted ctrl5 =
- * 0x80|BIT(2)|BIT(4) = 0x94 under the 0059 clamp, status1
- * mask-echo Ln1=Ln2=0x5 Ln0=Ln3=0x0, and the actual probe
- * unchanged: ANY non-zero status0 Ln1/Ln2 LP bit confirms
- * (b). Single variable: sensor-side <1 2> count (ko
- * IMX615_NUM_DATA_LANES=2 :1154 equality mirror, patch
- * 0060 md5 a2f9cb43, series 0e4779c3 UNCHANGED - no ko
- * rebuild), link-frequencies 455000000 byte-identical,
- * camss ko 432602b7 stays loaded. Reversible without
- * opening the phone: re-flash the prior fap-boot_b.img.
- *
- * 0061 v1 flash A/B (2026-12-12): hypothesis (c) "D-PHY vs
- * C-PHY bus-type on this module" (0058 live list,
- * probes/20261212-0058-mode-0303-0x02-ab.out) after (b)
- * was falsified on the correct endpoint
- * (20261212-0060v2-csiphy4-ep-ab.out) and the (a) OTP
- * power-up ORDER audit found the vendor preview/normal
- * path pushes NO QSC/OTP block (write_sensor_QSC called
- * only from custom3, imx615mipiraw_Sensor.c :2364;
- * probes/20261212-imx615-otp-qsc-order-audit.out). v1
- * cell <2> was a decode error of enum v4l2_fwnode_bus_type
- * (this tree: CPHY=1, CSI1=2, DPHY=4 - v4l2-fwnode.h
- * :171-181): camss died 'Unsupported bus type 3' -22 at
- * :4706, no entities, ZERO observations on (c)
- * (probes/20261212-0061-cphy-bus-type-ab.out).
- * 0061 v2: bus-type = <1> + data-lanes <0 1 2> on THIS
- * isp-side endpoint (phandle 0x5e, the v1/v2 lesson
- * endpoint) and the sensor side - the exact rear C5-
- * accepted spelling (base dts :1489-1493). camss :4703
- * sets is_cphy, :4705 passes for CAMSS_8650, :4716
- * requires exactly 3 data lanes (ko mirror patch 0061 v2
- * IMX615_NUM_DATA_LANES=3). Predicted observables:
- *   sensor probe succeeds (ko CPHY + NUM=3 mirror), no
- *   -ENXIO post-swap, graph 1 link, rear control PASS;
- *   CSIPHY4 'enable settle: ... cphy=1' (matching the
- *   rear's 0040-era line, was cphy=0 via the absent-
- *   bus-type DPHY default, fwnode :239-241);
- *   ctrl5 = csiphy_get_lane_mask (3ph :1876-1877
- *     is_cphy branch - the D-PHY 0x80|BIT(pos*2) formula
- *     and the 0059 id==4 clamp semantics no longer apply);
- *   live readout = the 0048 ladder's C-PHY words:
- *     'enable cphy-lane-status: Ln0..Ln2' + cmn-status0/
- *     6-15 - the D-PHY status0/1 0xc4-instance model from
- *     run 34 does NOT apply verbatim;
- *   the probe: csid4 frame delta > 0 or any non-zero
- *     cphy-lane-status under cphy=1 -> (c) confirmed
- *     (front is C-PHY like the rear); still-zero leaves
- *     (a), already audit-closed, as the only remainder.
- */
-&csiphy4_ep {
-	bus-type = <1>;
-	data-lanes = <0 1 2>;
-};
-
-/*
- * 0067 (2026-12-12, run 45 candidate): the ONLY sensor-side cell
- * with a live-vendor grounding never varied by any run - the XCLK.
- * Grounded (evidence/probes/20261212-0067-imx615-mclk-19p2-candidate.md,
- * from the full vendor DT dump): qcom,cam-sensor3 clock-rates =
- * <0x124f800> = 19,200,000 on cam_clk (MCLK4, gpios cell phandle
- * 0xc5=pinctrl@f000000 entry 0x68=104), while the base board DT
- * (sm8650-oneplus-waffle.dts :1684-1686) assigns 24000000. Every
- * other front endpoint spelling is measured NEGATIVE: D-PHY 2-lane
- * <1 2> (0025 flash), D-PHY 4-lane <0 1 2 3>@455000000 (0053 flash,
- * csid4 +1/0 frames), C-PHY <0 1 2>@1050000000 (runs 37-43,
- * settle_cnt=0x1d, CSID top=1 only), init tables 0024-0050, 0x0303
- * both ways (0057 live readback 0x02 / 0058 honored 0x02), settle
- * delay, power_on, CSIPHY cells 0035-0048, and the cphy_rx_clk
- * rate sub-cell (0066: ftbl max 480 MHz => the 1050 cell lands on
- * 400 MHz = the vendor's own 0x17d78400, same as the PASSing rear).
- * A wrong XCLK re-scales the sensor's internal bit clock: I2C,
- * rails (l2n/l3n/l4n match the vendor min/max cells), reset GPIO 7,
- * probe and settle all stay healthy while the wire carries a
- * symbol rate CSIPHY4 cannot lock - the exact observed signature.
- *
- * ONE variable: assigned-clock-rates only; the run-37 endpoint
- * cells and all kos stay byte-identical. Caveat pinned: the ko's
- * grounded tables assume 24 MHz, so the real link rate becomes
- * 1050*19.2/24 = 840 MHz while the DT cell still says 1050 - if
- * 0067 shows ANY CSID activity (top>1 / rx / buf_done / frames)
- * the consistent 0068 re-grounding (19.2 + 840, or the vendor
- * preview 373.5 row) is the follow-up PASS spelling.
- * Verify the built fap-install DTB with fdtget (the 0053
- * stale-DTB slip: dtsi-only changes must be scp'd to the builder
- * and the rebuilt dtb decoded, a sha gate alone would miss it).
- */
-&i2c9 {
 	camera@10 {
 		assigned-clock-rates = <19200000>;
+	};
+
+	/* Calibration data: never write. */
+	eeprom@54 {
+		read-only;
 	};
 };
