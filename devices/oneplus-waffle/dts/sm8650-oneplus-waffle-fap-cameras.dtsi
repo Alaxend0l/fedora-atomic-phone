@@ -37,6 +37,17 @@
 	regulator-max-microvolt = <1100000>;
 };
 
+/*
+ * 1.8 V I/O of all sensors and lenses, and the pull-ups of the CCI buses.
+ * After it is switched off and on, the next CCI transfer often hangs (probably a
+ * false start condition on the floating bus) and the telephoto (OV64B) fails to
+ * start. Measured 2027-01-01: 0 of 4 starts worked with the rail switched,
+ * 4 of 4 with it held on.
+ */
+&vreg_l3n_1p8 {
+	regulator-always-on;
+};
+
 &imx615_ep {
 	link-frequencies = /bits/ 64 <358153846>;
 };
