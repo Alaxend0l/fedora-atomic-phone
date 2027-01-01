@@ -2,8 +2,9 @@
 /*
  * OnePlus 12 dual-boot install (INSTALL.md): the image that lives on boot_b.
  * tiny-init shows a 3 s volume-key menu (fap.menu=3: Fedora / LineageOS),
- * then maps the logical partition fap_root from super with dm-linear
- * (fap.root=lp:fap_root) and switches to its systemd. No netroot.
+ * then mounts the GPT partition fap_system (fap.root=LABEL=fap-system) and
+ * switches to its systemd. No netroot. The older form fap.root=lp:fap_root
+ * (logical partition in super) still works in tiny-init.
  * fap.slot=b tells fap-switch-os / fap-boot-ok / the menu that this image
  * is the one installed on slot b (uniLoader drops ABL's command line, so
  * androidboot.slot_suffix is set here too, for qbootctl's current-slot
@@ -49,6 +50,6 @@
  */
 / {
 	chosen {
-		bootargs = "console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=lp:fap_root fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p imx615.dyndbg=+p i2c_qcom_geni.dyndbg=+p";
+		bootargs = "console=tty0 loglevel=4 fbcon=font:TER16x32 nokaslr androidboot.slot_suffix=_b fap.slot=b fap.root=LABEL=fap-system fap.menu=3 panic=5 oops=panic fw_devlink.sync_state=timeout deferred_probe_timeout=30 typec_ucsi.dyndbg=+p ucsi_glink.dyndbg=+p pmic_glink.dyndbg=+p imx615.dyndbg=+p i2c_qcom_geni.dyndbg=+p";
 	};
 };
